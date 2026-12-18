@@ -1,0 +1,81 @@
+# Feature-Ideen: was es so noch nicht gibt
+
+Stand: 18.12.2026. Die Ideen beruhen auf der [Marktanalyse](marktanalyse.md). „Gibt es noch nicht“
+heißt: in den recherchierten Lösungen nicht gefunden. Ein Nachweis, dass es das nirgends gibt, ist
+das nicht, und ob Vereine dafür Bedarf haben, ist ungeprüft.
+
+## Leitgedanke
+
+Die etablierten Lösungen setzen auf Cloud, Konten, Gebühren pro Teilnehmer oder Zeitmess-Hardware.
+Eine Lücke könnte bei Vereinen liegen, die **einmal im Jahr** einen Lauf mit 50 bis 500
+Teilnehmenden ausrichten, **ohne Chip-Zeitmessung**, mit Ehrenamtlichen, die das Werkzeug nur an
+diesem einen Tag bedienen.
+
+## Ideen nach Einschätzung
+
+### A. Stärkste Kandidaten
+
+1. **Laufserie/Cup als Kernfunktion statt als Workaround**
+   - Mehrere Vereine richten je einen Lauf aus, die Cupwertung entsteht zentral.
+   - Regeln konfigurierbar: Punkteschema je Platz in der Altersklasse, beste N aus M Läufen,
+     Mindestanzahl Teilnahmen, Doppelstart zählt nur die längere Strecke, Teamwertung.
+   - Teilnehmer über Läufe hinweg erkennen (Name, Geburtsjahr, Verein) mit Prüfliste für
+     unsichere Treffer.
+   - Einspruchsfrist und Versionen des Zwischenstands.
+   - Ergebnisse jedes Laufs importierbar, egal womit sie entstanden (CSV/Excel aus RACE RESULT,
+     Webscorer usw.).
+   - *Warum:* Bei RACE RESULT geht es nur über Importe und Namensabgleich. Viele Serien
+     veröffentlichen ihre Wertung offenbar als manuell erstellte PDFs (Beobachtung aus den
+     Suchergebnissen, nicht systematisch geprüft).
+
+2. **Offline-Zeitnahme im lokalen WLAN ohne Hardware und Internet**
+   - Ein Laptop als Zentrale, beliebig viele Smartphones als Erfassungsstationen über den
+     Browser, ohne App-Installation.
+   - Zwei-Personen-Verfahren: eine Person tippt Zeiten, eine andere erfasst die Reihenfolge der
+     Startnummern. Das System führt beides zusammen und zeigt Abweichungen.
+   - Fällt ein Gerät aus, bleiben die Daten auf den anderen erhalten.
+   - *Warum:* Die Apps (Webscorer, RaceSplitter) sind auf ein Gerät oder die Cloud ausgelegt,
+     RACE RESULT ist nur mit eigener Hardware kostenlos.
+
+3. **Datenschutz von Anfang an**
+   - Löschfristen für inaktive Läufer, Einwilligungen pro Zweck (Ergebnisliste, Fotos,
+     Cupwertung), Auskunft auf Knopfdruck.
+   - Ergebnislisten wahlweise mit Namen, gekürzten Namen oder nur Startnummern.
+   - Alle Daten bleiben beim Verein.
+   - *Warum:* Steht schon im Lastenheft von 2019 und kommt in keiner recherchierten Lösung als
+     eigenes Thema vor.
+
+### B. Sinnvolle Ergänzungen
+
+4. **Nachmeldung und Kasse am Veranstaltungstag**: Nachmeldung per QR-Code am eigenen Handy,
+   Barzahlung erfassen, Kassenbericht für die Vereinskasse.
+5. **Lokale Live-Ergebnisse** über QR-Code im WLAN der Veranstaltung, ohne Internet.
+6. **Export für Bestenlisten**: Ergebnisse im Format für LADV oder Landesverbände, damit
+   Ergebnisse auf vermessenen Strecken gemeldet werden können. *Bedarf und Formate ungeprüft.*
+7. **Plausibilitätsprüfung mit Erklärung**: unrealistische Zeiten, fehlende Zieleinläufe,
+   doppelte Startnummern, Läufer in falscher Distanz, jeweils mit Korrekturvorschlag.
+8. **Vereinsvorlagen**: Veranstaltung aus dem Vorjahr samt Distanzen, Altersklassen, Gebühren und
+   Urkundenlayout mit einem Klick übernehmen.
+
+### C. Eher nicht, weil schon gut abgedeckt
+
+- Urkunden inklusive Download (RACE RESULT, Ready2Race)
+- Online-Anmeldung mit Bezahlung (RACE RESULT, WeRace, Ready2Race)
+- Helfer- und Schichtplanung (Ready2Race)
+- Chip-Zeitmessung (Hardware-Anbieter und Dienstleister)
+
+## Mögliche Positionierung
+
+Eine Option wäre ein Werkzeug für **regionale Laufserien plus Offline-Zeitnahme für kleine
+Vereine**: Die Vereine einer Serie nutzen es kostenlos für ihren Lauf, und die Cupwertung entsteht
+daraus automatisch. Das wäre ein klarer Unterschied zu den bestehenden Lösungen.
+
+Eine Alternative wäre, die Cupwertung als Beitrag zu Ready2Race umzusetzen. Dagegen spricht, dass
+Ready2Race auf Regatten und Vereinsmeldungen ausgelegt ist.
+
+## Offene Fragen an Vereine und Serien
+
+- Womit wird heute gemessen und ausgewertet, und was kostet es?
+- Wie entsteht die Cupwertung heute, und wie viel Handarbeit steckt darin?
+- Gibt es Internet am Ziel?
+- Wer bedient die Software am Veranstaltungstag?
