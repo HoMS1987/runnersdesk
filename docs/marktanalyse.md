@@ -19,6 +19,8 @@ Teilnehmende, ehrenamtliche Helfer, oft keine Chip-Zeitmessung, kleines oder kei
 | RaceSplitter | iOS-App für Zeitnahme | ca. 45 $ einmalig | nur Zeitnahme und Ergebnisse |
 | RaceTimePro, SplitX und andere | Smartphone-Apps für Zeitnahme | verschieden | Start- und Ergebnislisten, teils Live-Ergebnisse |
 | WeRace (Dresden) | Web-Plattform für Anmeldung, Bezahlung und Ergebnisse | kostenlos für Veranstaltungen ohne Startgeld, sonst Gebühren | Anmeldung, Ergebnisse |
+| WinLaufen (winlaufen.de) | Windows-Desktop-Programm, Schwerpunkt Wintersport (Langlauf, Biathlon, Skigaue), auch Laufen | Vereinslizenz, Preis laut Bestellseite | **Aktiv:** jährliche Version im Dezember, zuletzt 21.0 (12/2026) mit Live-Ergebnissen im Browser (lokales Netz oder Internet, Zusatzmodul als Open Source); nur Windows; Altersklassen, Serienwertungen, Transponder-Anbindung |
+| Winlauf (runningsoft.de) | Windows-Desktop-Programm für Laufveranstaltungen | 150 € Vereinslizenz, Shareware-Testversion | **Vermutlich nicht mehr aktiv:** Version 10, Produktseite zuletzt geändert 12/2022, Startseite 04/2009 |
 | Zeitnahme-Dienstleister | Dienstleistung inkl. Chip-Zeitmessung | pro Veranstaltung | Vollservice; *Vermutung, nicht recherchiert: für viele Vereine der übliche Weg ab mittlerer Größe* |
 
 ### Open Source
@@ -96,6 +98,8 @@ Mögliche Lücken (*Vermutungen, noch nicht gegen die Produkte geprüft*):
 
 ## Quellen
 
+- [WinLaufen – Updates](http://www.winlaufen.de/updates.htm)
+- [Winlauf (RunningSoft)](http://www.runningsoft.de/winlauf.htm)
 - [RACE RESULT Software](https://www.raceresult.com/en/software/)
 - [RACE RESULT 14 – Einführung und Preismodell](https://www.raceresult.com/nl/support/kbexport2?id=2406)
 - [Webscorer – Single-device race timing](https://webscorer.com/race-timing)
