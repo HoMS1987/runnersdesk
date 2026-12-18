@@ -198,6 +198,9 @@ Grundlage: [tech-analyse.md](../tech-analyse.md), Abschnitt 3. Vom Eigentümer b
 - **Zwei-Personen-Verfahren** (Zeiten und Startnummern getrennt) und Prüfliste für Widersprüche
   **[V]**.
 - **Laptop als vollwertige Rückfall-Station** (Tastatur) **[V]**.
+- **Live-Anzeige** von Zwischenständen und Ergebnissen auf einem Bildschirm oder Handy, z. B. für
+  Moderation und Siegerehrung, über dieselbe SignalR-Verbindung; ohne Personendaten nur mit
+  Startnummern **[E]**.
 - **Wie genau Zeiten genommen werden**, klärt der Eigentümer mit dem Verein **[O]**. Die
   Architektur unterstützt mindestens: Einzelgerät mit Startnummer pro Tipp, Zwei-Personen-
   Verfahren, Rundenzählung.
@@ -239,6 +242,7 @@ Grundlage: [tech-analyse.md](../tech-analyse.md), Abschnitt 3. Vom Eigentümer b
 - **Ergebnislisten:** feste, gut gestaltete Vorlagen (Logo, Kopf, Spaltenauswahl), Namensanzeige
   voll, gekürzt oder nur Startnummer **[V]**. Technik: MigraDoc **[V]**, Typst als spätere Option.
 - Listenarten laut Lastenheft: pro Distanz, gesamt gemischt, gesamt M/W, AK gemischt, AK M/W.
+- Zusätzlich Start- und Teilnehmerlisten zum Drucken **[E]**.
 - Schriften mit freier Lizenz (SIL OFL) mitliefern; Umlaute und Sonderzeichen in Tests **[V]**.
 
 ### 6.8 Datenschutz und Verschlüsselung
@@ -324,8 +328,22 @@ Lösung **[V]**: Ausleihe pro Veranstaltung (Check-out/Check-in).
 
 - Stufe 1: **Import** von Voranmeldungen per CSV/Excel mit Spaltenzuordnung, **Nachmeldung** vor
   Ort im Werkzeug **[V]**.
+- **Kassenübersicht** am Ende des Tages: eingenommene Startgebühren je Wettbewerb und Zahlungsart,
+  als PDF für die Vereinskasse **[E]**.
 - Eigene Online-Anmeldung später **[V]**.
 - Wie die Voranmeldung beim LTSV heute läuft, ist offen **[O]**.
+
+### 6.12 Erscheinungsbild des Vereins
+
+- Vereinsfarben und Vereinslogo sind anpassbar **[E]**.
+- Wirkung **[V]**: Oberfläche (Kopfzeile, Akzentfarben), Ergebnislisten, Start- und
+  Teilnehmerlisten, Kassenübersicht, Live-Anzeige und als Vorschlag in neuen Urkundenvorlagen.
+  Die Zeitnahme-App zeigt höchstens Logo und Akzentfarbe, damit sie schlicht und gut lesbar
+  bleibt.
+- Umsetzung **[V]**: Farben als Design-Variablen (CSS Custom Properties) zur Laufzeit; Logo als
+  Bilddatei pro Verein. Die Software prüft den Kontrast und wählt Textfarben so, dass die
+  Oberfläche lesbar bleibt (WCAG AA), auch bei hellen oder grellen Vereinsfarben.
+- Bei mehreren Vereinen auf einem Server sieht jeder Verein sein eigenes Erscheinungsbild **[V]**.
 
 ## 7. Entwicklungsablauf
 
