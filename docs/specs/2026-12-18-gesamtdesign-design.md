@@ -1,0 +1,373 @@
+# Gesamtdesign: Software für Laufveranstaltungen kleiner Vereine
+
+Datum: 2026-12-18
+Status: Entwurf zur Freigabe
+Arbeitstitel: Runners Competition Planner (Name noch offen)
+
+Grundlagen: [anforderungen.md](../anforderungen.md) (Lastenheft 2019),
+[marktanalyse.md](../marktanalyse.md), [feature-ideen.md](../feature-ideen.md),
+[tech-analyse.md](../tech-analyse.md).
+
+Kennzeichnung: **[E]** = Entscheidung des Eigentümers, **[V]** = Vorschlag/Annahme von Claude,
+korrigierbar, **[O]** = offen.
+
+## 1. Absicht
+
+Kleine Vereine richten Volks-, Stadt- und Trailläufe mit 50 bis 500 Teilnehmenden aus, meist
+ohne Chip-Zeitmessung und mit Ehrenamtlichen, die das Werkzeug nur am Veranstaltungstag
+bedienen. Vorhandene Lösungen sind entweder Windows-Programme alter Bauart (WinLaufen, Winlauf),
+kosten Gebühren pro Teilnehmer bzw. verlangen Hardware (RACE RESULT) oder sind auf andere
+Sportarten zugeschnitten (Ready2Race: Regatten).
+
+Ziel ist eine Software, die für viele kleine Vereine attraktiv ist **[E]**. Erste Nutzer und
+Testpartner sind der LTSV Forst 1990 e.V. (rund 11 Läufe pro Jahr, 140 bis 180 Teilnehmende) und
+die Ausrichter des Sparkassen Lauf- und Walking-Cups Spree-Neiße **[E]**. Später können beliebige
+Vereine sie nutzen **[E]**.
+
+Finanzierung offen (kostenlos mit Spenden, kleiner Betrag, Abo, bezahltes Hosting). Eine kleine
+Aufwandsentschädigung ist langfristig erwünscht **[E]**. Die Architektur darf keine dieser
+Varianten verbauen **[V]**.
+
+## 2. Ausbaustufen
+
+| Stufe | Inhalt | Status |
+|---|---|---|
+| 1 | Eigene Läufe eines Vereins ausrichten: Läufer, Veranstaltung, Zeitnahme, Ergebnisse, Urkunden | **[E]** zuerst |
+| 2 | Cupwertung über mehrere Ausrichter | **[E]** zweite Stufe |
+| später | Online-Anmeldung, weitere Wertungsarten (Gewichtslauf, Mehrkampf, Mannschaft), Capacitor-App, Hosting-Angebot | **[V]** |
+
+## 3. Ziele, Nicht-Ziele, Anti-Ziele
+
+### Ziele (Stufe 1)
+
+- Ein Verein kann einen Lauf vollständig abwickeln: Voranmeldungen importieren, Nachmeldung vor
+  Ort, Startnummern, mehrere Distanzen inkl. Walking, Zeitnahme mit Handys, Ergebnislisten als
+  PDF am selben Tag, Urkunden.
+- Bedienbar ohne Schulung für Ehrenamtliche, die das Werkzeug einmal im Jahr nutzen **[V]**
+  (Hauptziel, kein Extra).
+- Läuft offline am Ziel auf einem Laptop und genauso als Server **[E]**.
+- Läuferdaten bleiben über Jahre erhalten **[V]**. Die Jahresrangliste des Vereins nutzt
+  dieselbe Wertungslogik wie der Cup und kommt deshalb mit Stufe 2 **[V]**.
+- Personendaten sind ohne Vereinspasswort nicht lesbar, auch nicht für den Betreiber eines
+  Servers im Ruhezustand **[E]**.
+
+### Nicht-Ziele (Stufe 1)
+
+- Online-Anmeldung mit Bezahlung (später, Architektur hält sie offen) **[V]**
+- Chip-/Transponder-Zeitmessung **[E]** („möglichst ohne Spezialhardware“)
+- Gewichtslauf, Mehrkampf, Mannschaftswertung, Handicap **[E]** (Architektur muss sie erlauben)
+- Cupwertung (Stufe 2), aber Datenmodell bereitet sie vor **[V]**
+- Native Apps in App Stores **[V]**
+- Signierte macOS-Version **[E]**
+
+### Anti-Ziele (Misserfolg, auch wenn es technisch funktioniert)
+
+- Am Zielstrich geht eine Zeit verloren, weil ein Handy, das WLAN oder der Laptop ausfällt.
+- Helfer scheitern an Installation, Zertifikaten, Firewall oder Fachbegriffen.
+- Ein Verein verliert seine Daten, weil es keine verständliche Datensicherung gab.
+- Die Software ist nur mit Internet oder nur mit einem Konto beim Anbieter nutzbar.
+
+## 4. Randbedingungen
+
+- Hauptanwendung lauffähig auf Windows, Linux, macOS, jeweils x64 und arm64 **[E]**.
+- Lokal: keine separate Datenbankinstallation **[E]**.
+- Server: Docker-Image (linux/amd64, linux/arm64) und Helm-Chart, Helm-Chart bei TrueCharts
+  **[E]** (Beitrag dort erst als Entwurf zur Freigabe).
+- Zeitnahme auf Android und iOS über den Browser **[E]**.
+- Code-Signatur möglichst kostenlos über SignPath Foundation, das setzt eine OSI-Lizenz, ein
+  öffentliches Repository und keine proprietären Abhängigkeiten voraus **[E]**. Bis zum ersten
+  Release bleibt das Repository privat **[E]**.
+- Alle Abhängigkeiten müssen OSI-lizenziert sein und eine kommerzielle Nutzung erlauben **[V]**.
+- Lizenz des Projekts wird kurz vor der Veröffentlichung gewählt **[E]**; Favorit AGPL-3.0 **[V]**.
+  Bis dahin keine Fremdbeiträge ohne Zustimmungserklärung **[V]**.
+- Testbetrieb und erste Präsentation auf dem Heimserver des Eigentümers (Talos/Kubernetes)
+  **[E]**; später ggf. Hetzner Cloud mit eigenem Talos-Cluster **[V]**.
+
+## 5. Betrachtete Ansätze
+
+| Ansatz | Bewertung |
+|---|---|
+| **A. .NET 10 + ASP.NET Core + SPA** | **Gewählt [E].** Stärkste Sprache des Eigentümers, alle Plattformen inkl. ARM, reifes SQLite und EF Core, gute Tests |
+| B. Go + SPA | Kleinste Binaries, aber neue Sprache, schwache PDF-Bibliotheken |
+| C. TypeScript für alles | Eine Sprache, aber höherer Pflegeaufwand im npm-Ökosystem |
+| Kotlin/Ktor (wie Ready2Race) | JVM mitliefern, Ready2Race auf PostgreSQL festgelegt |
+| Rust | Steile Einarbeitung |
+| Desktop-Hülle (Electron, Tauri, Photino) | Kein Vorteil, Handys greifen ohnehin per HTTP zu |
+| Blazor als Oberfläche | Zeitnahme-Handys: zu groß (WASM) oder braucht Dauerverbindung (Server) |
+
+Details und Quellen: [tech-analyse.md](../tech-analyse.md), Abschnitt 1 und 2.
+
+## 6. Architektur
+
+### 6.1 Bausteine
+
+```
+┌──────────────────────── Hauptanwendung (ein Prozess) ────────────────────────┐
+│ ASP.NET Core (.NET 10, self-contained, ohne AOT)                              │
+│  ├─ REST-API (Verwaltung)          ├─ SignalR-Hub (Zeitnahme, Live-Anzeige)   │
+│  ├─ Domänenkern (Wertung, AK)      ├─ PDF-Erzeugung (PDFsharp/MigraDoc)       │
+│  ├─ Verschlüsselung Personendaten  ├─ Sicherung/Wiederherstellung             │
+│  └─ EF Core ── SQLite (lokal) | PostgreSQL (Server)                           │
+│ Statische Dateien: Verwaltungs-SPA (Vue 3) + Zeitnahme-App (minimal)          │
+└──────────────────────────────────────────────────────────────────────────────┘
+        ▲ Browser am Laptop / im Büro            ▲ Handys im WLAN (QR-Code)
+```
+
+- **Backend:** ASP.NET Core auf .NET 10 (LTS), self-contained, **kein Native AOT** **[E]**.
+- **ORM:** EF Core **[E]**, getrennte Migrationssätze für SQLite und PostgreSQL **[E]**.
+  Keine datenbankspezifischen SQL-Befehle in der Fachlogik **[V]**.
+- **Verwaltungsoberfläche:** Vue 3 mit TypeScript und Vite **[V]** (Eigentümer kennt Vue aus
+  dem workoutcalendar). UI-Bibliothek offen, Kriterium: OSI-Lizenz, gute Barrierefreiheit **[O]**.
+- **Zeitnahme-App:** eigene, minimale Web-App mit kleinem Ladevolumen, getrennt vom
+  Verwaltungs-Frontend **[V]**. Gemeinsame TypeScript-Typen erlaubt.
+- **Echtzeit:** SignalR für Zeitnahme, Uhrabgleich und Live-Anzeigen **[V]**; Fallback per
+  HTTP-Batch-Upload, wenn die Verbindung abreißt.
+- **Mandanten:** Jeder Verein ist ein eigener Bereich, auch lokal **[V]**. Ein Server kann
+  mehrere Vereine getrennt verwalten. Alle Tabellen mit Vereinsbezug tragen eine Vereins-ID,
+  durchgesetzt über einen globalen Abfragefilter in EF Core **[V]**.
+- **Sprachen:** Oberfläche Deutsch und Englisch von Anfang an (i18n), weitere Sprachen später
+  **[V]**.
+
+### 6.2 Betriebsarten
+
+| Betriebsart | Datenbank | Zugriff der Handys | HTTPS |
+|---|---|---|---|
+| **Lokal (Laptop am Ziel)** | SQLite-Datei | `http://<LAN-IP>:<Port>` per QR-Code | Optional über Zertifikatsdienst (6.5) |
+| **Server (Docker/Helm)** | PostgreSQL (empfohlen) oder SQLite | `https://<domain>` über Mobilfunk | Ja, über Ingress/cert-manager |
+
+- **Lokal, Auslieferung:** Installer **und** portable ZIP-Version **[E]**. Werkzeug für Installer
+  und Updates: Velopack oder Inno Setup **[O]**, Kriterium OSI-Lizenz und Auto-Update.
+  - Installer: Daten im Benutzerprofil, Firewall-Regel, Startmenü-Eintrag.
+  - Portabel: Daten im Unterordner `data` neben dem Programm, Firewall-Freigabe beim ersten
+    Start mit Erklärung.
+  - Start über ein Tray-Symbol: „Läuft – Browser öffnen – QR-Code für Handys – Sicherung –
+    Beenden“ **[V]**.
+- **Plattform-Reihenfolge:** Windows zuerst und signiert (SignPath) **[E]**. macOS wird gebaut und
+  getestet, aber unsigniert ausgeliefert, mit Anleitung zum Öffnen **[E]**. Linux über Tarball
+  und Docker **[V]**.
+- **Server:** Multi-Arch-Image, Helm-Chart mit Ingress/TLS, PVC, Secrets, Liveness/Readiness
+  **[V]**. Bei SQLite im Cluster: genau ein Pod, Strategie `Recreate` **[V]**.
+
+### 6.3 Datenmodell (Skizze) [V]
+
+```
+Verein ─┬─ Person (Läuferstamm, Personendaten verschlüsselt)
+        ├─ Altersklassen-Standard (eigene oder abgeleitet von Vorlage)
+        ├─ Veranstaltung ─┬─ Wettbewerb (Distanz/Walking, Wertungsart, Startgebühr,
+        │                 │                zugelassene AK, Startzeit/Welle)
+        │                 ├─ Meldung (Person × Wettbewerb, Startnummer, AK-Snapshot,
+        │                 │           Bezahlstatus, Quelle: Import/Nachmeldung)
+        │                 ├─ Zeitnahme-Ereignis (append-only, siehe 6.4)
+        │                 ├─ Gerät (Handy/Laptop, Rolle, Einladungstoken)
+        │                 └─ Ergebnis (Projektion, jederzeit neu berechenbar)
+        └─ Vorlage (Urkunde, Ergebnisliste, Veranstaltung aus Vorjahr)
+Cup (Stufe 2) ── beteiligte Vereine, Regeln, Altersklassen-Standard, freigegebene Ergebnisse
+```
+
+- **Cup-Topologie (Stufe 2) [V]:** Vereine geben Ergebnisse einer Veranstaltung ausdrücklich für
+  den Cup frei, per Upload an den Cup-Server oder als Datei. Das funktioniert unabhängig davon,
+  ob der Verein lokal oder auf einem Server arbeitet. Die Zuordnung derselben Person über
+  Vereine hinweg passiert bei der Cup-Auswertung (Name, Geburtsjahr, Verein, Prüfliste), nicht
+  über eine vereinsübergreifende Personen-ID.
+
+- **Wertungsart als erweiterbarer Baustein** **[E]**: Stufe 1 liefert „Zeit über feste Distanz“
+  und „Strecke in fester Zeit“ (Stundenlauf mit Rundenzählung, ohne Gewicht) **[E]**. Weitere
+  Arten kommen als neue Implementierung einer Wertungs-Schnittstelle hinzu, ohne Umbau des Kerns
+  **[V]**.
+- **Personen-Identität über Jahre:** gleiche Person in mehreren Veranstaltungen erkennen
+  (Vorschlag beim Tippen, Dublettenprüfung). Grundlage für Jahresrangliste und Cup **[V]**.
+- **Identifikatoren:** alle Entitäten mit global eindeutigen IDs (UUID), damit Daten aus
+  verschiedenen Installationen später zusammengeführt werden können (Cup, Umzug) **[V]**.
+- **Geschlecht:** M, W und eine weitere Kategorie gemäß DLV-Empfehlung „nicht-binär“; Wertungen
+  getrennt/gemischt konfigurierbar **[V]**.
+
+### 6.4 Zeitnahme
+
+Grundlage: [tech-analyse.md](../tech-analyse.md), Abschnitt 3. Vom Eigentümer bestätigt: 3.3 bis
+3.5 **[E]**.
+
+- **Beitritt:** Laptop zeigt QR-Code mit Adresse und Einladungstoken; Token bindet Gerät an
+  Veranstaltung und Rolle (Zeiten tippen, Startnummern erfassen, Runden zählen) **[E]**.
+- **Ereignisprotokoll append-only:** jedes Gerät erzeugt Ereignisse mit eigener ID, Gerät,
+  laufender Nummer, monotoner Zeit; Korrekturen sind eigene Ereignisse; Ergebnisse sind eine
+  Projektion **[E]**.
+- **Offline-Puffer:** IndexedDB auf dem Handy, Nachsenden bei Wiederverbindung, idempotente
+  Speicherung am Server **[E]**.
+- **Uhrabgleich:** NTP-artig gegen den Server, Messungen als Ereignisse gespeichert, Neuberechnung
+  möglich **[E]**.
+- **Zwei-Personen-Verfahren** (Zeiten und Startnummern getrennt) und Prüfliste für Widersprüche
+  **[V]**.
+- **Laptop als vollwertige Rückfall-Station** (Tastatur) **[V]**.
+- **Wie genau Zeiten genommen werden**, klärt der Eigentümer mit dem Verein **[O]**. Die
+  Architektur unterstützt mindestens: Einzelgerät mit Startnummer pro Tipp, Zwei-Personen-
+  Verfahren, Rundenzählung.
+- **Rundungsregel für Handzeiten** (Straßenlauf) gegen IWR/DLO prüfen **[O]**.
+
+### 6.5 HTTPS im lokalen Netz
+
+- **Immer verfügbar:** Zeitnahme über einfaches HTTP ohne Service Worker. Einschränkungen: keine
+  PWA-Installation, kein Wake Lock, keine Kamera **[E]**.
+- **Optional:** zentraler Zertifikatsdienst nach Plex-Modell **[E]** (Test auf dem Heimserver).
+  Zeitpunkt **[V]**: nach dem ersten echten Lauf, nicht auf dem kritischen Pfad.
+  - Eigene Domain; Dienst mit autoritativem DNS beantwortet `192-168-1-10.<id>.<domain>` mit der
+    LAN-IP.
+  - Installation erzeugt Schlüssel selbst und lässt per DNS-01 ein Let's-Encrypt-Zertifikat für
+    `*.<id>.<domain>` ausstellen; der private Schlüssel verlässt die Installation nicht.
+  - Grenzen: Handys brauchen Internet für DNS, Laptop muss vor jedem Lauf zur Verlängerung kurz
+    online sein, Router mit DNS-Rebind-Schutz brauchen eine Ausnahme.
+- **Eigene Stammzertifizierungsstelle:** nur als Option für vereinseigene Geräte, nicht Standard
+  **[V]**.
+- **Importiertes eigenes Zertifikat:** möglich, z. B. für Vereine mit eigener Domain **[E]**.
+- Die Zeitnahme-App funktioniert in beiden Varianten mit demselben Code **[V]**.
+
+### 6.6 Altersklassen
+
+- Konfigurierbare Altersklassen-Standards mit Stichtagsregel (Kalenderjahr oder Wettkampftag),
+  Grenzen und Distanzbeschränkungen **[E]**.
+- Mitgelieferte Vorlagen: DLV nach DLO (Stand 25.07.2026) sicher; Swiss Running, WMA; ÖLV erst
+  nach Beschaffung des Regelwerks **[V]**.
+- Vereine können Vorlagen kopieren und eigene Standards anlegen **[E]**.
+- Jede Veranstaltung speichert einen Snapshot des verwendeten Standards **[V]**.
+- Cups legen einen Standard fest; Läufe eines Cups mit abweichendem Standard erzeugen eine Warnung
+  **[E]**.
+- Datenmodell-Skizze: [tech-analyse.md](../tech-analyse.md), Abschnitt 4.5.
+
+### 6.7 Urkunden und Ergebnislisten
+
+- **Urkunden:** Hintergrund als PDF oder Bild hochladen, Felder per Drag & Drop platzieren,
+  Speicherung als JSON, Erzeugung mit PDFsharp **[E]**.
+- **Ergebnislisten:** feste, gut gestaltete Vorlagen (Logo, Kopf, Spaltenauswahl), Namensanzeige
+  voll, gekürzt oder nur Startnummer **[V]**. Technik: MigraDoc **[V]**, Typst als spätere Option.
+- Listenarten laut Lastenheft: pro Distanz, gesamt gemischt, gesamt M/W, AK gemischt, AK M/W.
+- Schriften mit freier Lizenz (SIL OFL) mitliefern; Umlaute und Sonderzeichen in Tests **[V]**.
+
+### 6.8 Datenschutz und Verschlüsselung
+
+- **Personendaten** (Name, vollständiges Geburtsdatum, E-Mail, Adresse, Telefon) werden in der Anwendung
+  verschlüsselt, bevor sie in die Datenbank gehen **[E]**. Gilt für SQLite und PostgreSQL
+  gleichermaßen.
+- **Schlüsselhierarchie [V]:** zufälliger Datenschlüssel pro Verein; dieser wird mit einem aus dem
+  Vereinspasswort abgeleiteten Schlüssel (Argon2id) verschlüsselt gespeichert. Mehrere Benutzer
+  eines Vereins bekommen jeweils eine eigene Hülle desselben Datenschlüssels.
+- Datenschlüssel liegt nur im Speicher, solange ein Vereinsbenutzer angemeldet ist **[E]**.
+  Ausnahme **[V]**: Ist eine Veranstaltung als „läuft gerade“ markiert, bleibt der Schlüssel im
+  Speicher, bis die Veranstaltung abgeschlossen oder das Programm beendet wird. So sperrt sich
+  die Nachmeldung nicht, wenn sich jemand abmeldet. Nach einem Neustart muss ein Berechtigter den
+  Schlüssel einmal entsperren.
+- **Benutzer und Rollen [V]:** jede Person mit eigener Anmeldung, auch lokal (nötig für die
+  Schlüsselhüllen). Rollen: Vereinsadmin, Meldestelle, Zeitnahme, Auswertung. Zeitnahme-Handys
+  brauchen keine Anmeldung, nur das Einladungstoken, und sehen keine Personendaten. Auf einem
+  gemeinsamen Server legt in der Testphase der Betreiber Vereine an; Selbstregistrierung später.
+- **Wiederherstellungsschlüssel** zum Ausdrucken bei der Einrichtung **[V]**.
+- Ohne entsperrten Schlüssel zeigt die Anwendung nur Startnummern **[E]** (Lastenheft 2019).
+- Lesbar bleiben: Startnummern, Zeiten, **Geburtsjahr**, Altersklasse, Geschlecht, Verein/Team
+  des Läufers **[V]**. Das Geburtsjahr ohne Namen identifiziert niemanden, erlaubt aber
+  Altersklassen-Neuberechnung und Plausibilitätsprüfungen ohne entsperrten Schlüssel.
+  Damit sind Zeitnahme und Ergebnisberechnung ohne Personendaten möglich.
+- Suche nach Namen: Entschlüsseln und im Speicher suchen; bei der erwarteten Datenmenge
+  ausreichend **[V]**.
+- **Grenze ehrlich benannt:** Während einer aktiven Sitzung könnte ein Betreiber mit
+  Root-Rechten technisch mitlesen. Formulierung nach außen: „verschlüsselt gespeichert, ohne
+  Vereinspasswort nicht lesbar“.
+- **Keine** Verschlüsselung der gesamten Datenbankdatei lokal; das liegt beim Eigentümer des
+  Rechners **[E]**.
+- Ende-zu-Ende-Verschlüsselung im Browser ist ausgeschlossen **[E]**.
+- Löschfristen für inaktive Läufer, Einwilligungen pro Zweck (Ergebnisliste, Cup) **[V]**.
+- Cup (Stufe 2): Vereine geben Daten bewusst für den Cup frei; diese werden mit einem Cup-Schlüssel
+  verschlüsselt **[V]**.
+
+### 6.9 Datensicherung
+
+- Eingebaute Funktion „Sicherung erstellen“ und „Wiederherstellen“ **[E]**.
+- Sicherungsformat unabhängig von der Datenbank (Archiv mit Daten und Vorlagen), Personendaten
+  bleiben darin verschlüsselt **[V]**. Dient auch dem Umzug Laptop → Server.
+- Ordnerkopie der portablen Version nur bei beendetem Programm sicher; die Oberfläche weist darauf
+  hin **[V]**.
+- Server: zusätzlich Datenbank-Sicherung über das Helm-Chart (CronJob) **[V]**.
+
+### 6.10 Laptop und Server: Veranstaltung ausleihen
+
+Anforderung **[E]**: einfach halten; vor dem Wettkampf den Stand vom Server holen, danach die
+Änderungen hochladen; Sperre gegen gleichzeitiges Hochladen; gleichzeitig stattfindende
+Wettkämpfe müssen möglich sein; offen für spätere Erweiterung.
+
+Lösung **[V]**: Ausleihe pro Veranstaltung (Check-out/Check-in).
+
+1. **Ausleihen:** Ein Vereinsbenutzer verbindet den Laptop mit dem Server und leiht eine
+   Veranstaltung aus. Der Laptop lädt die Veranstaltung mit Meldungen, die betroffenen Personen,
+   Altersklassen-Standard und Vorlagen herunter. Personendaten bleiben verschlüsselt; der Laptop
+   entsperrt sie mit dem Passwort des Benutzers.
+2. **Sperre:** Der Server vergibt für diese Veranstaltung eine Ausleihe an genau eine Installation
+   (Kennung, Benutzer, Zeitpunkt). Solange sie besteht, ist die Veranstaltung auf dem Server nur
+   lesbar. Andere Veranstaltungen bleiben frei. Zwei gleichzeitige Läufe werden einfach von zwei
+   Laptops ausgeliehen.
+3. **Offline arbeiten:** Am Ziel läuft alles lokal wie in der lokalen Betriebsart.
+4. **Zurückgeben:** Der Laptop lädt seine Änderungen hoch:
+   - Ereignisprotokoll der Zeitnahme (append-only, daher konfliktfrei),
+   - neue und geänderte Meldungen,
+   - neue und geänderte Personen.
+   Der Server übernimmt alles in einem Schritt und hebt die Ausleihe auf.
+5. **Konflikte:** nur bei Personen-Stammdaten möglich, die auf beiden Seiten nach der Ausleihe
+   geändert wurden (z. B. Adresse im Büro und am Ziel). Diese landen in einer Prüfliste; nichts
+   wird stillschweigend überschrieben. Neue Personen sind wegen UUIDs konfliktfrei; mögliche
+   Dubletten erscheinen ebenfalls in der Prüfliste.
+6. **Notfall:** Ein Vereinsadmin kann eine Ausleihe zwangsweise aufheben (z. B. Laptop defekt), mit
+   Warnung und Protokolleintrag. Ein späterer Upload dieses Laptops wird dann abgelehnt und kann
+   nur als Prüffall importiert werden.
+7. **Erweiterbar:** Derselbe Änderungsmechanismus dient später für
+   - laufenden Abgleich, sobald am Ziel Internet besteht,
+   - die Freigabe von Ergebnissen für den Cup,
+   - Online-Anmeldungen, die während der Ausleihe auf dem Server eingehen und beim Zurückgeben
+     zusammengeführt werden.
+
+### 6.11 Anmeldung
+
+- Stufe 1: **Import** von Voranmeldungen per CSV/Excel mit Spaltenzuordnung, **Nachmeldung** vor
+  Ort im Werkzeug **[V]**.
+- Eigene Online-Anmeldung später **[V]**.
+- Wie die Voranmeldung beim LTSV heute läuft, ist offen **[O]**.
+
+## 7. Entwicklungsablauf
+
+Wie im Projekt workoutcalendar **[E]**:
+
+- Branches `main` (Releases) und `dev` (Integration), Feature-Branches, PRs gegen `dev`,
+  Squash-Merge, Commit-Konvention `[TYPE] [#Issue] …`.
+- TDD; Bugfixes mit 5-Why und Regressionstest.
+- CI mit GitHub Actions: Build, Tests gegen SQLite **und** PostgreSQL (Testcontainers),
+  Frontend-Tests, E2E mit Playwright, Lizenzprüfung der Abhängigkeiten **[V]**.
+- ADRs in `docs/adrs/` für alle Entscheidungen dieses Dokuments.
+- Testinstallation auf dem Heimserver für Präsentation und Feldtest **[E]**.
+- **Kein Zieltermin [E].** Bevor programmiert wird, prüft der LTSV die Anforderungen **[E]**.
+- Reihenfolge **[V]**: zuerst ein schmaler Durchstich (Import, Nachmeldung, Zeitnahme mit
+  Handys, PDF-Ergebnisliste, Windows), danach Urkunden, Installer, Docker/Helm, Ausleihe,
+  macOS.
+
+## 8. Offene Punkte
+
+### Mit dem Verein zu klären
+
+1. Wie läuft die Voranmeldung heute (Plattform, Format)?
+2. Welche Werkzeuge werden heute für Zeitnahme, Auswertung, Ergebnislisten und Urkunden genutzt?
+3. Wie werden Zeiten am Ziel genommen (Personen, Verfahren, Engpässe)?
+4. Netzwerk am Ziel: WLAN, Hotspot, Mobilfunkempfang?
+5. Wie entsteht die Jahresrangliste des LTSV heute (Punkte, Zeiten, Anzahl Läufe)?
+
+### Vom Eigentümer zu entscheiden
+
+6. Name der Anwendung.
+7. Lizenz (kurz vor Veröffentlichung).
+
+### Zu prüfen
+
+8. Feldtest mit 3 bis 4 Handys (iOS Safari, Android Chrome, Samsung Internet): Erreichbarkeit,
+   Bildschirmsperre, Erhalt der IndexedDB-Daten.
+9. Rundungsregel Handzeitnahme; ÖLV-Regelwerk.
+10. SignPath-Voraussetzungen im Detail.
+
+## 9. Dem Umsetzenden überlassen
+
+- Projektstruktur, Schichtung, Bibliotheken innerhalb der Lizenzvorgabe
+- UI-Bibliothek für Vue (mit Begründung als ADR)
+- Konkretes Verschlüsselungsverfahren für Felder (z. B. AES-GCM), Argon2id-Parameter
+- Format der Sicherungsdatei, Port-Wahl, Gerätenamen, Logging
