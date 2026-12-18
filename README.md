@@ -7,7 +7,10 @@ Status: concept phase, no code yet.
 
 ## Documents (German)
 
+- [Requirements for the club (draft)](docs/anforderungen-verein.md)
 - [Requirements (2019)](docs/anforderungen.md)
 - [Market analysis](docs/marktanalyse.md)
 - [Feature ideas](docs/feature-ideen.md)
+- [Technical analysis](docs/tech-analyse.md)
+- [Overall design (draft)](docs/specs/2026-12-18-gesamtdesign-design.md)
 - [Architecture Decision Records](docs/adrs/)

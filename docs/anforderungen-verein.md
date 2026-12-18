@@ -1,0 +1,192 @@
+# Software für Laufveranstaltungen: Anforderungen
+
+Entwurf zur Abstimmung mit dem LTSV Forst 1990 e.V.
+Stand: 18.12.2026
+
+## Worum es geht
+
+Die Idee ist eine Software, mit der ein Verein seine Laufveranstaltungen vorbereiten,
+durchführen und auswerten kann: von der Anmeldung über die Zeitnahme bis zur Ergebnisliste und
+Urkunde. Sie soll ohne besondere Technik auskommen. Ein Laptop am Ziel und die Handys der
+Helferinnen und Helfer reichen aus.
+
+Gedacht ist sie für kleinere Vereine wie den LTSV, die mehrere Läufe im Jahr mit jeweils einigen
+Dutzend bis wenigen Hundert Teilnehmenden ausrichten. Der LTSV und die Vereine des Sparkassen
+Lauf- und Walking-Cups Spree-Neiße wären die ersten, die sie nutzen und mitgestalten.
+
+Dieses Dokument beschreibt, was die Software können soll. Es ist ein Entwurf: Ziel ist, gemeinsam
+herauszufinden, was im Vereinsalltag wirklich gebraucht wird, was fehlt und was überflüssig ist.
+Programmiert wird erst, wenn die Anforderungen abgestimmt sind.
+
+## Wie dieses Dokument zu lesen ist
+
+Jede Anforderung hat eine Nummer, damit sich Rückmeldungen leicht zuordnen lassen
+(z. B. „zu A-12: …“). Die Einstufung zeigt, wann sie kommen soll:
+
+| Einstufung | Bedeutung |
+|---|---|
+| **Stufe 1** | Gehört zur ersten Version, mit der ein Lauf komplett abgewickelt werden kann |
+| **Stufe 2** | Folgt danach, vor allem Cup und Jahresrangliste |
+| **Später** | Ist vorgesehen, aber noch nicht eingeplant |
+
+Am Ende stehen Fragen an den Verein. Die Antworten fließen direkt in die nächste Fassung ein.
+
+## Leitgedanken
+
+- **Einfach für Ehrenamtliche:** Wer die Software nur einmal im Jahr am Lauftag bedient, soll
+  ohne Schulung zurechtkommen.
+- **Nichts geht verloren:** Fällt ein Handy, das WLAN oder der Laptop aus, bleiben alle erfassten
+  Zeiten erhalten.
+- **Ohne Internet am Ziel:** Alles Wichtige funktioniert auch ohne Internetverbindung.
+- **Keine Zusatzkosten pro Teilnehmer und keine Spezialhardware.**
+- **Die Daten gehören dem Verein:** Sie bleiben beim Verein und sind ohne Vereinspasswort nicht
+  lesbar.
+
+## 1. Läufer und Stammdaten
+
+| Nr. | Anforderung | Stufe |
+|---|---|---|
+| A-01 | Läuferinnen und Läufer werden in einer Läuferdatei geführt und bleiben über die Jahre erhalten. Wer wiederkommt, muss nicht neu erfasst werden. | 1 |
+| A-02 | Die Läuferdatei lässt sich als Tabelle anzeigen, durchsuchen und sortieren (z. B. nach Name, Jahrgang, Verein). | 1 |
+| A-03 | Läufer können angelegt, geändert und gelöscht werden. | 1 |
+| A-04 | Beim Eintippen eines Namens schlägt die Software passende vorhandene Läufer vor. Mögliche doppelte Einträge werden angezeigt. | 1 |
+| A-05 | Läufer, die eine einstellbare Zeit lang nicht mehr teilgenommen haben, können gesammelt gelöscht werden (Datenschutz). | 1 |
+| A-06 | Erfasst werden mindestens Name, Geschlecht, Jahrgang und Verein bzw. Laufgruppe. Weitere Angaben (E-Mail, Adresse, Geburtsdatum) sind optional. | 1 |
+| A-07 | Als Geschlecht stehen männlich, weiblich und divers bzw. nicht-binär zur Verfügung. Wie gewertet wird, stellt der Verein ein. | 1 |
+| A-08 | Läuferdaten können aus Excel importiert und nach Excel exportiert werden. | 1 |
+
+## 2. Veranstaltungen vorbereiten
+
+| Nr. | Anforderung | Stufe |
+|---|---|---|
+| A-10 | Eine Veranstaltung wird mit Name, Datum und Ort angelegt. Eine Veranstaltung aus dem Vorjahr lässt sich als Vorlage übernehmen. | 1 |
+| A-11 | Zu einer Veranstaltung gehören mehrere Wettbewerbe, z. B. 10 km, 5 km, 2 km und 5 km Walking. | 1 |
+| A-12 | Für jeden Wettbewerb lassen sich Startgebühr, Startzeit und zugelassene Altersklassen festlegen. | 1 |
+| A-13 | Wertungsarten in Stufe 1: **Zeit über eine feste Strecke** (normaler Lauf) und **Strecke in fester Zeit** (z. B. Stundenlauf mit Rundenzählung). | 1 |
+| A-14 | Weitere Wertungsarten wie Gewichtslauf, Mehrkampf oder Mannschaftswertung können später ergänzt werden. | Später |
+| A-15 | Startnummern werden den Läufern zugeordnet, von Hand oder automatisch aus einem Nummernbereich je Wettbewerb. | 1 |
+| A-16 | Start- und Teilnehmerlisten können gedruckt werden. | 1 |
+
+## 3. Altersklassen
+
+| Nr. | Anforderung | Stufe |
+|---|---|---|
+| A-20 | Läufer werden anhand des Jahrgangs automatisch der richtigen Altersklasse zugeordnet. | 1 |
+| A-21 | Mitgeliefert werden die Altersklassen nach den Regeln des Deutschen Leichtathletik-Verbands (Stichtag ist das Kalenderjahr, Masters-Klassen in Fünf-Jahres-Schritten ab 30). | 1 |
+| A-22 | Weitere Standards sind wählbar, z. B. für Österreich, die Schweiz oder internationale Masters-Wettkämpfe. | 1 |
+| A-23 | Ein Verein kann einen Standard kopieren und anpassen oder einen eigenen anlegen. | 1 |
+| A-24 | Vereine eines Cups legen gemeinsam einen Standard fest. Weicht ein Cup-Lauf davon ab, weist die Software darauf hin. | 2 |
+
+## 4. Anmeldung
+
+| Nr. | Anforderung | Stufe |
+|---|---|---|
+| A-30 | Voranmeldungen werden aus einer Excel- oder CSV-Datei übernommen. Die Spalten lassen sich zuordnen, sodass die Datei aus verschiedenen Anmeldeportalen stammen kann. | 1 |
+| A-31 | Nachmeldungen am Veranstaltungstag werden direkt erfasst, mit Startgebühr und Vermerk „bezahlt“. | 1 |
+| A-32 | Am Ende des Tages gibt es eine Übersicht über eingenommene Startgebühren, z. B. für die Vereinskasse. | 1 |
+| A-33 | Eine eigene Online-Anmeldung über die Software, ggf. mit Bezahlung. | Später |
+
+## 5. Zeitnahme am Lauftag
+
+| Nr. | Anforderung | Stufe |
+|---|---|---|
+| A-40 | Die Zeitnahme erfolgt mit den Handys von Helferinnen und Helfern (Android und iPhone) über den Browser. Eine App muss nicht installiert werden. | 1 |
+| A-41 | Ein Handy wird verbunden, indem es einen QR-Code auf dem Laptop scannt. | 1 |
+| A-42 | Mehrere Handys können gleichzeitig am Ziel erfassen. | 1 |
+| A-43 | Der Start wird per Tastendruck festgehalten, auch getrennt nach Wettbewerben oder Startwellen. | 1 |
+| A-44 | Am Ziel werden Zeit und Startnummer erfasst. Möglich ist beides auf einem Gerät oder getrennt auf zwei Geräten (eine Person tippt die Zeiten, eine andere notiert die Startnummern in Zieleinlauf-Reihenfolge). Die Software führt beides zusammen. | 1 |
+| A-45 | Beim Stundenlauf werden Runden je Startnummer gezählt. Die Reststrecke der letzten Runde wird nachgetragen. | 1 |
+| A-46 | Der Laptop selbst kann jederzeit als Zeitnahme-Station dienen, falls keine Handys verfügbar sind. | 1 |
+| A-47 | Fällt die Verbindung zwischen Handy und Laptop aus, speichert das Handy weiter und sendet die Daten später nach. | 1 |
+| A-48 | Die Software zeigt an, welche Läufer noch unterwegs sind und welche schon im Ziel sind. | 1 |
+| A-49 | Unstimmigkeiten werden auf einer Prüfliste angezeigt, z. B. eine Startnummer zweimal im Ziel, eine unrealistische Zeit für die Strecke oder unterschiedlich viele Zeiten und Startnummern. Korrekturen bleiben nachvollziehbar. | 1 |
+| A-50 | Zwischenstände und Ergebnisse können live auf einem Bildschirm oder auf Handys angezeigt werden, z. B. für Moderation und Siegerehrung. | 1 |
+
+## 6. Ergebnisse und Urkunden
+
+| Nr. | Anforderung | Stufe |
+|---|---|---|
+| A-60 | Ergebnislisten werden als PDF erstellt, immer getrennt pro Wettbewerb. | 1 |
+| A-61 | Listenarten: Gesamtwertung gemischt, Gesamtwertung nach Geschlecht, Altersklassenwertung gemischt und nach Geschlecht. | 1 |
+| A-62 | Ergebnislisten tragen Vereinslogo und Veranstaltungsname. Welche Spalten erscheinen, ist einstellbar. | 1 |
+| A-63 | Für Veröffentlichungen kann gewählt werden, ob Namen voll, gekürzt oder gar nicht (nur Startnummer) erscheinen. | 1 |
+| A-64 | Der Verein gestaltet eine Urkundenvorlage selbst: Er lädt einen Hintergrund hoch (z. B. aus Word oder Canva als PDF oder Bild) und platziert darauf Felder wie Name, Platz, Altersklasse und Zeit. | 1 |
+| A-65 | Urkunden werden automatisch für alle Teilnehmenden oder z. B. nur für die Altersklassensieger erstellt und gedruckt. | 1 |
+| A-66 | Ergebnisse vergangener Veranstaltungen bleiben gespeichert und können später wieder aufgerufen werden. | 1 |
+
+## 7. Cup und Jahresrangliste
+
+| Nr. | Anforderung | Stufe |
+|---|---|---|
+| A-70 | Die Jahresrangliste des Vereins wird automatisch aus den Ergebnissen der eigenen Läufe berechnet. | 2 |
+| A-71 | Cupwertung über mehrere ausrichtende Vereine: Jeder Verein gibt seine Ergebnisse für den Cup frei, die Gesamtwertung entsteht daraus automatisch. | 2 |
+| A-72 | Die Cup-Regeln sind einstellbar, z. B. Punkte je Platz in der Altersklasse, beste Ergebnisse aus einer Anzahl Läufe, Mindestanzahl an Teilnahmen, Vereins- bzw. Teamwertung. | 2 |
+| A-73 | Dieselbe Person wird über die Läufe verschiedener Vereine hinweg erkannt. Unsichere Fälle kommen auf eine Prüfliste. | 2 |
+| A-74 | Zwischenstände und Endstand des Cups werden als PDF erstellt. | 2 |
+
+## 8. Datenschutz und Sicherheit
+
+| Nr. | Anforderung | Stufe |
+|---|---|---|
+| A-80 | Persönliche Daten (Namen, Geburtsdatum, Kontaktdaten) werden verschlüsselt gespeichert. Ohne Vereinspasswort sind sie nicht lesbar, auch nicht für den Betreiber eines Servers. | 1 |
+| A-81 | Ohne Anmeldung zeigt die Software nur Startnummern, keine Namen. | 1 |
+| A-82 | Jede Person, die mit der Software arbeitet, hat eine eigene Anmeldung mit passender Rolle: Vereinsverwaltung, Meldestelle, Zeitnahme, Auswertung. | 1 |
+| A-83 | Die Zeitnahme-Handys sehen keine Namen, nur Startnummern und Zeiten. | 1 |
+| A-84 | Bei der Einrichtung entsteht ein Wiederherstellungsschlüssel zum Ausdrucken. Er wird bei den Vereinsunterlagen aufbewahrt, für den Fall, dass ein Passwort verloren geht. | 1 |
+| A-85 | Für die Cupwertung gibt der Verein nur die Daten frei, die dafür nötig sind. | 2 |
+
+## 9. Betrieb und Datensicherung
+
+| Nr. | Anforderung | Stufe |
+|---|---|---|
+| A-90 | Die Software läuft auf einem einzelnen Rechner (Windows, später auch macOS und Linux), ohne Internet und ohne zusätzliche Programme. | 1 |
+| A-91 | Sie gibt es als Installationsprogramm und als Version zum Mitnehmen, z. B. auf einem USB-Stick. | 1 |
+| A-92 | Alternativ läuft sie auf einem Server im Internet. Dann ist sie von überall erreichbar, z. B. für die Vorbereitung im Büro. | 1 |
+| A-93 | Arbeitet der Verein mit einem Server, kann ein Laptop eine Veranstaltung „ausleihen“: Er nimmt sie mit ans Ziel, arbeitet dort ohne Internet und spielt die Ergebnisse danach zurück. Gleichzeitig stattfindende Veranstaltungen können von verschiedenen Laptops ausgeliehen werden. | 1 |
+| A-94 | Eine Datensicherung lässt sich mit einem Klick erstellen, z. B. auf einen USB-Stick, und wiederherstellen. | 1 |
+| A-95 | Die Oberfläche ist auf Deutsch und Englisch verfügbar. | 1 |
+| A-96 | Es gibt eine Hilfe zu den wichtigsten Funktionen und eine Kurzanleitung für den Lauftag. | 1 |
+
+## 10. Bewusst nicht vorgesehen (Stufe 1)
+
+- Zeitmessung mit Chips bzw. Transpondern
+- Native Apps aus App Store oder Play Store
+- Online-Anmeldung mit Bezahlung (später)
+- Wertungsarten mit Gewicht, Mehrkampf oder Handicap (später)
+
+## 11. Fragen an den Verein
+
+Diese Fragen helfen, die Anforderungen an die Praxis des Vereins anzupassen.
+
+### Heutiger Ablauf
+
+1. Mit welchem Programm werden heute Ergebnislisten und Urkunden erstellt? Was funktioniert gut,
+   was ist umständlich?
+2. Wie läuft die Voranmeldung heute ab (welches Portal, in welcher Form kommen die Daten an)?
+3. Wie werden am Ziel die Zeiten genommen? Wie viele Personen sind dafür im Einsatz, und wo wird
+   es bei vielen gleichzeitigen Zieleinläufen eng?
+4. Wie viele Personen arbeiten am Lauftag mit dem Computer (Meldestelle, Zeitnahme, Auswertung)?
+5. Gibt es am Ziel WLAN oder Strom? Wie ist der Handyempfang an den Laufstrecken?
+
+### Wertungen
+
+6. Wie entsteht die Jahresrangliste heute (Punkte, Zeiten, Anzahl Läufe)?
+7. Wie wird der Cup-Stand heute zusammengeführt, und wer liefert wem welche Daten?
+8. Welche Altersklassen und Wertungen werden heute bei den eigenen Läufen genutzt? Weicht
+   etwas von den Regeln des Leichtathletik-Verbands ab?
+9. Wie läuft der Gewichtslauf ab, und welche weiteren Sonderformen gibt es (z. B. 4-Kampf,
+   Mannschaftswettbewerbe, Neujahrslauf ohne Anmeldung)?
+
+### Wünsche
+
+10. Was fehlt heute am meisten?
+11. Was an dieser Liste ist überflüssig, was fehlt?
+12. Wer im Verein hätte Lust, eine erste Testversion bei einem Lauf parallel zum gewohnten
+    Ablauf auszuprobieren?
+
+## 12. Nächste Schritte
+
+1. Rückmeldungen und Antworten zu diesem Entwurf sammeln
+2. Anforderungen überarbeiten und gemeinsam abstimmen
+3. Erste Testversion für einen Lauf, parallel zum gewohnten Ablauf
+4. Auswerten, verbessern, dann schrittweise ausbauen
