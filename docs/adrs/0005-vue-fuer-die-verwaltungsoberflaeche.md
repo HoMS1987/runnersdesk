@@ -1,0 +1,26 @@
+# 0005. Vue 3 mit TypeScript für die Verwaltungsoberfläche
+
+Datum: 2026-12-18
+
+## Status
+
+Proposed
+
+## Kontext
+
+Für die Verwaltungsoberfläche kommen Vue, React, Svelte oder Blazor in Frage. Blazor ist für die
+Zeitnahme-Handys ungeeignet (WebAssembly zu groß, Blazor Server braucht eine Dauerverbindung).
+Der Eigentümer kennt Vue aus dem Projekt workoutcalendar.
+
+## Entscheidung
+
+Die Verwaltungsoberfläche wird mit Vue 3, TypeScript und Vite gebaut. Die UI-Bibliothek wird in
+einem eigenen ADR gewählt (Kriterien: OSI-Lizenz, Barrierefreiheit, Theming für Vereinsfarben).
+
+## Konsequenzen
+
+- Vorhandene Vue-Kenntnisse, großes Ökosystem, gute i18n-Unterstützung.
+- Zweite Sprache (TypeScript) neben C# im Projekt.
+- Vereinsfarben lassen sich über CSS-Variablen zur Laufzeit umsetzen.
+
+Siehe auch: [Gesamtdesign](../specs/2026-12-18-gesamtdesign-design.md)
