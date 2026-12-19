@@ -448,6 +448,13 @@ Wie im Projekt workoutcalendar **[E]**:
 - Branches `main` (Releases) und `dev` (Integration), Feature-Branches, PRs gegen `dev`,
   Squash-Merge, Commit-Konvention `[TYPE] [#Issue] …`.
 - TDD; Bugfixes mit 5-Why und Regressionstest.
+- **Visual Studio** **[E]**: Das ganze Projekt lässt sich in Visual Studio 2026 (ab 18.0, nötig für .NET 10)
+  laden, bearbeiten, starten und testen.
+  - Eine Solution für Backend, Tests und beide Oberflächen; die Vue-Teile als JavaScript-Projekte
+    (`.esproj`) **[V]**.
+  - F5 startet Backend und Oberfläche zusammen mit SQLite, ohne Docker. Tests laufen im Test-Explorer,
+    nur die PostgreSQL-Tests brauchen Docker **[V]**.
+  - Alles geht ebenso über die Kommandozeile, weil CI und andere Editoren darauf angewiesen sind **[V]**.
 - CI mit GitHub Actions: Build, Tests gegen SQLite **und** PostgreSQL (Testcontainers),
   Frontend-Tests, E2E mit Playwright, Lizenzprüfung der Abhängigkeiten **[V]**.
 - ADRs in `docs/adrs/` für alle Entscheidungen dieses Dokuments.
