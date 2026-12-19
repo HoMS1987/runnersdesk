@@ -46,6 +46,23 @@ dunkelblauem Grund. Ob genau dieses Bild eingetragen ist, ist nicht bestätigt.
   zu vermeiden. Es gehört immer dazu, die einfarbige Fassung nur dort, wo Farbe nicht möglich ist.
 - **Offen vor der Veröffentlichung:** Gibt es noch eine EU-Marke dazu (vermutlich 017926712)?
 
+## Animation
+
+Auf der [Website](../website/) laufen die beiden Bahnen vom linken Fensterrand ein und werden zum R. Dem Eigentümer
+gefällt das **[E]**, 2026-12-19. Umgesetzt ist es nur mit SVG und CSS, siehe `website/index.html` und
+`website/style.css`.
+
+Ideen für die Software **[V]**:
+
+- beim Start der Anwendung
+- auf der Live-Anzeige, wenn jemand ins Ziel kommt
+
+Dabei gilt:
+
+- Die Animation ist kurz (auf der Website rund 1,6 Sekunden) und läuft einmal, nicht in Schleife.
+- Sie hält niemanden auf: Bedienung und Zeitnahme warten nie darauf. In der Zeitnahme-App selbst gibt es sie nicht.
+- Wer auf dem Gerät Animationen reduziert hat (`prefers-reduced-motion`), sieht sofort das fertige Zeichen.
+
 ## Farben
 
 | Rolle | Helles Design | Dunkles Design |
