@@ -21,6 +21,18 @@ Alle Dateien liegen in [`assets/brand/`](../assets/brand/). Die SVG-Dateien sind
 | `favicon.svg`, `favicon.ico` | Browser-Tab, mit dickeren Linien für sehr kleine Größen |
 | `social-preview.png` | Vorschaubild für Links, 1280 × 640 |
 
+### Ähnliche Marken
+
+Bildsuche in TMview durch den Eigentümer am 2026-12-19. Ähnlichster gemeldeter Treffer: EU-Bildmarke 018679056
+(AcceleRail Advisors GmbH, eingetragen, Klassen 35, 39 und 42).
+
+- **Gemeinsam:** ein R aus zwei Linien, die von links kommen, weiß auf dunkelblauer Kachel.
+- **Anders:** dort Gleise mit Schwellen und Leiterbahnen, dünne Linien, kein Rot, anderer Unterbau. Bei uns ein
+  laufendes R mit rotem Bein.
+- **Einschätzung, keine Rechtsberatung:** Verwechslung unwahrscheinlich. Klasse 42 kann aber auch
+  Softwareentwicklung umfassen.
+- **Offen vor der Veröffentlichung:** genaues Verzeichnis der Klasse 42 ansehen, im Zweifel fachlich prüfen lassen.
+
 ## Farben
 
 | Rolle | Helles Design | Dunkles Design |
