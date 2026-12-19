@@ -15,7 +15,7 @@ korrigierbar, **[O]** = offen.
 
 Kleine Vereine richten Volks-, Stadt- und Trailläufe mit 50 bis 500 Teilnehmenden aus, meist
 ohne Chip-Zeitmessung und mit Ehrenamtlichen, die das Werkzeug nur am Veranstaltungstag
-bedienen. Vorhandene Lösungen sind entweder Windows-Programme alter Bauart (WinLaufen, Winlauf),
+bedienen. Vorhandene Lösungen sind entweder Windows-Programme alter Bauart (WinLaufen, Winlauf, Tria),
 kosten Gebühren pro Teilnehmer bzw. verlangen Hardware (RACE RESULT) oder sind auf andere
 Sportarten zugeschnitten (Ready2Race: Regatten).
 
@@ -380,6 +380,10 @@ Lösung **[V]**: Ausleihe pro Veranstaltung (Check-out/Check-in).
 
 - Stufe 1: **Import** von Voranmeldungen per CSV/Excel mit Spaltenzuordnung, **Nachmeldung** vor
   Ort im Werkzeug **[V]**.
+- **Umstieg von Tria [V]:** Läufer und alte Ergebnisse kommen über den Excel- oder Text-Export von Tria
+  und denselben Import mit Spaltenzuordnung. Dafür gibt es eine fertige Zuordnung. Das eigene
+  Dateiformat von Tria (`.tri`) wird nicht gelesen. Der Aufbau des Exports ist noch zu prüfen **[O]**.
+  Hintergrund: [Marktanalyse](../marktanalyse.md).
 - **Startgeld** je Wettbewerb nach Alter und Meldezeitpunkt, mit Nachmeldegebühr **[E]**.
 - **Teilnehmerlimit** je Veranstaltung oder Wettbewerb mit Nachrückerliste **[E]**. Ohne eigene
   Online-Anmeldung wirkt es beim Import und bei der Nachmeldung **[V]**.

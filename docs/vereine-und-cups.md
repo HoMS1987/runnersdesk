@@ -129,7 +129,14 @@ gegen Doppelprämierung, Beträge in Złoty.
 - [Bieg bez Granic](https://running.life/pl/wydarzenie/bieg-bez-granic-gubin)
 - [Bieg Miodobrania 2024](https://superczas.pl/miodobranie2024/userfiles/events/504/regulamin_bieg-miodobrania-ku_owskiego-2024_pl.pdf), [Superczas](https://superczas.pl/oferta), [B4Sport](https://b4sportonline.pl/organizator/), [Competit](https://competit.pl/en/)
 
-## Zusätzliche Frage an den LTSV
+## Zusätzliche Fragen an den LTSV
 
-Das Anforderungsdokument ist vereinsneutral, die Fragen stehen dort allgemein formuliert. Nur für den
-LTSV bleibt zu Frage 6: Ist mit der Jahresrangliste der AusdauerCup Spree-Neiße gemeint?
+Das Anforderungsdokument ist vereinsneutral, die Fragen stehen dort allgemein formuliert. Nur den
+LTSV betreffen:
+
+- Ist mit der Jahresrangliste der AusdauerCup Spree-Neiße gemeint (zu Frage 6)?
+- Die Ergebnislisten stammen offenbar aus Tria. Welche Version läuft auf welchem Rechner?
+- Was funktioniert mit Tria gut und soll so bleiben, was ist umständlich?
+- Kommen die Zeiten aus TriaZeit, oder werden sie von Hand eingetragen?
+- Warum wird der Cup in Excel gerechnet und nicht mit der Serienfunktion von Tria?
+- Gibt es einen Beispiel-Export aus Tria mit erfundenen Daten, um den Import zu entwickeln?
