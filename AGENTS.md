@@ -1,0 +1,48 @@
+# Agent instructions
+
+Software for small clubs that organise running events: registration, timing with phones, results,
+certificates and, later, cup scoring across clubs. The application name is still open.
+
+## Project status
+
+Requirements phase. There is no code yet. Do not scaffold projects or write product code until the
+owner says that the first club has reviewed the requirements and gives the go-ahead.
+
+## Where to find what
+
+| File | Content |
+|---|---|
+| `docs/adrs/` | Architecture decisions |
+| `docs/specs/2026-12-18-gesamtdesign-design.md` | Overall design |
+| `docs/anforderungen-verein.md` | Requirements for the club, with stages |
+| `docs/vereine-und-cups.md` | Clubs, rules of two race series (cup test cases), Poland |
+| `docs/feature-ideen.md` | Ideas, not decided |
+| `docs/tech-analyse.md`, `docs/marktanalyse.md` | Background research |
+| `docs/anforderungen.md` | Original notes from 2019, kept unchanged |
+
+Accepted ADRs take precedence over the design, and the design over the research documents. If the
+club requirements contradict the design, ask the owner.
+
+## Working on the documents
+
+- Documents in `docs/` are German. `README.md` and this file are English.
+- The design marks statements as **[E]** decided by the owner, **[V]** proposal, **[O]** open. Only
+  use **[E]** for something the owner actually decided.
+- Requirement numbers (`A-01` etc.) are stable. Append new ones, never renumber or reuse them.
+- `docs/anforderungen-verein.md` is written for volunteers: plain language, no technical terms.
+  Update its date when the content changes.
+- A change to a requirement usually affects both the club document and the design. Keep them in step.
+- New architecture decisions get an ADR based on `docs/adrs/template.md`.
+- Mark unverified claims as such and list sources for research.
+- Do not commit PDFs. They are generated outside the repository when needed.
+
+## Guardrails for every design choice
+
+- Easy for volunteers who use the software once a year, without training.
+- Works at the finish line without internet. No recorded time may be lost if a phone, the Wi-Fi or
+  the laptop fails.
+- No special hardware required.
+- Runs locally on a single computer and on a server, from the same code base.
+- Only dependencies with an OSI-approved licence. The project's own licence is still open.
+- Personal data is encrypted with the club key. Never put real runner data, result lists or
+  personal contact details into the repository, tests or examples.
