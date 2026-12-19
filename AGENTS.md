@@ -18,6 +18,7 @@ owner says that the first club has reviewed the requirements and gives the go-ah
 | `docs/vereine-und-cups.md` | Clubs, rules of two race series (cup test cases), Poland |
 | `docs/tria-analyse.md` | Analysis of Tria and TriaZeit, the software the first club uses |
 | `docs/datenschutz.md` | Data protection: legal basis, retention periods |
+| `docs/namensideen.md` | Name ideas with availability checks, including rejected ones |
 | `docs/feature-ideen.md` | Ideas, not decided |
 | `docs/tech-analyse.md`, `docs/marktanalyse.md` | Background research |
 | `docs/anforderungen.md` | Original notes from 2019, kept unchanged |

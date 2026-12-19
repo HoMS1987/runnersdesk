@@ -1,0 +1,60 @@
+# Namensideen für die Anwendung
+
+Stand: 2026-12-19. Hier werden alle Ideen gesammelt, auch verworfene. Der Name ist noch nicht entschieden.
+
+**Wunsch des Eigentümers:** englisch, möglichst einfach, auch mit wenig Englisch verständlich. Richtung
+„RunDesk“ gefällt.
+
+**Geprüft** wurden Domains, GitHub, zum Teil der deutsche App Store und eine kurze Websuche. Markenrechte sind
+**nicht** geprüft, das folgt vor der Entscheidung (DPMA, EUIPO). „frei“ heißt: am Stichtag nicht registriert.
+
+## In der engeren Wahl
+
+| Name | .de | .com | Anmerkung |
+|---|---|---|---|
+| RunnersDesk | frei | frei | nah an RunDesk, einfach, passt zum Arbeitstitel |
+| MyRunDesk | frei | frei | persönlich, einfach |
+| ClubRunDesk | frei | frei | nennt die Zielgruppe, etwas lang |
+| RunEventDesk | frei | frei | beschreibt den Zweck genau, lang |
+| RunDayDesk | frei | frei | der Lauftag im Mittelpunkt |
+| RunRaceDesk | frei | frei | doppelt gemoppelt |
+| RunStartDesk | frei | frei | klingt nur nach dem Start |
+| OpenRunDesk | frei | frei | passt, falls die Software Open Source wird |
+
+## Weitere Ideen
+
+| Name | .de | .com | Anmerkung |
+|---|---|---|---|
+| RunOffice | frei | vergeben | verständlich, erinnert an Büroprogramme |
+| RunControl | frei | vergeben | klingt technisch |
+| RunTable, RaceTable | frei | vergeben | eher nur Ergebnislisten |
+| RunCounter | frei | vergeben | eher Rundenzähler |
+| RunTimeDesk | frei | vergeben | „Runtime“ ist ein Programmierbegriff |
+| RunAndTime | frei | frei | eher nur Zeitnahme |
+| RunnerDesk | frei | vergeben | wie RunnersDesk, ohne .com |
+| ClubRace | frei | vergeben | kann auch Rad- oder Motorsport meinen |
+| EasyFinish, FinishDesk | frei | vergeben | eher nur das Ziel |
+| FinishHelper, TapFinish | frei | frei | eher nur die Zeitnahme |
+| ClubRaceDay, RunClubRace | frei | frei | lang; ClubRaceDay liegt nah an „RaceDay“ von RunSignup |
+| RaceAndClub | frei | frei | sperrig |
+| OpenFinish, FinishClub, FinishBuddy, FinishDay, RunFinish | frei | vergeben | |
+| RaceHelper, RunHelper, SimpleRace, ClubTiming | frei | vergeben | RunHelper gibt es als App |
+
+## Verworfen
+
+| Name | Grund |
+|---|---|
+| RunDesk | .de gehört zum IT-Portal einer deutschen Firma, .com vergeben, GitHub-Projekt gleichen Namens, leicht mit RustDesk (Fernwartung) zu verwechseln |
+| ClubFinish | gefällt dem Eigentümer nicht |
+| ClubRun, EasyRace, RaceDesk, RaceBuddy, StartFinish | beide Domains vergeben, teils vorhandene Apps |
+| RunBase, RunCrew, RunDay, RunHub, RunStation, RunPoint, RunList, RunPlanner, EventRun | beide Domains vergeben, meist vorhandene Apps |
+| RunBoard | vorhandene App, .com vergeben |
+| RunDesq | ungewöhnliche Schreibweise, schwer zu merken |
+| BibTap, FinishTap | .com vergeben; BibTap zu nah am Zeitmesssystem BibTag von MYLAPS |
+
+## Deutsche Ideen
+
+Außerhalb des deutschen Sprachraums nicht verständlich, deshalb zurückgestellt: Zielwart, Laufwart, Zielhelfer,
+Laufbüro, Rundenwart, Zielfix (.de und .com frei), Lauftag, Zieltipp, Zielstrich, Zielkanal, Vereinslauf,
+Zieleinlauf, Lauffix, Start und Ziel (.de vergeben), Laufzettel, Laufwerk, Startklar, Laufmeister, Zielzeit
+(beide vergeben).
