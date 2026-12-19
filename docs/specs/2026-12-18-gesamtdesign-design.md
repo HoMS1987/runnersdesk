@@ -34,7 +34,8 @@ Varianten verbauen **[V]**.
 |---|---|---|
 | 1 | Eigene Läufe eines Vereins ausrichten: Läufer, Veranstaltung, Zeitnahme, Ergebnisse, Urkunden | **[E]** zuerst |
 | 2 | Cupwertung über mehrere Ausrichter | **[E]** zweite Stufe |
-| später | Online-Anmeldung, weitere Wertungsarten (Gewichtslauf, Mehrkampf, Mannschaft), Capacitor-App, Hosting-Angebot | **[V]** |
+| später | Online-Anmeldung, weitere Wertungsarten (Gewichtslauf, Mehrkampf, Mannschaft), Hosting-Angebot | **[V]** |
+| nach dem ersten Feldtest | Android-Paket der Zeitnahme (6.4) | **[E]** |
 
 ## 3. Ziele, Nicht-Ziele, Anti-Ziele
 
@@ -201,6 +202,11 @@ Grundlage: [tech-analyse.md](../tech-analyse.md), Abschnitt 3. Vom Eigentümer b
 - **Live-Anzeige** von Zwischenständen und Ergebnissen auf einem Bildschirm oder Handy, z. B. für
   Moderation und Siegerehrung, über dieselbe SignalR-Verbindung; ohne Personendaten nur mit
   Startnummern **[E]**.
+- **Android-Paket als Zusatz** **[E]**: APK mit Capacitor aus demselben Web-Code, nach dem ersten
+  Feldtest. Der Server liefert es selbst aus; der QR-Code führt auf eine Beitrittsseite mit „Im
+  Browser starten“ und „App installieren“. iOS bleibt bei der Web-App. Einstellbare Server-Adresse
+  und Abgleich der Protokollversion sind ab Stufe 1 vorgesehen
+  ([ADR 0018](../adrs/0018-android-paket-als-zusatz.md)).
 - **Wie genau Zeiten genommen werden**, klärt der Eigentümer mit dem Verein **[O]**. Die
   Architektur unterstützt mindestens: Einzelgerät mit Startnummer pro Tipp, Zwei-Personen-
   Verfahren, Rundenzählung.
