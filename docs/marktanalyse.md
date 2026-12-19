@@ -32,28 +32,12 @@ Teilnehmende, ehrenamtliche Helfer, oft keine Chip-Zeitmessung, kleines oder kei
 | PikaTimer | Windows-Software für Zeitnahme und Auswertung | aktiv (Version 1.6), eigene Altersklassen und Wertungen | eher auf RFID-Zeitmessung ausgerichtet |
 | resulter | Ergebnisse und Urkunden | Cupwertung laut Beschreibung geplant | Urkunden-Download pro Teilnehmer |
 
-### Kostenlos, Quellcode nicht gefunden: Tria
+### Tria und TriaZeit
 
-Tria von Gerhard Selten ist ein Windows-Programm zur Auswertung von Ausdauerwettkämpfen. Die
-Ergebnislisten des LTSV aus 2026 (drei geprüft) tragen Namen und Logo von Tria im Seitenkopf. Der Verein
-nutzt es also sehr wahrscheinlich. Angaben laut Handbuch 12.4 und triazeit.de, nicht selbst getestet:
-
-| Bereich | Umfang |
-|---|---|
-| Wettbewerbe | 1 bis 8 Disziplinen (auch reine Läufe), bis zu 16 Wettkämpfe je Veranstaltung |
-| Wertung | Altersklassen, Mannschaften, Rundenrennen, Stundenrennen mit Reststrecke |
-| Serien | Cup oder Liga mit bis zu 20 Veranstaltungen und Streichergebnissen |
-| Urkunden | über die Serienbrieffunktion von Word |
-| Austausch | Import aus Excel und Text, Export nach Excel, Text, PDF und HTML |
-| Zeitnahme | nicht enthalten, dafür Zusatzprogramm TriaZeit oder Import aus anderen Systemen |
-| System | Windows ab XP |
-
-**Pflege:** vermutlich eingestellt. Laut einer Suchzusammenfassung zu selten.de ist der Entwickler
-verstorben. Die Seite war nicht abrufbar, das ist nicht bestätigt. Das neueste gefundene Handbuch ist
-von 2018.
-
-**Bedeutung für uns:** Tria ist beim LTSV die Messlatte für die Auswertung. Mehrwert entsteht durch
-Zeitnahme per Handy, Urkunden ohne Word, einfache Bedienung und laufende Pflege.
+Kostenlose Windows-Programme für Auswertung (Tria) und Zeitnahme (TriaZeit), Quellcode unter GPL-3.0. Der
+LTSV nutzt Tria sehr wahrscheinlich: Drei geprüfte Ergebnislisten aus 2026 tragen Namen und Logo. Die
+letzte Version ist von 2018, der Entwickler ist verstorben. Ein Nachfolgeteam möchte die Programme pflegen.
+Damit ist Tria beim LTSV die Messlatte für die Auswertung. Einzelheiten: [tria-analyse.md](tria-analyse.md).
 
 ## Abgleich mit den Anforderungen
 

@@ -11,6 +11,7 @@ Status: concept phase, no code yet.
 - [Requirements (2019)](docs/anforderungen.md)
 - [Market analysis](docs/marktanalyse.md)
 - [Clubs, race series and Poland](docs/vereine-und-cups.md)
+- [Analysis of Tria and TriaZeit](docs/tria-analyse.md)
 - [Data protection research](docs/datenschutz.md)
 - [Feature ideas](docs/feature-ideen.md)
 - [Technical analysis](docs/tech-analyse.md)
