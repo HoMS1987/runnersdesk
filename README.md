@@ -10,6 +10,7 @@ Status: concept phase, no code yet.
 - [Requirements for the club (draft)](docs/anforderungen-verein.md)
 - [Requirements (2019)](docs/anforderungen.md)
 - [Market analysis](docs/marktanalyse.md)
+- [Clubs, race series and Poland](docs/vereine-und-cups.md)
 - [Feature ideas](docs/feature-ideen.md)
 - [Technical analysis](docs/tech-analyse.md)
 - [Overall design (draft)](docs/specs/2026-12-18-gesamtdesign-design.md)
