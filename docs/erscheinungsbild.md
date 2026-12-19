@@ -31,9 +31,18 @@ Bildsuche in TMview durch den Eigentümer am 2026-12-19. Ähnlichster gemeldeter
   laufendes R mit rotem Bein.
 - **Klasse 42 laut Eintrag:** Supply-Chain-Management- und E-Business-Portale, IT-Beratung einschließlich
   Prozessanalyse und Anforderungsmanagement. Nichts zu Sport, Veranstaltungen oder Zeitmessung.
-- **Einschätzung, keine Rechtsberatung:** Verwechslung unwahrscheinlich, das Icon bleibt. Die übrigen Treffer waren
-  laut Eigentümer weiter entfernt.
-- **Regel daraus:** Das rote Bein gehört immer dazu, die einfarbige Fassung nur dort, wo Farbe nicht möglich ist.
+- **Einschätzung, keine Rechtsberatung:** Verwechslung unwahrscheinlich.
+
+Zweiter Treffer: Bildmarke „R“ der ROOQ GmbH, Aachen (Sensoren und App für Boxtraining), UK00917926712, eingetragen,
+Klassen 9, 25, 28, 41 und 42, darunter Software, Apps und die Organisation von Sportveranstaltungen. Das Bild fehlte
+in TMview. Auf archivierten Seiten der Firma (2021) ist das Logo ein weißes, links offenes R mit rotem Fuß auf
+dunkelblauem Grund. Ob genau dieses Bild eingetragen ist, ist nicht bestätigt.
+
+- **Gemeinsam:** links offenes R, Weiß und Rot auf Dunkelblau, roter unterer Teil, Sportsoftware.
+- **Anders:** ein kantiger, massiver Buchstabe statt zweier runder Bahnen; das Rot ist dort ein Pfeil hinten links,
+  bei uns das vordere Bein.
+- **Einschätzung, keine Rechtsberatung:** näher als der erste Treffer. Vor der Veröffentlichung klären.
+- **Offen:** Gibt es noch eine EU-Marke dazu (vermutlich 017926712)? Wird das Rot im Icon anders gesetzt?
 
 ## Farben
 
