@@ -432,6 +432,8 @@ Lösung **[V]**: Ausleihe pro Veranstaltung (Check-out/Check-in).
 ### 6.12 Erscheinungsbild des Vereins
 
 - Vereinsfarben und Vereinslogo sind anpassbar **[E]**.
+- Helles und dunkles Design, standardmäßig passend zur Einstellung des anzeigenden Geräts **[E]**
+  ([ADR 0021](../adrs/0021-helles-und-dunkles-design.md)).
 - Wirkung **[V]**: Oberfläche (Kopfzeile, Akzentfarben), Ergebnislisten, Start- und
   Teilnehmerlisten, Kassenübersicht, Live-Anzeige und als Vorschlag in neuen Urkundenvorlagen.
   Die Zeitnahme-App zeigt höchstens Logo und Akzentfarbe, damit sie schlicht und gut lesbar
