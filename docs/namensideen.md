@@ -5,6 +5,12 @@ Stand: 2026-12-19. Hier werden alle Ideen gesammelt, auch verworfene. Der Name i
 **Wunsch des Eigentümers:** englisch, möglichst einfach, auch mit wenig Englisch verständlich. Richtung
 „RunDesk“ gefällt.
 
+**Aktueller Favorit: RunnersDesk** (Eigentümer, 2026-12-19), noch keine endgültige Entscheidung.
+
+Am 2026-12-19 waren dafür frei: Domains .de, .com, .org und .app, der Name auf GitHub, npm, NuGet und Docker Hub.
+Für .eu und .pl gab es keinen DNS-Eintrag. Keine gleichnamige Software in Websuche und deutschem App Store
+gefunden. Offen: Markenrecherche bei DPMA und EUIPO, auch nach ähnlichen Namen.
+
 **Geprüft** wurden Domains, GitHub, zum Teil der deutsche App Store und eine kurze Websuche. Markenrechte sind
 **nicht** geprüft, das folgt vor der Entscheidung (DPMA, EUIPO). „frei“ heißt: am Stichtag nicht registriert.
 
@@ -12,7 +18,7 @@ Stand: 2026-12-19. Hier werden alle Ideen gesammelt, auch verworfene. Der Name i
 
 | Name | .de | .com | Anmerkung |
 |---|---|---|---|
-| RunnersDesk | frei | frei | nah an RunDesk, einfach, passt zum Arbeitstitel |
+| **RunnersDesk** | frei | frei | Favorit; nah an RunDesk, einfach, passt zum Arbeitstitel |
 | MyRunDesk | frei | frei | persönlich, einfach |
 | ClubRunDesk | frei | frei | nennt die Zielgruppe, etwas lang |
 | RunEventDesk | frei | frei | beschreibt den Zweck genau, lang |
