@@ -31,6 +31,7 @@ club requirements contradict the design, ask the owner.
   use **[E]** for something the owner actually decided.
 - Requirement numbers (`A-01` etc.) are stable. Append new ones, never renumber or reuse them.
 - `docs/anforderungen-verein.md` is written for volunteers: plain language, no technical terms.
+  It goes to several clubs, so it names no club, cup or place.
   Update its date when the content changes.
 - A change to a requirement usually affects both the club document and the design. Keep them in step.
 - New architecture decisions get an ADR based on `docs/adrs/template.md`.

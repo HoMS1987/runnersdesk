@@ -1,6 +1,6 @@
 # Software für Laufveranstaltungen: Anforderungen
 
-Entwurf zur Abstimmung mit dem LTSV Forst 1990 e.V.
+Entwurf zur Abstimmung mit interessierten Vereinen
 Stand: 19.12.2026
 
 ## Worum es geht
@@ -10,9 +10,9 @@ durchführen und auswerten kann: von der Anmeldung über die Zeitnahme bis zur E
 Urkunde. Sie soll ohne besondere Technik auskommen. Ein Laptop am Ziel und die Handys der
 Helferinnen und Helfer reichen aus.
 
-Gedacht ist sie für kleinere Vereine wie den LTSV, die mehrere Läufe im Jahr mit jeweils einigen
-Dutzend bis wenigen Hundert Teilnehmenden ausrichten. Der LTSV und die Vereine des Sparkassen
-Lauf- und Walking-Cups Spree-Neiße wären die ersten, die sie nutzen und mitgestalten.
+Gedacht ist sie für kleinere Vereine, die einen oder mehrere Läufe im Jahr mit jeweils einigen
+Dutzend bis wenigen Hundert Teilnehmenden ausrichten. Auch Laufserien und Cups, an denen mehrere
+Vereine beteiligt sind, sollen sich damit auswerten lassen.
 
 Dieses Dokument beschreibt, was die Software können soll. Es ist ein Entwurf: Ziel ist, gemeinsam
 herauszufinden, was im Vereinsalltag wirklich gebraucht wird, was fehlt und was überflüssig ist.
@@ -79,7 +79,7 @@ Am Ende stehen Fragen an den Verein. Die Antworten fließen direkt in die nächs
 | A-22 | Weitere Standards sind wählbar, z. B. für Österreich, die Schweiz oder internationale Masters-Wettkämpfe. | 1 |
 | A-23 | Ein Verein kann einen Standard kopieren und anpassen oder einen eigenen anlegen. | 1 |
 | A-24 | Vereine eines Cups legen gemeinsam einen Standard fest. Weicht ein Cup-Lauf davon ab, weist die Software darauf hin. | 2 |
-| A-25 | Für Walking können eigene Altersklassen gelten, z. B. bis 64 und ab 65 Jahre wie im Cup. | 1 |
+| A-25 | Für Walking können eigene Altersklassen gelten, z. B. bis 64 und ab 65 Jahre. | 1 |
 
 ## 4. Anmeldung
 
@@ -200,13 +200,13 @@ Diese Fragen helfen, die Anforderungen an die Praxis des Vereins anzupassen.
 
 ### Wertungen
 
-6. Wie entsteht die Jahresrangliste heute (Punkte, Zeiten, Anzahl Läufe)? Ist damit der
-   AusdauerCup Spree-Neiße gemeint, und wird er fortgeführt?
-7. Wie wird der Cup-Stand heute zusammengeführt, und wer liefert wem welche Daten?
+6. Gibt es eine Jahresrangliste, und wie entsteht sie (Punkte, Zeiten, Anzahl Läufe)?
+7. Nehmt ihr an einem Cup oder einer Laufserie teil? Wie wird der Stand heute zusammengeführt, und
+   wer liefert wem welche Daten?
 8. Welche Altersklassen und Wertungen werden heute bei den eigenen Läufen genutzt? Weicht
    etwas von den Regeln des Leichtathletik-Verbands ab?
-9. Wie läuft der Gewichtslauf ab, und welche weiteren Sonderformen gibt es (z. B. 4-Kampf,
-   Mannschaftswettbewerbe, Neujahrslauf ohne Anmeldung)?
+9. Welche Sonderformen gibt es (z. B. Stundenlauf, Gewichtslauf, Mehrkampf,
+   Mannschaftswettbewerbe, Läufe ohne Anmeldung), und wie laufen sie ab?
 
 ### Wünsche
 
@@ -216,13 +216,13 @@ Diese Fragen helfen, die Anforderungen an die Praxis des Vereins anzupassen.
     Ablauf auszuprobieren?
 13. Wäre es am Ziel hilfreich, schon vorher zu sehen, wer gleich ankommt? Eine Idee: Eine Person
     steht einige hundert Meter vor dem Ziel und tippt die Startnummern ins Handy.
-14. Nehmen regelmäßig Läuferinnen und Läufer aus Polen teil? Welche Unterlagen wären auf Polnisch
-    hilfreich?
+14. Nehmen regelmäßig Läuferinnen und Läufer aus dem Ausland teil? Welche Unterlagen wären in einer
+    anderen Sprache hilfreich?
 
 ### Datenschutz
 
 15. Wie lange sollen Läuferdaten gespeichert bleiben? Passen drei Jahre nach der letzten Teilnahme?
-16. Wofür wird die Adresse auf dem Anmeldeformular gebraucht? Könnte sie entfallen?
+16. Welche Angaben fragt ihr bei der Anmeldung ab? Wird die Adresse gebraucht?
 
 ## 12. Nächste Schritte
 

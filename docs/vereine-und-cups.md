@@ -128,3 +128,13 @@ gegen Doppelprämierung, Beträge in Złoty.
 - [SachsenEnergie Läufer-Cup: Regelwerk](https://oberlausitzer-laeufercup.de/regelwerk/)
 - [Bieg bez Granic](https://running.life/pl/wydarzenie/bieg-bez-granic-gubin)
 - [Bieg Miodobrania 2024](https://superczas.pl/miodobranie2024/userfiles/events/504/regulamin_bieg-miodobrania-ku_owskiego-2024_pl.pdf), [Superczas](https://superczas.pl/oferta), [B4Sport](https://b4sportonline.pl/organizator/), [Competit](https://competit.pl/en/)
+
+## Zusätzliche Fragen an den LTSV
+
+Das Anforderungsdokument ist vereinsneutral, damit es an mehrere Vereine gehen kann. Diese Fragen
+betreffen nur den LTSV:
+
+- Ist mit der Jahresrangliste der AusdauerCup Spree-Neiße gemeint, und wird er fortgeführt?
+- Wie laufen der Gewichtslauf und der 4-Kampf ab, wie der Neujahrslauf ohne Anmeldung?
+- Nehmen regelmäßig Läuferinnen und Läufer aus Polen teil? Was wäre auf Polnisch hilfreich?
+- Wofür wird die Adresse auf dem Anmeldeformular gebraucht? Könnte sie entfallen?
