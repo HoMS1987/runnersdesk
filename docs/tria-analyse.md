@@ -70,9 +70,11 @@ Der letzte Punkt könnte erklären, warum der Cup in Excel gerechnet wird (Vermu
 Zwei-Personen-Verfahren, Prüfliste, Startwellen, Stundenlauf mit Reststrecke, Anzeige für die Moderation,
 Vorschläge beim Tippen, Streichergebnisse und Punktetabelle im Cup.
 
-### Vorschläge zur Übernahme
+### Übernahme
 
-| Nr. | Idee | Nutzen | Vorschlag |
+Die Punkte 1 bis 9 sind beschlossen und stehen in Design und Vereinsdokument. 10 und 11 sind Ideen für später.
+
+| Nr. | Idee | Nutzen | Stufe |
 |---|---|---|---|
 | 1 | Zeiten aus Text- und CSV-Dateien importieren, Spalten zuordnen, Zuordnung merken | jedes Messsystem mit Dateiexport ist nutzbar | Stufe 1 |
 | 2 | Fertige Zuordnung für TriaZeit (`.trz`) | leichter Umstieg, Parallelbetrieb | Stufe 1 |
@@ -96,6 +98,11 @@ einzelne Hersteller. Der allgemeine Dateiimport deckt die Hersteller mit ab und 
 Sie passen in das vorhandene Modell: eigene Quelle neben „Handy“ und „manuell“, getrennt gespeichert, je
 Wettbewerb ist eine Quelle maßgeblich. Beim Import ist zu wählen, ob die Datei Uhrzeiten oder Laufzeiten ab
 Start enthält.
+
+## Keine Fortführung von Tria
+
+Wir entwickeln eine eigenständige Lösung unter eigenem Namen und führen Tria nicht weiter (entschieden am
+2026-12-19). Ein Austausch mit dem Team von triazeit.de ist denkbar.
 
 ## Lizenz
 

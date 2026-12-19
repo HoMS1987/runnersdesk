@@ -183,6 +183,8 @@ Cup (Stufe 2) ── beteiligte Vereine, Regeln, Altersklassen-Standard, freigeg
   Schreibweisen, statt freiem Text an der Person.
 - **Ohne Wertung [E]:** Wettbewerbe und einzelne Meldungen können ohne Wertung laufen. Der
   Ausschluss nur aus der Cupwertung ist eine eigene Angabe.
+- **Sonderwertung (Stufe 2) [E]:** zusätzliche Wertung im selben Lauf, z. B. Kreismeisterschaft, nur für dafür
+  gemeldete Teilnehmende.
 - **Bestenlisten [E]:** ewige Bestenliste und Streckenrekorde je Lauf (Stufe 2), mit Import alter
   Ergebnisse. Nur Läufe mit derselben Strecke sind vergleichbar **[V]**.
 
@@ -223,6 +225,18 @@ Grundlage: [tech-analyse.md](../tech-analyse.md), Abschnitt 3. Vom Eigentümer b
   - Parallelbetrieb: Manuelle und per Handy erfasste Zeiten stehen getrennt nebeneinander und
     überschreiben sich nicht. Pro Wettbewerb ist festgelegt, welche Quelle gilt. Eine
     Vergleichsansicht zeigt Abweichungen je Startnummer **[V]**.
+- **Import fremder Zeiten** **[E]**: Text- und CSV-Dateien mit merkbarer Spaltenzuordnung, fertige Zuordnung
+  für TriaZeit, danach ein Bericht über übernommene und abgelehnte Zeilen
+  ([ADR 0020](../adrs/0020-fremde-zeiten-per-dateiimport.md)). Beim Import ist anzugeben, ob die Datei
+  Uhrzeiten oder Laufzeiten ab Start enthält; ein Uhrversatz ist einstellbar **[V]**.
+- **Doppelte Erfassung** derselben Startnummer innerhalb weniger Sekunden wird zusammengefasst **[E]**. Die
+  Ereignisse bleiben gespeichert, nur die Auswertung zählt sie einmal. Das Zeitfenster ist voreingestellt und
+  deutlich kürzer als eine Runde **[V]**.
+- **Abgleichansicht** **[E]**: Zeiten und Startnummern nebeneinander, Abweichungen farbig und zusätzlich mit
+  Symbol, damit die Anzeige auch bei Farbsehschwäche lesbar ist **[V]**.
+- **Warnung bei unbekannter Startnummer** am Handy **[E]**. Das Gerät erhält dafür nur die vergebenen Nummern,
+  keine Namen. Der Eintrag wird trotzdem gespeichert **[V]**.
+- **Status je Meldung** **[E]**: nicht angetreten, aufgegeben, disqualifiziert (mit Grund).
 - **Live-Anzeige** von Zwischenständen und Ergebnissen auf einem Bildschirm oder Handy, z. B. für
   Moderation und Siegerehrung, über dieselbe SignalR-Verbindung; ohne Personendaten nur mit
   Startnummern **[E]**.
@@ -391,6 +405,7 @@ Lösung **[V]**: Ausleihe pro Veranstaltung (Check-out/Check-in).
   verworfen **[V]**.
 - **Kassenübersicht** am Ende des Tages: eingenommene Startgebühren je Wettbewerb und Zahlungsart,
   als PDF für die Vereinskasse **[E]**.
+- **Vereinsmeldung (Stufe 2) [E]:** Eine Person meldet mehrere Teilnehmende gemeinsam an.
 - Eigene Online-Anmeldung später **[V]**.
 - Wie die Voranmeldung beim LTSV heute läuft, ist offen **[O]**.
 

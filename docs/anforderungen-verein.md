@@ -69,6 +69,7 @@ Am Ende stehen Fragen an den Verein. Die Antworten fließen direkt in die nächs
 | A-16 | Start- und Teilnehmerlisten können gedruckt werden. | 1 |
 | A-17 | Für eine Veranstaltung oder einen Wettbewerb kann ein Teilnehmerlimit gelten. Ist es erreicht, führt die Software eine Nachrückerliste. | 1 |
 | A-18 | Einzelne Teilnehmende oder ganze Wettbewerbe können ohne Wertung laufen, z. B. der Bambinilauf. Ebenso lässt sich jemand nur von der Cupwertung ausnehmen, z. B. beim Walken ohne Stöcke. | 1 |
+| A-19 | In einem Lauf ist eine zusätzliche Wertung möglich, z. B. eine Kreismeisterschaft nur für gemeldete Teilnehmende. | 2 |
 
 ## 3. Altersklassen
 
@@ -90,6 +91,7 @@ Am Ende stehen Fragen an den Verein. Die Antworten fließen direkt in die nächs
 | A-32 | Am Ende des Tages gibt es eine Übersicht über eingenommene Startgebühren, z. B. für die Vereinskasse. | 1 |
 | A-33 | Eine eigene Online-Anmeldung über die Software, ggf. mit Bezahlung. | Später |
 | A-34 | Bei der Anmeldung gibt es ein Häkchen „Daten für künftige Läufe merken“. Ohne Häkchen löscht die Software Kontaktdaten drei Monate nach dem Lauf von selbst. | 1 |
+| A-35 | Eine Person kann mehrere Teilnehmende gemeinsam anmelden, z. B. ein Verein oder eine Schule. | 2 |
 
 ## 5. Zeitnahme am Lauftag
 
@@ -104,11 +106,15 @@ Am Ende stehen Fragen an den Verein. Die Antworten fließen direkt in die nächs
 | A-46 | Der Laptop selbst kann jederzeit als Zeitnahme-Station dienen, falls keine Handys verfügbar sind. | 1 |
 | A-47 | Fällt die Verbindung zwischen Handy und Laptop aus, speichert das Handy weiter und sendet die Daten später nach. | 1 |
 | A-48 | Die Software zeigt an, welche Läufer noch unterwegs sind und welche schon im Ziel sind. | 1 |
-| A-49 | Unstimmigkeiten werden auf einer Prüfliste angezeigt, z. B. eine Startnummer zweimal im Ziel, eine unrealistische Zeit für die Strecke oder unterschiedlich viele Zeiten und Startnummern. Korrekturen bleiben nachvollziehbar. | 1 |
+| A-49 | Unstimmigkeiten werden auf einer Prüfliste angezeigt, z. B. eine Startnummer zweimal im Ziel, eine unrealistische Zeit für die Strecke oder unterschiedlich viele Zeiten und Startnummern. Zeiten und Startnummern stehen dabei nebeneinander, Abweichungen sind farbig markiert. Korrekturen bleiben nachvollziehbar. | 1 |
 | A-50 | Zwischenstände und Ergebnisse können live auf einem Bildschirm oder auf Handys angezeigt werden, z. B. für Moderation und Siegerehrung. | 1 |
 | A-51 | Zeiten, die mit der Stoppuhr genommen und auf Papier notiert wurden, können von Hand eingetragen werden, für einzelne Läufer oder für den ganzen Lauf. Das geht auch ganz ohne Handys. | 1 |
 | A-52 | Werden Zeiten gleichzeitig mit der Stoppuhr und mit Handys genommen, bleiben beide getrennt erhalten. Der Verein legt fest, welche gelten, und kann die Abweichungen je Startnummer vergleichen. | 1 |
 | A-53 | Für Android-Handys gibt es zusätzlich eine App, die sich direkt vom Laptop installieren lässt. Sie ist freiwillig, die Zeitnahme im Browser bleibt möglich. | Später |
+| A-54 | Zeiten aus anderen Zeitmessprogrammen oder Chip-Systemen können als Text- oder CSV-Datei übernommen werden. Danach zeigt die Software, was übernommen wurde, was nicht und warum. | 1 |
+| A-55 | Wird dieselbe Startnummer innerhalb weniger Sekunden doppelt erfasst, zählt sie nur einmal. | 1 |
+| A-56 | Das Handy warnt sofort, wenn eine Startnummer nicht vergeben ist, z. B. bei einem Zahlendreher. | 1 |
+| A-57 | Teilnehmende können als nicht angetreten, aufgegeben oder disqualifiziert (mit Grund) gekennzeichnet werden. | 1 |
 
 ## 6. Ergebnisse und Urkunden
 
@@ -178,7 +184,7 @@ Die Vorschläge beruhen auf einer eigenen Recherche und sind nicht rechtlich gep
 
 ## 10. Bewusst nicht vorgesehen (Stufe 1)
 
-- Zeitmessung mit Chips bzw. Transpondern
+- Eigene Zeitmessung mit Chips bzw. Transpondern (Ergebnisdateien solcher Systeme lassen sich übernehmen, siehe A-54)
 - Apps für die Zeitnahme (Android-App später, siehe A-53; auf dem iPhone bleibt es beim Browser)
 - Online-Anmeldung mit Bezahlung (später)
 - Wertungsarten mit Gewicht, Mehrkampf oder Handicap (später)
