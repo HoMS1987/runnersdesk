@@ -117,8 +117,9 @@ Details und Quellen: [tech-analyse.md](../tech-analyse.md), Abschnitt 1 und 2.
 - **Backend:** ASP.NET Core auf .NET 10 (LTS), self-contained, **kein Native AOT** **[E]**.
 - **ORM:** EF Core **[E]**, getrennte Migrationssätze für SQLite und PostgreSQL **[E]**.
   Keine datenbankspezifischen SQL-Befehle in der Fachlogik **[V]**.
-- **Verwaltungsoberfläche:** Vue 3 mit TypeScript und Vite **[V]** (Eigentümer kennt Vue aus
-  dem workoutcalendar). UI-Bibliothek offen, Kriterium: OSI-Lizenz, gute Barrierefreiheit **[O]**.
+- **Verwaltungsoberfläche:** Vue 3 mit TypeScript und Vite **[E]** (wie im
+  workoutcalendar, [ADR 0005](../adrs/0005-vue-fuer-die-verwaltungsoberflaeche.md)). Fachlogik gehört ins
+  Backend, die Oberfläche bleibt einfach **[V]**. UI-Bibliothek offen, Kriterium: OSI-Lizenz, gute Barrierefreiheit **[O]**.
 - **Zeitnahme-App:** eigene, minimale Web-App mit kleinem Ladevolumen, getrennt vom
   Verwaltungs-Frontend **[V]**. Gemeinsame TypeScript-Typen erlaubt.
 - **Echtzeit:** SignalR für Zeitnahme, Uhrabgleich und Live-Anzeigen **[V]**; Fallback per
