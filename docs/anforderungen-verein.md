@@ -1,11 +1,11 @@
-# Software für Laufveranstaltungen: Anforderungen
+# RunnersDesk – Software für Laufveranstaltungen: Anforderungen
 
 Entwurf zur Abstimmung mit interessierten Vereinen
 Stand: 19.12.2026
 
 ## Worum es geht
 
-Die Idee ist eine Software, mit der ein Verein seine Laufveranstaltungen vorbereiten,
+RunnersDesk soll eine Software werden, mit der ein Verein seine Laufveranstaltungen vorbereiten,
 durchführen und auswerten kann: von der Anmeldung über die Zeitnahme bis zur Ergebnisliste und
 Urkunde. Sie soll ohne besondere Technik auskommen. Ein Laptop am Ziel und die Handys der
 Helferinnen und Helfer reichen aus.

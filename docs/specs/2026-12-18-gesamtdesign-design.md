@@ -1,8 +1,8 @@
-# Gesamtdesign: Software für Laufveranstaltungen kleiner Vereine
+# RunnersDesk – Gesamtdesign: Software für Laufveranstaltungen kleiner Vereine
 
 Datum: 2026-12-18
 Status: Vom Eigentümer freigegeben am 2026-12-19. Die Rückmeldung des ersten Vereins steht noch aus.
-Arbeitstitel: Runners Competition Planner (Name noch offen)
+Name: RunnersDesk **[E]** (früherer Arbeitstitel: Runners Competition Planner)
 
 Grundlagen: [anforderungen.md](../anforderungen.md) (Lastenheft 2019),
 [marktanalyse.md](../marktanalyse.md), [feature-ideen.md](../feature-ideen.md),
@@ -480,7 +480,8 @@ Wie im Projekt workoutcalendar **[E]**:
 
 ### Vom Eigentümer zu entscheiden
 
-6. Name der Anwendung.
+6. Name der Anwendung: entschieden am 2026-12-19, **RunnersDesk** **[E]**
+   ([namensideen.md](../namensideen.md)).
 7. Lizenz (kurz vor Veröffentlichung).
 
 ### Zu prüfen

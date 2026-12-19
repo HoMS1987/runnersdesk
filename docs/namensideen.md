@@ -1,11 +1,12 @@
 # Namensideen für die Anwendung
 
-Stand: 2026-12-19. Hier werden alle Ideen gesammelt, auch verworfene. Der Name ist noch nicht entschieden.
+Stand: 2026-12-19. Hier werden alle Ideen gesammelt, auch verworfene.
 
 **Wunsch des Eigentümers:** englisch, möglichst einfach, auch mit wenig Englisch verständlich. Richtung
 „RunDesk“ gefällt.
 
-**Aktueller Favorit: RunnersDesk** (Eigentümer, 2026-12-19), noch keine endgültige Entscheidung.
+**Entschieden: RunnersDesk** (Eigentümer, 2026-12-19). Begründung: eingängig, leicht verständlich, beschreibt gut,
+was die Software macht. Laufen bleibt der Haupteinsatzzweck, auch falls später andere Sportarten dazukommen.
 
 Am 2026-12-19 waren dafür frei: Domains .de, .com, .org und .app, der Name auf GitHub, npm, NuGet und Docker Hub.
 Für .eu und .pl gab es keinen DNS-Eintrag. Keine gleichnamige Software in Websuche und deutschem App Store
@@ -16,13 +17,13 @@ anderes Wort in einem anderen Bereich. Das ist eine eigene Einschätzung, keine 
 Domain: runnersdesk.com genügt, runnersdesk.de ist nicht nötig.
 
 **Geprüft** wurden Domains, GitHub, zum Teil der deutsche App Store und eine kurze Websuche. Markenrechte sind
-nur für den Favoriten RunnersDesk geprüft. „frei“ heißt: am Stichtag nicht registriert.
+nur für RunnersDesk geprüft. „frei“ heißt: am Stichtag nicht registriert.
 
 ## In der engeren Wahl
 
 | Name | .de | .com | Anmerkung |
 |---|---|---|---|
-| **RunnersDesk** | frei | frei | Favorit; nah an RunDesk, einfach, passt zum Arbeitstitel |
+| **RunnersDesk** | frei | frei | gewählt; nah an RunDesk, einfach, passt zum Arbeitstitel |
 | MyRunDesk | frei | frei | persönlich, einfach |
 | ClubRunDesk | frei | frei | nennt die Zielgruppe, etwas lang |
 | RunEventDesk | frei | frei | beschreibt den Zweck genau, lang |

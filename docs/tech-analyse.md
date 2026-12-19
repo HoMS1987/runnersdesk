@@ -1,4 +1,4 @@
-# Technische Analyse: Runners Competition Planner
+# Technische Analyse: RunnersDesk
 
 Stand: 18.12.2026. Reine Recherche, kein Code, keine Prototypen.
 

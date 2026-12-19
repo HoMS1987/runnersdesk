@@ -1,7 +1,8 @@
 # Agent instructions
 
-Software for small clubs that organise running events: registration, timing with phones, results,
-certificates and, later, cup scoring across clubs. The application name is still open.
+RunnersDesk is software for small clubs that organise running events: registration, timing with phones, results,
+certificates and, later, cup scoring across clubs. The name was decided on 2026-12-19;
+write it as one word with a capital R and D.
 
 ## Project status
 

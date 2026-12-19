@@ -1,6 +1,6 @@
-# Runners Competition Planner
+# RunnersDesk
 
-Concept for a tool that helps small clubs plan and run road-running events: runner management,
+Concept for software that helps small clubs plan and run road-running events: runner management,
 bib assignment, timing, results and certificates.
 
 Status: concept phase, no code yet.
