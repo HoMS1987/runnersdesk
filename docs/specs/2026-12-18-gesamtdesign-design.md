@@ -373,7 +373,10 @@ Wie im Projekt workoutcalendar **[E]**:
 
 1. Wie läuft die Voranmeldung heute (Plattform, Format)?
 2. Welche Werkzeuge werden heute für Zeitnahme, Auswertung, Ergebnislisten und Urkunden genutzt?
-3. Wie werden Zeiten am Ziel genommen (Personen, Verfahren, Engpässe)?
+3. Wie werden Zeiten am Ziel genommen (Personen, Verfahren, Engpässe)? Nach Erinnerung des
+   Eigentümers standen früher immer mehrere Zeitnehmer am Ziel. Offen ist, ob sie sich die Arbeit
+   teilten oder dieselben Läufer doppelt stoppten. Bei doppelter Messung fehlt noch eine Regel,
+   welche Zeit gilt.
 4. Netzwerk am Ziel: WLAN, Hotspot, Mobilfunkempfang?
 5. Wie entsteht die Jahresrangliste des LTSV heute (Punkte, Zeiten, Anzahl Läufe)?
 

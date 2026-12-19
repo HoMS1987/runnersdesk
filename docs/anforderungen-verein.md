@@ -165,7 +165,8 @@ Diese Fragen helfen, die Anforderungen an die Praxis des Vereins anzupassen.
    was ist umständlich?
 2. Wie läuft die Voranmeldung heute ab (welches Portal, in welcher Form kommen die Daten an)?
 3. Wie werden am Ziel die Zeiten genommen? Wie viele Personen sind dafür im Einsatz, und wo wird
-   es bei vielen gleichzeitigen Zieleinläufen eng?
+   es bei vielen gleichzeitigen Zieleinläufen eng? Teilen sich mehrere Personen die Arbeit, oder
+   stoppen sie dieselben Läufer zur Kontrolle doppelt?
 4. Wie viele Personen arbeiten am Lauftag mit dem Computer (Meldestelle, Zeitnahme, Auswertung)?
 5. Gibt es am Ziel WLAN oder Strom? Wie ist der Handyempfang an den Laufstrecken?
 
