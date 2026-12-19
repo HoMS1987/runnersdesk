@@ -16,6 +16,7 @@ owner says that the first club has reviewed the requirements and gives the go-ah
 | `docs/specs/2026-12-18-gesamtdesign-design.md` | Overall design |
 | `docs/anforderungen-verein.md` | Requirements for the club, with stages |
 | `docs/vereine-und-cups.md` | Clubs, rules of two race series (cup test cases), Poland |
+| `docs/datenschutz.md` | Data protection: legal basis, retention periods |
 | `docs/feature-ideen.md` | Ideas, not decided |
 | `docs/tech-analyse.md`, `docs/marktanalyse.md` | Background research |
 | `docs/anforderungen.md` | Original notes from 2019, kept unchanged |

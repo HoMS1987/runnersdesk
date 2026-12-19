@@ -297,9 +297,11 @@ Grundlage: [tech-analyse.md](../tech-analyse.md), Abschnitt 3. Vom Eigentümer b
 - **Wiederherstellungsschlüssel** zum Ausdrucken bei der Einrichtung **[V]**.
 - Ohne entsperrten Schlüssel zeigt die Anwendung nur Startnummern **[E]** (Lastenheft 2019).
 - Lesbar bleiben: Startnummern, Zeiten, **Geburtsjahr**, Altersklasse, Geschlecht, Verein/Team
-  des Läufers **[V]**. Das Geburtsjahr ohne Namen identifiziert niemanden, erlaubt aber
+  des Läufers **[V]**. Das erlaubt
   Altersklassen-Neuberechnung und Plausibilitätsprüfungen ohne entsperrten Schlüssel.
-  Damit sind Zeitnahme und Ergebnisberechnung ohne Personendaten möglich.
+  Damit sind Zeitnahme und Ergebnisberechnung ohne Namen möglich. Diese Angaben bleiben aber
+  **personenbezogen** (Art. 4 DSGVO): Zusammen mit einer veröffentlichten Liste lässt sich die
+  Person bestimmen. Löschfristen und Zugriffsschutz gelten deshalb auch für sie.
 - Suche nach Namen: Entschlüsseln und im Speicher suchen; bei der erwarteten Datenmenge
   ausreichend **[V]**.
 - **Grenze ehrlich benannt:** Während einer aktiven Sitzung könnte ein Betreiber mit
@@ -308,7 +310,20 @@ Grundlage: [tech-analyse.md](../tech-analyse.md), Abschnitt 3. Vom Eigentümer b
 - **Keine** Verschlüsselung der gesamten Datenbankdatei lokal; das liegt beim Eigentümer des
   Rechners **[E]**.
 - Ende-zu-Ende-Verschlüsselung im Browser ist ausgeschlossen **[E]**.
-- Löschfristen für inaktive Läufer, Einwilligungen pro Zweck (Ergebnisliste, Cup) **[V]**.
+- **Löschfristen je Datenart** mit Erinnerung und Sammellöschung **[E]**. Vorgeschlagene Werte
+  **[V]** und Rechtsgrundlagen: [datenschutz.md](../datenschutz.md), Entscheidung:
+  [ADR 0019](../adrs/0019-loeschfristen-und-einwilligungen.md).
+- **Einwilligungen je Zweck** (künftige Läufe, Bestenliste, Veröffentlichung unter 16) mit Datum
+  und Widerruf, Art. 7 DSGVO **[E]**.
+- **Löschen ohne Ergebnislücke** **[E]**: Platz, Zeit und Altersklasse bleiben, Name, Verein,
+  Jahrgang und Startnummer werden geleert (Art. 17 DSGVO).
+- **Veröffentlichung** **[E]**: Altersklasse statt Jahrgang, keine Namen unter 16 ohne Einwilligung.
+- **Betroffenenrechte** **[E]**: Auskunft als Datei, Berichtigung, Löschung und Widerspruch je Person
+  (Art. 15, 16, 17, 21 DSGVO); Vorlage für den Datenschutzhinweis (Art. 13 DSGVO).
+- **Hosting für Vereine** **[E]**: nur mit Vertrag zur Auftragsverarbeitung (Art. 28 DSGVO), auch auf
+  dem Heimserver. Präsentationen und Tests nutzen erfundene Daten.
+- Beim Ausleihen entstehen Kopien auf dem Laptop. Nach der Rückgabe bietet die Software an, die
+  Personendaten dort zu löschen **[V]**.
 - Cup (Stufe 2): Vereine geben Daten bewusst für den Cup frei; diese werden mit einem Cup-Schlüssel
   verschlüsselt **[V]**.
 
@@ -317,6 +332,8 @@ Grundlage: [tech-analyse.md](../tech-analyse.md), Abschnitt 3. Vom Eigentümer b
 - Eingebaute Funktion „Sicherung erstellen“ und „Wiederherstellen“ **[E]**.
 - Sicherungsformat unabhängig von der Datenbank (Archiv mit Daten und Vorlagen), Personendaten
   bleiben darin verschlüsselt **[V]**. Dient auch dem Umzug Laptop → Server.
+- Nach dem Wiederherstellen werden bekannte Löschungen erneut angewendet und fällige Fristen geprüft
+  **[E]**. Alte Sicherungen haben eine eigene Löschfrist **[V]**.
 - Ordnerkopie der portablen Version nur bei beendetem Programm sicher; die Oberfläche weist darauf
   hin **[V]**.
 - Server: zusätzlich Datenbank-Sicherung über das Helm-Chart (CronJob) **[V]**.
@@ -423,6 +440,8 @@ Wie im Projekt workoutcalendar **[E]**:
    Bildschirmsperre, Erhalt der IndexedDB-Daten.
 9. Rundungsregel Handzeitnahme; ÖLV-Regelwerk.
 10. SignPath-Voraussetzungen im Detail.
+11. Datenschutzkonzept vor dem ersten Einsatz mit echten Daten rechtlich prüfen lassen, inkl.
+    Verantwortung beim Cup (Art. 26 DSGVO) und Körpergewicht beim Gewichtslauf (Art. 9 DSGVO).
 
 ## 9. Dem Umsetzenden überlassen
 
