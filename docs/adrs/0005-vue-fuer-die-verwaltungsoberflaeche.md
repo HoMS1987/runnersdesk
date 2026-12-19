@@ -17,6 +17,12 @@ Der Eigentümer kennt Vue aus dem Projekt workoutcalendar.
 Die Verwaltungsoberfläche wird mit Vue 3, TypeScript und Vite gebaut. Die UI-Bibliothek wird in
 einem eigenen ADR gewählt (Kriterien: OSI-Lizenz, Barrierefreiheit, Theming für Vereinsfarben).
 
+**Alternative (geprüft am 2026-12-19): SolidJS 2.0.** Klein, schnell, MIT-Lizenz, stabil seit November 2026.
+Vorerst nicht gewählt: sehr neu, weniger fertige UI-Bausteine, keine Vorkenntnisse beim Eigentümer. Die
+Server-Funktionen von Solid nützen mit einem .NET-Backend wenig. Für die eigenständige Zeitnahme-App
+([ADR 0006](0006-zeitnahme-als-eigene-web-app.md)) bleibt Solid eine Option, falls Vue dort auf älteren
+Handys zu langsam ist. Quelle: [Ankündigung](https://www.solidjs.com/blog/solid-2-0-the-long-hold).
+
 ## Konsequenzen
 
 - Vorhandene Vue-Kenntnisse, großes Ökosystem, gute i18n-Unterstützung.
