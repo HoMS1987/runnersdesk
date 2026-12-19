@@ -29,9 +29,11 @@ Bildsuche in TMview durch den Eigentümer am 2026-12-19. Ähnlichster gemeldeter
 - **Gemeinsam:** ein R aus zwei Linien, die von links kommen, weiß auf dunkelblauer Kachel.
 - **Anders:** dort Gleise mit Schwellen und Leiterbahnen, dünne Linien, kein Rot, anderer Unterbau. Bei uns ein
   laufendes R mit rotem Bein.
-- **Einschätzung, keine Rechtsberatung:** Verwechslung unwahrscheinlich. Klasse 42 kann aber auch
-  Softwareentwicklung umfassen.
-- **Offen vor der Veröffentlichung:** genaues Verzeichnis der Klasse 42 ansehen, im Zweifel fachlich prüfen lassen.
+- **Klasse 42 laut Eintrag:** Supply-Chain-Management- und E-Business-Portale, IT-Beratung einschließlich
+  Prozessanalyse und Anforderungsmanagement. Nichts zu Sport, Veranstaltungen oder Zeitmessung.
+- **Einschätzung, keine Rechtsberatung:** Verwechslung unwahrscheinlich, das Icon bleibt. Die übrigen Treffer waren
+  laut Eigentümer weiter entfernt.
+- **Regel daraus:** Das rote Bein gehört immer dazu, die einfarbige Fassung nur dort, wo Farbe nicht möglich ist.
 
 ## Farben
 
