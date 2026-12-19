@@ -126,8 +126,8 @@ Details und Quellen: [tech-analyse.md](../tech-analyse.md), Abschnitt 1 und 2.
 - **Mandanten:** Jeder Verein ist ein eigener Bereich, auch lokal **[V]**. Ein Server kann
   mehrere Vereine getrennt verwalten. Alle Tabellen mit Vereinsbezug tragen eine Vereins-ID,
   durchgesetzt über einen globalen Abfragefilter in EF Core **[V]**.
-- **Sprachen:** Oberfläche Deutsch und Englisch von Anfang an (i18n), weitere Sprachen später
-  **[V]**.
+- **Sprachen:** Oberfläche Deutsch und Englisch von Anfang an (i18n), weitere Sprachen später,
+  z. B. Polnisch **[V]**.
 
 ### 6.2 Betriebsarten
 
@@ -170,6 +170,21 @@ Cup (Stufe 2) ── beteiligte Vereine, Regeln, Altersklassen-Standard, freigeg
   ob der Verein lokal oder auf einem Server arbeitet. Die Zuordnung derselben Person über
   Vereine hinweg passiert bei der Cup-Auswertung (Name, Geburtsjahr, Verein, Prüfliste), nicht
   über eine vereinsübergreifende Personen-ID.
+
+- **Cup-Regeln (Stufe 2) als Daten [E]:** Punktetabelle, beste n Ergebnisse, Mindestteilnahmen,
+  Kilometerpunkte, Regeln bei Punktgleichheit, höchstens eine Strecke pro Veranstaltung,
+  zulässige Strecken je Altersklasse, Teamwertung nach Teilnehmerzahl mit geteilten (halben)
+  Punkten. Ein Lauf kann zu mehreren Cups mit verschiedenen Regeln gehören.
+  Die Regeln der beiden untersuchten Serien stehen in [vereine-und-cups.md](../vereine-und-cups.md)
+  und dienen als Testfälle **[V]**.
+- **Fremde Ergebnisse im Cup [E]:** Import per CSV/Excel mit Spaltenzuordnung, weil nicht alle
+  Ausrichter dieselbe Software nutzen.
+- **Vereine und Teams [E]:** eigene Entität mit Vorschlägen beim Tippen und Aliasnamen für andere
+  Schreibweisen, statt freiem Text an der Person.
+- **Ohne Wertung [E]:** Wettbewerbe und einzelne Meldungen können ohne Wertung laufen. Der
+  Ausschluss nur aus der Cupwertung ist eine eigene Angabe.
+- **Bestenlisten [E]:** ewige Bestenliste und Streckenrekorde je Lauf (Stufe 2), mit Import alter
+  Ergebnisse. Nur Läufe mit derselben Strecke sind vergleichbar **[V]**.
 
 - **Wertungsart als erweiterbarer Baustein** **[E]**: Stufe 1 liefert „Zeit über feste Distanz“
   und „Strecke in fester Zeit“ (Stundenlauf mit Rundenzählung, ohne Gewicht) **[E]**. Weitere
@@ -248,6 +263,7 @@ Grundlage: [tech-analyse.md](../tech-analyse.md), Abschnitt 3. Vom Eigentümer b
 - Jede Veranstaltung speichert einen Snapshot des verwendeten Standards **[V]**.
 - Cups legen einen Standard fest; Läufe eines Cups mit abweichendem Standard erzeugen eine Warnung
   **[E]**.
+- Disziplinen können eigene Standards haben, z. B. Walking mit zwei Klassen (bis 64, ab 65) **[E]**.
 - Datenmodell-Skizze: [tech-analyse.md](../tech-analyse.md), Abschnitt 4.5.
 
 ### 6.7 Urkunden und Ergebnislisten
@@ -258,7 +274,8 @@ Grundlage: [tech-analyse.md](../tech-analyse.md), Abschnitt 3. Vom Eigentümer b
   voll, gekürzt oder nur Startnummer **[V]**. Technik: MigraDoc **[V]**, Typst als spätere Option.
 - Listenarten laut Lastenheft: pro Distanz, gesamt gemischt, gesamt M/W, AK gemischt, AK M/W.
 - Zusätzlich Start- und Teilnehmerlisten zum Drucken **[E]**.
-- Schriften mit freier Lizenz (SIL OFL) mitliefern; Umlaute und Sonderzeichen in Tests **[V]**.
+- Schriften mit freier Lizenz (SIL OFL) mitliefern, die polnische Zeichen enthalten. Umlaute und polnische
+  Zeichen in Namen gelten für Anzeige, Suche, Sortierung, Import und PDF und werden getestet **[E]**.
 
 ### 6.8 Datenschutz und Verschlüsselung
 
@@ -343,6 +360,11 @@ Lösung **[V]**: Ausleihe pro Veranstaltung (Check-out/Check-in).
 
 - Stufe 1: **Import** von Voranmeldungen per CSV/Excel mit Spaltenzuordnung, **Nachmeldung** vor
   Ort im Werkzeug **[V]**.
+- **Startgeld** je Wettbewerb nach Alter und Meldezeitpunkt, mit Nachmeldegebühr **[E]**.
+- **Teilnehmerlimit** je Veranstaltung oder Wettbewerb mit Nachrückerliste **[E]**. Ohne eigene
+  Online-Anmeldung wirkt es beim Import und bei der Nachmeldung **[V]**.
+- **Zielschluss** je Wettbewerb **[E]**: Spätere Ankünfte werden erfasst und markiert, nicht
+  verworfen **[V]**.
 - **Kassenübersicht** am Ende des Tages: eingenommene Startgebühren je Wettbewerb und Zahlungsart,
   als PDF für die Vereinskasse **[E]**.
 - Eigene Online-Anmeldung später **[V]**.
@@ -387,7 +409,8 @@ Wie im Projekt workoutcalendar **[E]**:
    teilten oder dieselben Läufer doppelt stoppten. Bei doppelter Messung fehlt noch eine Regel,
    welche Zeit gilt.
 4. Netzwerk am Ziel: WLAN, Hotspot, Mobilfunkempfang?
-5. Wie entsteht die Jahresrangliste des LTSV heute (Punkte, Zeiten, Anzahl Läufe)?
+5. Wie entsteht die Jahresrangliste des LTSV heute (Punkte, Zeiten, Anzahl Läufe)? Ist es der
+   „AusdauerCup Spree-Neiße“ von der Webseite?
 
 ### Vom Eigentümer zu entscheiden
 

@@ -51,9 +51,10 @@ Am Ende stehen Fragen an den Verein. Die Antworten fließen direkt in die nächs
 | A-03 | Läufer können angelegt, geändert und gelöscht werden. | 1 |
 | A-04 | Beim Eintippen eines Namens schlägt die Software passende vorhandene Läufer vor. Mögliche doppelte Einträge werden angezeigt. | 1 |
 | A-05 | Läufer, die eine einstellbare Zeit lang nicht mehr teilgenommen haben, können gesammelt gelöscht werden (Datenschutz). | 1 |
-| A-06 | Erfasst werden mindestens Name, Geschlecht, Jahrgang und Verein bzw. Laufgruppe. Weitere Angaben (E-Mail, Adresse, Geburtsdatum) sind optional. | 1 |
+| A-06 | Erfasst werden mindestens Name, Geschlecht, Jahrgang und Verein bzw. Laufgruppe. Weitere Angaben (E-Mail, Adresse, Geburtsdatum, Nationalität) sind optional. | 1 |
 | A-07 | Als Geschlecht stehen männlich, weiblich und divers bzw. nicht-binär zur Verfügung. Wie gewertet wird, stellt der Verein ein. | 1 |
 | A-08 | Läuferdaten können aus Excel importiert und nach Excel exportiert werden. | 1 |
+| A-09 | Vereins- und Teamnamen werden beim Eintippen vorgeschlagen. Verschiedene Schreibweisen desselben Vereins lassen sich zusammenführen, damit z. B. die Teamwertung stimmt. | 1 |
 
 ## 2. Veranstaltungen vorbereiten
 
@@ -61,11 +62,13 @@ Am Ende stehen Fragen an den Verein. Die Antworten fließen direkt in die nächs
 |---|---|---|
 | A-10 | Eine Veranstaltung wird mit Name, Datum und Ort angelegt. Eine Veranstaltung aus dem Vorjahr lässt sich als Vorlage übernehmen. | 1 |
 | A-11 | Zu einer Veranstaltung gehören mehrere Wettbewerbe, z. B. 10 km, 5 km, 2 km und 5 km Walking. | 1 |
-| A-12 | Für jeden Wettbewerb lassen sich Startgebühr, Startzeit und zugelassene Altersklassen festlegen. | 1 |
+| A-12 | Für jeden Wettbewerb lassen sich Startzeit, Zielschluss, zugelassene Altersklassen und Startgebühr festlegen. Die Gebühr kann vom Alter und vom Zeitpunkt der Meldung abhängen, z. B. mit Nachmeldegebühr. | 1 |
 | A-13 | Wertungsarten in Stufe 1: **Zeit über eine feste Strecke** (normaler Lauf) und **Strecke in fester Zeit** (z. B. Stundenlauf mit Rundenzählung). | 1 |
 | A-14 | Weitere Wertungsarten wie Gewichtslauf, Mehrkampf oder Mannschaftswertung können später ergänzt werden. | Später |
 | A-15 | Startnummern werden den Läufern zugeordnet, von Hand oder automatisch aus einem Nummernbereich je Wettbewerb. | 1 |
 | A-16 | Start- und Teilnehmerlisten können gedruckt werden. | 1 |
+| A-17 | Für eine Veranstaltung oder einen Wettbewerb kann ein Teilnehmerlimit gelten. Ist es erreicht, führt die Software eine Nachrückerliste. | 1 |
+| A-18 | Einzelne Teilnehmende oder ganze Wettbewerbe können ohne Wertung laufen, z. B. der Bambinilauf. Ebenso lässt sich jemand nur von der Cupwertung ausnehmen, z. B. beim Walken ohne Stöcke. | 1 |
 
 ## 3. Altersklassen
 
@@ -76,6 +79,7 @@ Am Ende stehen Fragen an den Verein. Die Antworten fließen direkt in die nächs
 | A-22 | Weitere Standards sind wählbar, z. B. für Österreich, die Schweiz oder internationale Masters-Wettkämpfe. | 1 |
 | A-23 | Ein Verein kann einen Standard kopieren und anpassen oder einen eigenen anlegen. | 1 |
 | A-24 | Vereine eines Cups legen gemeinsam einen Standard fest. Weicht ein Cup-Lauf davon ab, weist die Software darauf hin. | 2 |
+| A-25 | Für Walking können eigene Altersklassen gelten, z. B. bis 64 und ab 65 Jahre wie im Cup. | 1 |
 
 ## 4. Anmeldung
 
@@ -114,9 +118,10 @@ Am Ende stehen Fragen an den Verein. Die Antworten fließen direkt in die nächs
 | A-62 | Ergebnislisten tragen Vereinslogo und Veranstaltungsname. Welche Spalten erscheinen, ist einstellbar. | 1 |
 | A-63 | Für Veröffentlichungen kann gewählt werden, ob Namen voll, gekürzt oder gar nicht (nur Startnummer) erscheinen. | 1 |
 | A-64 | Der Verein gestaltet eine Urkundenvorlage selbst: Er lädt einen Hintergrund hoch (z. B. aus Word oder Canva als PDF oder Bild) und platziert darauf Felder wie Name, Platz, Altersklasse und Zeit. | 1 |
-| A-65 | Urkunden werden automatisch für alle Teilnehmenden oder z. B. nur für die Altersklassensieger erstellt und gedruckt. | 1 |
+| A-65 | Urkunden werden automatisch für alle Teilnehmenden oder z. B. nur für die Altersklassensieger erstellt und gedruckt. Sie stehen kurz nach dem Zieleinlauf bereit, rechtzeitig zur Siegerehrung. | 1 |
 | A-66 | Ergebnisse vergangener Veranstaltungen bleiben gespeichert und können später wieder aufgerufen werden. | 1 |
 | A-67 | Das Erscheinungsbild ist an den Verein anpassbar: Vereinsfarben und Vereinslogo erscheinen in der Oberfläche, auf Ergebnis- und Startlisten, in der Live-Anzeige und als Vorschlag für Urkunden. Die Software achtet darauf, dass Texte trotzdem gut lesbar bleiben. | 1 |
+| A-68 | Ewige Bestenlisten und Streckenrekorde je Lauf werden automatisch fortgeführt, z. B. als Top 30. Ältere Ergebnisse lassen sich dafür importieren. | 2 |
 
 ## 7. Cup und Jahresrangliste
 
@@ -124,9 +129,11 @@ Am Ende stehen Fragen an den Verein. Die Antworten fließen direkt in die nächs
 |---|---|---|
 | A-70 | Die Jahresrangliste des Vereins wird automatisch aus den Ergebnissen der eigenen Läufe berechnet. | 2 |
 | A-71 | Cupwertung über mehrere ausrichtende Vereine: Jeder Verein gibt seine Ergebnisse für den Cup frei, die Gesamtwertung entsteht daraus automatisch. | 2 |
-| A-72 | Die Cup-Regeln sind einstellbar, z. B. Punkte je Platz in der Altersklasse, beste Ergebnisse aus einer Anzahl Läufe, Mindestanzahl an Teilnahmen, Vereins- bzw. Teamwertung. | 2 |
+| A-72 | Die Cup-Regeln sind einstellbar, z. B. Punkte je Platz in der Altersklasse, beste Ergebnisse aus einer Anzahl Läufe, Mindestanzahl an Teilnahmen, Zusatzpunkte je Kilometer, Regeln bei Punktgleichheit und Teamwertung nach Teilnehmerzahl. Pro Veranstaltung zählt auf Wunsch nur eine Strecke. | 2 |
 | A-73 | Dieselbe Person wird über die Läufe verschiedener Vereine hinweg erkannt. Unsichere Fälle kommen auf eine Prüfliste. | 2 |
 | A-74 | Zwischenstände und Endstand des Cups werden als PDF erstellt. | 2 |
+| A-75 | Ergebnislisten von Läufen, die mit anderer Software oder einem Zeitmess-Dienstleister ausgewertet wurden, können als Excel- oder CSV-Datei in den Cup übernommen werden. Nicht jeder Verein muss diese Software nutzen. | 2 |
+| A-76 | Ein Lauf kann für mehrere Laufserien mit unterschiedlichen Regeln zählen. | 2 |
 
 ## 8. Datenschutz und Sicherheit
 
@@ -148,8 +155,9 @@ Am Ende stehen Fragen an den Verein. Die Antworten fließen direkt in die nächs
 | A-92 | Alternativ läuft sie auf einem Server im Internet. Dann ist sie von überall erreichbar, z. B. für die Vorbereitung im Büro. | 1 |
 | A-93 | Arbeitet der Verein mit einem Server, kann ein Laptop eine Veranstaltung „ausleihen“: Er nimmt sie mit ans Ziel, arbeitet dort ohne Internet und spielt die Ergebnisse danach zurück. Gleichzeitig stattfindende Veranstaltungen können von verschiedenen Laptops ausgeliehen werden. | 1 |
 | A-94 | Eine Datensicherung lässt sich mit einem Klick erstellen, z. B. auf einen USB-Stick, und wiederherstellen. | 1 |
-| A-95 | Die Oberfläche ist auf Deutsch und Englisch verfügbar. | 1 |
+| A-95 | Die Oberfläche ist auf Deutsch und Englisch verfügbar. Weitere Sprachen, z. B. Polnisch, können später ergänzt werden. | 1 |
 | A-96 | Es gibt eine Hilfe zu den wichtigsten Funktionen und eine Kurzanleitung für den Lauftag. | 1 |
+| A-97 | Namen mit polnischen und anderen Sonderzeichen (z. B. ł, ś, ż) werden überall richtig angezeigt, gefunden, sortiert und gedruckt. | 1 |
 
 ## 10. Bewusst nicht vorgesehen (Stufe 1)
 
@@ -175,7 +183,8 @@ Diese Fragen helfen, die Anforderungen an die Praxis des Vereins anzupassen.
 
 ### Wertungen
 
-6. Wie entsteht die Jahresrangliste heute (Punkte, Zeiten, Anzahl Läufe)?
+6. Wie entsteht die Jahresrangliste heute (Punkte, Zeiten, Anzahl Läufe)? Ist damit der
+   AusdauerCup Spree-Neiße gemeint, und wird er fortgeführt?
 7. Wie wird der Cup-Stand heute zusammengeführt, und wer liefert wem welche Daten?
 8. Welche Altersklassen und Wertungen werden heute bei den eigenen Läufen genutzt? Weicht
    etwas von den Regeln des Leichtathletik-Verbands ab?
@@ -190,6 +199,8 @@ Diese Fragen helfen, die Anforderungen an die Praxis des Vereins anzupassen.
     Ablauf auszuprobieren?
 13. Wäre es am Ziel hilfreich, schon vorher zu sehen, wer gleich ankommt? Eine Idee: Eine Person
     steht einige hundert Meter vor dem Ziel und tippt die Startnummern ins Handy.
+14. Nehmen regelmäßig Läuferinnen und Läufer aus Polen teil? Welche Unterlagen wären auf Polnisch
+    hilfreich?
 
 ## 12. Nächste Schritte
 

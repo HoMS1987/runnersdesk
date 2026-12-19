@@ -87,8 +87,8 @@ Gruppen, Spielplan, Feldbelegung, Sätze und K.-o.-Runden statt Startnummern, Ze
 Altersklassenplätzen. Wiederverwendbar wären Anmeldung und Startgeld, Vereinsverwaltung,
 Verschlüsselung, Urkunden, Live-Anzeige, Datensicherung und Auslieferung.
 
-Falls die Idee wieder aufkommt: zuerst vorhandene Turniersoftware prüfen, dann über eine eigene
-Anwendung auf gemeinsamer Basis entscheiden. Bis dahin keine Verallgemeinerung auf Vorrat.
+Falls die Idee wieder aufkommt: als separate Turnier-Anwendung, nicht als Teil der
+Laufsoftware. Vorher vorhandene Turniersoftware prüfen. Bis dahin keine Verallgemeinerung auf Vorrat.
 
 ## Mögliche Positionierung
 

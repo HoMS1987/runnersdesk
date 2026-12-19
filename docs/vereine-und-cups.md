@@ -53,7 +53,8 @@ größer sind und einen Dienstleister haben. Als Beispiel für andere Cup-Regeln
 
 ## Mögliche weitere Anforderungen
 
-Vorschläge, noch nicht mit dem Eigentümer oder Verein abgestimmt.
+Vom Eigentümer am 2026-12-19 zur Aufnahme in Vereinsdokument und Design freigegeben, mit dem Verein
+noch nicht abgestimmt. Nr. 11 fällt dort unter die spätere Mannschaftswertung (A-14).
 
 | Nr. | Vorschlag | Anlass | Stufe |
 |---|---|---|---|
