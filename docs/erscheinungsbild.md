@@ -1,0 +1,43 @@
+# Erscheinungsbild
+
+Stand: 2026-12-19. Icon und die Farbrichtung Dunkelblau mit Rot hat der Eigentümer ausgewählt **[E]**. Die Farbwerte
+für die Oberfläche sind ein Vorschlag **[V]** und werden mit den ersten Ansichten überprüft.
+
+## Icon
+
+Das Zeichen ist ein laufendes R aus zwei Laufbahnen. Sie kommen von links, gehen durch die Kurve und laufen auf zwei
+Beinen weiter. Die Kurve erinnert zugleich an das D von „Desk“.
+
+Alle Dateien liegen in [`assets/brand/`](../assets/brand/). Die SVG-Dateien sind die Vorlage, die PNGs und die
+`favicon.ico` sind daraus erzeugt.
+
+| Datei | Verwendung |
+|---|---|
+| `icon-dark.svg`, `icon-dark-512.png` | Haupticon, dunkelblauer Grund |
+| `icon-light.svg`, `icon-light-512.png` | Icon mit hellem Grund |
+| `mark-on-dark.svg` | Zeichen ohne Grundfläche für dunkle Hintergründe |
+| `mark-on-light.svg` | Zeichen ohne Grundfläche für helle Hintergründe, Urkunden und Ausdrucke |
+| `mark-mono.svg` | einfarbig, übernimmt eingebettet die Textfarbe |
+| `favicon.svg`, `favicon.ico` | Browser-Tab, mit dickeren Linien für sehr kleine Größen |
+| `social-preview.png` | Vorschaubild für Links, 1280 × 640 |
+
+## Farben
+
+| Rolle | Helles Design | Dunkles Design |
+|---|---|---|
+| Hintergrund | `#FFFFFF` | `#101218` |
+| Fläche | `#EEF0F6` | `#1A1E2B` |
+| Text | `#12151C` | `#F3F4F6` |
+| Hauptfarbe für Schaltflächen und Links | `#14206B` | `#A9B8FF` |
+| Akzent für Grafik | `#E8442A` | `#FF5A3C` |
+| Akzent für Text | `#C2351D` | `#FF5A3C` |
+
+- Alle Textfarben erreichen auf Hintergrund und Fläche mindestens 4,5:1 (WCAG AA).
+- Auf Schaltflächen steht im hellen Design weißer, im dunklen Design dunkler Text.
+- Rot ist Markenfarbe. Fehler brauchen deshalb immer zusätzlich Symbol und Text, nie nur die Farbe.
+- Diese Farben sind die Voreinstellung. Vereine können eigene Farben einstellen. Für helles und dunkles Design gilt
+  [ADR 0021](adrs/0021-helles-und-dunkles-design.md).
+
+## Schrift
+
+Der Schriftzug im Vorschaubild nutzt Archivo (SIL Open Font License). Die Schrift der Oberfläche ist noch offen.

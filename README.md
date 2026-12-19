@@ -1,3 +1,8 @@
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/brand/icon-dark.svg">
+  <img src="assets/brand/icon-light.svg" alt="RunnersDesk icon" width="112">
+</picture>
+
 # RunnersDesk
 
 Concept for software that helps small clubs plan and run road-running events: runner management,
@@ -13,6 +18,7 @@ Status: concept phase, no code yet.
 - [Clubs, race series and Poland](docs/vereine-und-cups.md)
 - [Analysis of Tria and TriaZeit](docs/tria-analyse.md)
 - [Data protection research](docs/datenschutz.md)
+- [Visual identity](docs/erscheinungsbild.md)
 - [Name ideas](docs/namensideen.md)
 - [Feature ideas](docs/feature-ideen.md)
 - [Technical analysis](docs/tech-analyse.md)
