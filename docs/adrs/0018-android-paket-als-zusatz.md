@@ -39,7 +39,8 @@ Lücke auch ohne Zertifikatsdienst schließen. Geprüft wurden:
 - Helfer müssen die Installation aus dem Browser einmalig erlauben. Für den Wettkampftag bleibt der
   Browser der schnelle Weg, das APK eignet sich für Handys, die regelmäßig genutzt werden.
 - Google weitet die Entwicklerprüfung 2027 weltweit auf Apps außerhalb des Play Store aus. Für eine
-  breite Verteilung ist dann ein geprüftes Konto nötig (einmalig 25 $).
+  breite Verteilung ist dann ein geprüftes Konto nötig. Die
+  einmaligen 25 $ dafür sind eingeplant.
 - Der Signaturschlüssel muss dauerhaft gesichert werden. Ohne ihn sind keine Updates über eine
   installierte App möglich.
 - Laufender Aufwand für Android- und Capacitor-Updates und Tests auf echten Geräten.

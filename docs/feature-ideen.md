@@ -64,6 +64,20 @@ diesem einen Tag bedienen.
 - Helfer- und Schichtplanung (Ready2Race)
 - Chip-Zeitmessung (Hardware-Anbieter und Dienstleister)
 
+### D. Spätere Idee: Läufer vor dem Ziel ankündigen
+
+Stand 2026-12-19, nur Idee, keine Entscheidung. Die Zeitnahme zeigt vorab, welche Startnummern
+gleich ankommen. Eine Ankündigung ist nur ein Hinweis und erzeugt nie selbst eine Zeit.
+Die Einschätzungen sind technisch begründet, aber noch nicht geprüft.
+
+| Variante | Zusätzliche Hardware | Einschätzung |
+|---|---|---|
+| Vorposten: Helfer tippt Startnummern einige hundert Meter vor dem Ziel | keine | Favorit, nur eine weitere Rolle in der Zeitnahme-App; braucht dort eine Verbindung |
+| Prognose aus Rundenzeiten oder Zwischenzeiten | keine | Favorit für Rundenläufe und Stundenlauf |
+| Startnummern per Handykamera erkennen | keine | später als Experiment; verdeckte Nummern, Licht und Datenschutz sind offen |
+| Bluetooth-Tags | Tag pro Läufer | ungenau bei der Entfernung, Kosten und Aufwand für Ausgabe, Rückgabe und Batterien; Empfang nur mit der Android-App |
+| App für Garmin-Uhren | Uhr beim Läufer | erreicht nur einen Teil der Läufer, eigene Entwicklung je Hersteller |
+
 ## Mögliche Positionierung
 
 Eine Option wäre ein Werkzeug für **regionale Laufserien plus Offline-Zeitnahme für kleine
