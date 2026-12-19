@@ -1,7 +1,7 @@
 # Software für Laufveranstaltungen: Anforderungen
 
 Entwurf zur Abstimmung mit dem LTSV Forst 1990 e.V.
-Stand: 18.12.2026
+Stand: 19.12.2026
 
 ## Worum es geht
 
@@ -39,8 +39,8 @@ Am Ende stehen Fragen an den Verein. Die Antworten fließen direkt in die nächs
   Zeiten erhalten.
 - **Ohne Internet am Ziel:** Alles Wichtige funktioniert auch ohne Internetverbindung.
 - **Keine Zusatzkosten pro Teilnehmer und keine Spezialhardware.**
-- **Die Daten gehören dem Verein:** Sie bleiben beim Verein und sind ohne Vereinspasswort nicht
-  lesbar.
+- **Die Daten gehören dem Verein:** Sie bleiben beim Verein. Namen und Kontaktdaten werden
+  verschlüsselt gespeichert.
 
 ## 1. Läufer und Stammdaten
 
@@ -102,6 +102,8 @@ Am Ende stehen Fragen an den Verein. Die Antworten fließen direkt in die nächs
 | A-49 | Unstimmigkeiten werden auf einer Prüfliste angezeigt, z. B. eine Startnummer zweimal im Ziel, eine unrealistische Zeit für die Strecke oder unterschiedlich viele Zeiten und Startnummern. Korrekturen bleiben nachvollziehbar. | 1 |
 | A-50 | Zwischenstände und Ergebnisse können live auf einem Bildschirm oder auf Handys angezeigt werden, z. B. für Moderation und Siegerehrung. | 1 |
 | A-51 | Zeiten, die mit der Stoppuhr genommen und auf Papier notiert wurden, können von Hand eingetragen werden, für einzelne Läufer oder für den ganzen Lauf. Das geht auch ganz ohne Handys. | 1 |
+| A-52 | Werden Zeiten gleichzeitig mit der Stoppuhr und mit Handys genommen, bleiben beide getrennt erhalten. Der Verein legt fest, welche gelten, und kann die Abweichungen je Startnummer vergleichen. | 1 |
+| A-53 | Für Android-Handys gibt es zusätzlich eine App, die sich direkt vom Laptop installieren lässt. Sie ist freiwillig, die Zeitnahme im Browser bleibt möglich. | Später |
 
 ## 6. Ergebnisse und Urkunden
 
@@ -130,7 +132,7 @@ Am Ende stehen Fragen an den Verein. Die Antworten fließen direkt in die nächs
 
 | Nr. | Anforderung | Stufe |
 |---|---|---|
-| A-80 | Persönliche Daten (Namen, Geburtsdatum, Kontaktdaten) werden verschlüsselt gespeichert. Ohne Vereinspasswort sind sie nicht lesbar, auch nicht für den Betreiber eines Servers. | 1 |
+| A-80 | Persönliche Daten (Namen, Geburtsdatum, Kontaktdaten) werden verschlüsselt gespeichert. Ohne Vereinspasswort sind die gespeicherten Daten nicht lesbar, auch nicht für den Betreiber eines Servers. | 1 |
 | A-81 | Ohne Anmeldung zeigt die Software nur Startnummern, keine Namen. | 1 |
 | A-82 | Jede Person, die mit der Software arbeitet, hat eine eigene Anmeldung mit passender Rolle: Vereinsverwaltung, Meldestelle, Zeitnahme, Auswertung. | 1 |
 | A-83 | Die Zeitnahme-Handys sehen keine Namen, nur Startnummern und Zeiten. | 1 |
@@ -152,7 +154,7 @@ Am Ende stehen Fragen an den Verein. Die Antworten fließen direkt in die nächs
 ## 10. Bewusst nicht vorgesehen (Stufe 1)
 
 - Zeitmessung mit Chips bzw. Transpondern
-- Native Apps aus App Store oder Play Store
+- Apps für die Zeitnahme (Android-App später, siehe A-53; auf dem iPhone bleibt es beim Browser)
 - Online-Anmeldung mit Bezahlung (später)
 - Wertungsarten mit Gewicht, Mehrkampf oder Handicap (später)
 
@@ -186,10 +188,15 @@ Diese Fragen helfen, die Anforderungen an die Praxis des Vereins anzupassen.
 11. Was an dieser Liste ist überflüssig, was fehlt?
 12. Wer im Verein hätte Lust, eine erste Testversion bei einem Lauf parallel zum gewohnten
     Ablauf auszuprobieren?
+13. Wäre es am Ziel hilfreich, schon vorher zu sehen, wer gleich ankommt? Eine Idee: Eine Person
+    steht einige hundert Meter vor dem Ziel und tippt die Startnummern ins Handy.
 
 ## 12. Nächste Schritte
 
 1. Rückmeldungen und Antworten zu diesem Entwurf sammeln
 2. Anforderungen überarbeiten und gemeinsam abstimmen
-3. Erste Testversion für einen Lauf, parallel zum gewohnten Ablauf
-4. Auswerten, verbessern, dann schrittweise ausbauen
+3. Erster Testlauf: Die Zeitnahme bleibt wie gewohnt, die Software übernimmt Meldungen, Auswertung
+   und Ergebnisliste
+4. Zweiter Testlauf: Die Zeitnahme mit Handys läuft zusätzlich mit, danach vergleichen wir beide
+   Ergebnisse
+5. Auswerten, verbessern, dann schrittweise ausbauen
