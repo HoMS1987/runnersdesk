@@ -79,6 +79,17 @@ Die Einschätzungen sind technisch begründet, aber noch nicht geprüft.
 | Bluetooth-Tags | Tag pro Läufer | ungenau bei der Entfernung, Kosten und Aufwand für Ausgabe, Rückgabe und Batterien; Empfang nur mit der Android-App |
 | App für Garmin-Uhren | Uhr beim Läufer | erreicht nur einen Teil der Läufer, eigene Entwicklung je Hersteller |
 
+### E. Geparkte Idee: Volleyballturniere
+
+Stand 2026-12-19, spontane Idee mit niedriger Priorität. Erste Einschätzung ohne Recherche: Der
+fachliche Kern ist zu verschieden für dieselbe Anwendung. Ein Turnier braucht Mannschaften,
+Gruppen, Spielplan, Feldbelegung, Sätze und K.-o.-Runden statt Startnummern, Zeiten und
+Altersklassenplätzen. Wiederverwendbar wären Anmeldung und Startgeld, Vereinsverwaltung,
+Verschlüsselung, Urkunden, Live-Anzeige, Datensicherung und Auslieferung.
+
+Falls die Idee wieder aufkommt: zuerst vorhandene Turniersoftware prüfen, dann über eine eigene
+Anwendung auf gemeinsamer Basis entscheiden. Bis dahin keine Verallgemeinerung auf Vorrat.
+
 ## Mögliche Positionierung
 
 Eine Option wäre ein Werkzeug für **regionale Laufserien plus Offline-Zeitnahme für kleine
