@@ -14,7 +14,7 @@ gefunden. Markensuche in TMview durch den Eigentümer am 2026-12-19: kein Treffe
 Suche nach „RunDesk“ zeigte nur „RUNDESKY“ (eingetragen, aus China, Klasse 14: Schmuck und Uhren), also ein
 anderes Wort in einem anderen Bereich. Das ist eine eigene Einschätzung, keine Rechtsberatung.
 
-Domain: runnersdesk.com genügt, runnersdesk.de ist nicht nötig.
+Domain: runnersdesk.com ist seit 2026-12-19 durch den Eigentümer registriert, runnersdesk.de ist nicht nötig.
 
 **Geprüft** wurden Domains, GitHub, zum Teil der deutsche App Store und eine kurze Websuche. Markenrechte sind
 nur für RunnersDesk geprüft. „frei“ heißt: am Stichtag nicht registriert.
