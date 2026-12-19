@@ -50,7 +50,7 @@ Am Ende stehen Fragen an den Verein. Die Antworten fließen direkt in die nächs
 | A-02 | Die Läuferdatei lässt sich als Tabelle anzeigen, durchsuchen und sortieren (z. B. nach Name, Jahrgang, Verein). | 1 |
 | A-03 | Läufer können angelegt, geändert und gelöscht werden. | 1 |
 | A-04 | Beim Eintippen eines Namens schlägt die Software passende vorhandene Läufer vor. Mögliche doppelte Einträge werden angezeigt. | 1 |
-| A-05 | Die Software erinnert an Läufer, die eine einstellbare Zeit lang nicht mehr teilgenommen haben. Sie können gesammelt gelöscht werden (Datenschutz). | 1 |
+| A-05 | Einmal im Jahr schlägt die Software vor aufzuräumen: Läufer, die z. B. drei Jahre nicht mehr teilgenommen haben, werden auf einen Klick gelöscht. Die Frist ist einstellbar. | 1 |
 | A-06 | Erfasst werden mindestens Name, Geschlecht, Jahrgang und Verein bzw. Laufgruppe. Weitere Angaben (E-Mail, Adresse, Geburtsdatum, Nationalität) sind optional und werden nur abgefragt, wenn der Verein sie braucht. | 1 |
 | A-07 | Als Geschlecht stehen männlich, weiblich und divers bzw. nicht-binär zur Verfügung. Wie gewertet wird, stellt der Verein ein. | 1 |
 | A-08 | Läuferdaten können aus Excel importiert und nach Excel exportiert werden. | 1 |
@@ -89,7 +89,7 @@ Am Ende stehen Fragen an den Verein. Die Antworten fließen direkt in die nächs
 | A-31 | Nachmeldungen am Veranstaltungstag werden direkt erfasst, mit Startgebühr und Vermerk „bezahlt“. | 1 |
 | A-32 | Am Ende des Tages gibt es eine Übersicht über eingenommene Startgebühren, z. B. für die Vereinskasse. | 1 |
 | A-33 | Eine eigene Online-Anmeldung über die Software, ggf. mit Bezahlung. | Später |
-| A-34 | Bei der Anmeldung kann jede Person freiwillig zustimmen, dass ihre Daten für künftige Läufe gespeichert bleiben. Ohne Zustimmung werden sie nach Ablauf der Frist gelöscht. | 1 |
+| A-34 | Bei der Anmeldung gibt es ein Häkchen „Daten für künftige Läufe merken“. Ohne Häkchen löscht die Software Kontaktdaten drei Monate nach dem Lauf von selbst. | 1 |
 
 ## 5. Zeitnahme am Lauftag
 
@@ -117,13 +117,13 @@ Am Ende stehen Fragen an den Verein. Die Antworten fließen direkt in die nächs
 | A-60 | Ergebnislisten werden als PDF erstellt, immer getrennt pro Wettbewerb. | 1 |
 | A-61 | Listenarten: Gesamtwertung gemischt, Gesamtwertung nach Geschlecht, Altersklassenwertung gemischt und nach Geschlecht. | 1 |
 | A-62 | Ergebnislisten tragen Vereinslogo und Veranstaltungsname. Welche Spalten erscheinen, ist einstellbar. | 1 |
-| A-63 | Für Veröffentlichungen kann gewählt werden, ob Namen voll, gekürzt oder gar nicht (nur Startnummer) erscheinen. Gezeigt wird die Altersklasse, nicht der Jahrgang. | 1 |
+| A-63 | Beim Erstellen einer Liste kann gewählt werden, ob Namen voll, gekürzt oder gar nicht (nur Startnummer) erscheinen. | 1 |
 | A-64 | Der Verein gestaltet eine Urkundenvorlage selbst: Er lädt einen Hintergrund hoch (z. B. aus Word oder Canva als PDF oder Bild) und platziert darauf Felder wie Name, Platz, Altersklasse und Zeit. | 1 |
 | A-65 | Urkunden werden automatisch für alle Teilnehmenden oder z. B. nur für die Altersklassensieger erstellt und gedruckt. Sie stehen kurz nach dem Zieleinlauf bereit, rechtzeitig zur Siegerehrung. | 1 |
 | A-66 | Ergebnisse vergangener Veranstaltungen bleiben gespeichert und können später wieder aufgerufen werden. | 1 |
 | A-67 | Das Erscheinungsbild ist an den Verein anpassbar: Vereinsfarben und Vereinslogo erscheinen in der Oberfläche, auf Ergebnis- und Startlisten, in der Live-Anzeige und als Vorschlag für Urkunden. Die Software achtet darauf, dass Texte trotzdem gut lesbar bleiben. | 1 |
-| A-68 | Ewige Bestenlisten und Streckenrekorde je Lauf werden automatisch fortgeführt, z. B. als Top 30. Ältere Ergebnisse lassen sich dafür importieren. Namentlich genannt wird nur, wer zugestimmt hat. | 2 |
-| A-69 | Namen von Kindern und Jugendlichen unter 16 Jahren erscheinen nicht in veröffentlichten Listen, außer die Eltern haben zugestimmt. | 1 |
+| A-68 | Ewige Bestenlisten und Streckenrekorde je Lauf werden automatisch fortgeführt, z. B. als Top 30. Ältere Ergebnisse lassen sich dafür importieren. | 2 |
+| A-69 | Namen von Kindern und Jugendlichen lassen sich beim Erstellen einer Liste mit einem Schalter ausblenden. Einzelne Personen können ebenfalls ohne Namen geführt werden. | 1 |
 
 ## 7. Cup und Jahresrangliste
 
@@ -147,24 +147,21 @@ Am Ende stehen Fragen an den Verein. Die Antworten fließen direkt in die nächs
 | A-83 | Die Zeitnahme-Handys sehen keine Namen, nur Startnummern und Zeiten. | 1 |
 | A-84 | Bei der Einrichtung entsteht ein Wiederherstellungsschlüssel zum Ausdrucken. Er wird bei den Vereinsunterlagen aufbewahrt, für den Fall, dass ein Passwort verloren geht. | 1 |
 | A-85 | Für die Cupwertung gibt der Verein nur die Daten frei, die dafür nötig sind. | 2 |
-| A-86 | Für jede Art von Daten gilt eine eigene, einstellbare Löschfrist, z. B. kurz für Kontaktdaten und länger für Ergebnisse. Die Software erinnert an fällige Löschungen. | 1 |
-| A-87 | Wird eine Person gelöscht, bleiben Platz und Zeit in der Ergebnisliste erhalten, aber ohne Namen, Verein und Jahrgang. Auch eine ältere Datensicherung bringt gelöschte Personen nicht unbemerkt zurück. | 1 |
-| A-88 | Möchte jemand wissen, was gespeichert ist, die Daten berichtigen oder löschen lassen oder der Veröffentlichung widersprechen, lässt sich das für diese Person mit wenigen Klicks erledigen. | 1 |
-| A-89 | Die Software enthält eine anpassbare Vorlage für den Datenschutzhinweis bei der Anmeldung. | 1 |
+| A-86 | Die Löschregeln sind sinnvoll voreingestellt. Der Verein muss dafür nichts einrichten. | 1 |
+| A-87 | Wird eine Person gelöscht, bleiben Platz und Zeit in der Ergebnisliste erhalten, aber ohne Namen, Verein und Jahrgang. | 1 |
+| A-88 | Für jede Person gibt es die Funktionen „Daten ausgeben“ und „Daten löschen“, falls jemand danach fragt. | 1 |
+| A-89 | Ein kurzer, anpassbarer Datenschutzhinweis für die Anmeldung ist enthalten. | 1 |
 
 ### Rechtliche Grundlagen
 
-Die Vorschläge beruhen auf einer eigenen Recherche und ersetzen keine Rechtsberatung. Vor dem ersten
-Einsatz mit echten Daten sollte der Verein sie prüfen lassen, z. B. über den Landessportbund.
+Die Vorschläge beruhen auf einer eigenen Recherche und sind nicht rechtlich geprüft.
 
 | Vorschrift | Worum es geht | Betrifft |
 |---|---|---|
-| [Art. 5 DSGVO](https://dsgvo-gesetz.de/art-5-dsgvo/) | Nur nötige Daten erheben und nur so lange speichern wie nötig | A-05, A-06, A-86 |
-| [Art. 6](https://dsgvo-gesetz.de/art-6-dsgvo/) und [Art. 7 DSGVO](https://dsgvo-gesetz.de/art-7-dsgvo/) | Wann Daten verarbeitet werden dürfen, Regeln für die Einwilligung | A-34, A-63, A-68, A-69 |
-| [Art. 13 DSGVO](https://dsgvo-gesetz.de/art-13-dsgvo/) | Teilnehmende bei der Anmeldung informieren | A-89 |
-| [Art. 15](https://dsgvo-gesetz.de/art-15-dsgvo/), [17](https://dsgvo-gesetz.de/art-17-dsgvo/) und [21 DSGVO](https://dsgvo-gesetz.de/art-21-dsgvo/) | Auskunft, Löschung, Widerspruch | A-87, A-88 |
-| [Art. 28 DSGVO](https://dsgvo-gesetz.de/art-28-dsgvo/) | Vertrag, wenn jemand die Software für den Verein auf einem Server betreibt | A-92 |
-| [§ 147 Abgabenordnung](https://www.gesetze-im-internet.de/ao_1977/__147.html) | Buchungsbelege 8 Jahre aufbewahren, soweit der Verein dazu verpflichtet ist | A-32 |
+| [Art. 5 DSGVO](https://dsgvo-gesetz.de/art-5-dsgvo/) | Nur nötige Daten, nur so lange wie nötig | A-05, A-06, A-86 |
+| [Art. 7 DSGVO](https://dsgvo-gesetz.de/art-7-dsgvo/) | Freiwillige Zustimmung | A-34 |
+| [Art. 13 DSGVO](https://dsgvo-gesetz.de/art-13-dsgvo/) | Hinweis bei der Anmeldung | A-89 |
+| [Art. 15](https://dsgvo-gesetz.de/art-15-dsgvo/) und [17 DSGVO](https://dsgvo-gesetz.de/art-17-dsgvo/) | Auskunft und Löschung | A-87, A-88 |
 
 ## 9. Betrieb und Datensicherung
 
@@ -224,8 +221,7 @@ Diese Fragen helfen, die Anforderungen an die Praxis des Vereins anzupassen.
 
 ### Datenschutz
 
-15. Wie lange bleiben Läuferdaten und Ergebnislisten heute gespeichert und im Internet? Wer kümmert
-    sich im Verein um den Datenschutz?
+15. Wie lange sollen Läuferdaten gespeichert bleiben? Passen drei Jahre nach der letzten Teilnahme?
 16. Wofür wird die Adresse auf dem Anmeldeformular gebraucht? Könnte sie entfallen?
 
 ## 12. Nächste Schritte

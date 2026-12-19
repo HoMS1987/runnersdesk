@@ -42,6 +42,8 @@ club requirements contradict the design, ask the owner.
 - Easy for volunteers who use the software once a year, without training.
 - Works at the finish line without internet. No recorded time may be lost if a phone, the Wi-Fi or
   the laptop fails.
+- Simplicity beats completeness. Prefer one sensible default over another setting. Duties of the
+  club outside the software, such as its website, do not become features.
 - No special hardware required.
 - Runs locally on a single computer and on a server, from the same code base.
 - Only dependencies with an OSI-approved licence. The project's own licence is still open.

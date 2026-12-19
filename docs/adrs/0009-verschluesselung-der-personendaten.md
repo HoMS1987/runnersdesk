@@ -28,7 +28,7 @@ ganze Datenbank verschlüsseln, Felder in der Anwendung verschlüsseln, Ende-zu-
 
 - Datenbank, Sicherungen und ruhende Installationen enthalten keine lesbaren Namen und
   Kontaktdaten. Die lesbaren Angaben (z. B. Jahrgang, Verein, Zeit) bleiben personenbezogen, siehe
-  [ADR 0019](0019-loeschfristen-und-einwilligungen.md) (klargestellt am 2026-12-19).
+  [ADR 0019](0019-einfaches-loeschkonzept.md) (klargestellt am 2026-12-19).
 - Während einer aktiven Sitzung könnte ein Betreiber mit Root-Rechten technisch mitlesen;
   nach außen wird das ehrlich so beschrieben.
 - Passwort und Wiederherstellungsschlüssel verloren heißt Personendaten verloren.

@@ -1,0 +1,42 @@
+# 0019. Einfaches Löschkonzept mit einer Zustimmung und einer Frist
+
+Datum: 2026-12-19 (am selben Tag vereinfacht, vor Beginn der Umsetzung)
+
+## Status
+
+Accepted
+
+## Kontext
+
+Läuferdaten sollen über Jahre nutzbar sein, dürfen aber nicht pauschal unbegrenzt gespeichert werden
+(Art. 5 und 17 DSGVO). Die erste Fassung sah eigene Fristen und Einwilligungen je Datenart vor. Das
+wäre für Ehrenamtliche zu kompliziert. Was ein Verein auf seiner Webseite veröffentlicht, liegt
+außerhalb der Software. Grundlage: [datenschutz.md](../datenschutz.md).
+
+## Entscheidung
+
+- **Eine Zustimmung** bei der Anmeldung: „Daten für künftige Läufe merken“, mit Datum gespeichert und
+  jederzeit abwählbar.
+- **Ohne Zustimmung** löscht die Software Kontaktdaten automatisch 3 Monate nach dem Lauf und schlägt
+  die Person bei späteren Läufen nicht vor.
+- **Eine Frist für Namen:** 3 Jahre nach der letzten Teilnahme, einstellbar. Die Software schlägt
+  einmal im Jahr vor aufzuräumen, der Verein bestätigt.
+- **Löschen** entfernt den Personendatensatz und im Ergebnis Name, Verein und Jahrgang. Platz, Zeit,
+  Altersklasse und Startnummer bleiben.
+- **Zwei Funktionen je Person:** Daten ausgeben und Daten löschen.
+- Importierte Personen gelten als „ohne Zustimmung“, bis sie bei einer Anmeldung zustimmen.
+- Im Hintergrund, ohne Bedienung: Kopien auf Handys und ausgeliehenen Laptops werden nach bestätigter
+  Übertragung gelöscht. Bekannte Löschungen werden nach dem Einspielen einer Sicherung erneut
+  angewendet.
+
+## Konsequenzen
+
+- Verständlich und mit wenigen Klicks bedienbar.
+- Ergebnisse bleiben auch nach dem Löschen vollständig und neu berechenbar.
+- Über die Startnummer und eine alte gedruckte oder veröffentlichte Liste bleibt eine Person
+  bestimmbar. Solche Listen kann die Software nicht ändern.
+- Wird eine alte Sicherung auf einem neuen Rechner eingespielt, sind spätere Löschungen dort nicht
+  bekannt. Die Software prüft dann die Frist erneut.
+- Die Fristen sind Vorschläge und nicht rechtlich geprüft.
+
+Siehe auch: [Gesamtdesign](../specs/2026-12-18-gesamtdesign-design.md)

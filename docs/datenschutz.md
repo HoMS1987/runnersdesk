@@ -46,44 +46,32 @@ aber das Löschen nicht.
 - **ÖLV** (Leitfaden, S. 18): Ergebnisse der eigenen Meisterschaften bleiben dauerhaft online. Der
   Verband nennt die Rechtslage ausdrücklich nicht abschließend geklärt.
 
-## Konzept je Datenart
+## Konzept für die Software
 
-Die Fristen sind Vorschläge und im Werkzeug einstellbar. Nur die Frist für Belege ist gesetzlich.
+Die Software muss für Ehrenamtliche einfach bleiben. Deshalb gibt es nur wenige Regeln mit
+Voreinstellung, siehe [ADR 0019](adrs/0019-einfaches-loeschkonzept.md):
 
-| Daten | Zweck | Grundlage (Einschätzung) | Vorschlag |
-|---|---|---|---|
-| Name, Jahrgang, Geschlecht, Verein | Lauf durchführen | Vertrag | bis die Ergebnisse feststehen, danach nach den folgenden Zeilen |
-| E-Mail, Telefon, Adresse | Rückfragen zum Lauf | Vertrag, sonst Einwilligung | 3 Monate nach dem Lauf; Adresse möglichst nicht abfragen |
-| Läuferdatei für künftige Läufe | schnellere Anmeldung | Einwilligung | 3 Jahre nach der letzten Teilnahme oder bis Widerruf |
-| Ergebnisse für Cup und Jahresrangliste | Saisonwertung | Vertrag oder berechtigtes Interesse | Saisonende plus 3 Monate |
-| Ergebnisse im Vereinsarchiv | Vereinsgeschichte | berechtigtes Interesse | mit Namen nur für einen kleinen Personenkreis, Dauer legt der Verein fest |
-| Veröffentlichte Ergebnislisten | Information der Öffentlichkeit | berechtigtes Interesse, sonst Einwilligung | Erinnerung zum Entfernen nach 12 Monaten |
-| Ewige Bestenliste | Vereinsgeschichte | Einwilligung | bis Widerruf |
-| Zeitnahme-Rohdaten | Prüfung von Einsprüchen | Vertrag oder berechtigtes Interesse | 3 Monate nach dem Lauf |
-| Zahlungsbelege | Buchführung | rechtliche Pflicht | 8 Jahre, getrennt vom Läuferprofil |
+| Regel | Was passiert |
+|---|---|
+| Häkchen „Daten für künftige Läufe merken“ | Die Person wird bei der nächsten Anmeldung vorgeschlagen |
+| Kein Häkchen | Kontaktdaten verschwinden 3 Monate nach dem Lauf automatisch |
+| 3 Jahre ohne Teilnahme | Die Software schlägt vor, die Namen zu löschen, Platz und Zeit bleiben |
+| Jemand fragt nach seinen Daten | „Daten ausgeben“ oder „Daten löschen“ bei der Person |
 
-## Folgen für die Software
+Die Fristen sind Vorschläge. Die Kassenübersicht kommt ohne Namen aus. Ihre Aufbewahrung als Beleg ist
+Sache des Vereins.
 
-1. Einstellbare Löschfristen je Datenart mit Erinnerung und Sammellöschung.
-2. Freiwillige Einwilligungen getrennt nach Zweck, mit Datum und Widerruf gespeichert.
-3. Veröffentlichte Listen zeigen die Altersklasse, nicht den Jahrgang.
-4. Beim Löschen bleiben Platz und Zeit, Name, Verein, Jahrgang und Startnummer verschwinden.
-   Solange eine alte Liste mit Namen im Netz steht, kann die Zeit die Person weiterhin verraten.
-   Die Software weist deshalb auf betroffene veröffentlichte Listen hin.
-5. Ewige Bestenlisten nennen nur Personen mit Einwilligung.
-6. Namen unter 16 Jahren erscheinen nicht in veröffentlichten Listen, außer mit Einwilligung.
-7. Auskunft, Berichtigung, Löschung und Widerspruch je Person; Vorlage für den Datenschutzhinweis.
-8. Gelöschte Personen kehren beim Wiederherstellen einer Sicherung nicht zurück, soweit die
-   Löschungen bekannt sind. Alte Sicherungen haben selbst eine Löschfrist.
-9. Server-Betrieb für andere nur mit Vertrag zur Auftragsverarbeitung. Präsentationen nutzen
-   erfundene Daten.
+## Nicht Aufgabe der Software
+
+Diese Punkte liegen beim Verein und führen zu keinen Funktionen: Veröffentlichung auf der Webseite und
+deren Dauer, Aushang, Verzeichnis der Verarbeitungen, Meldung von Datenpannen,
+Datenschutzbeauftragte.
 
 ## Offen
 
-- Haltung der Aufsichtsbehörde in Brandenburg
-- Wer ist beim Cup wofür verantwortlich (Art. 26 DSGVO)?
-- Einordnung des Körpergewichts beim Gewichtslauf (Art. 9 DSGVO)
-- Regeln in Polen und Österreich, falls dort Vereine die Software nutzen
+- Wie Namen in ewigen Bestenlisten über die Frist hinaus stehen bleiben dürfen (Stufe 2)
+- Wer ist beim Cup wofür verantwortlich (Art. 26 DSGVO, Stufe 2)?
+- Einordnung des Körpergewichts beim Gewichtslauf (Art. 9 DSGVO, später)
 
 ## Quellen
 

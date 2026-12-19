@@ -310,20 +310,23 @@ Grundlage: [tech-analyse.md](../tech-analyse.md), Abschnitt 3. Vom Eigentümer b
 - **Keine** Verschlüsselung der gesamten Datenbankdatei lokal; das liegt beim Eigentümer des
   Rechners **[E]**.
 - Ende-zu-Ende-Verschlüsselung im Browser ist ausgeschlossen **[E]**.
-- **Löschfristen je Datenart** mit Erinnerung und Sammellöschung **[E]**. Vorgeschlagene Werte
-  **[V]** und Rechtsgrundlagen: [datenschutz.md](../datenschutz.md), Entscheidung:
-  [ADR 0019](../adrs/0019-loeschfristen-und-einwilligungen.md).
-- **Einwilligungen je Zweck** (künftige Läufe, Bestenliste, Veröffentlichung unter 16) mit Datum
-  und Widerruf, Art. 7 DSGVO **[E]**.
-- **Löschen ohne Ergebnislücke** **[E]**: Platz, Zeit und Altersklasse bleiben, Name, Verein,
-  Jahrgang und Startnummer werden geleert (Art. 17 DSGVO).
-- **Veröffentlichung** **[E]**: Altersklasse statt Jahrgang, keine Namen unter 16 ohne Einwilligung.
-- **Betroffenenrechte** **[E]**: Auskunft als Datei, Berichtigung, Löschung und Widerspruch je Person
-  (Art. 15, 16, 17, 21 DSGVO); Vorlage für den Datenschutzhinweis (Art. 13 DSGVO).
-- **Hosting für Vereine** **[E]**: nur mit Vertrag zur Auftragsverarbeitung (Art. 28 DSGVO), auch auf
-  dem Heimserver. Präsentationen und Tests nutzen erfundene Daten.
-- Beim Ausleihen entstehen Kopien auf dem Laptop. Nach der Rückgabe bietet die Software an, die
-  Personendaten dort zu löschen **[V]**.
+- **Einfaches Löschkonzept** **[E]**, Einzelheiten in
+  [ADR 0019](../adrs/0019-einfaches-loeschkonzept.md), Werte **[V]**:
+  - ein Häkchen „Daten für künftige Läufe merken“; ohne Häkchen werden Kontaktdaten 3 Monate nach
+    dem Lauf automatisch gelöscht
+  - eine Frist für Namen: 3 Jahre nach der letzten Teilnahme, mit jährlichem Vorschlag aufzuräumen
+  - Löschen lässt Platz, Zeit, Altersklasse und Startnummer stehen
+  - „Daten ausgeben“ und „Daten löschen“ je Person
+- **Ausgabe von Listen [V]:** Namensanzeige wählbar, Schalter zum Ausblenden der Namen unter 16 und ein
+  Kennzeichen „ohne Namen“ je Person. Weil oft nur der Jahrgang bekannt ist, gilt der Schalter bis
+  zum Ende des Jahres, in dem jemand 16 wird.
+- **Außerhalb der Software [E]:** was der Verein auf seiner Webseite veröffentlicht und wie lange.
+- **Hosting für Vereine:** Vertrag zur Auftragsverarbeitung nötig (Art. 28 DSGVO). Präsentationen und
+  Tests nutzen erfundene Daten **[E]**.
+- Kopien auf Handys und ausgeliehenen Laptops löscht die Software nach bestätigter Übertragung
+  **[V]**.
+- Die Cup-Datei enthält den Jahrgang, damit Personen sicher zugeordnet werden **[V]**.
+- Bestenlisten (Stufe 2): Wie Namen über die Frist hinaus stehen bleiben dürfen, ist offen **[O]**.
 - Cup (Stufe 2): Vereine geben Daten bewusst für den Cup frei; diese werden mit einem Cup-Schlüssel
   verschlüsselt **[V]**.
 
@@ -332,11 +335,11 @@ Grundlage: [tech-analyse.md](../tech-analyse.md), Abschnitt 3. Vom Eigentümer b
 - Eingebaute Funktion „Sicherung erstellen“ und „Wiederherstellen“ **[E]**.
 - Sicherungsformat unabhängig von der Datenbank (Archiv mit Daten und Vorlagen), Personendaten
   bleiben darin verschlüsselt **[V]**. Dient auch dem Umzug Laptop → Server.
-- Nach dem Wiederherstellen werden bekannte Löschungen erneut angewendet und fällige Fristen geprüft
-  **[E]**. Alte Sicherungen haben eine eigene Löschfrist **[V]**.
+- Nach dem Wiederherstellen werden bekannte Löschungen erneut angewendet **[V]**.
 - Ordnerkopie der portablen Version nur bei beendetem Programm sicher; die Oberfläche weist darauf
   hin **[V]**.
-- Server: zusätzlich Datenbank-Sicherung über das Helm-Chart (CronJob) **[V]**.
+- Server: zusätzlich Datenbank-Sicherung über das Helm-Chart (CronJob), Aufbewahrung
+  höchstens 30 Tage **[V]**.
 
 ### 6.10 Laptop und Server: Veranstaltung ausleihen
 
