@@ -1,3 +1,8 @@
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../assets/brand/icon-dark.svg">
+  <img src="../assets/brand/icon-light.svg" alt="RunnersDesk Logo" width="96">
+</picture>
+
 # RunnersDesk – Software für Laufveranstaltungen: Anforderungen
 
 Entwurf zur Abstimmung mit interessierten Vereinen
