@@ -1,0 +1,16 @@
+# The web server in the home cluster mounts this ConfigMap. A new file has to be added to the list.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+configMapGenerator:
+  - name: website-content
+    files:
+      - archivo-OFL.txt
+      - archivo.woff2
+      - favicon.ico
+      - favicon.svg
+      - index.html
+      - social-preview.png
+      - style.css
+generatorOptions:
+  # A fixed name, because the web server lives in another repository
+  disableNameSuffixHash: true

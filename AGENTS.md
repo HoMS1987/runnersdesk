@@ -6,7 +6,7 @@ write it as one word with a capital R and D.
 
 ## Project status
 
-Requirements phase. There is no code yet. Do not scaffold projects or write product code until the
+Requirements phase. There is no code yet, apart from the placeholder page in `website/`. Do not scaffold projects or write product code until the
 owner says that the first club has reviewed the requirements and gives the go-ahead.
 
 ## Where to find what
@@ -20,6 +20,7 @@ owner says that the first club has reviewed the requirements and gives the go-ah
 | `docs/tria-analyse.md` | Analysis of Tria and TriaZeit, the software the first club uses |
 | `docs/datenschutz.md` | Data protection: legal basis, retention periods |
 | `docs/erscheinungsbild.md` | Icon files and colours for light and dark design |
+| `website/` | Placeholder page for runnersdesk.com. Everything on `main` goes live (ADR 0022) |
 | `docs/namensideen.md` | Name ideas with availability checks, including rejected ones |
 | `docs/feature-ideen.md` | Ideas, not decided |
 | `docs/tech-analyse.md`, `docs/marktanalyse.md` | Background research |

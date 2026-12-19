@@ -8,7 +8,7 @@
 Concept for software that helps small clubs plan and run road-running events: runner management,
 bib assignment, timing, results and certificates.
 
-Status: concept phase, no code yet.
+Status: concept phase, no code yet. The placeholder page for runnersdesk.com is in [`website/`](website/).
 
 ## Documents (German)
 

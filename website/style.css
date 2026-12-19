@@ -1,0 +1,78 @@
+/* Colours: docs/erscheinungsbild.md */
+@font-face {
+  font-family: Archivo;
+  src: url(archivo.woff2) format("woff2");
+  font-weight: 400 800;
+  font-stretch: 112%;
+  font-display: swap;
+}
+
+:root {
+  color-scheme: light dark;
+  --background: #FFFFFF;
+  --text: #12151C;
+  --primary: #14206B;
+  --accent: #E8442A;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --background: #101218;
+    --text: #F3F4F6;
+    --primary: #F3F4F6;
+    --accent: #FF5A3C;
+  }
+}
+
+* { box-sizing: border-box; margin: 0; }
+
+body {
+  background: var(--background);
+  color: var(--text);
+  font: 400 1.125rem/1.55 Archivo, system-ui, sans-serif;
+  font-stretch: 112%;
+  overflow-x: hidden;
+}
+
+main {
+  min-height: 100vh;
+  min-height: 100svh;
+  display: grid;
+  align-content: center;
+  gap: clamp(2rem, 6vh, 4rem);
+  padding: clamp(1.5rem, 6vw, 6rem);
+}
+
+.mark {
+  width: min(62vw, 46vh, 26rem);
+  justify-self: end;
+  overflow: visible;
+}
+
+.lane { stroke: var(--primary); stroke-dasharray: 1; }
+.inner { stroke: var(--accent); }
+
+.text { display: grid; gap: 1.75rem; }
+
+h1 {
+  color: var(--primary);
+  font-size: clamp(2.6rem, 11vw, 7rem);
+  font-weight: 800;
+  letter-spacing: -.03em;
+  line-height: 1;
+}
+
+section { max-width: 34rem; }
+.lead { font-size: 1.3rem; font-weight: 650; line-height: 1.35; margin-bottom: .4rem; }
+
+@media (min-width: 48rem) {
+  .text { grid-template-columns: 1fr 1fr; column-gap: 4rem; }
+  h1 { grid-column: 1 / -1; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .lane { animation: run 1.5s cubic-bezier(.3, 0, .2, 1) both; }
+  .inner { animation-delay: .12s; }
+  .late { animation: run .25s 1.35s ease-out both; }
+  @keyframes run { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+}

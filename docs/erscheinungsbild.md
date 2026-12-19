@@ -65,4 +65,4 @@ dunkelblauem Grund. Ob genau dieses Bild eingetragen ist, ist nicht bestätigt.
 
 ## Schrift
 
-Der Schriftzug im Vorschaubild nutzt Archivo (SIL Open Font License). Die Schrift der Oberfläche ist noch offen.
+Der Schriftzug im Vorschaubild und die Website nutzen Archivo (SIL Open Font License). Die Schrift der Oberfläche ist noch offen.
