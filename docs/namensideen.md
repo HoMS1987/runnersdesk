@@ -9,10 +9,11 @@ Stand: 2026-12-19. Hier werden alle Ideen gesammelt, auch verworfene. Der Name i
 
 Am 2026-12-19 waren dafür frei: Domains .de, .com, .org und .app, der Name auf GitHub, npm, NuGet und Docker Hub.
 Für .eu und .pl gab es keinen DNS-Eintrag. Keine gleichnamige Software in Websuche und deutschem App Store
-gefunden. Offen: Markenrecherche bei DPMA und EUIPO, auch nach ähnlichen Namen.
+gefunden. Markensuche in TMview durch den Eigentümer am 2026-12-19: kein Treffer für „RunnersDesk“. Offen:
+Suche nach ähnlichen Namen (z. B. „Runners Desk“, „RunDesk“).
 
 **Geprüft** wurden Domains, GitHub, zum Teil der deutsche App Store und eine kurze Websuche. Markenrechte sind
-**nicht** geprüft, das folgt vor der Entscheidung (DPMA, EUIPO). „frei“ heißt: am Stichtag nicht registriert.
+nur für den Favoriten RunnersDesk geprüft. „frei“ heißt: am Stichtag nicht registriert.
 
 ## In der engeren Wahl
 
