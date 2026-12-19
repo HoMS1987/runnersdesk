@@ -1,7 +1,7 @@
 # Gesamtdesign: Software für Laufveranstaltungen kleiner Vereine
 
 Datum: 2026-12-18
-Status: Entwurf zur Freigabe
+Status: Vom Eigentümer freigegeben am 2026-12-19. Die Rückmeldung des ersten Vereins steht noch aus.
 Arbeitstitel: Runners Competition Planner (Name noch offen)
 
 Grundlagen: [anforderungen.md](../anforderungen.md) (Lastenheft 2019),
