@@ -200,13 +200,14 @@ Diese Fragen helfen, die Anforderungen an die Praxis des Vereins anzupassen.
 
 ### Wertungen
 
-6. Gibt es eine Jahresrangliste, und wie entsteht sie (Punkte, Zeiten, Anzahl Läufe)?
+6. Gibt es eine Jahresrangliste oder einen eigenen Vereinscup? Wie entsteht die Wertung (Punkte,
+   Zeiten, Anzahl Läufe), und wird sie fortgeführt?
 7. Nehmt ihr an einem Cup oder einer Laufserie teil? Wie wird der Stand heute zusammengeführt, und
    wer liefert wem welche Daten?
 8. Welche Altersklassen und Wertungen werden heute bei den eigenen Läufen genutzt? Weicht
    etwas von den Regeln des Leichtathletik-Verbands ab?
 9. Welche Sonderformen gibt es (z. B. Stundenlauf, Gewichtslauf, Mehrkampf,
-   Mannschaftswettbewerbe, Läufe ohne Anmeldung), und wie laufen sie ab?
+   Mannschaftswettbewerbe, Neujahrslauf ohne Anmeldung), und wie laufen sie ab?
 
 ### Wünsche
 
@@ -216,13 +217,14 @@ Diese Fragen helfen, die Anforderungen an die Praxis des Vereins anzupassen.
     Ablauf auszuprobieren?
 13. Wäre es am Ziel hilfreich, schon vorher zu sehen, wer gleich ankommt? Eine Idee: Eine Person
     steht einige hundert Meter vor dem Ziel und tippt die Startnummern ins Handy.
-14. Nehmen regelmäßig Läuferinnen und Läufer aus dem Ausland teil? Welche Unterlagen wären in einer
-    anderen Sprache hilfreich?
+14. Nehmen regelmäßig Läuferinnen und Läufer aus dem Ausland teil, z. B. aus Polen? Welche
+    Unterlagen wären in deren Sprache hilfreich?
 
 ### Datenschutz
 
 15. Wie lange sollen Läuferdaten gespeichert bleiben? Passen drei Jahre nach der letzten Teilnahme?
-16. Welche Angaben fragt ihr bei der Anmeldung ab? Wird die Adresse gebraucht?
+16. Welche Angaben fragt ihr bei der Anmeldung ab? Wofür wird die Adresse gebraucht, könnte sie
+    entfallen?
 
 ## 12. Nächste Schritte
 
