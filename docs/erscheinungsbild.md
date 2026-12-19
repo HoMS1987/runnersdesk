@@ -6,7 +6,7 @@ für die Oberfläche sind ein Vorschlag **[V]** und werden mit den ersten Ansich
 ## Icon
 
 Das Zeichen ist ein laufendes R aus zwei Laufbahnen. Sie kommen von links, gehen durch die Kurve und laufen auf zwei
-Beinen weiter. Die Kurve erinnert zugleich an das D von „Desk“.
+Beinen weiter. Die Kurve erinnert zugleich an das D von „Desk“. Die innere Bahn ist rot, äußere Bahn und Beine haben eine Farbe.
 
 Alle Dateien liegen in [`assets/brand/`](../assets/brand/). Die SVG-Dateien sind die Vorlage, die PNGs und die
 `favicon.ico` sind daraus erzeugt.
@@ -28,7 +28,7 @@ Bildsuche in TMview durch den Eigentümer am 2026-12-19. Ähnlichster gemeldeter
 
 - **Gemeinsam:** ein R aus zwei Linien, die von links kommen, weiß auf dunkelblauer Kachel.
 - **Anders:** dort Gleise mit Schwellen und Leiterbahnen, dünne Linien, kein Rot, anderer Unterbau. Bei uns ein
-  laufendes R mit rotem Bein.
+  laufendes R mit roter Innenbahn.
 - **Klasse 42 laut Eintrag:** Supply-Chain-Management- und E-Business-Portale, IT-Beratung einschließlich
   Prozessanalyse und Anforderungsmanagement. Nichts zu Sport, Veranstaltungen oder Zeitmessung.
 - **Einschätzung, keine Rechtsberatung:** Verwechslung unwahrscheinlich.
@@ -38,11 +38,13 @@ Klassen 9, 25, 28, 41 und 42, darunter Software, Apps und die Organisation von S
 in TMview. Auf archivierten Seiten der Firma (2021) ist das Logo ein weißes, links offenes R mit rotem Fuß auf
 dunkelblauem Grund. Ob genau dieses Bild eingetragen ist, ist nicht bestätigt.
 
-- **Gemeinsam:** links offenes R, Weiß und Rot auf Dunkelblau, roter unterer Teil, Sportsoftware.
-- **Anders:** ein kantiger, massiver Buchstabe statt zweier runder Bahnen; das Rot ist dort ein Pfeil hinten links,
-  bei uns das vordere Bein.
-- **Einschätzung, keine Rechtsberatung:** näher als der erste Treffer. Vor der Veröffentlichung klären.
-- **Offen:** Gibt es noch eine EU-Marke dazu (vermutlich 017926712)? Wird das Rot im Icon anders gesetzt?
+- **Gemeinsam:** links offenes R, Weiß und Rot auf Dunkelblau, Sportsoftware. Der erste Entwurf hatte zusätzlich ein rotes Bein.
+- **Anders:** ein kantiger, massiver Buchstabe statt zweier runder Bahnen; das Rot ist dort ein Pfeil unten links,
+  bei uns die innere Bahn im Bogen.
+- **Einschätzung, keine Rechtsberatung:** gut zu unterscheiden, aber näher als der erste Treffer.
+- **Entscheidung [E], 2026-12-19:** Das Rot sitzt in der inneren Bahn statt im Bein, um Ähnlichkeiten von vornherein
+  zu vermeiden. Es gehört immer dazu, die einfarbige Fassung nur dort, wo Farbe nicht möglich ist.
+- **Offen vor der Veröffentlichung:** Gibt es noch eine EU-Marke dazu (vermutlich 017926712)?
 
 ## Farben
 
