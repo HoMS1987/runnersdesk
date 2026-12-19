@@ -115,6 +115,7 @@ Am Ende stehen Fragen an den Verein. Die Antworten fließen direkt in die nächs
 | A-55 | Wird dieselbe Startnummer innerhalb weniger Sekunden doppelt erfasst, zählt sie nur einmal. | 1 |
 | A-56 | Das Handy warnt sofort, wenn eine Startnummer nicht vergeben ist, z. B. bei einem Zahlendreher. | 1 |
 | A-57 | Teilnehmende können als nicht angetreten, aufgegeben oder disqualifiziert (mit Grund) gekennzeichnet werden. | 1 |
+| A-58 | Am Ziel genügt ein eigenes WLAN ohne Internet, z. B. über einen kleinen Router. Die Software erklärt die Einrichtung Schritt für Schritt. | 1 |
 
 ## 6. Ergebnisse und Urkunden
 

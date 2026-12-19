@@ -250,6 +250,25 @@ Grundlage: [tech-analyse.md](../tech-analyse.md), Abschnitt 3. Vom Eigentümer b
   Verfahren, Rundenzählung.
 - **Rundungsregel für Handzeiten** (Straßenlauf) gegen IWR/DLO prüfen **[O]**.
 
+### 6.4.1 WLAN am Ziel
+
+Handys und Laptop brauchen ein gemeinsames WLAN, aber kein Internet. Reihenfolge der Empfehlung:
+
+1. **Eigener kleiner Router** **[E]**: unabhängig vom Ort, einmal eingerichtet, immer gleich. Braucht Strom,
+   z. B. aus einer Powerbank mit passendem Anschluss **[V]**.
+2. **Vorhandenes WLAN** vor Ort, sofern sich Geräte darin gegenseitig erreichen (keine Client-Isolation)
+   **[V]**.
+3. **WLAN vom Laptop** **[V]**, ohne weiteres Gerät:
+   - Der „Mobile Hotspot“ von Windows teilt laut Microsoft eine bestehende Internetverbindung. Ohne eine solche
+     Verbindung startet er nach mehreren Quellen oft nicht.
+   - Windows bietet Programmen eine eigene Schnittstelle (Wi-Fi Direct im „Legacy Mode“), mit der der Laptop
+     als normaler Zugangspunkt auftritt. Damit könnte die Software das WLAN selbst starten. Ob das mit
+     üblichen WLAN-Karten und mehreren Handys stabil läuft, zeigt ein Test **[O]**.
+
+Ein zweiter QR-Code kann die Handys direkt mit dem WLAN verbinden **[V]**. Im Feldtest zu prüfen **[O]**:
+Reichweite, Zahl der Handys und ob sie ohne Internet im WLAN bleiben oder zu Mobilfunk wechseln.
+Quellen: [tech-analyse.md](../tech-analyse.md), Abschnitt 3.3.
+
 ### 6.5 HTTPS im lokalen Netz
 
 - **Immer verfügbar:** Zeitnahme über einfaches HTTP ohne Service Worker. Einschränkungen: keine
