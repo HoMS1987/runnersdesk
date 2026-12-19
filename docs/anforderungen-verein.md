@@ -92,6 +92,9 @@ Am Ende stehen Fragen an den Verein. Die Antworten fließen direkt in die nächs
 | A-33 | Eine eigene Online-Anmeldung über die Software, ggf. mit Bezahlung. | Später |
 | A-34 | Bei der Anmeldung gibt es ein Häkchen „Daten für künftige Läufe merken“. Ohne Häkchen löscht die Software Kontaktdaten drei Monate nach dem Lauf von selbst. | 1 |
 | A-35 | Eine Person kann mehrere Teilnehmende gemeinsam anmelden, z. B. ein Verein oder eine Schule. | 2 |
+| A-36 | Bereits gedruckte Startnummern bleiben nutzbar. Der Verein gibt an, welche Nummern er hat, auch mit Lücken. Bei der Ausgabe schlägt die Software die nächste freie Nummer vor, oder man tippt die Nummer ein, die man gerade in der Hand hat. | 1 |
+| A-37 | Eine ausgegebene Startnummer lässt sich tauschen, z. B. wenn sie beschädigt ist oder verloren geht. Die Software verhindert, dass eine Nummer im selben Lauf zweimal vergeben wird. | 1 |
+| A-38 | Wer möchte, kann eigene Startnummern im Design des Vereins als PDF zum Drucken erstellen, farbig oder schwarz-weiß. | 2 |
 
 ## 5. Zeitnahme am Lauftag
 
@@ -232,6 +235,11 @@ Diese Fragen helfen, die Anforderungen an die Praxis des Vereins anzupassen.
 15. Wie lange sollen Läuferdaten gespeichert bleiben? Passen drei Jahre nach der letzten Teilnahme?
 16. Welche Angaben fragt ihr bei der Anmeldung ab? Wofür wird die Adresse gebraucht, könnte sie
     entfallen?
+
+### Startnummern
+
+17. Nutzt ihr fertig gedruckte Startnummern? Werden sie nach dem Lauf eingesammelt und wiederverwendet,
+    und hat jede Strecke einen eigenen Nummernbereich? Wäre es hilfreich, eigene Startnummern zu drucken?
 
 ## 12. Nächste Schritte
 

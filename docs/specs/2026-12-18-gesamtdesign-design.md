@@ -429,6 +429,25 @@ Lösung **[V]**: Ausleihe pro Veranstaltung (Check-out/Check-in).
 - Eigene Online-Anmeldung später **[V]**.
 - Wie die Voranmeldung beim LTSV heute läuft, ist offen **[O]**.
 
+### 6.11.1 Startnummern
+
+- **Vorhandene gedruckte Nummern bleiben der Normalfall** **[E]**. Nach Erinnerung des Eigentümers werden sie beim
+  LTSV bei der Anmeldung zugewiesen und ausgegeben, die Bestätigung steht aus **[O]**.
+- Der Verein hinterlegt seinen Nummernvorrat als Bereiche, Lücken sind erlaubt, z. B. `1–80, 85–200`. Pro
+  Wettbewerb ist ein eigener Bereich möglich, aber nicht nötig **[V]**.
+- Bei der Ausgabe schlägt die Software die nächste freie Nummer vor, oder die Helfer tippen die Nummer ein, die sie
+  in der Hand haben. Zuweisen geht auch vorab für Voranmeldungen **[V]**.
+- Eine Nummer ist je Veranstaltung nur einmal vergeben, über alle Wettbewerbe hinweg, weil am Ziel alle zusammen
+  ankommen. Ein Tausch bleibt nachvollziehbar, die alte Nummer ist danach für diese Veranstaltung gesperrt **[V]**.
+- Steht eine Nummer nicht im Vorrat, warnt die Software, lässt sie aber zu **[V]**.
+- **Eigene Startnummern drucken, Stufe 2** **[E]** (Idee des Eigentümers, Stufe **[V]**): PDF mit Vereinsfarben und
+  Logo, farbig oder schwarz-weiß. **[V]**:
+  - feste, gut lesbare Vorlage: sehr große schwarze Ziffern auf weißem Grund, Farbe nur in Kopf- und Fußzeile
+  - A5, zwei Stück je A4-Blatt, mit Markierungen für die Sicherheitsnadeln
+  - Standard ohne Namen, damit die Nummern wiederverwendbar sind
+  - Hinweis auf reißfestes, wasserfestes Papier, weil normales Papier bei Regen und Schweiß nicht hält
+  - dieselbe PDF-Technik wie bei den Urkunden, kein eigener Editor
+
 ### 6.12 Erscheinungsbild des Vereins
 
 - Vereinsfarben und Vereinslogo sind anpassbar **[E]**.
