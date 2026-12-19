@@ -199,6 +199,15 @@ Grundlage: [tech-analyse.md](../tech-analyse.md), Abschnitt 3. Vom Eigentümer b
 - **Zwei-Personen-Verfahren** (Zeiten und Startnummern getrennt) und Prüfliste für Widersprüche
   **[V]**.
 - **Laptop als vollwertige Rückfall-Station** (Tastatur) **[V]**.
+- **Manuelle Erfassung** **[E]**: Mit der Stoppuhr genommene und notierte Zeiten lassen sich
+  eintragen, für einzelne Läufer oder den ganzen Lauf, auch ohne Handys.
+  - Schnelleingabe per Tastatur: Startnummer und Laufzeit, Enter, nächste Zeile. Beim Stundenlauf
+    Runden und Reststrecke **[V]**.
+  - Einträge sind Ereignisse mit der Quelle „manuell“ und der Laufzeit ab Start statt einer
+    Gerätezeit. Prüfliste und Korrekturen gelten genauso **[V]**.
+  - Parallelbetrieb: Manuelle und per Handy erfasste Zeiten stehen getrennt nebeneinander und
+    überschreiben sich nicht. Pro Wettbewerb ist festgelegt, welche Quelle gilt. Eine
+    Vergleichsansicht zeigt Abweichungen je Startnummer **[V]**.
 - **Live-Anzeige** von Zwischenständen und Ergebnissen auf einem Bildschirm oder Handy, z. B. für
   Moderation und Siegerehrung, über dieselbe SignalR-Verbindung; ohne Personendaten nur mit
   Startnummern **[E]**.
@@ -363,8 +372,8 @@ Wie im Projekt workoutcalendar **[E]**:
 - ADRs in `docs/adrs/` für alle Entscheidungen dieses Dokuments.
 - Testinstallation auf dem Heimserver für Präsentation und Feldtest **[E]**.
 - **Kein Zieltermin [E].** Bevor programmiert wird, prüft der LTSV die Anforderungen **[E]**.
-- Reihenfolge **[V]**: zuerst ein schmaler Durchstich (Import, Nachmeldung, Zeitnahme mit
-  Handys, PDF-Ergebnisliste, Windows), danach Urkunden, Installer, Docker/Helm, Ausleihe,
+- Reihenfolge **[V]**: zuerst ein schmaler Durchstich (Import, Nachmeldung, manuelle
+  Erfassung, PDF-Ergebnisliste, Windows), dann die Zeitnahme mit Handys, danach Urkunden, Installer, Docker/Helm, Ausleihe,
   macOS.
 
 ## 8. Offene Punkte

@@ -101,6 +101,7 @@ Am Ende stehen Fragen an den Verein. Die Antworten fließen direkt in die nächs
 | A-48 | Die Software zeigt an, welche Läufer noch unterwegs sind und welche schon im Ziel sind. | 1 |
 | A-49 | Unstimmigkeiten werden auf einer Prüfliste angezeigt, z. B. eine Startnummer zweimal im Ziel, eine unrealistische Zeit für die Strecke oder unterschiedlich viele Zeiten und Startnummern. Korrekturen bleiben nachvollziehbar. | 1 |
 | A-50 | Zwischenstände und Ergebnisse können live auf einem Bildschirm oder auf Handys angezeigt werden, z. B. für Moderation und Siegerehrung. | 1 |
+| A-51 | Zeiten, die mit der Stoppuhr genommen und auf Papier notiert wurden, können von Hand eingetragen werden, für einzelne Läufer oder für den ganzen Lauf. Das geht auch ganz ohne Handys. | 1 |
 
 ## 6. Ergebnisse und Urkunden
 
