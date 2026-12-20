@@ -19,6 +19,7 @@ Status: concept phase, no code yet. The placeholder page for runnersdesk.com is 
 - [Analysis of Tria and TriaZeit](docs/tria-analyse.md)
 - [Data protection research](docs/datenschutz.md)
 - [Visual identity](docs/erscheinungsbild.md)
+- [User interface](docs/oberflaeche.md)
 - [Name ideas](docs/namensideen.md)
 - [Feature ideas](docs/feature-ideen.md)
 - [Technical analysis](docs/tech-analyse.md)

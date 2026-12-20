@@ -450,6 +450,7 @@ Lösung **[V]**: Ausleihe pro Veranstaltung (Check-out/Check-in).
 
 ### 6.12 Erscheinungsbild des Vereins
 
+- Aufbau und Verhalten der Oberfläche: [oberflaeche.md](../oberflaeche.md).
 - Vereinsfarben und Vereinslogo sind anpassbar **[E]**.
 - Helles und dunkles Design, standardmäßig passend zur Einstellung des anzeigenden Geräts **[E]**
   ([ADR 0021](../adrs/0021-helles-und-dunkles-design.md)).
