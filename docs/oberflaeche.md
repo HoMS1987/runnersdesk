@@ -39,8 +39,10 @@ Auf dem Notebook klappen Details unter der angeklickten Zeile auf, statt die Lis
 
 - Die Meldeliste lässt sich nach offener Bezahlung filtern **[E]**, außerdem nach Strecke und fehlender Startnummer. Die Filter
   sind kombinierbar **[V]**.
-- Ein Klick auf eine Spaltenüberschrift sortiert, ein zweiter kehrt die Reihenfolge um **[E]**.
-- In Listen steht der Nachname vorn („Mertens, Anna“), damit die Sortierung nach Namen nachvollziehbar ist **[V]**.
+- Ein Klick auf eine Spaltenüberschrift sortiert, der zweite kehrt die Reihenfolge um, der dritte stellt die
+  Standardsortierung wieder her **[E]**.
+- Die Standardsortierung ist der Name, einstellbar nach Nachname oder Vorname **[E]**. Voreingestellt ist der Nachname.
+  Die Schreibweise folgt der Einstellung („Mertens, Anna“ oder „Anna Mertens“), und jede Person stellt das für sich ein **[V]**.
 - Der Abgleich am Ziel bleibt in der Reihenfolge des Einlaufs, weil Zeiten und Startnummern darüber zusammenfinden **[V]**.
 
 ## Hilfe
