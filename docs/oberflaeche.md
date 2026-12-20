@@ -43,8 +43,10 @@ Auf dem Notebook klappen Details unter der angeklickten Zeile auf, statt die Lis
   sind kombinierbar **[V]**.
 - Ein Klick auf eine Spaltenüberschrift sortiert, der zweite kehrt die Reihenfolge um, der dritte stellt die
   Standardsortierung wieder her **[E]**.
-- Die Standardsortierung ist der Name, einstellbar nach Nachname oder Vorname **[E]**. Voreingestellt ist der Nachname.
-  Die Schreibweise folgt der Einstellung („Mertens, Anna“ oder „Anna Mertens“), und jede Person stellt das für sich ein **[V]**.
+- Die Standardsortierung ist der Name, einstellbar nach Nachname oder Vorname. Jede Person stellt das für sich ein **[E]**.
+- Der Verein kann dafür einen Ausgangswert festlegen (Idee des Eigentümers). Er gilt für alle, die selbst nichts eingestellt haben.
+  Ausgeliefert wird die Software mit „Nachname“ **[V]**.
+- Die Schreibweise folgt der Einstellung: „Mertens, Anna“ oder „Anna Mertens“ **[V]**.
 - Der Abgleich am Ziel bleibt in der Reihenfolge des Einlaufs, weil Zeiten und Startnummern darüber zusammenfinden **[V]**.
 
 ## Hilfe
