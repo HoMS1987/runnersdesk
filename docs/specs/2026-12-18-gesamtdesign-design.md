@@ -149,6 +149,10 @@ Details und Quellen: [tech-analyse.md](../tech-analyse.md), Abschnitt 1 und 2.
   und Docker **[V]**.
 - **Server:** Multi-Arch-Image, Helm-Chart mit Ingress/TLS, PVC, Secrets, Liveness/Readiness
   **[V]**. Bei SQLite im Cluster: genau ein Pod, Strategie `Recreate` **[V]**.
+- **Konfigurationsdateien** in TOML **[E]** ([ADR 0024](../adrs/0024-konfigurationsdateien-in-toml.md)). Eine Datei
+  `runnersdesk.toml` nur für den Betrieb (Port, Datenbank, Ordner); Einstellungen von Verein und Personen bleiben in
+  der Datenbank **[V]**. Änderungen werden wenn möglich zur Laufzeit übernommen **[E]**; Port, Datenbank und Ordner
+  erst nach einem Neustart **[V]**.
 
 ### 6.3 Datenmodell (Skizze) [V]
 
@@ -469,6 +473,8 @@ Wie im Projekt workoutcalendar **[E]**:
 
 - Branches `main` (Releases) und `dev` (Integration), Feature-Branches, PRs gegen `dev`,
   Squash-Merge, Commit-Konvention `[TYPE] [#Issue] …`.
+- **Versionen** nach Semantic Versioning mit `alpha`, `beta` und `rc` als Vorabversionen, z. B. `1.0.1-alpha01`
+  oder `1.2.0-rc02` **[E]** ([ADR 0023](../adrs/0023-semantische-versionierung.md)).
 - TDD; Bugfixes mit 5-Why und Regressionstest.
 - **Visual Studio** **[E]**: Das ganze Projekt lässt sich in Visual Studio 2026 (ab 18.0, nötig für .NET 10)
   laden, bearbeiten, starten und testen.

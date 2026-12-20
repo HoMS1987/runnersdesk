@@ -53,6 +53,8 @@ club requirements contradict the design, ask the owner.
   club outside the software, such as its website, do not become features.
 - No special hardware required.
 - Runs locally on a single computer and on a server, from the same code base.
+- Versions follow Semantic Versioning with lower-case, two-digit pre-releases such as `1.2.0-rc02` (ADR 0023).
+- The project's own settings and configuration files are TOML. Changes apply at runtime where possible (ADR 0024).
 - Only dependencies with an OSI-approved licence. The project's own licence is still open.
 - Personal data is encrypted with the club key. Never put real runner data, result lists or
   personal contact details into the repository, tests or examples.
