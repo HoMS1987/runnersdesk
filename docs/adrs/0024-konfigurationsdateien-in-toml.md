@@ -47,11 +47,14 @@ path = 'D:\RunnersDesk\data\runnersdesk.db'
 
 ## Konsequenzen
 
-- ASP.NET Core bringt keine Unterstützung für TOML mit. Nötig ist eine Bibliothek, z. B.
-  [Tomlyn](https://github.com/xoofx/Tomlyn) (BSD-2-Clause, für .NET 10, gepflegt, Stand 2026-12-20), und eine kleine
-  Anbindung an die Konfiguration von ASP.NET Core. Die Auswahl bleibt der Umsetzung überlassen.
-- Der Programmcode darf Werte nicht einmalig beim Start merken. ASP.NET Core bringt das Nachladen und Beobachten von
-  Dateien mit (`reloadOnChange`, `IOptionsMonitor`), die TOML-Anbindung muss es unterstützen.
+- ASP.NET Core bringt keine Unterstützung für TOML mit. Vorgesehen sind
+  [Tomlyn](https://github.com/xoofx/Tomlyn) (BSD-2-Clause), das der Eigentümer aus der Praxis kennt, und
+  [Tomlyn.Extensions.Configuration](https://github.com/bugproof/Tomlyn.Extensions.Configuration) (MIT) für die Anbindung
+  an die Konfiguration von ASP.NET Core samt Nachladen. Beide sind für .NET 10 verfügbar (Stand 2026-12-20).
+- Kurztest am 2026-12-20 unter Windows (Tomlyn 2.11.6, Anbindung 2.0.1): Änderungen kommen zur Laufzeit an. Wird die Datei
+  fehlerhaft oder gelöscht, sind danach aber alle Werte leer. Die letzten gültigen Werte zu behalten, müssen wir selbst
+  ergänzen und mit Tests absichern.
+- Der Programmcode darf Werte nicht einmalig beim Start merken, sondern fragt sie über `IOptionsMonitor` ab.
 - Editoren speichern teils in mehreren Schritten. Das Programm wartet deshalb kurz, bevor es die Datei liest.
 - In Docker und Kubernetes kommen Dateiänderungen nicht überall als Ereignis an, dort ist eventuell regelmäßiges Nachsehen
   nötig. Das ist beim Bau zu testen. Geänderte Umgebungsvariablen wirken immer erst nach einem Neustart.
