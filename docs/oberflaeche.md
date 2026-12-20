@@ -30,10 +30,18 @@ großen leeren Flächen entstehen **[E]**. Umsetzung **[V]**:
 | Gerät | Verhalten |
 |---|---|
 | Notebook | Maßstab für jede Ansicht: nutzbar sind etwa 1280 × 590 Bildpunkte (Full HD bei 150 % Skalierung, abzüglich Taskleiste und Browserleisten, geschätzt) |
-| Tablet | gleiche Ansichten mit größeren Tippflächen, Details über der Liste |
+| Tablet | gleiche Ansichten mit größeren Tippflächen, Details klappen wie am Notebook auf |
 | Großer Monitor | mehr Spalten und Zeilen, Details stehen fest neben der Liste |
 
-Offen **[O]**: Auf dem Notebook verdecken die Details einen Teil der Liste. Alternative: unter der angeklickten Zeile aufklappen.
+Auf dem Notebook klappen Details unter der angeklickten Zeile auf, statt die Liste zu verdecken **[E]**.
+
+## Listen
+
+- Die Meldeliste lässt sich nach offener Bezahlung filtern **[E]**, außerdem nach Strecke und fehlender Startnummer. Die Filter
+  sind kombinierbar **[V]**.
+- Ein Klick auf eine Spaltenüberschrift sortiert, ein zweiter kehrt die Reihenfolge um **[E]**.
+- In Listen steht der Nachname vorn („Mertens, Anna“), damit die Sortierung nach Namen nachvollziehbar ist **[V]**.
+- Der Abgleich am Ziel bleibt in der Reihenfolge des Einlaufs, weil Zeiten und Startnummern darüber zusammenfinden **[V]**.
 
 ## Hilfe
 
