@@ -63,6 +63,12 @@ Vorschläge **[V]**:
 - Fehlermeldungen sagen, was zu tun ist.
 - Für draußen: große Tasten, starker Kontrast, Schnelleingabe am Laptop komplett per Tastatur.
 
+## Einstellungen
+
+- Anzeige-Einstellungen wie Sortierung, Design und Sprache: Der Verein gibt einen Ausgangswert vor, jede Person kann für sich
+  abweichen **[E]**. Ändert der Verein den Ausgangswert, bleibt eine eigene Wahl erhalten.
+- Was Ergebnisse oder Daten betrifft, z. B. Altersklassen, Startgebühren und Löschfristen, stellt nur der Verein ein **[E]**.
+
 ## Übungsmodus und Online-Demo
 
 - Übungsmodus mit erfundenen Läufern, um den Lauftag vorher durchzuspielen. Er ist auf jeder Seite unübersehbar
