@@ -19,6 +19,8 @@ Stand: 2026-12-20. Anforderungen an Aufbau und Verhalten der Verwaltungsoberflä
 - Alles dreht sich um die geöffnete Veranstaltung **[E]**. Links steht der Ablauf: Übersicht, Vorbereiten, Anmeldung,
   Lauftag, Auswertung, Abschluss. Er dient der Orientierung, man kann jederzeit springen.
 - Die Übersicht zeigt, was noch zu tun ist, und führt mit einem Klick dorthin.
+- Wer von dort in eine Liste springt, sieht sie gleich passend gefiltert: „Nummern vergeben“ zeigt die Meldungen ohne
+  Startnummer, „Liste ansehen“ die offenen Zahlungen **[E]**. Der gesetzte Filter ist sichtbar und lässt sich abwählen.
 - Läuferdatei und Einstellungen liegen außerhalb der Veranstaltung.
 - Verbundene Handys, noch nicht übertragene Zeiten und die letzte Sicherung sind immer sichtbar **[V]**.
 
