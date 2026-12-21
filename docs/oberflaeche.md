@@ -141,7 +141,8 @@ Tablet. Sie zeigt keine Namen, nur Startnummern und Zeiten.
   nächsten geplanten Zeit **[V]**.
 - Keine Rückfrage vor dem Start, weil sie den Moment verzögert. Stattdessen „Rückgängig“ und „Startzeit korrigieren“
   **[V]**.
-- Startwellen sind noch nicht gezeichnet **[O]**.
+- Startwellen, also ein Wettbewerb in mehreren Gruppen, kommen nicht in die erste Version **[E]**; siehe
+  [feature-ideen.md](feature-ideen.md).
 
 ## Begriffe
 

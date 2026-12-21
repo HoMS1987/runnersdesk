@@ -58,6 +58,9 @@ diesem einen Tag bedienen.
    Urkundenlayout mit einem Klick übernehmen.
 9. **Start am Handy** (Stand 2026-12-21, eventuell später): eine eigene Rolle in der Zeitnahme-App, mit der die Person am
    Start die Uhr startet. In Stufe 1 startet der Laptop (A-43).
+10. **Startwellen** (Stand 2026-12-21, nicht in der ersten Version): ein Wettbewerb startet in mehreren Gruppen mit
+    eigener Startzeit, jede Meldung gehört zu einer Welle. Bei kleinen Veranstaltungen selten; bis dahin lassen sich
+    Gruppen als eigene Wettbewerbe anlegen.
 
 ### C. Eher nicht, weil schon gut abgedeckt
 

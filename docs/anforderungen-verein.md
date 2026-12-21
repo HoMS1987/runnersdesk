@@ -108,7 +108,7 @@ Am Ende stehen Fragen an den Verein. Die Antworten fließen direkt in die nächs
 | A-40 | Die Zeitnahme erfolgt mit den Handys von Helferinnen und Helfern (Android und iPhone) über den Browser. Eine App muss nicht installiert werden. | 1 |
 | A-41 | Ein Handy wird verbunden, indem es einen QR-Code auf dem Laptop scannt. | 1 |
 | A-42 | Mehrere Handys können gleichzeitig am Ziel erfassen. | 1 |
-| A-43 | Der Start wird am Laptop per Tastendruck festgehalten, für einen Wettbewerb allein oder für mehrere gemeinsam, auch getrennt nach Startwellen. Die geplante Startzeit (A-12) startet die Uhr nicht von selbst. | 1 |
+| A-43 | Der Start wird am Laptop per Tastendruck festgehalten, für einen Wettbewerb allein oder für mehrere gemeinsam. Die geplante Startzeit (A-12) startet die Uhr nicht von selbst. | 1 |
 | A-44 | Am Ziel werden Zeit und Startnummer erfasst. Möglich ist beides auf einem Gerät oder getrennt auf zwei Geräten (eine Person tippt die Zeiten, eine andere notiert die Startnummern in Zieleinlauf-Reihenfolge). Die Software führt beides zusammen. | 1 |
 | A-45 | Beim Stundenlauf werden Runden je Startnummer gezählt. Die Reststrecke der letzten Runde wird nachgetragen. | 1 |
 | A-46 | Der Laptop selbst kann jederzeit als Zeitnahme-Station dienen, falls keine Handys verfügbar sind. | 1 |

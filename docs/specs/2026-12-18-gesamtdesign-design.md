@@ -161,7 +161,7 @@ Details und Quellen: [tech-analyse.md](../tech-analyse.md), Abschnitt 1 und 2.
 Verein ─┬─ Person (Läuferstamm, Personendaten verschlüsselt)
         ├─ Altersklassen-Standard (eigene oder abgeleitet von Vorlage)
         ├─ Veranstaltung ─┬─ Wettbewerb (Distanz/Walking, Wertungsart, Startgebühr,
-        │                 │                zugelassene AK, Startzeit/Welle)
+        │                 │                zugelassene AK, Startzeit)
         │                 ├─ Meldung (Person × Wettbewerb, Startnummer, AK-Snapshot,
         │                 │           Bezahlstatus, Quelle: Import/Nachmeldung)
         │                 ├─ Zeitnahme-Ereignis (append-only, siehe 6.4)
