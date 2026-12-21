@@ -119,6 +119,12 @@ Tablet. Sie zeigt keine Namen, nur Startnummern und Zeiten.
 - Eigenes, großes Zahlenfeld statt der Handy-Tastatur, Hochformat, mit einer Hand bedienbar, starker Kontrast für die
   Sonne **[V]**.
 - Statuszeile: verbunden oder nicht, Zahl der noch nicht übertragenen Zeiten, Uhr abgeglichen **[V]**.
+- Unter der Kopfzeile läuft die gelaufene Zeit jedes gestarteten Wettbewerbs, nur zur Information **[E]**. Ist das Gerät
+  auf einen Wettbewerb beschränkt, steht dort nur dessen Zeit, größer **[V]**. Wettbewerbe, deren Läufer alle im Ziel
+  sind, fallen weg; vor dem Start steht nichts **[V]**. Die Uhrzeit zeigt das Gerät ohnehin selbst.
+- Ein Stoppuhr-Knopf in der Kopfzeile klappt die Zeile ein und aus **[E]**; das Gerät merkt sich die Wahl **[V]**.
+- Einträge zeigen die gelaufene Zeit, nicht die Uhrzeit **[E]**. Ist der Wettbewerb noch unbekannt, etwa bei „Nummer
+  fehlt“ und mehreren laufenden Wettbewerben, steht dort die Uhrzeit mit dem Zusatz „Uhr“ **[V]**.
 - Der Bildschirm darf sich während der Zeitnahme nicht sperren. Ob der Browser das über einfaches HTTP verhindern kann,
   ist nicht geprüft; sonst erscheint ein Hinweis, die automatische Sperre auszuschalten **[O]**.
 - Die Rundenzählung beim Stundenlauf bekommt eine eigene Skizze **[O]**.

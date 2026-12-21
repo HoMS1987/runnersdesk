@@ -108,7 +108,7 @@ Am Ende stehen Fragen an den Verein. Die Antworten fließen direkt in die nächs
 | A-40 | Die Zeitnahme erfolgt mit den Handys von Helferinnen und Helfern (Android und iPhone) über den Browser. Eine App muss nicht installiert werden. | 1 |
 | A-41 | Ein Handy wird verbunden, indem es einen QR-Code auf dem Laptop scannt. | 1 |
 | A-42 | Mehrere Handys können gleichzeitig am Ziel erfassen. | 1 |
-| A-43 | Der Start wird per Tastendruck festgehalten, auch getrennt nach Wettbewerben oder Startwellen. | 1 |
+| A-43 | Der Start wird am Laptop per Tastendruck festgehalten, für einen Wettbewerb allein oder für mehrere gemeinsam, auch getrennt nach Startwellen. Die geplante Startzeit (A-12) startet die Uhr nicht von selbst. | 1 |
 | A-44 | Am Ziel werden Zeit und Startnummer erfasst. Möglich ist beides auf einem Gerät oder getrennt auf zwei Geräten (eine Person tippt die Zeiten, eine andere notiert die Startnummern in Zieleinlauf-Reihenfolge). Die Software führt beides zusammen. | 1 |
 | A-45 | Beim Stundenlauf werden Runden je Startnummer gezählt. Die Reststrecke der letzten Runde wird nachgetragen. | 1 |
 | A-46 | Der Laptop selbst kann jederzeit als Zeitnahme-Station dienen, falls keine Handys verfügbar sind. | 1 |
@@ -126,12 +126,13 @@ Am Ende stehen Fragen an den Verein. Die Antworten fließen direkt in die nächs
 | A-58 | Am Ziel genügt ein eigenes WLAN ohne Internet, z. B. über einen kleinen Router. Die Software erklärt die Einrichtung Schritt für Schritt. | 1 |
 | A-100 | Startnummern lassen sich am Handy schon eintippen, sobald die Läufer in Sicht kommen. Läuft jemand durchs Ziel, genügt ein Tipp auf seine Nummer. | 1 |
 | A-101 | Ist eine Nummer nicht eingetippt oder nicht lesbar, wird trotzdem sofort eine Zeit genommen. Die Nummer wird danach nachgetragen. | 1 |
-| A-102 | Die erfassten Nummern und Zeiten stehen am Handy in einer Liste. Dort lassen sich Nummern korrigieren, Einträge streichen und vertauschte Nummern tauschen. Nichts geht dabei verloren. | 1 |
+| A-102 | Die erfassten Nummern und Zeiten stehen am Handy in einer Liste, mit der gelaufenen Zeit statt der Uhrzeit. Dort lassen sich Nummern korrigieren, Einträge streichen und vertauschte Nummern tauschen. Nichts geht dabei verloren. | 1 |
 | A-103 | Mehrere Zeitnehmer teilen sich eine gemeinsame Liste der erwarteten Nummern. Wurde eine Nummer auf einem Handy erfasst, verschwindet sie auf allen anderen. | 1 |
 | A-104 | Ein Helfer einige hundert Meter vor dem Ziel kann Startnummern eintippen. Sie stehen dann am Ziel schon bereit. | 1 |
 | A-105 | Ein Handy kann auf einzelne Wettbewerbe beschränkt werden. Sind alle gestarteten Läufer eines Wettbewerbs im Ziel, meldet die Software das. Wer dafür zuständig war, kann dann bei allen helfen oder sich gezielt einen weiteren Wettbewerb dazunehmen. | 1 |
 | A-106 | Statt eines Handys kann auch ein Tablet die Zeiten nehmen. | 1 |
 | A-107 | Läuft die Software auf einem Server, können Handys ihre Zeiten auch über das Mobilfunknetz schicken, z. B. wenn das WLAN nicht bis zum Vorposten reicht. Ohne Internet geht es über das WLAN am Ziel weiter. | Später |
+| A-109 | Die Handys und Tablets zeigen zur Information, wie lange jeder gestartete Wettbewerb schon läuft. Wem das zu viel ist, blendet die Anzeige aus. | 1 |
 
 ## 6. Ergebnisse und Urkunden
 

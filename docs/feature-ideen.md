@@ -56,6 +56,8 @@ diesem einen Tag bedienen.
    doppelte Startnummern, Läufer in falscher Distanz, jeweils mit Korrekturvorschlag.
 8. **Vereinsvorlagen**: Veranstaltung aus dem Vorjahr samt Distanzen, Altersklassen, Gebühren und
    Urkundenlayout mit einem Klick übernehmen.
+9. **Start am Handy** (Stand 2026-12-21, eventuell später): eine eigene Rolle in der Zeitnahme-App, mit der die Person am
+   Start die Uhr startet. In Stufe 1 startet der Laptop (A-43).
 
 ### C. Eher nicht, weil schon gut abgedeckt
 

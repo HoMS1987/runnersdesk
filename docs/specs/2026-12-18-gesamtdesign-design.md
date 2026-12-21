@@ -252,6 +252,15 @@ Grundlage: [tech-analyse.md](../tech-analyse.md), Abschnitt 3. Vom Eigentümer b
   jede Meldung mit Startnummer ohne Status „nicht angetreten“ oder „aufgegeben“ **[V]**; fehlt dieser Status, wird
   der Wettbewerb nie abgeschlossen, deshalb zeigt der Laptop die noch Fehlenden an **[V]**.
 - **Tablets** nehmen Zeiten genauso wie Handys, mit eigener Aufteilung im Querformat **[E]**.
+- **Start und gelaufene Zeit** **[E]** (A-43, A-109): Die geplante Startzeit jedes Wettbewerbs wird beim Anlegen der
+  Veranstaltung festgelegt (A-12), die Uhr startet aber nie von selbst. Gestartet wird am Laptop, der Zentrale; dort lässt
+  sich auch festlegen, dass mehrere Wettbewerbe gemeinsam starten. Die Handys zeigen die gelaufene Zeit jedes
+  gestarteten Wettbewerbs nur zur Information, einklappbar, und in den Einträgen die gelaufene Zeit statt der Uhrzeit.
+  - Gespeichert wird weiter die Gerätezeit nach Uhrabgleich; die gelaufene Zeit ist eine Berechnung aus Zielzeit und
+    Startzeit. Wird der Start zu spät gedrückt, lässt sich die Startzeit am Laptop korrigieren, und alle Zeiten des
+    Wettbewerbs rechnen sich neu **[V]**.
+  - Ein Start am Handy, etwa als eigene Rolle für die Person mit der Startpistole, ist eine Idee für später
+    ([feature-ideen.md](../feature-ideen.md)) **[O]**.
 - **Abgleichansicht** **[E]**: Zeiten und Startnummern nebeneinander, Abweichungen farbig und zusätzlich mit
   Symbol, damit die Anzeige auch bei Farbsehschwäche lesbar ist **[V]**.
 - **Warnung bei unbekannter Startnummer** am Handy **[E]**. Das Gerät erhält dafür nur die vergebenen Nummern,
