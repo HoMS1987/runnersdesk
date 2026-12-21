@@ -64,11 +64,12 @@ browser. The live list is on the admin page at `http://localhost:5080/` on the l
 
 ### Android app (prototype)
 
-The same timing page also runs as an Android app (ADR 0018). It starts without the laptop and keeps its times
+The same timing page also runs as an Android app (ADR 0018). It starts without the server and keeps its times
 without a secure connection, so the browser flag above is not needed. CI builds a debug-signed APK in the `android`
 job; download the artifact `runnersdesk-timing-debug-apk` from the workflow run and install it with
 `adb install app-debug.apk`, or copy it to the phone and allow the installation from that source. On first start the
-app asks for the laptop address, for example `192.168.1.20:5080` (`ipconfig` shows the address of the Wi-Fi adapter).
+app asks for the server address, for example `192.168.1.20:5080` (`ipconfig` on the laptop shows the address of the Wi-Fi
+adapter).
 The steps are in `docs/specs/2026-12-21-android-prototyp-design.md`.
 
 To build the app page and copy it into the Android project locally, run `npm run android:sync` in

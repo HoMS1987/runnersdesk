@@ -9,12 +9,12 @@ const server = 'http://localhost:5080'
 // The timing app for phones is served under /t/ (Spec 6.6), so asset URLs must start with it.
 // `vite build --mode app` builds the same page for the Android app (ADR 0018): relative asset URLs, because
 // Capacitor serves the folder from the root of http://localhost, and no service worker, because the app carries
-// its page inside the package and starts without the laptop anyway.
+// its page inside the package and starts without the server anyway.
 export default defineConfig(({ mode }) => ({
   base: mode === 'app' ? './' : '/t/',
   plugins: [
     vue(),
-    // Caches the app shell so the page opens without the laptop after the first visit (Spec 6.6).
+    // Caches the app shell so the page opens without the server after the first visit (Spec 6.6).
     VitePWA({
       // 'prompt': a new version never replaces the running page; the app only shows a hint, because a
       // reload during timing could lose a recorded time.

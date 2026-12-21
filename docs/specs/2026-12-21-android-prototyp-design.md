@@ -11,7 +11,7 @@ Speicher. Die App soll beides liefern, ohne Zertifikat und ohne Browser-Flag. Es
 
 ## Nicht-Ziele
 
-- Kein fertiges APK zum Verteilen: keine dauerhafte Signatur, keine Auslieferung über den Laptop, keine Beitrittsseite.
+- Kein fertiges APK zum Verteilen: keine dauerhafte Signatur, keine Auslieferung über den Server, keine Beitrittsseite.
 - Kein Wake Lock, keine Kamera, kein QR-Code, kein eigenes App-Icon.
 - Keine iOS-App.
 - Die Web-App im Browser verhält sich genau wie vorher.
@@ -22,9 +22,9 @@ Speicher. Die App soll beides liefern, ohne Zertifikat und ohne Browser-Flag. Es
   `src/RunnersDesk.Timing/android/` ist das erzeugte Android-Projekt und liegt im Repository.
 - **Eigener Build-Modus:** `npm run build:app` baut die App mit relativen Pfaden nach `dist-app/` und ohne Service
   Worker. Der normale Build für den Server bleibt unverändert.
-- **Laptop-Adresse:** In der App liegt die Oberfläche auf dem Handy, deshalb fragt sie beim ersten Start nach der
-  Adresse des Laptops (z. B. `192.168.1.20:5080`). Sie wird gespeichert und lässt sich über „Laptop ändern“ neu
-  setzen. Im Browser bleibt alles relativ zur Seite.
+- **Server-Adresse:** In der App liegt die Oberfläche auf dem Handy, deshalb fragt sie beim ersten Start nach der
+  Adresse des Servers (z. B. `192.168.1.20:5080`), im lokalen Betrieb also des Laptops. Sie wird gespeichert und
+  lässt sich über „Server ändern“ neu setzen. Im Browser bleibt alles relativ zur Seite.
 - **Unverschlüsseltes HTTP im WLAN:** Die App läuft unter `http://localhost` und darf unverschlüsselt ins lokale Netz
   (`usesCleartextTraffic`).
 - **CORS:** Der Server erlaubt der App (Ursprung `http://localhost`) nur die beiden Zeitnahme-Aufrufe
@@ -36,9 +36,9 @@ Speicher. Die App soll beides liefern, ohne Zertifikat und ohne Browser-Flag. Es
 ## Aufgaben
 
 1. Server: CORS-Regel mit Tests (Preflight und Antwort für `http://localhost`, keine Freigabe für fremde Ursprünge).
-2. Zeitnahme: Modul für die Laptop-Adresse (prüfen, vereinheitlichen, speichern) mit Tests; Uhrabgleich und Versand
+2. Zeitnahme: Modul für die Server-Adresse (prüfen, vereinheitlichen, speichern) mit Tests; Uhrabgleich und Versand
    nehmen eine Basisadresse an.
-3. Zeitnahme: Eingabe der Laptop-Adresse in der App, „Laptop ändern“, kein Service Worker in der App; mit Tests.
+3. Zeitnahme: Eingabe der Server-Adresse in der App, „Server ändern“, kein Service Worker in der App; mit Tests.
 4. Capacitor einbinden, Build-Modus `app`, Android-Projekt erzeugen, HTTP im WLAN erlauben.
 5. CI-Job für das APK, README-Abschnitt für den Handtest.
 
@@ -47,13 +47,13 @@ Speicher. Die App soll beides liefern, ohne Zertifikat und ohne Browser-Flag. Es
 Auf einem Android-Handy im selben WLAN wie der Laptop:
 
 1. APK aus GitHub Actions laden und installieren (Installation aus unbekannter Quelle erlauben, oder `adb install`).
-2. Laptop-Adresse eingeben, ein paar Zeiten tippen: Sie kommen am Laptop an.
+2. Server-Adresse eingeben (die des Laptops), ein paar Zeiten tippen: Sie kommen am Laptop an.
 3. WLAN aus, App schließen und wieder öffnen: Sie startet, zeigt die Zeiten, neue Taps werden gespeichert.
 4. WLAN an: Alle Zeiten kommen an.
 5. Anzeige „Speicher dauerhaft“ prüfen.
 
 ## Offen für später
 
-- Wake Lock, Kamera, QR-Code statt Eingabe, App-Icon, Auslieferung über den Laptop, dauerhafte Signatur (ADR 0018).
+- Wake Lock, Kamera, QR-Code statt Eingabe, App-Icon, Auslieferung über den Server, dauerhafte Signatur (ADR 0018).
 - Ob die Gradle-Abhängigkeiten des Android-Projekts (AndroidX, Apache-2.0) eine eigene Lizenzprüfung brauchen; die CI
   prüft bisher nur npm- und NuGet-Pakete.

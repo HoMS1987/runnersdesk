@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { apiUrl, isNativeApp, loadServerAddress, normalizeServerAddress, saveServerAddress } from './serverAddress'
 
 describe('normalizeServerAddress', () => {
-  // Helpers type what the laptop shows; the app adds what they leave out (spec of the Android prototype).
+  // Helpers type what the server shows; the app adds what they leave out (spec of the Android prototype).
   it.each([
     ['192.168.1.20:5080', 'http://192.168.1.20:5080'],
     [' 192.168.1.20:5080 ', 'http://192.168.1.20:5080'],
@@ -25,12 +25,12 @@ describe('normalizeServerAddress', () => {
 })
 
 describe('apiUrl', () => {
-  // In the browser the page comes from the laptop, so the empty base keeps every call relative.
+  // In the browser the page comes from the server, so the empty base keeps every call relative.
   it('keeps the path relative without a base', () => {
     expect(apiUrl('', '/api/clock')).toBe('/api/clock')
   })
 
-  it('puts the laptop address in front of the path', () => {
+  it('puts the server address in front of the path', () => {
     expect(apiUrl('http://192.168.1.20:5080', '/api/clock')).toBe('http://192.168.1.20:5080/api/clock')
   })
 })

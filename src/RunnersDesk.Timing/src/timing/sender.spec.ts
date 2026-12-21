@@ -56,8 +56,8 @@ describe('sender', () => {
   const start = (fetchStub: typeof fetch, onChange?: () => void, baseUrl?: string) =>
     (sender = createSender({ store, fetch: fetchStub, onChange, baseUrl }))
 
-  // In the Android app the page is not served by the laptop, so the upload needs the laptop's address.
-  it('sends to the given laptop address', async () => {
+  // In the Android app the page is not served by the server, so the upload needs the server's address.
+  it('sends to the given server address', async () => {
     const server = okServer()
     await store.record(tap())
     start(server.fetchStub as unknown as typeof fetch, undefined, 'http://192.168.1.20:5080').trigger()

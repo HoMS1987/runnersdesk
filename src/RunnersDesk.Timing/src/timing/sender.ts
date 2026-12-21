@@ -17,7 +17,7 @@ const BACKOFF_MS = [1000, 2000, 4000, 8000, 16000, 30000]
  */
 const REQUEST_TIMEOUT_MS = 10_000
 
-/** Path of the upload endpoint; relative in the browser, prefixed with the laptop address in the Android app. */
+/** Path of the upload endpoint; relative in the browser, prefixed with the server address in the Android app. */
 const UPLOAD_URL = '/api/timing/events'
 
 /** Options of {@link createSender}. */
@@ -28,11 +28,11 @@ export interface SenderOptions {
   fetch?: typeof fetch
   /** Called after every attempt and every store change the sender makes, so the UI can refresh. */
   onChange?: () => void
-  /** Laptop address in the Android app; omitted in the browser, where calls stay relative to the page. */
+  /** Server address in the Android app; omitted in the browser, where calls stay relative to the page. */
   baseUrl?: string
 }
 
-/** The outbox of the phone: uploads saved events until the laptop confirms them (Spec 6.2). */
+/** The outbox of the phone: uploads saved events until the server confirms them (Spec 6.2). */
 export interface Sender {
   /** Starts a pass now, or schedules one more pass if a request is already running. Does nothing after `stop`. */
   trigger(): void
@@ -111,7 +111,7 @@ export function createSender(options: SenderOptions): Sender {
       throw new Error('The server answered with an unexpected body.')
     }
     // A rejected entry without a string id cannot be matched to an event. Skip just that entry: throwing
-    // would discard the valid `stored` ids as well, and the phone would resend events the laptop already has.
+    // would discard the valid `stored` ids as well, and the phone would resend events the server already has.
     return { stored, rejected: rejected.filter((r) => r && typeof r.id === 'string') }
   }
 

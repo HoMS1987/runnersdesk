@@ -8,7 +8,7 @@ import { isNativeApp } from './timing/serverAddress'
  * @remarks Reactive so the screen updates when the service worker reports back later.
  */
 export interface PwaState {
-  /** True when everything needed to start without the laptop is cached. */
+  /** True when everything needed to start without the server is cached. */
   offlineReady: boolean
   /** True when a newer version has been downloaded and waits for the next visit. */
   needRefresh: boolean
@@ -25,7 +25,7 @@ export const pwaState = reactive<PwaState>({ offlineReady: false, needRefresh: f
  * page, and a reload during timing could cost a recorded time (Spec 6.6, anti-goal in Spec 2). The new
  * version is only announced and takes over the next time the page is opened without a running tab.
  *
- * The Android app carries its page inside the package, so it always starts without the laptop and has no use for
+ * The Android app carries its page inside the package, so it always starts without the server and has no use for
  * a service worker; there the offline start is simply reported as ready (ADR 0018).
  */
 export function registerPwa(): void {

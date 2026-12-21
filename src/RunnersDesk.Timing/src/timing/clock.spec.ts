@@ -30,7 +30,7 @@ const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } })
 
 /**
- * A fake laptop: answers with fixed t1/t2 and echoes t0. The phone clock moves 40 ms during the
+ * A fake server: answers with fixed t1/t2 and echoes t0. The phone clock moves 40 ms during the
  * request, so t3 - t0 = 40 and the server needed 10 ms (t2 - t1).
  */
 function clockServer(clock: ReturnType<typeof fakeClock>, overrides: Record<string, unknown> = {}) {
@@ -64,8 +64,8 @@ describe('measure', () => {
     expect(payload).toEqual({ t0: 1000, t1: 5000, t2: 5010, t3: 1040, w0: 1_700_000_000_000, w3: 1_700_000_000_040 })
   })
 
-  // In the Android app the page is not served by the laptop, so the call needs the laptop's address.
-  it('puts the laptop address in front of the path when one is given', async () => {
+  // In the Android app the page is not served by the server, so the call needs the server's address.
+  it('puts the server address in front of the path when one is given', async () => {
     const clock = fakeClock()
     const fetchStub = clockServer(clock)
 
@@ -173,8 +173,8 @@ describe('createClockSampler', () => {
   const create = (clock: ReturnType<typeof fakeClock>, fetchStub: typeof fetch, baseUrl?: string) =>
     (sampler = createClockSampler({ store, timeBase: createTimeBase(clock), sender, fetch: fetchStub, clock, baseUrl }))
 
-  // The sampler hands the laptop address of the Android app on to every measurement.
-  it('measures against the given laptop address', async () => {
+  // The sampler hands the server address of the Android app on to every measurement.
+  it('measures against the given server address', async () => {
     const clock = fakeClock()
     const fetchStub = clockServer(clock)
     await create(clock, fetchStub as unknown as typeof fetch, 'http://192.168.1.20:5080').sampleNow()

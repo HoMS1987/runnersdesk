@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <!-- The laptop in the local network has no certificate (ADR 0007), so the app talks plain HTTP to it (ADR 0018). -->
+    <!-- A server in the local network has no certificate (ADR 0007), so the app talks plain HTTP to it (ADR 0018). -->
 
     <application
         android:allowBackup="true"

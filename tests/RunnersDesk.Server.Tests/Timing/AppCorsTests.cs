@@ -4,7 +4,7 @@ namespace RunnersDesk.Server.Tests.Timing;
 
 /// <summary>
 /// Proves the CORS rule for the Android app (spec of the Android prototype): the app runs under http://localhost
-/// on the phone, so its calls to the laptop are cross-origin and need the server's consent, but only for the two
+/// on the phone, so its calls to the server are cross-origin and need its consent, but only for the two
 /// calls the phone makes and only for that origin.
 /// </summary>
 public sealed class AppCorsTests
@@ -58,7 +58,7 @@ public sealed class AppCorsTests
         AllowedOrigin(response).Should().Be(AppOrigin);
     }
 
-    // The live list belongs to the admin page on the laptop; the app has no business reading it.
+    // The live list belongs to the admin page; the app has no business reading it.
     [Fact]
     public async Task LiveList_FromApp_IsNotShared()
     {

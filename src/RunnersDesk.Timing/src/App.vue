@@ -37,9 +37,9 @@ const statusWord: Record<EventStatus, string> = {
 }
 
 const rows = ref<Row[]>([])
-/** Taps (not clock samples) that wait for the laptop; the "offen" number in the header. */
+/** Taps (not clock samples) that wait for the server; the "offen" number in the header. */
 const openTaps = ref(0)
-/** Taps the laptop refused for good. */
+/** Taps the server refused for good. */
 const rejectedTaps = ref(0)
 const connected = ref<boolean | null>(null)
 const clockOffset = ref<ClockOffset | null>(null)
@@ -66,20 +66,20 @@ let refreshGeneration = 0
 let sender: Sender | undefined
 let sampler: ClockSampler | undefined
 
-/** True inside the Android app; there the page does not come from the laptop (ADR 0018). */
+/** True inside the Android app; there the page does not come from the server (ADR 0018). */
 const nativeApp = isNativeApp()
 /**
- * Where the laptop is: `''` in the browser, where every call stays relative to the page; in the Android app the
+ * Where the server is: `''` in the browser, where every call stays relative to the page; in the Android app the
  * saved address, or `null` until the helper has entered one.
  */
 const serverBase = ref<string | null>(nativeApp ? loadServerAddress() : '')
-/** True while the Android app shows the address form: on first start and after "Laptop ändern". */
+/** True while the Android app shows the address form: on first start and after "Server ändern". */
 const editingAddress = ref(nativeApp && serverBase.value === null)
 /** Text in the address field. */
 const addressInput = ref('')
 /** True after the helper entered something that is not an address. */
 const addressError = ref(false)
-/** The laptop address as the helper typed it, without the scheme. */
+/** The server address as the helper typed it, without the scheme. */
 const shownAddress = computed(() => serverBase.value?.replace(/^https?:\/\//, '') ?? '')
 /** Set on unmount so work that finishes later does not touch a closed store. */
 let disposed = false
@@ -109,7 +109,7 @@ const clockLine = computed(() =>
 /**
  * Connection state shown in the header: the result of whichever of outbox and clock sampler reported last.
  *
- * @remarks The outbox only reports while it has something to send, so after the laptop disappears with
+ * @remarks The outbox only reports while it has something to send, so after the server disappears with
  * nothing pending only the sampler notices. On a tie the outbox wins, because it reflects real uploads.
  */
 function currentConnection(): boolean | null {
@@ -141,7 +141,7 @@ async function refresh(): Promise<void> {
 
 /**
  * Records a time. Storing comes first and the network is never awaited, so a slow or missing
- * laptop cannot delay or lose a tap (Spec 6.2).
+ * server cannot delay or lose a tap (Spec 6.2).
  */
 async function tap(): Promise<void> {
   // Read the clocks first: the time belongs to the moment of the tap, not to when the write finishes.
@@ -160,7 +160,7 @@ async function tap(): Promise<void> {
 }
 
 /**
- * Starts outbox and clock sampler against the current laptop address, replacing ones that are already running.
+ * Starts outbox and clock sampler against the current server address, replacing ones that are already running.
  *
  * @remarks Without an address (Android app before the first entry) nothing talks to the network; taps are still
  * stored and go out as soon as an address is known.
@@ -186,7 +186,7 @@ function editAddress(): void {
   editingAddress.value = true
 }
 
-/** Checks and saves the entered laptop address, then talks to the new address only. */
+/** Checks and saves the entered server address, then talks to the new address only. */
 async function saveAddress(): Promise<void> {
   const address = normalizeServerAddress(addressInput.value)
   if (address === null) {
@@ -265,16 +265,16 @@ onUnmounted(() => {
 
     <header>
       <p>{{ connected === true ? 'Verbunden' : 'Keine Verbindung' }} · {{ openTaps }} offen</p>
-      <p v-if="rejectedTaps > 0" role="alert">{{ rejectedTaps }} Zeiten vom Laptop abgelehnt</p>
+      <p v-if="rejectedTaps > 0" role="alert">{{ rejectedTaps }} Zeiten vom Server abgelehnt</p>
       <p>{{ clockLine }}</p>
       <p>{{ persistent ? 'Speicher dauerhaft' : 'Speicher nicht dauerhaft' }}</p>
       <p>{{ pwaState.offlineReady ? 'Offline-Start bereit' : 'Offline-Start nicht verfügbar' }}</p>
       <p v-if="pwaState.needRefresh">Neue Version beim nächsten Öffnen</p>
     </header>
 
-    <!-- Android app only: the page is not served by the laptop, so the helper names it once (ADR 0018). -->
+    <!-- Android app only: the page is not served by the server, so the helper names it once (ADR 0018). -->
     <form v-if="editingAddress" class="server" @submit.prevent="saveAddress">
-      <label for="server-address">Adresse des Laptops</label>
+      <label for="server-address">Adresse des Servers</label>
       <input
         id="server-address"
         v-model="addressInput"
@@ -289,8 +289,8 @@ onUnmounted(() => {
       <p v-if="addressError" role="alert">Keine gültige Adresse, zum Beispiel 192.168.1.20:5080</p>
     </form>
     <p v-else-if="nativeApp" class="server">
-      Laptop: {{ shownAddress }}
-      <button type="button" class="change-server" @click="editAddress">Laptop ändern</button>
+      Server: {{ shownAddress }}
+      <button type="button" class="change-server" @click="editAddress">Server ändern</button>
     </p>
 
     <!-- Never disabled: fast repeated taps must all be stored. -->

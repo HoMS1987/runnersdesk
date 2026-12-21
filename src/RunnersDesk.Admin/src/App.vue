@@ -11,7 +11,7 @@ interface Status {
   settingsError: string | null
 }
 
-// The browser often opens before the server is ready, and the laptop can be away for a moment;
+// The browser often opens before the server is ready, and the server can be away for a moment;
 // keep asking until it answers.
 const retryAfterMs = 2000
 
@@ -45,8 +45,8 @@ onUnmounted(() => clearTimeout(retry))
   <main>
     <h1>RunnersDesk</h1>
     <p v-if="status">Version {{ status.version }}</p>
-    <p v-else-if="failed">Keine Verbindung zum Laptop. Neuer Versuch läuft …</p>
-    <p v-else>Verbinde mit dem Laptop …</p>
+    <p v-else-if="failed">Keine Verbindung zum Server. Neuer Versuch läuft …</p>
+    <p v-else>Verbinde mit dem Server …</p>
     <p v-if="status?.settingsError" role="alert">Fehler in den Einstellungen: {{ status.settingsError }}</p>
   </main>
   <!-- Raw live list of timing events below the status page (Spec 6.4) -->

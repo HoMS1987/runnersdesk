@@ -20,11 +20,11 @@ interface Behaviour {
   clock?: boolean
 }
 
-/** Fake laptop. Without `clock` the clock endpoint fails, so only taps get a seq (tap #1 is seq 1). */
+/** Fake server. Without `clock` the clock endpoint fails, so only taps get a seq (tap #1 is seq 1). */
 function stubServer(b: Behaviour = {}) {
   const fetchStub = vi.fn(async (url: unknown, init?: RequestInit) => {
     if (b.offline) throw new TypeError('Failed to fetch')
-    // Ends with, because the Android app puts the laptop address in front of the path.
+    // Ends with, because the Android app puts the server address in front of the path.
     if (String(url).endsWith('/api/clock')) {
       if (!b.clock) throw new TypeError('no clock')
       const { t0 } = JSON.parse(init!.body as string) as { t0: number }
@@ -77,7 +77,7 @@ describe('App', () => {
   })
 
   // Anti-goal: never claim "übertragen" before the server stored it.
-  it('shows gespeichert and 1 offen while the laptop is unreachable', async () => {
+  it('shows gespeichert and 1 offen while the server is unreachable', async () => {
     stubServer({ offline: true })
     const a = await open()
     await tapButton(a)
@@ -88,7 +88,7 @@ describe('App', () => {
   })
 
   // The outbox says nothing while nothing is pending, so the clock measurement must also feed the header.
-  it('shows Keine Verbindung within one sampler period after the laptop went away, without a tap', async () => {
+  it('shows Keine Verbindung within one sampler period after the server went away, without a tap', async () => {
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
     try {
       const behaviour: Behaviour = { clock: true }
@@ -116,11 +116,11 @@ describe('App', () => {
     expect(a.text()).toContain('1 offen')
   })
 
-  it('reports events the laptop rejected', async () => {
+  it('reports events the server rejected', async () => {
     stubServer({ upload: (ids) => json({ stored: [], rejected: ids.map((id) => ({ id, reason: 'invalid' })) }) })
     const a = await open()
     await tapButton(a)
-    await vi.waitFor(() => expect(a.text()).toContain('1 Zeiten vom Laptop abgelehnt'))
+    await vi.waitFor(() => expect(a.text()).toContain('1 Zeiten vom Server abgelehnt'))
     expect(a.text()).toContain('abgelehnt')
   })
 
@@ -178,7 +178,7 @@ describe('App', () => {
     expect(a.text()).toContain('Neue Version beim nächsten Öffnen')
   })
 
-  it('stops talking to the laptop after unmount', async () => {
+  it('stops talking to the server after unmount', async () => {
     const fetchStub = stubServer({ offline: true })
     const a = await open()
     a.unmount()
@@ -339,15 +339,15 @@ describe('App in the Android app', () => {
     await flushPromises()
   }
 
-  /** URLs of all calls the fake laptop received. */
+  /** URLs of all calls the fake server received. */
   const calledUrls = (fetchStub: ReturnType<typeof stubServer>) => fetchStub.mock.calls.map((call) => String(call[0]))
 
-  // The page is not served by the laptop, so without an address there is nobody to talk to yet.
-  it('asks for the laptop address and makes no call before it has one', async () => {
+  // The page is not served by the server, so without an address there is nobody to talk to yet.
+  it('asks for the server address and makes no call before it has one', async () => {
     const fetchStub = stubServer()
     const a = await open()
 
-    expect(a.text()).toContain('Adresse des Laptops')
+    expect(a.text()).toContain('Adresse des Servers')
     expect(fetchStub).not.toHaveBeenCalled()
   })
 
@@ -369,7 +369,7 @@ describe('App in the Android app', () => {
     const fetchStub = stubServer()
     const a = await open()
 
-    await enterAddress(a, 'ftp://laptop')
+    await enterAddress(a, 'ftp://server')
 
     expect(a.text()).toContain('Keine gültige Adresse')
     expect(fetchStub).not.toHaveBeenCalled()
@@ -382,12 +382,12 @@ describe('App in the Android app', () => {
     const a = await open()
 
     expect(a.find('form.server').exists()).toBe(false)
-    expect(a.text()).toContain('Laptop: 192.168.1.20:5080')
+    expect(a.text()).toContain('Server: 192.168.1.20:5080')
     await vi.waitFor(() => expect(calledUrls(fetchStub)).toContain('http://192.168.1.20:5080/api/clock'))
   })
 
-  // A new laptop or a new network: after the change every call goes to the new address, none to the old one.
-  it('sends to the new address after Laptop ändern', async () => {
+  // A new server or a new network: after the change every call goes to the new address, none to the old one.
+  it('sends to the new address after Server ändern', async () => {
     localStorage.setItem('runnersdesk.server', 'http://192.168.1.20:5080')
     const fetchStub = stubServer()
     const a = await open()

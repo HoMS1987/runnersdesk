@@ -1,25 +1,25 @@
 /**
- * Where the phone finds the laptop (spec of the Android prototype, ADR 0018).
+ * Where the phone finds the server (spec of the Android prototype, ADR 0018).
  *
  * @remarks
- * In the browser the page itself comes from the laptop, so every call stays relative and needs no address. The
+ * In the browser the page itself comes from the server, so every call stays relative and needs no address. The
  * Android app carries the page inside it and is served from http://localhost, so there the helper enters the
- * laptop's address once and the app keeps it.
+ * server's address once and the app keeps it.
  */
 
 /** Port the server listens on by default (setting `server:port`); added when the helper leaves it out. */
 export const DEFAULT_SERVER_PORT = 5080
 
-/** localStorage key of the saved laptop address. */
+/** localStorage key of the saved server address. */
 const STORAGE_KEY = 'runnersdesk.server'
 
 /**
- * Turns what a helper typed into the address of the laptop, or `null` if it is not one.
+ * Turns what a helper typed into the address of the server, or `null` if it is not one.
  *
  * @param input For example `192.168.1.20:5080`, `192.168.1.20` or `http://laptop.local:6000/`.
  * @returns The origin, such as `http://192.168.1.20:5080`, without a trailing slash.
  * @remarks
- * Without a scheme, `http://` is assumed, because the laptop in the local network has no certificate
+ * Without a scheme, `http://` is assumed, because a server in the local network has no certificate
  * (ADR 0007), and a missing port becomes {@link DEFAULT_SERVER_PORT}. With an explicit scheme the port is left as
  * given, so a server behind a normal web address keeps its default port. A path is refused rather than dropped:
  * someone who typed `/t/` copied the browser address, and silently cutting it could hide a different mistake.
@@ -44,7 +44,7 @@ export function normalizeServerAddress(input: string): string | null {
 /**
  * Builds the URL of an API call.
  *
- * @param base Laptop address from {@link normalizeServerAddress}, or `''` in the browser.
+ * @param base Server address from {@link normalizeServerAddress}, or `''` in the browser.
  * @param path Absolute path such as `/api/clock`.
  */
 export function apiUrl(base: string, path: string): string {
@@ -64,7 +64,7 @@ export function isNativeApp(scope: unknown = globalThis): boolean {
 }
 
 /**
- * The saved laptop address, or `null` if none is saved or the saved value is not a valid address.
+ * The saved server address, or `null` if none is saved or the saved value is not a valid address.
  *
  * @param storage Defaults to `localStorage`; tests pass an in-memory stand-in.
  */
@@ -74,7 +74,7 @@ export function loadServerAddress(storage: Pick<Storage, 'getItem'> = localStora
 }
 
 /**
- * Saves the laptop address for the next start of the app.
+ * Saves the server address for the next start of the app.
  *
  * @param address A value returned by {@link normalizeServerAddress}.
  * @param storage Defaults to `localStorage`; tests pass an in-memory stand-in.
