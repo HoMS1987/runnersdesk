@@ -75,6 +75,17 @@ describe('measure', () => {
     await expect(measure(fetchStub as unknown as typeof fetch, clock)).rejects.toThrow()
   })
 
+  // A frozen monotonic clock inside one request makes t3 - t0 meaningless; the sample must not be stored.
+  it('throws when the monotonic clock stood still during the request', async () => {
+    const clock = fakeClock()
+    const fetchStub = vi.fn(async (_url: unknown, init?: RequestInit) => {
+      const { t0 } = JSON.parse(init!.body as string) as { t0: number }
+      clock.advance(0, 60_000)
+      return json({ t0, t1: 5000, t2: 5010 })
+    })
+    await expect(measure(fetchStub as unknown as typeof fetch, clock)).rejects.toThrow()
+  })
+
   describe('with a hanging request', () => {
     beforeEach(() => vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] }))
     afterEach(() => vi.useRealTimers())
@@ -256,5 +267,79 @@ describe('createClockSampler', () => {
     expect(fetchStub).toHaveBeenCalledTimes(1)
     await sampler!.sampleNow()
     expect(fetchStub).toHaveBeenCalledTimes(1)
+  })
+
+  // Spec 6.5: after a time-base change the new base is measured at once, not at the next tick.
+  it('measures again under the new time base when it changed during a running measurement', async () => {
+    const clock = fakeClock()
+    const base = createTimeBase(clock)
+    const server = clockServer(clock)
+    let release!: () => void
+    const gate = new Promise<void>((resolve) => (release = resolve))
+    let calls = 0
+    const fetchStub = vi.fn(async (...args: Parameters<typeof fetch>) => {
+      if (++calls === 1) await gate
+      return server(...args)
+    })
+    sampler = createClockSampler({ store, timeBase: base, sender, clock, fetch: fetchStub as unknown as typeof fetch })
+    await settle()
+    const oldId = base.id
+
+    clock.advance(0, 60_000)
+    expect(base.checkJump()).toBe(true)
+    const second = sampler.sampleNow()
+    release()
+    await second
+
+    expect(fetchStub).toHaveBeenCalledTimes(2)
+    const events = await store.list()
+    expect(events).toHaveLength(1)
+    expect(events[0].timeBase).toBe(base.id)
+    expect(events[0].timeBase).not.toBe(oldId)
+  })
+
+  // stop() while the request is pending: the late answer must change nothing.
+  it('stores nothing, keeps last and leaves no timer when stopped during a request', async () => {
+    const clock = fakeClock()
+    const server = clockServer(clock)
+    let release!: () => void
+    const gate = new Promise<void>((resolve) => (release = resolve))
+    const fetchStub = vi.fn(async (...args: Parameters<typeof fetch>) => {
+      await gate
+      return server(...args)
+    })
+    create(clock, fetchStub as unknown as typeof fetch)
+    await settle()
+    const running = sampler!.sampleNow()
+    sampler!.stop()
+    release()
+    await running
+
+    expect(await store.list()).toHaveLength(0)
+    expect(sampler!.last).toBeNull()
+    expect(trigger).not.toHaveBeenCalled()
+    expect(vi.getTimerCount()).toBe(0)
+  })
+
+  // stop() lands while the event is being written: the event may land, last and trigger must not.
+  it('does not update last or trigger when stopped during the store write', async () => {
+    const clock = fakeClock()
+    const base = createTimeBase(clock)
+    let stopDuringRecord = () => {}
+    const wrapped: EventStore = {
+      ...store,
+      record: async (e) => {
+        stopDuringRecord()
+        return store.record(e)
+      },
+    }
+    sampler = createClockSampler({ store: wrapped, timeBase: base, sender, clock, fetch: clockServer(clock) as unknown as typeof fetch })
+    stopDuringRecord = () => sampler!.stop()
+    await sampler.sampleNow()
+    await settle()
+
+    expect(sampler.last).toBeNull()
+    expect(trigger).not.toHaveBeenCalled()
+    expect(vi.getTimerCount()).toBe(0)
   })
 })

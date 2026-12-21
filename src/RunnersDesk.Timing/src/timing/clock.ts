@@ -18,6 +18,7 @@ const SAMPLE_INTERVAL_MS = 10_000
 /**
  * The monotonic and the wall clock may differ by at most this much between two checks before the
  * time base is regarded as broken (Spec 6.5). Normal drift over a few seconds is far below it.
+ * The same limit applies inside one measurement request, see {@link measure}.
  */
 const JUMP_THRESHOLD_MS = 1000
 
@@ -102,7 +103,11 @@ const isFiniteNumber = (value: unknown): value is number => typeof value === 'nu
  * value means the answer belongs to another request and is refused.
  * @param fetchFn HTTP function; defaults to `globalThis.fetch`. Tests inject a stub.
  * @param clock Clocks to read; defaults to the browser's.
- * @throws If the request fails or times out, the status is not 2xx, or the body is malformed.
+ * If the monotonic clock stood still (or the wall clock jumped) during the request, the two clocks
+ * differ by more than 1000 ms between t0 and t3; the sample is refused because its round trip is
+ * meaningless.
+ * @throws If the request fails or times out, the status is not 2xx, the body is malformed, or the
+ * clocks moved apart during the request.
  */
 export async function measure(fetchFn?: typeof fetch, clock: Clock = systemClock): Promise<ClockSamplePayload> {
   // Resolved at call time so a test that replaces globalThis.fetch later still works.
@@ -136,6 +141,10 @@ export async function measure(fetchFn?: typeof fetch, clock: Clock = systemClock
           throw new Error('The server answered with an unexpected body.')
         }
         if (body.t0 !== t0) throw new Error('The server answered a different request.')
+        // Freeze inside one request: if the clocks moved apart meanwhile, t3 - t0 is no network time.
+        if (Math.abs(w3 - w0 - (t3 - t0)) > JUMP_THRESHOLD_MS) {
+          throw new Error('The clocks moved apart during the request.')
+        }
         return { t0, t1: body.t1, t2: body.t2, t3, w0, w3 }
       })(),
       aborted,
@@ -172,10 +181,20 @@ export interface ClockSampler {
   /**
    * Measures now, stores the sample and triggers the sender. Never throws.
    *
-   * @remarks A call while a measurement runs returns that measurement's promise.
+   * @remarks A call while a measurement runs under the same time base returns that measurement's
+   * promise. Under a different time base (after `checkJump` returned true) the running result will
+   * be discarded, so a new measurement is chained after it; still only one request runs at a time
+   * (Spec 6.5: a new time base is measured at once).
    */
   sampleNow(): Promise<void>
-  /** Stops the schedule; no further samples are taken or stored. */
+  /**
+   * Stops the schedule and takes no further samples.
+   *
+   * @remarks A measurement in flight is not aborted but its result is dropped: nothing is stored,
+   * `last` stays and the sender is not triggered. The one exception is an event whose write to the
+   * store had already begun when `stop` was called; that event still lands, but `last` and the
+   * sender trigger are skipped.
+   */
   stop(): void
   /** Result of the last successful measurement; null before the first one. */
   readonly last: ClockOffset | null
@@ -195,7 +214,8 @@ export function createClockSampler(options: ClockSamplerOptions): ClockSampler {
 
   let last: ClockOffset | null = null
   let stopped = false
-  let inFlight: Promise<void> | null = null
+  /** Newest queued or running measurement and the time base it was requested for. */
+  let tail: { baseId: string; promise: Promise<void> } | null = null
   let timer: ReturnType<typeof setTimeout> | null = null
 
   async function sample(): Promise<void> {
@@ -205,6 +225,8 @@ export function createClockSampler(options: ClockSamplerOptions): ClockSampler {
       const payload = await measure(options.fetch, clock)
       if (stopped || timeBase.id !== baseId) return
       await store.record({ type: 'ClockSample', timeBase: baseId, monoTs: payload.t3, wallTs: payload.w3, payload })
+      // stop() may have run while the event was being written; stay quiet from then on.
+      if (stopped) return
       last = {
         offsetMs: (payload.t1 - payload.t0 + (payload.t2 - payload.t3)) / 2,
         rttMs: payload.t3 - payload.t0 - (payload.t2 - payload.t1),
@@ -218,11 +240,20 @@ export function createClockSampler(options: ClockSamplerOptions): ClockSampler {
 
   function sampleNow(): Promise<void> {
     if (stopped) return Promise.resolve()
-    // Only one request at a time: concurrent callers share the running measurement.
-    inFlight ??= sample().finally(() => {
-      inFlight = null
-    })
-    return inFlight
+    const baseId = timeBase.id
+    // Same time base: share the running or queued measurement.
+    if (tail && tail.baseId === baseId) return tail.promise
+    // Only one request at a time. A measurement still running under an older time base will be
+    // discarded, so the new one waits for it (sample never rejects) instead of joining it.
+    const previous = tail?.promise ?? Promise.resolve()
+    const entry: { baseId: string; promise: Promise<void> } = {
+      baseId,
+      promise: previous.then(sample).finally(() => {
+        if (tail === entry) tail = null
+      }),
+    }
+    tail = entry
+    return entry.promise
   }
 
   /** One schedule step; re-armed before measuring so a slow request does not stretch the interval. */
