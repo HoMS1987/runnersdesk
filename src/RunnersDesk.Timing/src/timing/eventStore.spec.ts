@@ -80,4 +80,36 @@ describe('eventStore', () => {
     expect(await store.counts()).toEqual({ saved: 1, confirmed: 1, rejected: 1 })
     store.close()
   })
+
+  // Store-assigned values must win even if a caller passes extra keys at runtime.
+  it('ignores id, seq and status supplied by the caller', async () => {
+    const store = await openEventStore(uniqueName())
+    const e = await store.record({ ...tap(), id: 'bogus', seq: 99, status: 'confirmed', deviceId: 'x' } as never)
+    expect(e.id).not.toBe('bogus')
+    expect(e.seq).toBe(1)
+    expect(e.status).toBe('saved')
+    expect(e.deviceId).toBe(store.deviceId)
+    expect((await store.list())[0]).toEqual(e)
+    store.close()
+  })
+
+  // Spec 6.2: rejected is final, a late confirmation must not revive the event.
+  it('keeps a rejected event rejected when it is confirmed', async () => {
+    const store = await openEventStore(uniqueName())
+    const e = await store.record(tap())
+    await store.markRejected([e.id])
+    await store.markConfirmed([e.id])
+    expect(await store.counts()).toEqual({ saved: 0, confirmed: 0, rejected: 1 })
+    store.close()
+  })
+
+  // Spec 6.2: confirmed is final as well.
+  it('keeps a confirmed event confirmed when it is rejected', async () => {
+    const store = await openEventStore(uniqueName())
+    const e = await store.record(tap())
+    await store.markConfirmed([e.id])
+    await store.markRejected([e.id])
+    expect(await store.counts()).toEqual({ saved: 0, confirmed: 1, rejected: 0 })
+    store.close()
+  })
 })
