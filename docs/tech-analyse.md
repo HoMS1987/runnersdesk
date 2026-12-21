@@ -136,7 +136,7 @@ Folgen für die Zeitnahme über `http://<LAN-IP>`:
 |---|---|---|
 | Daten lokal puffern | ✅ IndexedDB/localStorage | – |
 | Seite neu laden ohne Server | ❌ (kein Service Worker) | Seite nie neu laden müssen; Hinweis „Tab offen lassen“ |
-| Bildschirm wach halten | ❌ (kein Wake Lock) | Helfer stellen Display-Timeout hoch; bekannter Trick mit stumm laufendem Video **[ungeprüft]** |
+| Bildschirm wach halten | ❌ (kein Wake Lock) | Helfer stellen Display-Timeout hoch. Der Trick mit stumm laufendem Video hilft nicht **[getestet 2026-12-21: Edge auf Android, Safari auf iOS; Wake Lock und Video, Bildschirm ging jeweils aus]** |
 | Startnummer per Kamera scannen | ❌ | Ziffernblock; Kamera nur in nativer App oder über HTTPS |
 | Speicher als „persistent“ markieren | ❌ | Daten früh synchronisieren; iOS kann Websitedaten löschen **[ungeprüft]** |
 | Installation als PWA | ❌ | Lesezeichen/„Zum Home-Bildschirm“ als einfache Verknüpfung |
@@ -323,7 +323,7 @@ Wichtige Entscheidungen im Modell:
 | # | Risiko | Wirkung | Gegenmaßnahme |
 |---|---|---|---|
 | R1 | Handy-Browser lädt die Zeitnahme-Seite neu, während der Server nicht erreichbar ist (kein Service Worker über HTTP) | Gerät fällt am Ziel aus | Daten in IndexedDB; Laptop als Rückfallstation; Zwei-Personen-Verfahren mit Redundanz; später Capacitor |
-| R2 | Display geht aus, Browser friert Tab ein (kein Wake Lock über HTTP) | Verpasste Tipps | Anleitung, Display-Timeout; Test auf typischen Geräten |
+| R2 | Display geht aus, Browser friert Tab ein (kein Wake Lock über HTTP) | Verpasste Tipps | Hinweis in der App, die automatische Sperre auszuschalten; im Server-Betrieb Wake Lock. Test vom 2026-12-21: über HTTP hält weder Wake Lock noch der Video-Trick den Bildschirm an |
 | R3 | WLAN am Ziel: Hotspot ohne Internet, Client-Isolation, Funkabdeckung | Kein Sync | Offline-Puffer; früher Feldtest bei einem echten Lauf |
 | R4 | Code-Signing-Kosten/Verfügbarkeit (Azure nicht für Einzelpersonen in der EU, Apple 99 $/Jahr) | SmartScreen-/Gatekeeper-Hürden | Verein als Organisation; SignPath bei OSS; Docker/Server-Modus als Alternative |
 | R5 | Lizenzkonflikte (QuestPDF nicht OSI; GPL bei Übernahme aus Ready2Race) | Eingeschränkte OSS-Optionen | Lizenzentscheidung vor Wahl der PDF-Bibliothek; Abhängigkeits-Lizenzprüfung in CI |

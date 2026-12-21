@@ -129,8 +129,10 @@ Tablet. Sie zeigt keine Namen, nur Startnummern und Zeiten.
 - Ein Stoppuhr-Knopf in der Kopfzeile klappt die Zeile ein und aus **[E]**; das Gerät merkt sich die Wahl **[V]**.
 - Einträge zeigen die gelaufene Zeit, nicht die Uhrzeit **[E]**. Ist der Wettbewerb noch unbekannt, etwa bei „Nummer
   fehlt“ und mehreren laufenden Wettbewerben, steht dort die Uhrzeit mit dem Zusatz „Uhr“ **[V]**.
-- Der Bildschirm darf sich während der Zeitnahme nicht sperren. Ob der Browser das über einfaches HTTP verhindern kann,
-  ist nicht geprüft; sonst erscheint ein Hinweis, die automatische Sperre auszuschalten **[O]**.
+- Der Bildschirm darf sich während der Zeitnahme nicht sperren. Über einfaches HTTP im WLAN kann der Browser das nicht
+  verhindern (Test vom 2026-12-21 mit Edge auf Android und Safari auf iOS: weder Wake Lock noch stummes Video). Am Laptop
+  ohne Internet erscheint deshalb vor Beginn ein Hinweis, die automatische Sperre auszuschalten **[V]**. Im
+  Server-Betrieb mit HTTPS soll die App den Bildschirm selbst anhalten; das ist noch nicht getestet **[V]**.
 - Die Rundenzählung beim Stundenlauf hat einen eigenen Abschnitt, siehe unten.
 
 ## Runden zählen beim Stundenlauf
