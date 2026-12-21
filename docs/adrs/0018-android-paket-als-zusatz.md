@@ -58,4 +58,8 @@ Mit einem Prototyp zu prüfen:
 - Download des APK über HTTP in gängigen Android-Browsern
 - Installation ohne Internet, auch mit Googles Entwicklerprüfung
 
+Am 2026-12-21 hat der Eigentümer einen ersten Prototyp vorgezogen **[E]**: dieselbe Zeitnahme als Capacitor-App,
+Laptop-Adresse in der App einstellbar, HTTP im LAN, APK mit Testsignatur aus der CI. Wake Lock, Kamera und die
+Auslieferung über den Laptop folgen später ([Spec](../specs/2026-12-21-android-prototyp-design.md)).
+
 Siehe auch: [Gesamtdesign](../specs/2026-12-18-gesamtdesign-design.md)

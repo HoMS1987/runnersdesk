@@ -64,6 +64,16 @@ describe('measure', () => {
     expect(payload).toEqual({ t0: 1000, t1: 5000, t2: 5010, t3: 1040, w0: 1_700_000_000_000, w3: 1_700_000_000_040 })
   })
 
+  // In the Android app the page is not served by the laptop, so the call needs the laptop's address.
+  it('puts the laptop address in front of the path when one is given', async () => {
+    const clock = fakeClock()
+    const fetchStub = clockServer(clock)
+
+    await measure(fetchStub as unknown as typeof fetch, clock, 'http://192.168.1.20:5080')
+
+    expect(fetchStub.mock.calls[0][0]).toBe('http://192.168.1.20:5080/api/clock')
+  })
+
   it.each([
     ['a non-2xx status', () => json({ t0: 1000, t1: 1, t2: 2 }, 500)],
     ['a body of the wrong shape', () => json({ hello: 'world' })],
@@ -160,8 +170,17 @@ describe('createClockSampler', () => {
     vi.useRealTimers()
   })
 
-  const create = (clock: ReturnType<typeof fakeClock>, fetchStub: typeof fetch) =>
-    (sampler = createClockSampler({ store, timeBase: createTimeBase(clock), sender, fetch: fetchStub, clock }))
+  const create = (clock: ReturnType<typeof fakeClock>, fetchStub: typeof fetch, baseUrl?: string) =>
+    (sampler = createClockSampler({ store, timeBase: createTimeBase(clock), sender, fetch: fetchStub, clock, baseUrl }))
+
+  // The sampler hands the laptop address of the Android app on to every measurement.
+  it('measures against the given laptop address', async () => {
+    const clock = fakeClock()
+    const fetchStub = clockServer(clock)
+    await create(clock, fetchStub as unknown as typeof fetch, 'http://192.168.1.20:5080').sampleNow()
+
+    expect(fetchStub.mock.calls[0][0]).toBe('http://192.168.1.20:5080/api/clock')
+  })
 
   // Spec 6.5: the event carries monoTs = t3 and wallTs = w3, and the current time base.
   it('stores a ClockSample, updates last and triggers the sender', async () => {

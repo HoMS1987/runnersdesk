@@ -1,0 +1,8 @@
+{
+  "appId": "com.runnersdesk.timing",
+  "appName": "RunnersDesk Zeitnahme",
+  "webDir": "dist-app",
+  "server": {
+    "androidScheme": "http"
+  }
+}

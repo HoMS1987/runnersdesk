@@ -7,8 +7,11 @@ import { defineConfig } from 'vitest/config'
 const server = 'http://localhost:5080'
 
 // The timing app for phones is served under /t/ (Spec 6.6), so asset URLs must start with it.
-export default defineConfig({
-  base: '/t/',
+// `vite build --mode app` builds the same page for the Android app (ADR 0018): relative asset URLs, because
+// Capacitor serves the folder from the root of http://localhost, and no service worker, because the app carries
+// its page inside the package and starts without the laptop anyway.
+export default defineConfig(({ mode }) => ({
+  base: mode === 'app' ? './' : '/t/',
   plugins: [
     vue(),
     // Caches the app shell so the page opens without the laptop after the first visit (Spec 6.6).
@@ -31,10 +34,12 @@ export default defineConfig({
       },
       // A development worker would cache changing files and hide edits.
       devOptions: { enabled: false },
+      // Keeps the virtual module (src/pwa.ts imports it) but generates no worker for the Android app.
+      disable: mode === 'app',
     }),
   ],
-  // The server publishes dist as wwwroot, so the app lands under /t/
-  build: { outDir: 'dist/t', emptyOutDir: true },
+  // The server publishes dist as wwwroot, so the app lands under /t/; Capacitor copies dist-app into the APK.
+  build: mode === 'app' ? { outDir: 'dist-app', emptyOutDir: true } : { outDir: 'dist/t', emptyOutDir: true },
   server: {
     // Fixed port: another one would silently break links and the dev proxy setup.
     port: 5174,
@@ -58,4 +63,4 @@ export default defineConfig({
       'virtual:pwa-register': fileURLToPath(new URL('./src/test/pwa-register-stub.ts', import.meta.url)),
     },
   },
-})
+}))

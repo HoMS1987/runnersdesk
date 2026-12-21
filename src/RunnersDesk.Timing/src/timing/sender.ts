@@ -1,5 +1,6 @@
 import type { UploadResponse } from './contract'
 import type { EventStore } from './eventStore'
+import { apiUrl } from './serverAddress'
 
 /** Largest number of events in one upload request (Spec 6.2). */
 const BATCH_SIZE = 100
@@ -16,7 +17,7 @@ const BACKOFF_MS = [1000, 2000, 4000, 8000, 16000, 30000]
  */
 const REQUEST_TIMEOUT_MS = 10_000
 
-/** Relative URL of the upload endpoint; relative so it works on any host the page is served from. */
+/** Path of the upload endpoint; relative in the browser, prefixed with the laptop address in the Android app. */
 const UPLOAD_URL = '/api/timing/events'
 
 /** Options of {@link createSender}. */
@@ -27,6 +28,8 @@ export interface SenderOptions {
   fetch?: typeof fetch
   /** Called after every attempt and every store change the sender makes, so the UI can refresh. */
   onChange?: () => void
+  /** Laptop address in the Android app; omitted in the browser, where calls stay relative to the page. */
+  baseUrl?: string
 }
 
 /** The outbox of the phone: uploads saved events until the laptop confirms them (Spec 6.2). */
@@ -137,7 +140,7 @@ export function createSender(options: SenderOptions): Sender {
     try {
       result = await Promise.race([
         (async () => {
-          const response = await doFetch(UPLOAD_URL, {
+          const response = await doFetch(apiUrl(options.baseUrl ?? '', UPLOAD_URL), {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ events }),

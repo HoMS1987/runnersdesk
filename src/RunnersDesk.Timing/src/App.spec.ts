@@ -24,7 +24,8 @@ interface Behaviour {
 function stubServer(b: Behaviour = {}) {
   const fetchStub = vi.fn(async (url: unknown, init?: RequestInit) => {
     if (b.offline) throw new TypeError('Failed to fetch')
-    if (url === '/api/clock') {
+    // Ends with, because the Android app puts the laptop address in front of the path.
+    if (String(url).endsWith('/api/clock')) {
       if (!b.clock) throw new TypeError('no clock')
       const { t0 } = JSON.parse(init!.body as string) as { t0: number }
       // Server clock 30 ms ahead of the phone, no processing time.
@@ -60,7 +61,7 @@ describe('App', () => {
   }
 
   async function tapButton(a: VueWrapper) {
-    await a.get('button').trigger('click')
+    await a.get('button.tap').trigger('click')
   }
 
   // Spec 6.8: the list shows the stored status only; "übertragen" appears after the server stored it.
@@ -298,5 +299,106 @@ describe('App', () => {
     const handlerOf = (spy: typeof added, type: string) => spy.mock.calls.find(([t]) => t === type)![1]
     expect(removed).toHaveBeenCalledWith('visibilitychange', handlerOf(added, 'visibilitychange'))
     expect(removedWindow).toHaveBeenCalledWith('online', handlerOf(addedWindow, 'online'))
+  })
+})
+
+describe('App in the Android app', () => {
+  let app: VueWrapper | undefined
+
+  beforeEach(() => {
+    vi.stubGlobal('Capacitor', { isNativePlatform: () => true })
+    // A fresh storage per test; Node's own experimental localStorage can hide the one jsdom provides.
+    vi.stubGlobal('localStorage', memoryStorage())
+  })
+
+  afterEach(() => {
+    app?.unmount()
+    app = undefined
+    vi.unstubAllGlobals()
+    vi.restoreAllMocks()
+  })
+
+  /** Minimal in-memory localStorage. */
+  function memoryStorage(): Pick<Storage, 'getItem' | 'setItem'> {
+    const items = new Map<string, string>()
+    return {
+      getItem: (key) => items.get(key) ?? null,
+      setItem: (key, value) => void items.set(key, value),
+    }
+  }
+
+  async function open() {
+    app = mount(App, { props: { dbName: uniqueName() } })
+    await flushPromises()
+    return app
+  }
+
+  async function enterAddress(a: VueWrapper, address: string) {
+    await a.get('#server-address').setValue(address)
+    await a.get('form.server').trigger('submit')
+    await flushPromises()
+  }
+
+  /** URLs of all calls the fake laptop received. */
+  const calledUrls = (fetchStub: ReturnType<typeof stubServer>) => fetchStub.mock.calls.map((call) => String(call[0]))
+
+  // The page is not served by the laptop, so without an address there is nobody to talk to yet.
+  it('asks for the laptop address and makes no call before it has one', async () => {
+    const fetchStub = stubServer()
+    const a = await open()
+
+    expect(a.text()).toContain('Adresse des Laptops')
+    expect(fetchStub).not.toHaveBeenCalled()
+  })
+
+  // Taps never wait for the network (Spec 6.2); one stored before the address is known goes out afterwards.
+  it('stores a tap before the address is known and sends it to the address entered later', async () => {
+    const fetchStub = stubServer()
+    const a = await open()
+    await a.get('button.tap').trigger('click')
+    await flushPromises()
+
+    await enterAddress(a, '192.168.1.20:5080')
+
+    await vi.waitFor(() => expect(a.text()).toContain('übertragen'))
+    expect(calledUrls(fetchStub)).toContain('http://192.168.1.20:5080/api/timing/events')
+    expect(localStorage.getItem('runnersdesk.server')).toBe('http://192.168.1.20:5080')
+  })
+
+  it('refuses an address it cannot use', async () => {
+    const fetchStub = stubServer()
+    const a = await open()
+
+    await enterAddress(a, 'ftp://laptop')
+
+    expect(a.text()).toContain('Keine gültige Adresse')
+    expect(fetchStub).not.toHaveBeenCalled()
+  })
+
+  // The next start of the app goes straight to work with the saved address.
+  it('uses the saved address on start and shows it', async () => {
+    localStorage.setItem('runnersdesk.server', 'http://192.168.1.20:5080')
+    const fetchStub = stubServer({ clock: true })
+    const a = await open()
+
+    expect(a.find('form.server').exists()).toBe(false)
+    expect(a.text()).toContain('Laptop: 192.168.1.20:5080')
+    await vi.waitFor(() => expect(calledUrls(fetchStub)).toContain('http://192.168.1.20:5080/api/clock'))
+  })
+
+  // A new laptop or a new network: after the change every call goes to the new address, none to the old one.
+  it('sends to the new address after Laptop ändern', async () => {
+    localStorage.setItem('runnersdesk.server', 'http://192.168.1.20:5080')
+    const fetchStub = stubServer()
+    const a = await open()
+    await a.get('button.change-server').trigger('click')
+
+    await enterAddress(a, '10.0.0.5')
+    fetchStub.mockClear()
+    await a.get('button.tap').trigger('click')
+
+    await vi.waitFor(() => expect(calledUrls(fetchStub)).toContain('http://10.0.0.5:5080/api/timing/events'))
+    expect(calledUrls(fetchStub).some((url) => url.startsWith('http://192.168.1.20'))).toBe(false)
+    expect(localStorage.getItem('runnersdesk.server')).toBe('http://10.0.0.5:5080')
   })
 })

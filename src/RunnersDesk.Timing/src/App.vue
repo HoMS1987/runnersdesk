@@ -10,6 +10,7 @@ import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { createClockSampler, createTimeBase, monoNow, type ClockOffset, type ClockSampler, type TimeBase } from './timing/clock'
 import { openEventStore, type EventStatus, type EventStore } from './timing/eventStore'
 import { createSender, type Sender } from './timing/sender'
+import { isNativeApp, loadServerAddress, normalizeServerAddress, saveServerAddress } from './timing/serverAddress'
 import { pwaState } from './pwa'
 
 const props = withDefaults(defineProps<{
@@ -64,6 +65,22 @@ storeReady.catch(() => {})
 let refreshGeneration = 0
 let sender: Sender | undefined
 let sampler: ClockSampler | undefined
+
+/** True inside the Android app; there the page does not come from the laptop (ADR 0018). */
+const nativeApp = isNativeApp()
+/**
+ * Where the laptop is: `''` in the browser, where every call stays relative to the page; in the Android app the
+ * saved address, or `null` until the helper has entered one.
+ */
+const serverBase = ref<string | null>(nativeApp ? loadServerAddress() : '')
+/** True while the Android app shows the address form: on first start and after "Laptop ändern". */
+const editingAddress = ref(nativeApp && serverBase.value === null)
+/** Text in the address field. */
+const addressInput = ref('')
+/** True after the helper entered something that is not an address. */
+const addressError = ref(false)
+/** The laptop address as the helper typed it, without the scheme. */
+const shownAddress = computed(() => serverBase.value?.replace(/^https?:\/\//, '') ?? '')
 /** Set on unmount so work that finishes later does not touch a closed store. */
 let disposed = false
 
@@ -142,6 +159,48 @@ async function tap(): Promise<void> {
   sender?.trigger()
 }
 
+/**
+ * Starts outbox and clock sampler against the current laptop address, replacing ones that are already running.
+ *
+ * @remarks Without an address (Android app before the first entry) nothing talks to the network; taps are still
+ * stored and go out as soon as an address is known.
+ */
+function startNetwork(): void {
+  sender?.stop()
+  sampler?.stop()
+  sender = undefined
+  sampler = undefined
+  if (!store || serverBase.value === null) return
+  const baseUrl = serverBase.value
+  sender = createSender({ store, baseUrl, onChange: () => void refresh() })
+  sampler = createClockSampler({ store, timeBase, sender, baseUrl, onChange: () => void refresh() })
+  // Events left 'saved' by an earlier session or tapped before the address was known go out now, even if
+  // nothing is tapped and the clock endpoint fails.
+  sender.trigger()
+}
+
+/** Opens the address form again, prefilled with the current address. */
+function editAddress(): void {
+  addressInput.value = shownAddress.value
+  addressError.value = false
+  editingAddress.value = true
+}
+
+/** Checks and saves the entered laptop address, then talks to the new address only. */
+async function saveAddress(): Promise<void> {
+  const address = normalizeServerAddress(addressInput.value)
+  if (address === null) {
+    addressError.value = true
+    return
+  }
+  saveServerAddress(address)
+  serverBase.value = address
+  addressError.value = false
+  editingAddress.value = false
+  startNetwork()
+  await refresh()
+}
+
 /** The network came back: send what is open and measure the clock again (the sampler checks the time base itself). */
 function onOnline(): void {
   sender?.trigger()
@@ -183,13 +242,9 @@ onMounted(async () => {
   }
   store = opened
   resolveStore(opened)
-  sender = createSender({ store, onChange: () => void refresh() })
-  sampler = createClockSampler({ store, timeBase, sender, onChange: () => void refresh() })
+  startNetwork()
   window.addEventListener('online', onOnline)
   document.addEventListener('visibilitychange', onVisibility)
-  // Events left 'saved' by an earlier session (e.g. after an offline reload) go out now, even if
-  // nothing is tapped and the clock endpoint fails.
-  sender.trigger()
   await refresh()
   void requestPersistence()
 })
@@ -217,6 +272,27 @@ onUnmounted(() => {
       <p v-if="pwaState.needRefresh">Neue Version beim nächsten Öffnen</p>
     </header>
 
+    <!-- Android app only: the page is not served by the laptop, so the helper names it once (ADR 0018). -->
+    <form v-if="editingAddress" class="server" @submit.prevent="saveAddress">
+      <label for="server-address">Adresse des Laptops</label>
+      <input
+        id="server-address"
+        v-model="addressInput"
+        type="text"
+        inputmode="url"
+        autocomplete="off"
+        autocapitalize="off"
+        spellcheck="false"
+        placeholder="192.168.1.20:5080"
+      />
+      <button type="submit">Speichern</button>
+      <p v-if="addressError" role="alert">Keine gültige Adresse, zum Beispiel 192.168.1.20:5080</p>
+    </form>
+    <p v-else-if="nativeApp" class="server">
+      Laptop: {{ shownAddress }}
+      <button type="button" class="change-server" @click="editAddress">Laptop ändern</button>
+    </p>
+
     <!-- Never disabled: fast repeated taps must all be stored. -->
     <button type="button" class="tap" @click="tap">Zeit</button>
     <p v-if="tapError" role="alert">Zeit konnte nicht gespeichert werden</p>
@@ -234,6 +310,13 @@ main {
 
 header p {
   margin: 0.25rem 0;
+}
+
+.server input {
+  display: block;
+  width: 100%;
+  margin: 0.25rem 0 0.5rem;
+  font-size: 1.25rem;
 }
 
 .tap {

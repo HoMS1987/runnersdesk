@@ -13,8 +13,12 @@ export let lastOptions: {
 /** Number of times the returned update function was called; the app must never call it (Spec 6.6). */
 export const updateCalls = { count: 0 }
 
+/** Number of `registerSW` calls; the Android app must not register a service worker. */
+export const registerCalls = { count: 0 }
+
 /** Mirrors the signature of the real `registerSW`: remembers the options, returns an update function. */
 export function registerSW(options?: NonNullable<typeof lastOptions>) {
+  registerCalls.count++
   lastOptions = options ?? null
   return async () => {
     updateCalls.count++
