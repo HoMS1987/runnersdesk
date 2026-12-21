@@ -2,10 +2,13 @@ using System.Net.Http.Json;
 
 namespace RunnersDesk.Server.Tests;
 
+/// <summary>Proves GET /api/status and the startup behaviour tied to it: version, settings errors and the log file.</summary>
 public sealed class StatusEndpointTests
 {
+    /// <summary>Shape of the endpoint answer as the admin page reads it.</summary>
     private sealed record Status(string Product, string Version, string? SettingsError);
 
+    // ADR 0023: the version is a semantic version with an optional lower-case two-digit pre-release.
     [Fact]
     public async Task GetStatus_ReturnsProductAndVersion()
     {
@@ -20,6 +23,7 @@ public sealed class StatusEndpointTests
         status.SettingsError.Should().BeNull();
     }
 
+    // ADR 0024: a broken file at startup stops the server and names the file; there are no earlier values to keep.
     [Fact]
     public void Start_WithInvalidSettingsFile_FailsWithFileName()
     {
@@ -31,6 +35,7 @@ public sealed class StatusEndpointTests
         act.Should().Throw<InvalidDataException>().WithMessage("*runnersdesk.toml*");
     }
 
+    // ADR 0026: outside a container the logs go to a file in the data directory.
     [Fact]
     public async Task Start_WritesLogFileIntoDataDirectory()
     {

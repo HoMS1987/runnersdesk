@@ -4,6 +4,18 @@ using Microsoft.EntityFrameworkCore;
 namespace RunnersDesk.Server.Timing;
 
 /// <summary>An event as sent by the phone. Fields are lenient so one malformed entry never fails the request.</summary>
+/// <remarks>
+/// Numbers are <see cref="JsonElement"/> so that a string or a fraction where a number is expected can be rejected
+/// for that event alone instead of failing deserialisation of the whole upload (Spec 6.3).
+/// </remarks>
+/// <param name="Id">UUID v7 created on the phone.</param>
+/// <param name="DeviceId">UUID of the phone.</param>
+/// <param name="TimeBase">UUID of the page load; scopes <paramref name="MonoTs"/>.</param>
+/// <param name="Seq">Per-device counter, an integer of at least 1.</param>
+/// <param name="Type">Name of a <see cref="TimingEventType"/>.</param>
+/// <param name="MonoTs">Monotonic phone time in milliseconds.</param>
+/// <param name="WallTs">Phone wall-clock time in milliseconds.</param>
+/// <param name="Payload">The clock sample for <c>ClockSample</c>, otherwise null.</param>
 public sealed record TimingEventDto(
     string? Id,
     string? DeviceId,
@@ -14,19 +26,44 @@ public sealed record TimingEventDto(
     JsonElement? WallTs,
     JsonElement? Payload);
 
+/// <summary>An event the server did not store, with the reason the phone gets back.</summary>
+/// <param name="Id">The id the phone sent; null if it was missing or unreadable.</param>
+/// <param name="Reason">Either <see cref="EventStore.Invalid"/> or <see cref="EventStore.Conflict"/>.</param>
 public sealed record Rejection(string? Id, string Reason);
 
+/// <summary>Answer to an upload: which events are safely stored and which were refused.</summary>
+/// <param name="Stored">Ids of events that are in the database, including ones that were already there.</param>
+/// <param name="Rejected">Events that were refused, each with a reason.</param>
 public sealed record UploadResult(IReadOnlyList<string> Stored, IReadOnlyList<Rejection> Rejected);
 
 /// <summary>Append-only event storage. Uploading the same event again is harmless.</summary>
+/// <remarks>Spec 6.3. There is deliberately no method that changes or deletes an event.</remarks>
+/// <param name="db">The timing database.</param>
+/// <param name="time">Clock used for <see cref="TimingEvent.ReceivedAt"/>.</param>
+/// <param name="logger">Receives a warning for every rejected event.</param>
 internal sealed class EventStore(TimingDbContext db, TimeProvider time, ILogger<EventStore> logger)
 {
+    /// <summary>Reason for an event that is malformed (missing field, unknown type, seq below 1, ...).</summary>
     public const string Invalid = "invalid";
+
+    /// <summary>
+    /// Reason for an event whose id or (device, seq) is already taken by different content. Must not happen in
+    /// normal operation (Spec 6.3).
+    /// </summary>
     public const string Conflict = "conflict";
 
     // Check-then-insert must not interleave between two uploads; the unique indexes stay the last line of defence.
     private static readonly SemaphoreSlim WriteLock = new(1, 1);
 
+    /// <summary>
+    /// Stores the new events of an upload and decides per event: new, already stored, or rejected.
+    /// </summary>
+    /// <param name="dtos">The events as sent by the phone.</param>
+    /// <param name="cancellationToken">Cancels the request.</param>
+    /// <returns>
+    /// The ids that are stored and the rejected events. The result is returned only after the changes are saved,
+    /// so a phone that sees an id in <see cref="UploadResult.Stored"/> may drop its local copy (Spec 6.3).
+    /// </returns>
     public async Task<UploadResult> AppendAsync(IReadOnlyList<TimingEventDto> dtos, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(dtos);
@@ -34,6 +71,7 @@ internal sealed class EventStore(TimingDbContext db, TimeProvider time, ILogger<
         var rejected = new List<Rejection>();
         var candidates = new List<TimingEvent>();
 
+        // Validate first, outside the lock: one malformed event must not affect the others in the batch.
         foreach (var dto in dtos)
         {
             var parsed = Parse(dto);
@@ -54,6 +92,8 @@ internal sealed class EventStore(TimingDbContext db, TimeProvider time, ILogger<
         await WriteLock.WaitAsync(cancellationToken).ConfigureAwait(false);
         try
         {
+            // One query for the whole batch instead of one per event. The (device, seq) filter may fetch a few
+            // extra rows (a cross product of the two lists); that is harmless because lookups below are exact.
             var ids = candidates.Select(c => c.Id).Distinct().ToList();
             var devices = candidates.Select(c => c.DeviceId).Distinct().ToList();
             var seqs = candidates.Select(c => c.Seq).Distinct().ToList();
@@ -63,6 +103,7 @@ internal sealed class EventStore(TimingDbContext db, TimeProvider time, ILogger<
 
             var byId = existing.ToDictionary(e => e.Id);
             var byKey = existing.ToDictionary(e => (e.DeviceId, e.Seq));
+            // One timestamp for the whole batch: it is the moment the server received this upload.
             var receivedAt = (double)time.GetUtcNow().ToUnixTimeMilliseconds();
             var added = new List<TimingEvent>();
 
@@ -73,20 +114,24 @@ internal sealed class EventStore(TimingDbContext db, TimeProvider time, ILogger<
                 {
                     if (SameContent(sameId, candidate))
                     {
+                        // Lost response: the phone resends, so an identical event counts as stored.
                         stored.Add(id);
                     }
                     else
                     {
+                        // Same id, different content: an id was reused. The first version stays untouched.
                         Reject(rejected, id, Conflict);
                     }
                 }
                 else if (byKey.ContainsKey((candidate.DeviceId, candidate.Seq)))
                 {
+                    // New id but the device already used this sequence number for another event.
                     Reject(rejected, id, Conflict);
                 }
                 else
                 {
                     candidate.ReceivedAt = receivedAt;
+                    // Also recorded in the lookups so a duplicate inside the same batch is caught as well.
                     byId[candidate.Id] = candidate;
                     byKey[(candidate.DeviceId, candidate.Seq)] = candidate;
                     added.Add(candidate);
@@ -97,6 +142,7 @@ internal sealed class EventStore(TimingDbContext db, TimeProvider time, ILogger<
             if (added.Count > 0)
             {
                 db.Events.AddRange(added);
+                // Saved before the method returns, so "stored" in the answer always means "committed" (Spec 6.3).
                 await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
             }
 
@@ -108,6 +154,9 @@ internal sealed class EventStore(TimingDbContext db, TimeProvider time, ILogger<
         }
     }
 
+    /// <summary>Returns all events in a stable order for the live list.</summary>
+    /// <param name="cancellationToken">Cancels the request.</param>
+    /// <returns>Events ordered by arrival, then device and sequence; never by id (Spec 6.1).</returns>
     public async Task<IReadOnlyList<TimingEvent>> ListAsync(CancellationToken cancellationToken) =>
         await db.Events.AsNoTracking()
             .OrderBy(e => e.ReceivedAt).ThenBy(e => e.DeviceId).ThenBy(e => e.Seq)
@@ -119,10 +168,14 @@ internal sealed class EventStore(TimingDbContext db, TimeProvider time, ILogger<
         TimingLog.Rejected(logger, id, reason);
     }
 
+    // ReceivedAt is left out on purpose: it is set by the server and differs between the first upload and a resend.
+    // Doubles are compared with Equals so the check is exact; a resent event carries the identical numbers.
     private static bool SameContent(TimingEvent a, TimingEvent b) =>
         a.DeviceId == b.DeviceId && a.TimeBase == b.TimeBase && a.Seq == b.Seq && a.Type == b.Type
         && a.MonoTs.Equals(b.MonoTs) && a.WallTs.Equals(b.WallTs) && a.Payload == b.Payload;
 
+    /// <summary>Checks one event of the upload and turns it into an entity.</summary>
+    /// <returns>The entity, or null if any field is missing, malformed or inconsistent with the type.</returns>
     private static TimingEvent? Parse(TimingEventDto? dto)
     {
         if (dto is null
@@ -130,6 +183,7 @@ internal sealed class EventStore(TimingDbContext db, TimeProvider time, ILogger<
             || !TryGuid(dto.DeviceId, out var deviceId)
             || !TryGuid(dto.TimeBase, out var timeBase)
             || !TryInteger(dto.Seq, out var seq) || seq < 1
+            // Enum.TryParse also accepts numbers such as "7"; IsDefined rules out values that name no event type.
             || !Enum.TryParse<TimingEventType>(dto.Type, out var type)
             || !Enum.IsDefined(type)
             || !TryNumber(dto.MonoTs, out var monoTs)
@@ -141,6 +195,7 @@ internal sealed class EventStore(TimingDbContext db, TimeProvider time, ILogger<
         var payload = dto.Payload is { ValueKind: not (JsonValueKind.Null or JsonValueKind.Undefined) } p
             ? p.GetRawText()
             : null;
+        // Only a clock sample has a payload. Its content is checked when the sample is used (ClockConversion).
         if ((type == TimingEventType.ClockSample) != (payload is not null))
         {
             return null;
@@ -159,18 +214,21 @@ internal sealed class EventStore(TimingDbContext db, TimeProvider time, ILogger<
         };
     }
 
+    // Whole numbers only: 1.5 or "1" for seq is invalid.
     private static bool TryInteger(JsonElement? element, out long value)
     {
         value = 0;
         return element is { ValueKind: JsonValueKind.Number } e && e.TryGetInt64(out value);
     }
 
+    // Finite numbers only: a non-finite time would break JSON output of the list later.
     private static bool TryNumber(JsonElement? element, out double value)
     {
         value = 0;
         return element is { ValueKind: JsonValueKind.Number } e && e.TryGetDouble(out value) && double.IsFinite(value);
     }
 
+    // The all-zero GUID is what an unset id looks like, so it counts as missing.
     private static bool TryGuid(string? text, out Guid value) =>
         Guid.TryParse(text, out value) && value != Guid.Empty;
 }

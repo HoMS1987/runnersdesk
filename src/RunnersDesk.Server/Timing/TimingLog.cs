@@ -1,7 +1,15 @@
 namespace RunnersDesk.Server.Timing;
 
+/// <summary>Log messages of the timing code (ADR 0026: source-generated, no string formatting at call sites).</summary>
 internal static partial class TimingLog
 {
+    /// <summary>
+    /// Records an event the server did not store. Spec 6.3 asks for a log entry because this must not happen in
+    /// normal operation: a phone sent a malformed event or reused an id or sequence number.
+    /// </summary>
+    /// <param name="logger">The logger to write to.</param>
+    /// <param name="eventId">The id the phone sent, or null if it was missing or unreadable.</param>
+    /// <param name="reason">Either <c>invalid</c> or <c>conflict</c>.</param>
     [LoggerMessage(Level = LogLevel.Warning, Message = "Rejected timing event {EventId}: {Reason}")]
     public static partial void Rejected(ILogger logger, string? eventId, string reason);
 }

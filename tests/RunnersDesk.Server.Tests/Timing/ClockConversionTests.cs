@@ -77,6 +77,7 @@ public sealed class ClockConversionTests
         device.LastRttMs.Should().Be(28);
     }
 
+    // Basic case: server time = tap monoTs + offset of the sample in the same time base.
     [Fact]
     public void Tap_WithSampleOfSameTimeBase_IsExact()
     {
@@ -137,6 +138,7 @@ public sealed class ClockConversionTests
         tap.Precision.Should().Be(Precision.Approximate);
     }
 
+    // No sample at all for the device: no server time can be given.
     [Fact]
     public void Tap_WithoutAnySampleOfDevice_IsUnsynced()
     {

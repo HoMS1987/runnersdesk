@@ -2,16 +2,22 @@ import { flushPromises, mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from './App.vue'
 
+// Test data only; no real club or runner data.
 const status = { product: 'RunnersDesk', version: '0.1.0-alpha01', settingsError: null }
 
+/** A fetch result with a JSON body; a status of 4xx/5xx makes `response.ok` false. */
 function answer(body: unknown, init?: ResponseInit) {
   return Promise.resolve(new Response(JSON.stringify(body), init))
 }
 
+// Proves the admin start page: it shows the server status, retries until the server is there (the browser often
+// opens before the server is ready) and surfaces a settings error (ADR 0024).
 describe('App', () => {
+  // Fake timers make the 2 s retry deterministic.
   beforeEach(() => vi.useFakeTimers())
   afterEach(() => {
     vi.useRealTimers()
+    // Removes the fetch stub so tests stay independent.
     vi.unstubAllGlobals()
   })
 
@@ -42,6 +48,7 @@ describe('App', () => {
     expect(app.text()).toContain('Version 0.1.0-alpha01')
   })
 
+  // fetch does not reject on 503, so the page must check the status itself.
   it('also retries when the server answers with an error', async () => {
     const fetch = vi
       .fn()
@@ -57,6 +64,7 @@ describe('App', () => {
     expect(app.text()).toContain('Version 0.1.0-alpha01')
   })
 
+  // Closing the page must cancel the timer; otherwise it would poll forever.
   it('stops asking when the page is closed', async () => {
     const fetch = vi.fn().mockRejectedValue(new TypeError('Failed to fetch'))
     vi.stubGlobal('fetch', fetch)

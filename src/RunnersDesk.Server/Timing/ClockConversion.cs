@@ -57,17 +57,23 @@ public static class ClockConversion
             .ToList();
     }
 
+    /// <summary>Converts one tap and wraps the result with the tap's own fields.</summary>
     private static TapView ToView(TimingEvent tap, List<Sample> deviceSamples)
     {
         var (serverTime, precision) = ConvertTap(tap, deviceSamples);
         return new TapView(tap.Id, tap.DeviceId, tap.Seq, tap.WallTs, tap.ReceivedAt, serverTime, precision);
     }
 
+    /// <summary>Chooses the conversion route for one tap: same time base, else wall clock, else none.</summary>
+    /// <param name="tap">The tap to convert.</param>
+    /// <param name="deviceSamples">Usable samples of the tap's device, all time bases.</param>
+    /// <returns>The server time in Unix milliseconds (null if unsynced) and how precise it is.</returns>
     private static (double? ServerTime, Precision Precision) ConvertTap(TimingEvent tap, List<Sample> deviceSamples)
     {
         var sameBase = deviceSamples.Where(s => s.Event.TimeBase == tap.TimeBase).ToList();
         if (sameBase.Count > 0)
         {
+            // Spec 6.5: offset = server time minus phone monotonic time, valid within one time base.
             var exact = tap.MonoTs + PickBestNear(sameBase, tap.MonoTs).OffsetMs;
             // WHY: adding a huge tap time to a huge offset can overflow; treat that as "no usable sample".
             if (double.IsFinite(exact))
@@ -80,6 +86,7 @@ public static class ClockConversion
         {
             // WHY: the monotonic clock restarted (new time base), so only the wall clock links tap and sample.
             // The wall clock can jump (user, NTP, time zone), so the result is only approximate.
+            // Nearest in wall-clock time, because monoTs of another time base cannot be compared.
             var nearest = deviceSamples.MinBy(s => Math.Abs(s.Event.WallTs - tap.WallTs))!;
             var approximate = tap.WallTs + nearest.WallOffsetMs;
             if (double.IsFinite(approximate))
@@ -111,8 +118,10 @@ public static class ClockConversion
             .First();
     }
 
+    /// <summary>All ClockSample events that hold a usable payload; unusable ones are dropped silently.</summary>
     private static IEnumerable<Sample> ParseSamples(IReadOnlyList<TimingEvent> events) =>
         events.Where(e => e.Type == TimingEventType.ClockSample)
+            // OfType removes the nulls that TryParse returns for malformed samples.
             .Select(TryParse).OfType<Sample>();
 
     /// <summary>
@@ -132,6 +141,7 @@ public static class ClockConversion
 
         try
         {
+            // Payload is stored as received, so it can be anything the phone sent; parse defensively.
             using var doc = JsonDocument.Parse(e.Payload);
             var root = doc.RootElement;
             if (root.ValueKind != JsonValueKind.Object
@@ -156,10 +166,12 @@ public static class ClockConversion
         }
         catch (JsonException)
         {
+            // Not valid JSON: skip the sample, see the remarks above.
             return null;
         }
     }
 
+    /// <summary>Reads a finite number from a JSON property; false if it is missing, not a number or not finite.</summary>
     private static bool TryGet(JsonElement root, string name, out double value)
     {
         value = 0;

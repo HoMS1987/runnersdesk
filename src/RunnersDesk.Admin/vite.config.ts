@@ -1,17 +1,20 @@
 import vue from '@vitejs/plugin-vue'
 import { defineConfig } from 'vitest/config'
 
-// The server runs on port 5080 (runnersdesk.toml); during development Vite forwards API and SignalR calls to it.
+// The server listens on port 5080 by default (setting server:port in runnersdesk.toml); during development Vite forwards API and SignalR calls to it.
 const server = 'http://localhost:5080'
 
+// The admin interface is served from the root of the server (ADR 0006); the timing app lives under /t/.
 export default defineConfig({
   base: '/',
   plugins: [vue()],
   server: {
+    // Fixed port: another one would silently break links and the dev proxy setup.
     port: 5173,
     strictPort: true,
     // Reachable from phones in the local network
     host: true,
+    // API and SignalR calls (ws: true) go to the real server, so the page behaves like in production.
     proxy: {
       '/api': server,
       '/hubs': { target: server, ws: true },

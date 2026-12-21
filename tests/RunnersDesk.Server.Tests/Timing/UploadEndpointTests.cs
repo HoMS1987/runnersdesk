@@ -5,12 +5,17 @@ using Microsoft.Extensions.Time.Testing;
 
 namespace RunnersDesk.Server.Tests.Timing;
 
+/// <summary>
+/// Proves POST /api/timing/events of Spec 6.3: storing, idempotent resend, conflicts, per-event rejection,
+/// persistence across restarts and the server-set receive time.
+/// </summary>
 public sealed class UploadEndpointTests
 {
     private static readonly Guid DeviceA = Guid.CreateVersion7();
     private static readonly Guid DeviceB = Guid.CreateVersion7();
     private static readonly Guid TimeBase = Guid.CreateVersion7();
 
+    // The records below mirror the answer shapes as the phone and the live list read them.
     private sealed record Rejection(Guid Id, string Reason);
 
     private sealed record UploadResponse(List<Guid> Stored, List<Rejection> Rejected);
@@ -19,6 +24,7 @@ public sealed class UploadEndpointTests
 
     private sealed record Overview(List<TapView> Taps);
 
+    /// <summary>A valid Tap event as the phone sends it; defaults give distinct ids and one device.</summary>
     private static object Tap(Guid? id = null, Guid? deviceId = null, long seq = 1, double monoTs = 1000) => new
     {
         id = id ?? Guid.CreateVersion7(),
@@ -31,6 +37,7 @@ public sealed class UploadEndpointTests
         payload = (object?)null,
     };
 
+    /// <summary>Uploads events and returns the answer; fails the test on a non-success status.</summary>
     private static async Task<UploadResponse> UploadAsync(HttpClient client, params object[] events)
     {
         var response = await client.PostAsJsonAsync(
@@ -39,9 +46,11 @@ public sealed class UploadEndpointTests
         return (await response.Content.ReadFromJsonAsync<UploadResponse>(TestContext.Current.CancellationToken))!;
     }
 
+    /// <summary>Reads the live list back, to prove what was really stored.</summary>
     private static async Task<Overview> GetOverviewAsync(HttpClient client) =>
         (await client.GetFromJsonAsync<Overview>("/api/timing/events", TestContext.Current.CancellationToken))!;
 
+    // Basic case: new events are stored and their ids come back.
     [Fact]
     public async Task Upload_NewEvents_StoresThemAndReportsTheirIds()
     {
@@ -57,6 +66,7 @@ public sealed class UploadEndpointTests
         (await GetOverviewAsync(client)).Taps.Should().HaveCount(2);
     }
 
+    // Lost response: the phone resends the batch, so identical events count as stored and appear only once.
     [Fact]
     public async Task Upload_SameBatchTwice_StoresEachEventOnce()
     {
@@ -72,6 +82,7 @@ public sealed class UploadEndpointTests
         (await GetOverviewAsync(client)).Taps.Should().HaveCount(2);
     }
 
+    // Spec 6.3: a reused id with other content is refused and the first version stays.
     [Fact]
     public async Task Upload_SameIdWithOtherContent_RejectsAsConflict()
     {
@@ -88,6 +99,7 @@ public sealed class UploadEndpointTests
         (await GetOverviewAsync(client)).Taps.Should().ContainSingle().Which.WallTs.Should().Be(WallTsOf(original));
     }
 
+    // Spec 6.3: the unique (device, seq) rule; the first event stays.
     [Fact]
     public async Task Upload_SameDeviceAndSeqWithOtherId_RejectsAsConflict()
     {
@@ -106,6 +118,7 @@ public sealed class UploadEndpointTests
         stored.WallTs.Should().Be(WallTsOf(original));
     }
 
+    // One bad event (seq 0, unknown type) must not take the valid one in the same batch down with it.
     [Fact]
     public async Task Upload_InvalidEvent_RejectsOnlyThatEvent()
     {
@@ -133,6 +146,7 @@ public sealed class UploadEndpointTests
         (await GetOverviewAsync(client)).Taps.Should().ContainSingle();
     }
 
+    // Sequence numbers are per device, so the same number from two phones is no conflict.
     [Fact]
     public async Task Upload_TwoDevicesWithSameSeq_StoresBoth()
     {
@@ -146,6 +160,7 @@ public sealed class UploadEndpointTests
         (await GetOverviewAsync(client)).Taps.Should().HaveCount(2);
     }
 
+    // Durability: a second server on the same data directory still sees the events (ADR 0003).
     [Fact]
     public async Task Upload_ThenRestart_EventsSurvive()
     {
@@ -169,6 +184,7 @@ public sealed class UploadEndpointTests
         }
     }
 
+    // ReceivedAt comes from the server clock, not from the phone.
     [Fact]
     public async Task Upload_SetsReceivedAtFromServerClock()
     {
@@ -184,8 +200,10 @@ public sealed class UploadEndpointTests
         tap.ReceivedAt.Should().Be(clock.GetUtcNow().ToUnixTimeMilliseconds());
     }
 
+    /// <summary>Reads the wallTs of an anonymous event object built by <c>Tap</c>.</summary>
     private static double WallTsOf(object tap) => (double)tap.GetType().GetProperty("wallTs")!.GetValue(tap)!;
 
+    /// <summary>Posts JSON text as it is, for payloads the typed helpers cannot produce (wrong number types).</summary>
     private static async Task<UploadResponse> UploadRawAsync(HttpClient client, string json)
     {
         using var content = new StringContent(json, System.Text.Encoding.UTF8, "application/json");
@@ -195,6 +213,8 @@ public sealed class UploadEndpointTests
         return (await response.Content.ReadFromJsonAsync<UploadResponse>(TestContext.Current.CancellationToken))!;
     }
 
+    // Wrong or missing number fields (fraction for seq, text for a time, absent field) reject only that event,
+    // not the whole request.
     [Theory]
     [InlineData("\"seq\": 1.5, \"monoTs\": 1, \"wallTs\": 1")]
     [InlineData("\"seq\": \"x\", \"monoTs\": 1, \"wallTs\": 1")]
@@ -223,9 +243,10 @@ public sealed class UploadEndpointTests
         (await GetOverviewAsync(client)).Taps.Should().ContainSingle();
     }
 
+    /// <summary>Reads the id of an anonymous event object built by <c>Tap</c>.</summary>
     private static Guid IdOf(object tap) => (Guid)tap.GetType().GetProperty("id")!.GetValue(tap)!;
 
-    // The server closes its files a moment after the factory is disposed.
+    // The server closes its files a moment after the factory is disposed, so deleting is retried for a few seconds.
     private static void DeleteWithRetry(string directory)
     {
         var deadline = DateTime.UtcNow + TimeSpan.FromSeconds(5);

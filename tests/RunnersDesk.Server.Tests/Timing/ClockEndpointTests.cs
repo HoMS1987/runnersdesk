@@ -12,6 +12,7 @@ public sealed class ClockEndpointTests
     /// <summary>Shape of the endpoint answer as the phone reads it.</summary>
     private sealed record ClockResponse(double T0, double T1, double T2);
 
+    // A fake clock stands still, so t1 and t2 must both equal the fixed server time.
     [Fact]
     public async Task Clock_ReturnsServerTimes()
     {
@@ -33,6 +34,7 @@ public sealed class ClockEndpointTests
         body.T2.Should().Be(expected);
     }
 
+    // An empty body has no t0; the phone gets 400 instead of a meaningless answer.
     [Fact]
     public async Task Clock_WithoutT0_IsRejected()
     {
