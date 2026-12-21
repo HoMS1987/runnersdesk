@@ -25,7 +25,7 @@
     "vitest": "^4.1.12",
     "vue-tsc": "^3.4.3"
   },
-  "license": "UNLICENSED",
+  "license": "AGPL-3.0-or-later",
   "engines": {
     "node": ">=24"
   }

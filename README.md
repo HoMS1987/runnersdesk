@@ -68,6 +68,13 @@ repository, which Git ignores.
 Visual Studio's Test Explorer lists both the .NET and the Vitest tests. `npm run test:watch` in an interface folder
 reruns its tests on every change.
 
+## Licence
+
+The code is licensed under the GNU Affero General Public License, version 3 or later, with an additional permission
+for app stores. Documents and texts are licensed under CC BY-SA 4.0. The name and the logo are not licensed. See
+[LICENSING.md](LICENSING.md) for which part is under which terms, and [CONTRIBUTING.md](CONTRIBUTING.md) before you
+contribute.
+
 ## Documents (German)
 
 - [Requirements for the club (draft)](docs/anforderungen-verein.md)
