@@ -488,6 +488,12 @@ Lösung **[V]**: Ausleihe pro Veranstaltung (Check-out/Check-in).
 - Umsetzung **[V]**: Farben als Design-Variablen (CSS Custom Properties) zur Laufzeit; Logo als
   Bilddatei pro Verein. Die Software prüft den Kontrast und wählt Textfarben so, dass die
   Oberfläche lesbar bleibt (WCAG AA), auch bei hellen oder grellen Vereinsfarben.
+- Farben und Schrift **[E]** (A-67): Hauptfarbe und optional Zweitfarbe, einstellbar per Farbwähler oder Farbwert und
+  als Vorschlag aus dem Logo. Die Textfarbe auf der Vereinsfarbe ergibt sich aus dem Kontrast, frei wählbar ist sie nicht.
+  Die Schrift für Überschriften stammt aus einer kleinen Auswahl mitgelieferter Schriften mit freier Lizenz und
+  polnischen Zeichen; Fließtext und Tabellen bleiben bei der Standardschrift. Die Vereinsschrift gilt für Listen,
+  Live-Anzeige und Urkundenvorschläge, nicht für die Verwaltungsoberfläche; dort erscheint nur die Hauptfarbe als Akzent.
+- Eigene Hausschrift hochladen: später (A-108), mit Bestätigung des Vereins, dass er sie einbetten darf **[E]**.
 - Bei mehreren Vereinen auf einem Server sieht jeder Verein sein eigenes Erscheinungsbild **[V]**.
 
 ## 7. Entwicklungsablauf

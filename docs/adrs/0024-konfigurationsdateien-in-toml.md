@@ -55,6 +55,8 @@ path = 'D:\RunnersDesk\data\runnersdesk.db'
   [Tomlyn](https://github.com/xoofx/Tomlyn) (BSD-2-Clause), das der Eigentümer aus der Praxis kennt, und
   [Tomlyn.Extensions.Configuration](https://github.com/bugproof/Tomlyn.Extensions.Configuration) (MIT) für die Anbindung
   an die Konfiguration von ASP.NET Core samt Nachladen. Beide sind für .NET 10 verfügbar (Stand 2026-12-20).
+  Der Eigentümer setzt beruflich genau diese Kombination ein (bestätigt am 2026-12-21). Code von dort wird nicht
+  übernommen.
 - Kurztest am 2026-12-20 unter Windows (Tomlyn 2.11.6, Anbindung 2.0.1): Änderungen kommen zur Laufzeit an. Wird die Datei
   fehlerhaft oder gelöscht, sind danach aber alle Werte leer. Die letzten gültigen Werte zu behalten, müssen wir selbst
   ergänzen und mit Tests absichern.

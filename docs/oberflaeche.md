@@ -69,10 +69,13 @@ Vorschläge **[V]**:
   abweichen **[E]**. Ändert der Verein den Ausgangswert, bleibt eine eigene Wahl erhalten.
 - Was Ergebnisse oder Daten betrifft, z. B. Altersklassen, Startgebühren und Löschfristen, stellt nur der Verein ein **[E]**.
 - Aufbau **[V]**: Die Einstellungen erreicht man oben rechts neben der Läuferdatei, weil beide außerhalb der Veranstaltung
-  liegen. Links stehen die Bereiche „Für mich“, „Verein“, „Wertung“, „Datenschutz“, „Benutzer“, „Sicherung“ und
+  liegen. Links stehen die Bereiche „Für mich“, „Verein“, „Anzeige für alle“, „Wertung“, „Datenschutz“, „Benutzer“, „Sicherung“ und
   „Betrieb“. Je nach Rolle sind nur die passenden Bereiche zu sehen.
-- „Für mich“ bietet je Wert „Wie Verein (…)“ und die eigenen Möglichkeiten an. Unter „Verein“ steht bei jedem
+- „Für mich“ bietet je Wert „Wie Verein (…)“ und die eigenen Möglichkeiten an. Unter „Anzeige für alle“ steht bei jedem
   Ausgangswert, wie viele Personen eine eigene Wahl haben **[V]**.
+- „Verein“: Name und Logo, Hauptfarbe und optional eine Zweitfarbe, je mit Farbwähler und genauem Farbwert, dazu „Aus Logo
+  übernehmen“. Daneben eine Vorschau der Ergebnisliste **[E]**. Die Schrift auf der Vereinsfarbe wählt die Software
+  selbst (Weiß oder Dunkel), eine freie Textfarbe gibt es nicht **[E]**.
 - Was zu einer einzelnen Veranstaltung gehört, z. B. Wettbewerbe, Startzeiten und Gebühren, steht unter „Vorbereiten“ in
   der Veranstaltung, nicht in den Einstellungen **[V]**.
 - Betriebswerte aus `runnersdesk.toml` (Port, Adresse, Ordner) stehen unter „Betrieb“: lokal änderbar mit dem Hinweis

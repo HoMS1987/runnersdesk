@@ -1,0 +1,63 @@
+# RunnersDesk
+# Stack: .NET (ADR 0001), Vue with Node.js tooling (ADR 0005), later an Android package via Capacitor (ADR 0018).
+
+# Never commit runner data, backups or generated documents
+*.db
+*.db-shm
+*.db-wal
+*.sqlite
+*.sqlite3
+*.rdbackup
+/backups/
+/daten/
+*.pdf
+
+# Local configuration and secrets
+runnersdesk.local.toml
+.env
+.env.*
+*.pfx
+*.pem
+*.key
+appsettings.*.local.json
+
+# .NET
+bin/
+obj/
+*.user
+*.suo
+.vs/
+TestResults/
+*.trx
+coverage/
+*.coverage
+artifacts/
+publish/
+
+# Node.js and Vue
+node_modules/
+dist/
+.vite/
+*.tsbuildinfo
+npm-debug.log*
+
+# Android (Capacitor)
+.gradle/
+local.properties
+*.apk
+*.aab
+*.keystore
+*.jks
+
+# Editors and operating systems
+.idea/
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+*.swp
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Claude Code: personal settings stay local
+.claude/settings.local.json
