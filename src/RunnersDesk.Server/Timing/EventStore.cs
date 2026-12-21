@@ -6,7 +6,7 @@ namespace RunnersDesk.Server.Timing;
 /// <summary>An event as sent by the phone. Fields are lenient so one malformed entry never fails the request.</summary>
 /// <remarks>
 /// Numbers are <see cref="JsonElement"/> so that a string or a fraction where a number is expected can be rejected
-/// for that event alone instead of failing deserialisation of the whole upload (Spec 6.3).
+/// for that event alone instead of failing deserialisation of the whole upload. Spec 6.3 asks for per-event rejection.
 /// </remarks>
 /// <param name="Id">UUID v7 created on the phone.</param>
 /// <param name="DeviceId">UUID of the phone.</param>
@@ -27,7 +27,7 @@ public sealed record TimingEventDto(
     JsonElement? Payload);
 
 /// <summary>An event the server did not store, with the reason the phone gets back.</summary>
-/// <param name="Id">The id the phone sent; null if it was missing or unreadable.</param>
+/// <param name="Id">The id text exactly as the phone sent it, even if malformed; null only when the entry or its id is absent.</param>
 /// <param name="Reason">Either <see cref="EventStore.Invalid"/> or <see cref="EventStore.Conflict"/>.</param>
 public sealed record Rejection(string? Id, string Reason);
 

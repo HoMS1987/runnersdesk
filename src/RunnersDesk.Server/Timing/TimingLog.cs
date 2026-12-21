@@ -8,7 +8,7 @@ internal static partial class TimingLog
     /// normal operation: a phone sent a malformed event or reused an id or sequence number.
     /// </summary>
     /// <param name="logger">The logger to write to.</param>
-    /// <param name="eventId">The id the phone sent, or null if it was missing or unreadable.</param>
+    /// <param name="eventId">The id text exactly as the phone sent it, even if malformed; null only when the entry or its id is absent.</param>
     /// <param name="reason">Either <c>invalid</c> or <c>conflict</c>.</param>
     [LoggerMessage(Level = LogLevel.Warning, Message = "Rejected timing event {EventId}: {Reason}")]
     public static partial void Rejected(ILogger logger, string? eventId, string reason);

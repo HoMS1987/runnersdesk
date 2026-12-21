@@ -8,7 +8,9 @@ var builder = WebApplication.CreateBuilder(args);
 // The data directory comes first because the settings file, the database and the logs all live in it.
 var dataDirectory = DataDirectory.Resolve(builder.Configuration);
 var settingsSource = new ResilientTomlConfigurationSource(Path.Combine(dataDirectory, "runnersdesk.toml"));
-// Added through the interface so the file is a normal configuration source that follows the usual precedence.
+// The cast is needed because ConfigurationManager implements IConfigurationBuilder.Add explicitly.
+// Later sources win: the file overrides the default sources (appsettings, unprefixed environment, command line)
+// and is overridden by the RUNNERSDESK_ environment variables added on the next line.
 ((IConfigurationBuilder)builder.Configuration).Add(settingsSource);
 // Environment variables take precedence over the file, e.g. RUNNERSDESK_SERVER__PORT (ADR 0024).
 builder.Configuration.AddEnvironmentVariables("RUNNERSDESK_");
@@ -38,9 +40,9 @@ app.MapGet("/api/status", () => new { Product = "RunnersDesk", Version = version
 
 app.MapTiming();
 
-// The admin interface is served at the root, the timing app for phones under /t/ (ADR 0006).
-// The /t/ fallback is mapped first because it is more specific; "nonfile" keeps real assets from being answered
-// with index.html.
+// The admin interface is served at the root; the timing app for phones lives under /t/ (Spec 6.6).
+// Both fallbacks can match a /t/ URL; routing prefers the more specific /t/ template, not the mapping order.
+// "nonfile" keeps real assets from being answered with index.html.
 app.UseDefaultFiles();
 app.UseStaticFiles();
 app.MapFallbackToFile("/t/{*path:nonfile}", "t/index.html");

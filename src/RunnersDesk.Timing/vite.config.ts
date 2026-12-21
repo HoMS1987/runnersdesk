@@ -4,7 +4,7 @@ import { defineConfig } from 'vitest/config'
 // The server listens on port 5080 by default (setting server:port in runnersdesk.toml); during development Vite forwards API and SignalR calls to it.
 const server = 'http://localhost:5080'
 
-// The timing app for phones is served under /t/ (ADR 0006), so asset URLs must start with it.
+// The timing app for phones is served under /t/ (Spec 6.6), so asset URLs must start with it.
 export default defineConfig({
   base: '/t/',
   plugins: [vue()],
