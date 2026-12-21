@@ -159,6 +159,18 @@ Folgen für die Zeitnahme über `http://<LAN-IP>`:
 3. **Weg F (Capacitor)** erst, wenn Praxistests zeigen, dass Wake Lock oder Kamera fehlen. Gleicher Web-Code, daher kein Verlust.
 4. **Weg C** nur, wenn das Projekt ohnehin einen zentralen Dienst betreibt (Cup-Server in Stufe 2). Dann ist es ein Zusatzmerkmal, kein Fundament.
 
+**Bildschirm wach halten: Auswege nach dem Test vom 2026-12-21.** Über HTTP im WLAN hielt weder Wake Lock noch stummes
+Video den Bildschirm an (Edge auf Android, Safari auf iOS). Recherche zu Auswegen, Stand 2026-12-21:
+
+| Ausweg | Android | iOS | Bewertung |
+|---|---|---|---|
+| Automatische Sperre von Hand auf „Nie“ bzw. längste Zeit | geht | geht | Ein Handgriff, funktioniert überall; Helfer müssen es danach zurückstellen **[Einschätzung]** |
+| Browser-Einstellung `…://flags/#unsafely-treat-insecure-origin-as-secure` mit der Adresse des Laptops | vermutlich, nicht getestet | gibt es nicht | Die Einstellung existiert in Chromium **[belegt]** ([Chromium](https://www.chromium.org/Home/chromium-security/deprecating-powerful-features-on-insecure-origins/)); ob Wake Lock damit geht, ist **[ungeprüft]**. Pro Gerät einzurichten und an die Adresse gebunden, für Ehrenamtliche kaum zumutbar |
+| Geführter Zugriff (iOS) mit eigener Einstellung „Automatische Sperre“ | – | vermutlich | Laut Foren lässt sich dort eine eigene Sperrzeit wählen, die beim Beenden wieder gilt; hält zugleich Safari im Vordergrund **[ungeprüft, nur Forenberichte]** ([Apple Community](https://discussions.apple.com/thread/8565372)) |
+| Eigene Android-App als APK ohne Store (Weg F) | geht | – | Bildschirm wach halten ist in einer App einfach. Installation braucht „unbekannte Quellen“; seit 2026-09-30 verlangen zertifizierte Geräte in vier Ländern verifizierte Entwickler, weltweit folgt das; für nicht verifizierte Apps gibt es einen einmaligen „erweiterten Ablauf“ mit 24 Stunden Wartezeit **[belegt durch Fachpresse]** ([9to5Google](https://9to5google.com/2026/08/18/google-gradually-rolling-out-androids-advanced-sideloading-ahead-of-developer-verification/), [Android Authority](https://www.androidauthority.com/google-android-advanced-flow-sideloading-rollout-begins-3700073/)) |
+| iOS-App ohne App Store | – | kaum | Außerhalb des Stores nur TestFlight, Ad-hoc (registrierte Geräte) oder in der EU Webvertrieb für zugelassene Entwickler mit Notarisierung; alles mit Apple-Entwicklerkonto **[belegt]** ([Apple: Apps in der EU](https://developer.apple.com/support/apps-in-the-eu/), [Apple Support](https://support.apple.com/en-us/117767)). Für fremde Helfer-Handys nicht praktikabel **[Einschätzung]** |
+| HTTPS im Server-Betrieb | geht | geht | Wake Lock im sicheren Kontext, braucht Internet am Ziel; Unterstützung in Safari ab iOS 16.4 **[ungeprüft]** |
+
 ### 3.3 Netzwerk am Zielstrich und Discovery
 
 - Optionen: Laptop als Hotspot, Handy-Hotspot eines Helfers oder vorhandenes Vereins-WLAN. Ergänzt am 2026-12-19: ein eigener kleiner Router ist die empfohlene Lösung. Der Windows-Hotspot teilt eine bestehende Verbindung ([Microsoft](https://support.microsoft.com/en-us/windows/use-your-windows-pc-as-a-mobile-hotspot-c89b0fad-72d5-41e8-f7ea-406ad9036b85)) und startet ohne sie oft nicht ([uGetFix](https://ugetfix.com/fix/how-to-fix-we-cant-setup-mobile-hotspot-error-in-windows/)). Eine Alternative ist Wi-Fi Direct im Legacy Mode ([Microsoft](https://learn.microsoft.com/en-us/uwp/api/windows.devices.wifidirect.wifidirectlegacysettings)), **[ungetestet]**. Ob Handy-Hotspots die Kommunikation zwischen Clients erlauben (Client-Isolation), ist **[ungeprüft]** und sollte früh auf echter Hardware getestet werden.
