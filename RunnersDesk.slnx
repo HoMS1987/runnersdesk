@@ -11,6 +11,7 @@
     </Project>
   </Folder>
   <Folder Name="/tests/">
+    <Project Path="tests/RunnersDesk.EndToEnd.Tests/RunnersDesk.EndToEnd.Tests.csproj" />
     <Project Path="tests/RunnersDesk.Server.Tests/RunnersDesk.Server.Tests.csproj" />
   </Folder>
 </Solution>

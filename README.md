@@ -22,6 +22,7 @@ workload "ASP.NET and web development".
 | `src/RunnersDesk.Admin` | Admin interface (Vue), served at `/` |
 | `src/RunnersDesk.Timing` | Timing app for phones (Vue), served at `/t/` |
 | `tests/RunnersDesk.Server.Tests` | xUnit v3 tests for the server |
+| `tests/RunnersDesk.EndToEnd.Tests` | Browser tests (Playwright, Chromium) for the timing cases: offline, reload, restart, two phones, clock skew |
 | `src/*/src/**/*.spec.ts` | Vitest tests for the interfaces, next to the code they test |
 
 In Visual Studio, open `RunnersDesk.slnx` and start the launch profile "RunnersDesk": it runs the server on port
@@ -36,6 +37,30 @@ npm test --prefix src/RunnersDesk.Admin
 npm test --prefix src/RunnersDesk.Timing
 dotnet run --project src/RunnersDesk.Server
 ```
+
+The browser tests need Chromium once per machine, about 150 MB in your user profile (no autostart, no service).
+Build first, then download it:
+
+```
+pwsh tests/RunnersDesk.EndToEnd.Tests/bin/Debug/net10.0/playwright.ps1 install chromium
+```
+
+## Hand test of the timing spike
+
+The service worker only exists in the built app, so the hand test needs the published server, not F5 or `dotnet run`
+(the latter has an empty `wwwroot`). Use a fixed data folder so restarts keep the stored times:
+
+```
+dotnet publish src/RunnersDesk.Server -c Release -o <dir>
+set RUNNERSDESK_DATA=<data-dir>
+<dir>\RunnersDesk.Server.exe
+```
+
+Allow the Windows firewall prompt for private networks; the server listens on port 5080. On the phone (same Wi-Fi) open
+`http://<LAN-IP>:5080/t/`. A plain HTTP address is not a secure context, so in Edge for Android open
+`edge://flags/#unsafely-treat-insecure-origin-as-secure`, add `http://<LAN-IP>:5080`, enable the flag and restart the
+browser. The live list is on the admin page at `http://localhost:5080/` on the laptop. The steps are in section 8 of
+`docs/specs/2026-12-21-zeitnahme-durchstich-design.md`.
 
 Settings live in `runnersdesk.toml` in the data directory (ADR 0024). While developing that is `.data/` in the
 repository, which Git ignores.

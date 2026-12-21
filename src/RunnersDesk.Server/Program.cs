@@ -1,32 +1,49 @@
+using RunnersDesk.Server;
 using System.Reflection;
 using RunnersDesk.Server.Logging;
 using RunnersDesk.Server.Settings;
+using RunnersDesk.Server.Timing;
 
-var builder = WebApplication.CreateBuilder(args);
+var builder = WebApplication.CreateBuilder(ServerHost.CreateOptions(args));
 
+// The data directory comes first because the settings file, the database and the logs all live in it.
 var dataDirectory = DataDirectory.Resolve(builder.Configuration);
 var settingsSource = new ResilientTomlConfigurationSource(Path.Combine(dataDirectory, "runnersdesk.toml"));
+// The cast is needed because ConfigurationManager implements IConfigurationBuilder.Add explicitly.
+// Later sources win: the file overrides the default sources (appsettings, unprefixed environment, command line)
+// and is overridden by the RUNNERSDESK_ environment variables added on the next line.
 ((IConfigurationBuilder)builder.Configuration).Add(settingsSource);
 // Environment variables take precedence over the file, e.g. RUNNERSDESK_SERVER__PORT (ADR 0024).
 builder.Configuration.AddEnvironmentVariables("RUNNERSDESK_");
 
+// 5080 is the default when neither the file nor the environment names a port.
 var port = builder.Configuration.GetValue("server:port", 5080);
 // All interfaces, so that phones in the local network can connect.
 builder.WebHost.UseUrls($"http://*:{port}");
 
 builder.AddRunnersDeskLogging(dataDirectory);
+builder.AddTiming(dataDirectory);
 
 var app = builder.Build();
 
+// Kept to show a broken settings file in /api/status while the server keeps running on the last valid values (ADR 0024).
 var settings = ((IConfigurationRoot)app.Configuration).Providers.OfType<ResilientTomlConfigurationProvider>().Single();
+// The build appends "+<commit>" to the informational version; the plain version number follows ADR 0023.
 var version = typeof(Program).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()!
     .InformationalVersion.Split('+')[0];
 
 StartupLog.Started(app.Logger, version, dataDirectory);
+// The database is brought to the current schema before the first request can arrive (Spec 6.3; ADR 0003 chose EF Core with migrations).
+await app.MigrateTimingAsync().ConfigureAwait(false);
 
+// Used by the admin page to show the version and a settings error.
 app.MapGet("/api/status", () => new { Product = "RunnersDesk", Version = version, SettingsError = settings.LastError });
 
-// The admin interface is served at the root, the timing app for phones under /t/ (ADR 0006).
+app.MapTiming();
+
+// The admin interface is served at the root; the timing app for phones lives under /t/ (Spec 6.6).
+// Both fallbacks can match a /t/ URL; routing prefers the more specific /t/ template, not the mapping order.
+// "nonfile" keeps real assets from being answered with index.html.
 app.UseDefaultFiles();
 app.UseStaticFiles();
 app.MapFallbackToFile("/t/{*path:nonfile}", "t/index.html");

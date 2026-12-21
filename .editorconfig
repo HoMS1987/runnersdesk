@@ -20,3 +20,7 @@ dotnet_sort_system_directives_first = true
 # Test names follow Method_Scenario_Result
 [tests/**.cs]
 dotnet_diagnostic.CA1707.severity = none
+
+# EF Core migrations are generated
+[src/RunnersDesk.Server/Migrations/**.cs]
+generated_code = true

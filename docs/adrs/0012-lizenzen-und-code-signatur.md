@@ -16,6 +16,9 @@ Abhängigkeiten. Eine kleine Aufwandsentschädigung (z. B. bezahltes Hosting) so
 ## Entscheidung
 
 - Alle Abhängigkeiten müssen OSI-lizenziert sein und kommerzielle Nutzung erlauben; CI prüft das.
+- Ausnahme seit 2026-12-21 **[E]**: Pakete, die nur beim Bauen gebraucht und nicht ausgeliefert werden, dürfen
+  auch unter CC-BY-4.0 stehen. Anlass ist `caniuse-lite`, eine Datentabelle zur Browser-Unterstützung, die über
+  `vite-plugin-pwa` beim Bau des Service Workers mitkommt. Die CI prüft ausgelieferte Pakete weiter streng nach OSI.
 - Windows-Pakete werden über SignPath signiert.
 - Die Projektlizenz wird kurz vor der Veröffentlichung gewählt; Favorit ist AGPL-3.0.
 - Bis zum ersten Release bleibt das Repository privat. Bis zur Lizenzwahl keine Fremdbeiträge
@@ -25,6 +28,8 @@ Abhängigkeiten. Eine kleine Aufwandsentschädigung (z. B. bezahltes Hosting) so
 
 - Kostenlose Signatur, aber Veröffentlichung des Quellcodes nötig.
 - Einschränkung bei der Wahl von Bibliotheken.
+- Ausgelieferte und nur zum Bauen genutzte npm-Pakete werden getrennt geprüft; ein Paket mit CC-BY-4.0 darf nicht in
+  `dependencies` landen.
 - Die Lizenzentscheidung bleibt offen, bis mehr Klarheit über das Geschäftsmodell besteht.
 
 Siehe auch: [Gesamtdesign](../specs/2026-12-18-gesamtdesign-design.md)

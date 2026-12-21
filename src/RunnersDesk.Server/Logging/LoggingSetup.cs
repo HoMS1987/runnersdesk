@@ -4,16 +4,26 @@ using Serilog;
 namespace RunnersDesk.Server.Logging;
 
 /// <summary>Wires Serilog behind <see cref="ILogger{TCategoryName}"/> (ADR 0026).</summary>
+/// <remarks>
+/// The rest of the code only knows <see cref="ILogger"/>; Serilog is an implementation detail that can be replaced.
+/// </remarks>
 public static class LoggingSetup
 {
+    /// <summary>How many daily log files are kept before the oldest is deleted.</summary>
     private const int RetainedLogDays = 14;
 
+    /// <summary>
+    /// Logs to the console and, outside a container, to a daily rolling file in <c>logs</c> under the data directory.
+    /// </summary>
+    /// <param name="builder">The application builder whose logging providers are replaced.</param>
+    /// <param name="dataDirectory">The folder that holds the <c>logs</c> subfolder.</param>
     public static void AddRunnersDeskLogging(this WebApplicationBuilder builder, string dataDirectory)
     {
         ArgumentNullException.ThrowIfNull(builder);
 
         // Serilog passes everything on; the level filters of Microsoft.Extensions.Logging decide what is written,
         // so changes to [logging] in runnersdesk.toml apply without a restart.
+        // The invariant culture keeps numbers and dates in the logs identical on every computer.
         var configuration = new LoggerConfiguration()
             .MinimumLevel.Verbose()
             .Enrich.FromLogContext()
@@ -28,10 +38,12 @@ public static class LoggingSetup
                 formatProvider: CultureInfo.InvariantCulture);
         }
 
+        // Removes the default console, debug and event-log providers so every line is written exactly once.
         builder.Logging.ClearProviders();
         // Default without a [logging] section; settings in runnersdesk.toml such as
         // [logging.loglevel] default = "Debug" take precedence.
         builder.Logging.SetMinimumLevel(LogLevel.Information);
+        // dispose: true flushes and closes the log file when the host stops.
         builder.Logging.AddSerilog(configuration.CreateLogger(), dispose: true);
     }
 

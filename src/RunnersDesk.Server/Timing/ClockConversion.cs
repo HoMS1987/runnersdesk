@@ -1,0 +1,189 @@
+using System.Text.Json;
+
+namespace RunnersDesk.Server.Timing;
+
+/// <summary>
+/// Converts the phones' tap times to server time using their clock samples.
+/// </summary>
+/// <remarks>
+/// Spec 6.5. A pure function over the stored events: no database, no clock, so it can be tested with plain
+/// objects and re-run whenever new samples arrive.
+/// </remarks>
+public static class ClockConversion
+{
+    /// <summary>How many samples on each side of a tap are considered (Spec 6.5).</summary>
+    private const int SamplesPerSide = 5;
+
+    /// <summary>One usable clock sample with its derived values.</summary>
+    /// <param name="Event">The stored ClockSample event (its MonoTs is t3, its WallTs is w3).</param>
+    /// <param name="OffsetMs">Server time minus phone monotonic time.</param>
+    /// <param name="RttMs">Network round trip without the server's processing time.</param>
+    /// <param name="WallOffsetMs">Server time minus phone wall-clock time.</param>
+    private sealed record Sample(TimingEvent Event, double OffsetMs, double RttMs, double WallOffsetMs);
+
+    /// <summary>Builds the tap list, newest first, with server time and precision per tap.</summary>
+    /// <param name="events">All stored events of all devices.</param>
+    /// <returns>
+    /// One view per Tap event, newest first. Across devices the converted server time orders the list (the arrival
+    /// time stands in for a tap without one); within a device <c>Seq</c> decides (Spec 6.1). Never ordered by the
+    /// phone-made id, whose timestamp comes from a clock that can be wrong.
+    /// </returns>
+    public static IReadOnlyList<TapView> Convert(IReadOnlyList<TimingEvent> events)
+    {
+        ArgumentNullException.ThrowIfNull(events);
+        var samplesByDevice = ParseSamples(events).ToLookup(s => s.Event.DeviceId);
+        return events
+            .Where(e => e.Type == TimingEventType.Tap)
+            .Select(tap => ToView(tap, samplesByDevice[tap.DeviceId].ToList()))
+            // WHY: arrival order is wrong for a phone that delivers late after being offline. The device id is a
+            // stable tiebreak between devices; seq orders the taps of one device with equal server time.
+            .OrderByDescending(v => v.ServerTime ?? v.ReceivedAt).ThenBy(v => v.DeviceId).ThenByDescending(v => v.Seq)
+            .ToList();
+    }
+
+    /// <summary>Lists every device that sent at least one event, with its tap count and latest clock sample.</summary>
+    /// <param name="events">All stored events of all devices.</param>
+    /// <returns>One view per device, ordered by the device id as a string.</returns>
+    public static IReadOnlyList<DeviceView> Devices(IReadOnlyList<TimingEvent> events)
+    {
+        ArgumentNullException.ThrowIfNull(events);
+        var samplesByDevice = ParseSamples(events).ToLookup(s => s.Event.DeviceId);
+        return events
+            .Select(e => e.DeviceId).Distinct()
+            .OrderBy(d => d.ToString(), StringComparer.Ordinal)
+            .Select(device =>
+            {
+                // "Last" means last received, not highest monoTs: monoTs of different time bases is not comparable.
+                var last = samplesByDevice[device]
+                    .OrderByDescending(s => s.Event.ReceivedAt).ThenByDescending(s => s.Event.Seq)
+                    .FirstOrDefault();
+                var taps = events.Count(e => e.DeviceId == device && e.Type == TimingEventType.Tap);
+                return new DeviceView(device, taps, last?.OffsetMs, last?.RttMs);
+            })
+            .ToList();
+    }
+
+    /// <summary>Converts one tap and wraps the result with the tap's own fields.</summary>
+    private static TapView ToView(TimingEvent tap, List<Sample> deviceSamples)
+    {
+        var (serverTime, precision) = ConvertTap(tap, deviceSamples);
+        return new TapView(tap.Id, tap.DeviceId, tap.Seq, tap.WallTs, tap.ReceivedAt, serverTime, precision);
+    }
+
+    /// <summary>Chooses the conversion route for one tap: same time base, else wall clock, else none.</summary>
+    /// <param name="tap">The tap to convert.</param>
+    /// <param name="deviceSamples">Usable samples of the tap's device, all time bases.</param>
+    /// <returns>The server time in Unix milliseconds (null if unsynced) and how precise it is.</returns>
+    private static (double? ServerTime, Precision Precision) ConvertTap(TimingEvent tap, List<Sample> deviceSamples)
+    {
+        var sameBase = deviceSamples.Where(s => s.Event.TimeBase == tap.TimeBase).ToList();
+        if (sameBase.Count > 0)
+        {
+            // Spec 6.5: offset = server time minus phone monotonic time, valid within one time base.
+            var exact = tap.MonoTs + PickBestNear(sameBase, tap.MonoTs).OffsetMs;
+            // WHY: adding a huge tap time to a huge offset can overflow; treat that as "no usable sample".
+            if (double.IsFinite(exact))
+            {
+                return (exact, Precision.Exact);
+            }
+        }
+
+        if (deviceSamples.Count > 0 && sameBase.Count == 0)
+        {
+            // WHY: the monotonic clock restarted (new time base), so only the wall clock links tap and sample.
+            // The wall clock can jump (user, NTP, time zone), so the result is only approximate.
+            // Nearest in wall-clock time, because monoTs of another time base cannot be compared.
+            var nearest = deviceSamples.MinBy(s => Math.Abs(s.Event.WallTs - tap.WallTs))!;
+            var approximate = tap.WallTs + nearest.WallOffsetMs;
+            if (double.IsFinite(approximate))
+            {
+                return (approximate, Precision.Approximate);
+            }
+        }
+
+        return (null, Precision.Unsynced);
+    }
+
+    /// <summary>
+    /// Takes up to five samples at or before and up to five after the tap, and among them the one with the
+    /// lowest round trip.
+    /// </summary>
+    /// <remarks>
+    /// Spec 6.5. A short round trip bounds the error of the offset estimate, so it beats mere closeness in time;
+    /// the window keeps the offset from drifting far from the moment of the tap. Ties go to the sample nearest
+    /// in monoTs.
+    /// </remarks>
+    private static Sample PickBestNear(List<Sample> sameBase, double monoTs)
+    {
+        var before = sameBase.Where(s => s.Event.MonoTs <= monoTs)
+            .OrderByDescending(s => s.Event.MonoTs).Take(SamplesPerSide);
+        var after = sameBase.Where(s => s.Event.MonoTs > monoTs)
+            .OrderBy(s => s.Event.MonoTs).Take(SamplesPerSide);
+        return before.Concat(after)
+            .OrderBy(s => s.RttMs).ThenBy(s => Math.Abs(s.Event.MonoTs - monoTs))
+            .First();
+    }
+
+    /// <summary>All ClockSample events that hold a usable payload; unusable ones are dropped silently.</summary>
+    private static IEnumerable<Sample> ParseSamples(IReadOnlyList<TimingEvent> events) =>
+        events.Where(e => e.Type == TimingEventType.ClockSample)
+            // OfType removes the nulls that TryParse returns for malformed samples.
+            .Select(TryParse).OfType<Sample>();
+
+    /// <summary>
+    /// Derives offset, round trip and wall-clock offset from the sample payload (formulas of Spec 6.5).
+    /// </summary>
+    /// <returns>The sample, or null if the payload does not hold finite numbers t0, t1, t2, t3, w0, w3.</returns>
+    /// <remarks>
+    /// Upload validation only checks that a payload exists, so a malformed one must be skipped here instead of
+    /// breaking the whole list.
+    /// </remarks>
+    private static Sample? TryParse(TimingEvent e)
+    {
+        if (e.Payload is null)
+        {
+            return null;
+        }
+
+        try
+        {
+            // Payload is stored as received, so it can be anything the phone sent; parse defensively.
+            using var doc = JsonDocument.Parse(e.Payload);
+            var root = doc.RootElement;
+            if (root.ValueKind != JsonValueKind.Object
+                || !TryGet(root, "t0", out var t0) || !TryGet(root, "t1", out var t1)
+                || !TryGet(root, "t2", out var t2) || !TryGet(root, "t3", out var t3)
+                || !TryGet(root, "w0", out var w0) || !TryGet(root, "w3", out var w3))
+            {
+                return null;
+            }
+
+            // NTP: averaging both directions cancels a symmetric network delay.
+            var offset = ((t1 - t0) + (t2 - t3)) / 2;
+            // Round trip minus the time the server spent between receiving and answering.
+            var rtt = (t3 - t0) - (t2 - t1);
+            var wallOffset = ((t1 - w0) + (t2 - w3)) / 2;
+            // WHY: finite inputs can still overflow in the sums above (e.g. -1e308 and 1e308). A non-finite value
+            // would make JSON serialisation of the whole list fail and the append-only store keeps the event
+            // forever, so such a sample counts as malformed.
+            return double.IsFinite(offset) && double.IsFinite(rtt) && double.IsFinite(wallOffset)
+                ? new Sample(e, offset, rtt, wallOffset)
+                : null;
+        }
+        catch (JsonException)
+        {
+            // Not valid JSON: skip the sample, see the remarks above.
+            return null;
+        }
+    }
+
+    /// <summary>Reads a finite number from a JSON property; false if it is missing, not a number or not finite.</summary>
+    private static bool TryGet(JsonElement root, string name, out double value)
+    {
+        value = 0;
+        return root.TryGetProperty(name, out var p)
+            && p.ValueKind == JsonValueKind.Number
+            && p.TryGetDouble(out value)
+            && double.IsFinite(value);
+    }
+}

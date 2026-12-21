@@ -1,0 +1,17 @@
+namespace RunnersDesk.Server;
+
+/// <summary>Options for creating the web application, kept apart from <c>Program.cs</c> so tests can check them.</summary>
+public static class ServerHost
+{
+    /// <summary>Builds the options for <see cref="WebApplication.CreateBuilder(WebApplicationOptions)"/>.</summary>
+    /// <param name="args">Command line arguments passed to the server.</param>
+    /// <returns>The options with the command line arguments and the program folder as content root.</returns>
+    /// <remarks>
+    /// ASP.NET Core uses the working directory as content root by default, and <c>wwwroot</c> is looked up below it.
+    /// A shortcut with another working folder, a script or a Windows service (working folder <c>System32</c>) would
+    /// then serve no pages at all. The published <c>wwwroot</c> sits next to the program, so that is the content root.
+    /// During development the static web assets manifest points to the source folders, independent of this path.
+    /// </remarks>
+    public static WebApplicationOptions CreateOptions(string[] args) =>
+        new() { Args = args, ContentRootPath = AppContext.BaseDirectory };
+}

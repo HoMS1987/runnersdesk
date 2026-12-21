@@ -16,7 +16,9 @@ env:
   DOTNET_CLI_TELEMETRY_OPTOUT: true
   TESTINGPLATFORM_TELEMETRY_OPTOUT: true
   # OSI-approved licences only (ADR 0012); keep in step with build/allowed-licenses.json
-  ALLOWED_NPM_LICENSES: 0BSD;Apache-2.0;BlueOak-1.0.0;BSD-2-Clause;BSD-3-Clause;ISC;MIT;MPL-2.0;Zlib
+  ALLOWED_NPM_LICENSES: 0BSD;Apache-2.0;BlueOak-1.0.0;BSD-2-Clause;BSD-3-Clause;ISC;MIT;MPL-2.0;Unlicense;Zlib
+  # Packages used only at build time and not shipped may also be CC-BY-4.0 (ADR 0012)
+  ALLOWED_NPM_BUILD_LICENSES: 0BSD;Apache-2.0;BlueOak-1.0.0;BSD-2-Clause;BSD-3-Clause;ISC;MIT;MPL-2.0;Unlicense;Zlib;CC-BY-4.0
 
 jobs:
   build:
@@ -43,8 +45,21 @@ jobs:
       - name: Build
         run: dotnet build RunnersDesk.slnx --configuration Release
 
+      - name: Install browser for browser tests
+        run: pwsh tests/RunnersDesk.EndToEnd.Tests/bin/Release/net10.0/playwright.ps1 install --with-deps chromium
+
       - name: Test
         run: dotnet test --solution RunnersDesk.slnx --configuration Release --no-build
+
+      - name: Check published web root
+        # The browser tests build their own web root from the dist folders; this proves that publishing delivers
+        # the same files in wwwroot (admin at the root, phone app under /t/).
+        run: |
+          out="$(mktemp -d)"
+          dotnet publish src/RunnersDesk.Server --configuration Release --no-build --output "$out"
+          for f in wwwroot/index.html wwwroot/t/index.html wwwroot/t/sw.js; do
+            test -f "$out/$f" || { echo "Missing in published output: $f"; exit 1; }
+          done
 
       - name: Test interfaces
         run: |
@@ -58,7 +73,10 @@ jobs:
             --allowed-license-types build/allowed-licenses.json --exclude-projects-matching "*.esproj" --error-only
 
       - name: Check licences of npm packages
+        # Shipped packages (dependencies) are checked strictly; build-time packages (devDependencies) may add
+        # CC-BY-4.0 (ADR 0012)
         run: |
           for app in src/RunnersDesk.Admin src/RunnersDesk.Timing; do
-            npx --yes license-checker-rseidelsohn@5.0.1 --start "$app" --excludePrivatePackages --onlyAllow "$ALLOWED_NPM_LICENSES"
+            npx --yes license-checker-rseidelsohn@5.0.1 --start "$app" --excludePrivatePackages --production --onlyAllow "$ALLOWED_NPM_LICENSES"
+            npx --yes license-checker-rseidelsohn@5.0.1 --start "$app" --excludePrivatePackages --development --onlyAllow "$ALLOWED_NPM_BUILD_LICENSES"
           done
