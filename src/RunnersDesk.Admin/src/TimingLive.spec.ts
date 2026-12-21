@@ -3,8 +3,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import TimingLive from './TimingLive.vue'
 
 // Test data only; no real club or runner data.
-const deviceA = 'aaaaaaaa-1111-7000-8000-000000000001'
-const deviceB = 'bbbbbbbb-2222-7000-8000-000000000002'
+// Realistic UUID v7 ids: the first characters are a timestamp, so two phones set up in the same minute share them
+// and only the random end tells them apart.
+const deviceA = '01a29992-1111-7000-8000-0000aaaaaaaa'
+const deviceB = '01a29992-2222-7000-8000-0000bbbbbbbb'
 
 /** Local-time Unix ms for 2026-12-21 hh:mm:ss.mmm, so expected texts do not depend on the time zone. */
 function at(h: number, m: number, s: number, ms = 0): number {
@@ -91,6 +93,28 @@ describe('TimingLive', () => {
     expect(wrapper.text()).toContain('Zeitnahme (Test)')
     for (const head of ['Gerät', 'Nr.', 'Zeit', 'Handyuhr', 'Empfangen']) expect(wrapper.text()).toContain(head)
     expect(wrapper.text()).toContain('Gerät aaaaaaaa: 2 Zeiten, Uhr +0,03 s (Laufzeit 42 ms)')
+  })
+
+  // Found in the hand test: two phones set up a few minutes apart showed 01a29992 and 01a29997.
+  it('tells apart two phones whose ids share the timestamp prefix', async () => {
+    vi.stubGlobal('fetch', vi.fn(() => answer({
+      taps: [
+        { id: 'x', deviceId: deviceA, seq: 1, wallTs: at(9, 0, 0), receivedAt: at(9, 0, 1), serverTime: at(9, 0, 0), precision: 'Exact' },
+        { id: 'y', deviceId: deviceB, seq: 1, wallTs: at(9, 0, 0), receivedAt: at(9, 0, 1), serverTime: at(9, 0, 0), precision: 'Exact' },
+      ],
+      devices: [
+        { deviceId: deviceA, tapCount: 1, lastOffsetMs: 0, lastRttMs: 10 },
+        { deviceId: deviceB, tapCount: 1, lastOffsetMs: 0, lastRttMs: 10 },
+      ],
+    })))
+
+    const { wrapper } = mountLive()
+    await flushPromises()
+
+    const labels = wrapper.findAll('tbody tr').map((row) => row.find('td').text())
+    expect(new Set(labels).size).toBe(2)
+    expect(wrapper.text()).toContain('Gerät aaaaaaaa: 1 Zeiten')
+    expect(wrapper.text()).toContain('Gerät bbbbbbbb: 1 Zeiten')
   })
 
   it('shows an empty state', async () => {

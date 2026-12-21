@@ -173,9 +173,13 @@ onUnmounted(() => {
   void hub?.stop()
 })
 
-/** First 8 characters of the device id, enough to tell phones apart. */
+/**
+ * Last 8 characters of the device id, enough to tell phones apart.
+ * @remarks The ids are UUID v7: their first characters are a timestamp, so phones set up within about a minute share
+ * them. The end is random and differs between phones.
+ */
 function shortDevice(deviceId: string): string {
-  return deviceId.slice(0, 8)
+  return deviceId.slice(-8)
 }
 
 /** Formats a Unix time in ms as local HH:MM:SS,s with one decimal (tenths are cut, not rounded, so 59.96 s never shows 60,0). */
