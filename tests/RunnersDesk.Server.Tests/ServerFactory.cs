@@ -3,10 +3,15 @@ using Microsoft.AspNetCore.Mvc.Testing;
 
 namespace RunnersDesk.Server.Tests;
 
-/// <summary>Starts the server in memory with its own temporary data directory.</summary>
-public sealed class ServerFactory : WebApplicationFactory<Program>
+/// <summary>
+/// Starts the server in memory. Without an argument it uses its own temporary data directory and deletes it on
+/// dispose; a directory passed in stays untouched, so a second factory can reopen it.
+/// </summary>
+public sealed class ServerFactory(string? dataDirectory = null) : WebApplicationFactory<Program>
 {
-    public string DataDirectory { get; } = Directory.CreateTempSubdirectory("runnersdesk-tests-").FullName;
+    private readonly bool _ownsDataDirectory = dataDirectory is null;
+
+    public string DataDirectory { get; } = dataDirectory ?? Directory.CreateTempSubdirectory("runnersdesk-tests-").FullName;
 
     protected override void ConfigureWebHost(IWebHostBuilder builder) => builder.UseSetting("data", DataDirectory);
 
@@ -15,7 +20,7 @@ public sealed class ServerFactory : WebApplicationFactory<Program>
     protected override void Dispose(bool disposing)
     {
         base.Dispose(disposing);
-        if (disposing)
+        if (disposing && _ownsDataDirectory)
         {
             DeleteDataDirectory();
         }
