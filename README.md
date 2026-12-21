@@ -22,6 +22,7 @@ workload "ASP.NET and web development".
 | `src/RunnersDesk.Admin` | Admin interface (Vue), served at `/` |
 | `src/RunnersDesk.Timing` | Timing app for phones (Vue), served at `/t/` |
 | `tests/RunnersDesk.Server.Tests` | xUnit v3 tests for the server |
+| `tests/RunnersDesk.EndToEnd.Tests` | Browser tests (Playwright, Chromium) for the timing cases: offline, reload, restart, two phones, clock skew |
 | `src/*/src/**/*.spec.ts` | Vitest tests for the interfaces, next to the code they test |
 
 In Visual Studio, open `RunnersDesk.slnx` and start the launch profile "RunnersDesk": it runs the server on port
@@ -35,6 +36,13 @@ dotnet test --solution RunnersDesk.slnx
 npm test --prefix src/RunnersDesk.Admin
 npm test --prefix src/RunnersDesk.Timing
 dotnet run --project src/RunnersDesk.Server
+```
+
+The browser tests need Chromium once per machine, about 150 MB in your user profile (no autostart, no service).
+Build first, then download it:
+
+```
+pwsh tests/RunnersDesk.EndToEnd.Tests/bin/Debug/net10.0/playwright.ps1 install chromium
 ```
 
 Settings live in `runnersdesk.toml` in the data directory (ADR 0024). While developing that is `.data/` in the

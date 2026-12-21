@@ -1,0 +1,283 @@
+using System.Text.Json;
+using System.Text.RegularExpressions;
+using Microsoft.Playwright;
+using static Microsoft.Playwright.Assertions;
+
+namespace RunnersDesk.EndToEnd.Tests;
+
+/// <summary>
+/// The six failure cases of Spec 7 in a real Chromium against the real server: a phone records times offline and hands
+/// them to the laptop without loss and without duplicates. Each test gets its own data directory, its own server and
+/// fresh browser storage, so the tests do not influence each other.
+/// </summary>
+public sealed partial class TimingBrowserTests(BrowserFixture browser) : IClassFixture<BrowserFixture>, IAsyncLifetime
+{
+    private readonly List<IAsyncDisposable> _cleanup = [];
+    private readonly List<string> _directories = [];
+
+    /// <inheritdoc />
+    public ValueTask InitializeAsync() => ValueTask.CompletedTask;
+
+    /// <summary>Closes contexts and servers (in reverse order of creation) and removes the data directories.</summary>
+    public async ValueTask DisposeAsync()
+    {
+        for (var i = _cleanup.Count - 1; i >= 0; i--)
+        {
+            await _cleanup[i].DisposeAsync().ConfigureAwait(false);
+        }
+
+        foreach (var directory in _directories)
+        {
+            TryDelete(directory);
+        }
+    }
+
+    /// <summary>Starts a server on a fresh data directory.</summary>
+    private async Task<(RunningServer Server, string Directory)> StartServerAsync()
+    {
+        var directory = Directory.CreateTempSubdirectory("runnersdesk-e2e-").FullName;
+        _directories.Add(directory);
+        var server = await RunningServer.StartAsync(directory);
+        _cleanup.Add(server);
+        return (server, directory);
+    }
+
+    /// <summary>A fresh browser context, that is a phone with empty storage and no service worker.</summary>
+    private async Task<IBrowserContext> NewContextAsync(BrowserNewContextOptions? options = null)
+    {
+        var context = await browser.Browser.NewContextAsync(options);
+        _cleanup.Add(new AsyncAction(() => context.CloseAsync()));
+        return context;
+    }
+
+    /// <summary>Opens the phone app and waits until it can start without network (Spec 6.6).</summary>
+    private static async Task<IPage> OpenPhoneAsync(IBrowserContext context, RunningServer server)
+    {
+        var page = await context.NewPageAsync();
+        await page.GotoAsync(new Uri(server.BaseAddress, "t/").ToString());
+        await Expect(page.GetByText("Offline-Start bereit")).ToBeVisibleAsync();
+        return page;
+    }
+
+    /// <summary>The big "Zeit" button; the exact name keeps it apart from any other text containing the word.</summary>
+    private static ILocator TapButton(IPage page) => page.GetByRole(AriaRole.Button, new() { Name = "Zeit", Exact = true });
+
+    /// <summary>The list entries of the phone with the given status word.</summary>
+    private static ILocator Entries(IPage page, string status) => page.Locator("li").Filter(new() { HasText = status });
+
+    /// <summary>Collects the tap events the page uploads, to read their time base: the overview API does not show it.</summary>
+    private static List<(string Id, string TimeBase)> CaptureUploadedTaps(IPage page)
+    {
+        var taps = new List<(string, string)>();
+        page.Request += (_, request) =>
+        {
+            if (request.Method != "POST" || !request.Url.EndsWith("/api/timing/events", StringComparison.Ordinal))
+            {
+                return;
+            }
+
+            using var json = JsonDocument.Parse(request.PostData!);
+            foreach (var e in json.RootElement.GetProperty("events").EnumerateArray())
+            {
+                if (e.GetProperty("type").GetString() == "Tap")
+                {
+                    lock (taps)
+                    {
+                        taps.Add((e.GetProperty("id").GetString()!, e.GetProperty("timeBase").GetString()!));
+                    }
+                }
+            }
+        };
+        return taps;
+    }
+
+    // Case 1 and 2: no network at the finish line. The tap is saved first, and the upload follows once the net is back.
+    [Fact]
+    public async Task Tap_WhileOffline_IsSavedAndArrivesLater()
+    {
+        var (server, _) = await StartServerAsync();
+        var context = await NewContextAsync();
+        var page = await OpenPhoneAsync(context, server);
+
+        await context.SetOfflineAsync(true);
+        for (var i = 0; i < 3; i++)
+        {
+            await TapButton(page).ClickAsync();
+        }
+
+        await Expect(Entries(page, "gespeichert")).ToHaveCountAsync(3);
+        (await TimingApi.GetAsync(server)).Taps.Should().BeEmpty("nothing can have arrived while offline");
+
+        await context.SetOfflineAsync(false);
+
+        await Expect(Entries(page, "übertragen")).ToHaveCountAsync(3);
+        var overview = await TimingApi.WaitForTapsAsync(server, 3);
+        overview.Taps.Select(t => t.Seq).Should().OnlyHaveUniqueItems();
+    }
+
+    // Case 2: the laptop stores the event but the answer is lost; the phone resends and must not create a second tap.
+    [Fact]
+    public async Task LostResponse_DoesNotDuplicate()
+    {
+        var (server, _) = await StartServerAsync();
+        var context = await NewContextAsync();
+        var page = await OpenPhoneAsync(context, server);
+
+        var failed = false;
+        await page.RouteAsync("**/api/timing/events", async route =>
+        {
+            if (route.Request.Method != "POST" || failed)
+            {
+                await route.ContinueAsync();
+                return;
+            }
+
+            // The first upload reaches the server (the event is stored) but the phone never sees the answer.
+            failed = true;
+            await route.FetchAsync();
+            await route.AbortAsync();
+        });
+
+        await TapButton(page).ClickAsync();
+
+        await Expect(Entries(page, "übertragen")).ToHaveCountAsync(1);
+        failed.Should().BeTrue("the first upload must have been cut off");
+        (await TimingApi.WaitForTapsAsync(server, 1)).Taps.Should().ContainSingle();
+    }
+
+    // Case 3: the page reloads without network (service worker serves it) and keeps showing and taking times.
+    [Fact]
+    public async Task Reload_WhileOffline_ShowsTimesAndTakesMore()
+    {
+        var (server, _) = await StartServerAsync();
+        var context = await NewContextAsync();
+        var page = await OpenPhoneAsync(context, server);
+        var uploaded = CaptureUploadedTaps(page);
+
+        await context.SetOfflineAsync(true);
+        await TapButton(page).ClickAsync();
+        await Expect(Entries(page, "gespeichert")).ToHaveCountAsync(1);
+
+        await page.ReloadAsync();
+
+        // The old entry comes back from IndexedDB, and the page still works.
+        await Expect(Entries(page, "gespeichert")).ToHaveCountAsync(1);
+        await TapButton(page).ClickAsync();
+        await Expect(Entries(page, "gespeichert")).ToHaveCountAsync(2);
+
+        await context.SetOfflineAsync(false);
+
+        await Expect(Entries(page, "übertragen")).ToHaveCountAsync(2);
+        await TimingApi.WaitForTapsAsync(server, 2);
+        // Every page load starts a new time base (Spec 6.5), so the two taps belong to different ones.
+        lock (uploaded)
+        {
+            uploaded.DistinctBy(t => t.Id).Select(t => t.TimeBase).Distinct().Should().HaveCount(2);
+        }
+    }
+
+    // Case 4: the laptop program is restarted while the phone keeps recording; nothing is lost, and the open admin
+    // page shows the new times without being reloaded.
+    [Fact]
+    public async Task ServerRestart_LosesNothing()
+    {
+        var (server, directory) = await StartServerAsync();
+        var phone = await OpenPhoneAsync(await NewContextAsync(), server);
+        var admin = await (await NewContextAsync()).NewPageAsync();
+        await admin.GotoAsync(server.BaseAddress.ToString());
+        await Expect(admin.GetByRole(AriaRole.Heading, new() { Name = "Zeitnahme (Test)" })).ToBeVisibleAsync();
+        await Expect(admin.GetByText("Noch keine Zeiten")).ToBeVisibleAsync();
+
+        var port = server.Port;
+        await server.StopAsync();
+        await TapButton(phone).ClickAsync();
+        await TapButton(phone).ClickAsync();
+        await Expect(Entries(phone, "gespeichert")).ToHaveCountAsync(2);
+
+        // Same data directory and same port: the origin of the phone page stays valid.
+        var restarted = await RunningServer.StartAsync(directory, port);
+        _cleanup.Add(restarted);
+
+        await Expect(Entries(phone, "übertragen")).ToHaveCountAsync(2);
+        await TimingApi.WaitForTapsAsync(restarted, 2);
+        await Expect(admin.Locator("tbody tr")).ToHaveCountAsync(2);
+    }
+
+    // Case 5: two phones record side by side; their times stay separate and complete.
+    [Fact]
+    public async Task TwoPhones_AreStoredSeparately()
+    {
+        var (server, _) = await StartServerAsync();
+        var first = await OpenPhoneAsync(await NewContextAsync(), server);
+        var second = await OpenPhoneAsync(await NewContextAsync(), server);
+
+        foreach (var phone in new[] { first, second })
+        {
+            for (var i = 0; i < 3; i++)
+            {
+                await TapButton(phone).ClickAsync();
+            }
+        }
+
+        await Expect(Entries(first, "übertragen")).ToHaveCountAsync(3);
+        await Expect(Entries(second, "übertragen")).ToHaveCountAsync(3);
+        var overview = await TimingApi.WaitForTapsAsync(server, 6);
+        var perDevice = overview.Taps.GroupBy(t => t.DeviceId).ToList();
+        perDevice.Should().HaveCount(2);
+        perDevice.Should().OnlyContain(g => g.Count() == 3);
+    }
+
+    // Case 6: a phone whose clock is 7 s off still gets the right server time, because the measured offset is used.
+    [Fact]
+    public async Task WrongPhoneClock_IsCorrected()
+    {
+        var (server, _) = await StartServerAsync();
+        var context = await NewContextAsync();
+        // The phone reads Date.now() for the wall clock and performance.timeOrigin + performance.now() for the
+        // monotonic clock (clock.ts), so both are shifted to make the whole phone genuinely 7 s fast.
+        await context.AddInitScriptAsync("""
+            (() => {
+              const skew = 7000
+              const now = Date.now.bind(Date)
+              Date.now = () => now() + skew
+              const origin = performance.timeOrigin
+              Object.defineProperty(performance, 'timeOrigin', { get: () => origin + skew })
+            })()
+            """);
+        var page = await OpenPhoneAsync(context, server);
+        // Wait for the first clock measurement; before it the tap would only be "Unsynced".
+        await Expect(page.GetByText(MeasuredClock())).ToBeVisibleAsync();
+        // Guards against a vacuous pass: the phone must really report its clock as about 7 s ahead of the server.
+        await Expect(page.GetByText(new Regex(@"^Uhr: -(6,9|7,0)\d s"))).ToBeVisibleAsync();
+
+        var before = TimingApi.NowMs();
+        await TapButton(page).ClickAsync();
+        var after = TimingApi.NowMs();
+
+        var tap = (await TimingApi.WaitForTapsAsync(server, 1)).Taps.Single();
+        tap.Precision.Should().Be("Exact");
+        tap.ServerTime.Should().BeInRange(before - 250, after + 250);
+    }
+
+    /// <summary>The clock line once a measurement exists ("Uhr: +7,00 s ..."), as opposed to "Uhr nicht abgeglichen".</summary>
+    [GeneratedRegex(@"^Uhr: [+-]")]
+    private static partial Regex MeasuredClock();
+
+    private static void TryDelete(string directory)
+    {
+        try
+        {
+            Directory.Delete(directory, recursive: true);
+        }
+        catch (IOException)
+        {
+            // The server may still close its log file; a leftover in the temp folder is harmless.
+        }
+    }
+
+    /// <summary>Lets an async cleanup step take part in the list of things to dispose.</summary>
+    private sealed class AsyncAction(Func<Task> action) : IAsyncDisposable
+    {
+        public async ValueTask DisposeAsync() => await action().ConfigureAwait(false);
+    }
+}

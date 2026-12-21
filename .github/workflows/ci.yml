@@ -45,6 +45,9 @@ jobs:
       - name: Build
         run: dotnet build RunnersDesk.slnx --configuration Release
 
+      - name: Install browser for browser tests
+        run: pwsh tests/RunnersDesk.EndToEnd.Tests/bin/Release/net10.0/playwright.ps1 install --with-deps chromium
+
       - name: Test
         run: dotnet test --solution RunnersDesk.slnx --configuration Release --no-build
 
