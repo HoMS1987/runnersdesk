@@ -14,6 +14,15 @@ gefunden. Markensuche in TMview durch den Eigentümer am 2026-12-19: kein Treffe
 Suche nach „RunDesk“ zeigte nur „RUNDESKY“ (eingetragen, aus China, Klasse 14: Schmuck und Uhren), also ein
 anderes Wort in einem anderen Bereich. Das ist eine eigene Einschätzung, keine Rechtsberatung.
 
+**Run-Desk (gefunden am 2026-12-21):** Unter run-desk.de bietet meier.media aus Köln eine Vereinsverwaltung für Lauf-
+und Wandervereine an, also für dieselbe Zielgruppe, aber ohne Zeitnahme und Ergebnisse (siehe `marktanalyse.md`).
+Markensuche in TMview durch den Eigentümer am 2026-12-21 (DE, EU, international) nach „Run-Desk“, „Run Desk“ und
+„RunDesk“: kein Treffer für dieses Angebot. Die Seite nennt „© 2026 Run-Desk“, kein ®-Zeichen, und hat im
+Internet Archive keine älteren Aufnahmen. Sie ist also vermutlich ebenfalls neu; das ist eine Schlussfolgerung,
+kein Beleg. Die Namen liegen nah beieinander. Eine eingetragene Marke steht RunnersDesk nach diesem Stand aber
+nicht entgegen. Eine spätere Anmeldung durch Run-Desk ist möglich; die Suche lohnt sich vor einer
+Veröffentlichung zu wiederholen. Eigene Einschätzung, keine Rechtsberatung.
+
 Domain: runnersdesk.com ist seit 2026-12-19 durch den Eigentümer registriert, runnersdesk.de ist nicht nötig.
 
 **Geprüft** wurden Domains, GitHub, zum Teil der deutsche App Store und eine kurze Websuche. Markenrechte sind
