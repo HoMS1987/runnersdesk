@@ -12,7 +12,7 @@ namespace RunnersDesk.EndToEnd.Tests;
 /// </summary>
 /// <remarks>
 /// A test can stop the server and start a new one on the same data directory and the same port. The phone page
-/// keeps its origin that way, and with it its IndexedDB and service worker (failure case 4 of Spec 7).
+/// keeps its origin that way, and with it its IndexedDB and service worker (failure case 4 of Spec 2).
 /// </remarks>
 public sealed class RunningServer : IAsyncDisposable
 {
@@ -108,6 +108,9 @@ public sealed class RunningServer : IAsyncDisposable
         throw new InvalidOperationException("RunnersDesk.slnx was not found above the test output folder.");
     }
 
+    /// <summary>Copies a folder with all subfolders; existing files in the target are overwritten.</summary>
+    /// <param name="source">Folder to copy from.</param>
+    /// <param name="target">Folder to copy into; created if missing.</param>
     private static void CopyDirectory(string source, string target)
     {
         Directory.CreateDirectory(target);

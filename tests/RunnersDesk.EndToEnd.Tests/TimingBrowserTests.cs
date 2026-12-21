@@ -6,9 +6,9 @@ using static Microsoft.Playwright.Assertions;
 namespace RunnersDesk.EndToEnd.Tests;
 
 /// <summary>
-/// The six failure cases of Spec 7 in a real Chromium against the real server: a phone records times offline and hands
-/// them to the laptop without loss and without duplicates. Each test gets its own data directory, its own server and
-/// fresh browser storage, so the tests do not influence each other.
+/// The six cases of Spec 2, tested as described in Spec 6.7, in a real Chromium against the real server: a phone
+/// records times offline and hands them to the laptop without loss and without duplicates. Each test gets its own
+/// data directory, its own server and fresh browser storage, so the tests do not influence each other.
 /// </summary>
 public sealed partial class TimingBrowserTests(BrowserFixture browser) : IClassFixture<BrowserFixture>, IAsyncLifetime
 {
@@ -180,6 +180,8 @@ public sealed partial class TimingBrowserTests(BrowserFixture browser) : IClassF
         var context = await NewContextAsync();
         var page = await OpenPhoneAsync(context, server);
         var uploaded = CaptureUploadedTaps(page);
+        // The device needs one measurement of the first time base, so the new one can fall back to the wall clock.
+        await Expect(page.GetByText(MeasuredClock())).ToBeVisibleAsync();
 
         await context.SetOfflineAsync(true);
         await TapButton(page).ClickAsync();
@@ -189,13 +191,25 @@ public sealed partial class TimingBrowserTests(BrowserFixture browser) : IClassF
 
         // The old entry comes back from IndexedDB, and the page still works.
         await Expect(Entries(page, "gespeichert")).ToHaveCountAsync(1);
+        var before = TimingApi.NowMs();
         await TapButton(page).ClickAsync();
+        var after = TimingApi.NowMs();
         await Expect(Entries(page, "gespeichert")).ToHaveCountAsync(2);
 
+        // Spec 6.7: while the clock endpoint stays unreachable, the tap of the new time base has no sample of its own.
+        await page.RouteAsync("**/api/clock", route => route.AbortAsync());
         await context.SetOfflineAsync(false);
 
         await Expect(Entries(page, "übertragen")).ToHaveCountAsync(2);
-        await TimingApi.WaitForTapsAsync(server, 2);
+        var overview = await TimingApi.WaitForTapsAsync(server, 2);
+        // The newest tap of the device is the one of the new time base: approximate, but near the wall time.
+        var newTap = overview.Taps.MaxBy(t => t.Seq)!;
+        newTap.Precision.Should().Be("Approximate");
+        newTap.ServerTime.Should().BeInRange(before - 1000, after + 1000);
+
+        // Once the clock endpoint answers again, the next measurement makes the same tap exact.
+        await page.UnrouteAsync("**/api/clock");
+        await TimingApi.WaitForPrecisionAsync(server, newTap.Seq, "Exact");
         // Every page load starts a new time base (Spec 6.5), so the two taps belong to different ones.
         lock (uploaded)
         {
@@ -290,6 +304,8 @@ public sealed partial class TimingBrowserTests(BrowserFixture browser) : IClassF
     [GeneratedRegex(@"^Uhr: [+-]")]
     private static partial Regex MeasuredClock();
 
+    /// <summary>Removes a temporary test folder; a leftover in the temp folder is harmless.</summary>
+    /// <param name="directory">Folder to delete with its content.</param>
     private static void TryDelete(string directory)
     {
         try
@@ -303,8 +319,10 @@ public sealed partial class TimingBrowserTests(BrowserFixture browser) : IClassF
     }
 
     /// <summary>Lets an async cleanup step take part in the list of things to dispose.</summary>
+    /// <param name="action">The cleanup step, run when the test class is disposed.</param>
     private sealed class AsyncAction(Func<Task> action) : IAsyncDisposable
     {
+        /// <summary>Runs the wrapped cleanup step.</summary>
         public async ValueTask DisposeAsync() => await action().ConfigureAwait(false);
     }
 }

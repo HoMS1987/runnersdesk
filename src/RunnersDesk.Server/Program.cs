@@ -32,7 +32,7 @@ var version = typeof(Program).Assembly.GetCustomAttribute<AssemblyInformationalV
     .InformationalVersion.Split('+')[0];
 
 StartupLog.Started(app.Logger, version, dataDirectory);
-// The database is brought to the current schema before the first request can arrive (ADR 0003).
+// The database is brought to the current schema before the first request can arrive (Spec 6.3; ADR 0003 chose EF Core with migrations).
 await app.MigrateTimingAsync().ConfigureAwait(false);
 
 // Used by the admin page to show the version and a settings error.

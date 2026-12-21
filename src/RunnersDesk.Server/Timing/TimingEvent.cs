@@ -13,7 +13,7 @@ public enum TimingEventType
 /// <summary>
 /// One recorded event. Ids come from the phone (UUID v7); the server never creates them. Rows are only appended.
 /// </summary>
-/// <remarks>Spec 6.1 for the fields, Spec 6.3 for storage. Stored in the table <c>TimingEvents</c> (ADR 0003).</remarks>
+/// <remarks>Spec 6.1 for the fields, Spec 6.3 for storage. Stored in the table <c>TimingEvents</c> (Spec 6.3).</remarks>
 public sealed class TimingEvent
 {
     /// <summary>Primary key, created on the phone. Never used for sorting: the phone's clock can be wrong (Spec 6.1).</summary>

@@ -50,6 +50,34 @@ public static class TimingApi
         throw new Xunit.Sdk.XunitException($"Expected {count} taps on the server, but it holds {last.Taps.Count}.");
     }
 
+    /// <summary>
+    /// Waits until the tap with the given sequence number shows the given precision, polling like
+    /// <see cref="WaitForTapsAsync"/>; the conversion is recomputed whenever a new clock sample arrives.
+    /// </summary>
+    /// <param name="server">The running server.</param>
+    /// <param name="seq">Sequence number of the tap to watch (one device only).</param>
+    /// <param name="precision">The wanted precision word.</param>
+    /// <param name="timeout">How long to wait; defaults to 60 s.</param>
+    public static async Task WaitForPrecisionAsync(
+        RunningServer server, long seq, string precision, TimeSpan? timeout = null)
+    {
+        var deadline = DateTime.UtcNow + (timeout ?? TimeSpan.FromSeconds(60));
+        string? last;
+        do
+        {
+            last = (await GetAsync(server).ConfigureAwait(false)).Taps.FirstOrDefault(t => t.Seq == seq)?.Precision;
+            if (last == precision)
+            {
+                return;
+            }
+
+            await Task.Delay(100, TestContext.Current.CancellationToken).ConfigureAwait(false);
+        }
+        while (DateTime.UtcNow < deadline);
+
+        throw new Xunit.Sdk.XunitException($"Tap {seq} should be {precision}, but it is {last ?? "missing"}.");
+    }
+
     /// <summary>Server clock in Unix milliseconds, derived the same way the server does.</summary>
     public static double NowMs() => (DateTimeOffset.UtcNow - DateTimeOffset.UnixEpoch).TotalMilliseconds;
 }

@@ -7,8 +7,11 @@ type Precision = 'Exact' | 'Approximate' | 'Unsynced'
 
 /** One tap as delivered by GET /api/timing/events. All times are Unix ms. */
 interface TapView {
+  /** Event id (UUID); the list key. */
   id: string
+  /** The phone that recorded the tap. */
   deviceId: string
+  /** Per-device sequence number. */
   seq: number
   /** Phone clock at the tap. */
   wallTs: number
@@ -16,22 +19,27 @@ interface TapView {
   receivedAt: number
   /** Tap converted to server time; null when Unsynced. */
   serverTime: number | null
+  /** How reliable {@link TapView.serverTime} is. */
   precision: Precision
 }
 
 /** Per-device summary delivered with the taps. */
 interface DeviceView {
+  /** The phone. */
   deviceId: string
+  /** Number of taps received from it. */
   tapCount: number
-  /** Phone clock minus server clock in ms from the last sample; null without a sample. */
+  /** Server clock minus phone monotonic clock in ms from the last sample (add it to a phone time to get server time); null without a sample. */
   lastOffsetMs: number | null
   /** Round trip of the last clock sample in ms. */
   lastRttMs: number | null
 }
 
-/** Answer of GET /api/timing/events; taps are newest first. */
+/** Answer of GET /api/timing/events. */
 interface TimingOverview {
+  /** All stored taps, ordered by server time, newest first (Spec 6.1). */
   taps: TapView[]
+  /** One entry per phone that sent events. */
   devices: DeviceView[]
 }
 
@@ -46,7 +54,9 @@ export interface HubLike {
   onreconnected(handler: () => void): void
   /** Registers a handler called when the connection is closed for good (automatic reconnect gave up or stop was called). */
   onclose(handler: () => void): void
+  /** Opens the connection; rejects when the server cannot be reached. */
   start(): Promise<void>
+  /** Closes the connection for good. */
   stop(): Promise<void>
 }
 
