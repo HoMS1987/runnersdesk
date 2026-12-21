@@ -21,6 +21,11 @@ Alle Dateien liegen in [`assets/brand/`](../assets/brand/). Die SVG-Dateien sind
 | `favicon.svg`, `favicon.ico` | Browser-Tab, mit dickeren Linien für sehr kleine Größen |
 | `social-preview.png` | Vorschaubild für Links, 1280 × 640 |
 
+Die Android-App nutzt ein adaptives Icon: dunkelblauer Grund (`#14206B`), darauf das Zeichen aus `mark-on-dark.svg`
+mit 55 von 108 dp, damit es in jeder Maskenform des Launchers vollständig bleibt. Für Icons im Design des Systems
+(Android 13 und neuer) gibt es eine einfarbige Ebene aus `mark-mono.svg`. Der Startbildschirm zeigt das Zeichen auf
+Dunkelblau. Die PNGs unter `src/RunnersDesk.Timing/android/app/src/main/res/` sind aus den SVGs erzeugt.
+
 ### Ähnliche Marken
 
 Bildsuche in TMview durch den Eigentümer am 2026-12-19. Ähnlichster gemeldeter Treffer: EU-Bildmarke 018679056
