@@ -182,6 +182,36 @@ public sealed class ClockConversionTests
         device.LastRttMs.Should().BeNull();
     }
 
+    // Proves that finite inputs whose derived values overflow are skipped: one such stored event must not
+    // make the append-only list unserialisable.
+    [Fact]
+    public void Convert_IgnoresSampleWhoseValuesOverflow()
+    {
+        var overflow = RawSample(
+            DeviceA, BaseA, 1, 1500, Json(-1e308, 1e308, 1e308, 1500, 0, 0), receivedAt: 5);
+        var events = new[] { overflow, Tap(DeviceA, BaseA, 2, 2000) };
+
+        var tap = ClockConversion.Convert(events).Single();
+        var device = ClockConversion.Devices(events).Single();
+
+        tap.Precision.Should().Be(Precision.Unsynced);
+        tap.ServerTime.Should().BeNull();
+        device.LastOffsetMs.Should().BeNull();
+        device.LastRttMs.Should().BeNull();
+    }
+
+    // Proves that a tap whose converted time would overflow falls back to "no usable sample".
+    [Fact]
+    public void Convert_TapWhoseServerTimeOverflows_IsUnsynced()
+    {
+        var events = new[] { Sample(DeviceA, BaseA, 1, t3: 1500, offset: 1e308), Tap(DeviceA, BaseA, 2, 1.7e308) };
+
+        var tap = ClockConversion.Convert(events).Single();
+
+        tap.ServerTime.Should().BeNull();
+        tap.Precision.Should().Be(Precision.Unsynced);
+    }
+
     // Proves the device list: tap count excludes samples, "last" means last received, order by device id.
     [Fact]
     public void Devices_CountTapsAndShowLastSample()

@@ -68,16 +68,24 @@ public static class ClockConversion
         var sameBase = deviceSamples.Where(s => s.Event.TimeBase == tap.TimeBase).ToList();
         if (sameBase.Count > 0)
         {
-            var best = PickBestNear(sameBase, tap.MonoTs);
-            return (tap.MonoTs + best.OffsetMs, Precision.Exact);
+            var exact = tap.MonoTs + PickBestNear(sameBase, tap.MonoTs).OffsetMs;
+            // WHY: adding a huge tap time to a huge offset can overflow; treat that as "no usable sample".
+            if (double.IsFinite(exact))
+            {
+                return (exact, Precision.Exact);
+            }
         }
 
-        if (deviceSamples.Count > 0)
+        if (deviceSamples.Count > 0 && sameBase.Count == 0)
         {
             // WHY: the monotonic clock restarted (new time base), so only the wall clock links tap and sample.
             // The wall clock can jump (user, NTP, time zone), so the result is only approximate.
             var nearest = deviceSamples.MinBy(s => Math.Abs(s.Event.WallTs - tap.WallTs))!;
-            return (tap.WallTs + nearest.WallOffsetMs, Precision.Approximate);
+            var approximate = tap.WallTs + nearest.WallOffsetMs;
+            if (double.IsFinite(approximate))
+            {
+                return (approximate, Precision.Approximate);
+            }
         }
 
         return (null, Precision.Unsynced);
@@ -139,7 +147,12 @@ public static class ClockConversion
             // Round trip minus the time the server spent between receiving and answering.
             var rtt = (t3 - t0) - (t2 - t1);
             var wallOffset = ((t1 - w0) + (t2 - w3)) / 2;
-            return new Sample(e, offset, rtt, wallOffset);
+            // WHY: finite inputs can still overflow in the sums above (e.g. -1e308 and 1e308). A non-finite value
+            // would make JSON serialisation of the whole list fail and the append-only store keeps the event
+            // forever, so such a sample counts as malformed.
+            return double.IsFinite(offset) && double.IsFinite(rtt) && double.IsFinite(wallOffset)
+                ? new Sample(e, offset, rtt, wallOffset)
+                : null;
         }
         catch (JsonException)
         {

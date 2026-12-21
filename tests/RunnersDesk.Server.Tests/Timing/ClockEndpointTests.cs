@@ -44,4 +44,30 @@ public sealed class ClockEndpointTests
 
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
     }
+
+    // Proves that a stored sample with overflowing values does not break GET /api/timing/events.
+    [Fact]
+    public async Task GetEvents_WithOverflowingSampleStored_StillReturnsOk()
+    {
+        using var factory = new ServerFactory();
+        using var client = factory.CreateClient();
+        var sample = new
+        {
+            id = Guid.CreateVersion7(),
+            deviceId = Guid.CreateVersion7(),
+            timeBase = Guid.CreateVersion7(),
+            seq = 1,
+            type = "ClockSample",
+            monoTs = 1500,
+            wallTs = 1_700_000_000_000d,
+            payload = new { t0 = -1e308, t1 = 1e308, t2 = 1e308, t3 = 1500, w0 = 0, w3 = 0 },
+        };
+        var upload = await client.PostAsJsonAsync(
+            "/api/timing/events", new { events = new[] { sample } }, TestContext.Current.CancellationToken);
+        upload.EnsureSuccessStatusCode();
+
+        var response = await client.GetAsync("/api/timing/events", TestContext.Current.CancellationToken);
+
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+    }
 }
