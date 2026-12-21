@@ -26,5 +26,7 @@ export default defineConfig({
     // Components need a DOM; jsdom provides one without a browser
     environment: 'jsdom',
     include: ['src/**/*.spec.ts'],
+    // IndexedDB for the event store tests
+    setupFiles: ['src/test/setup.ts'],
   },
 })

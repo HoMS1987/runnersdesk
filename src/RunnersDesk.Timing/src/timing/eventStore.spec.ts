@@ -1,0 +1,83 @@
+import { describe, expect, it } from 'vitest'
+import { openEventStore } from './eventStore'
+
+/** Each test opens its own database, so tests never see each other's data. */
+let counter = 0
+const uniqueName = () => `test-${Date.now()}-${counter++}`
+
+const tap = () => ({ type: 'Tap' as const, timeBase: '00000000-0000-7000-8000-000000000001', monoTs: 1, wallTs: 2, payload: null })
+
+describe('eventStore', () => {
+  // The device id identifies the phone on the server, so it must survive reopening.
+  it('keeps the device id when the database is opened again', async () => {
+    const name = uniqueName()
+    const first = await openEventStore(name)
+    const firstId = first.deviceId
+    first.close()
+    const second = await openEventStore(name)
+    expect(second.deviceId).toBe(firstId)
+    second.close()
+  })
+
+  // Two concurrent first opens must not create two device ids.
+  it('creates one device id for concurrent first opens', async () => {
+    const name = uniqueName()
+    const [a, b] = await Promise.all([openEventStore(name), openEventStore(name)])
+    expect(a.deviceId).toBe(b.deviceId)
+    a.close()
+    b.close()
+  })
+
+  it('assigns seq 1, 2, 3 in order', async () => {
+    const store = await openEventStore(uniqueName())
+    const seqs = [(await store.record(tap())).seq, (await store.record(tap())).seq, (await store.record(tap())).seq]
+    expect(seqs).toEqual([1, 2, 3])
+    store.close()
+  })
+
+  // Review focus 1: read-increment-write must be atomic, else two taps could share a seq.
+  it('assigns distinct seq to concurrent records', async () => {
+    const store = await openEventStore(uniqueName())
+    const [a, b] = await Promise.all([store.record(tap()), store.record(tap())])
+    expect([a.seq, b.seq].sort()).toEqual([1, 2])
+    store.close()
+  })
+
+  it('returns the stored event with status saved and the device id', async () => {
+    const store = await openEventStore(uniqueName())
+    const e = await store.record(tap())
+    expect(e.status).toBe('saved')
+    expect(e.deviceId).toBe(store.deviceId)
+    expect(e.type).toBe('Tap')
+    store.close()
+  })
+
+  // No recorded time may be lost when the page is closed or reloaded.
+  it('keeps events and the seq counter across close and reopen', async () => {
+    const name = uniqueName()
+    const first = await openEventStore(name)
+    await first.record(tap())
+    await first.record(tap())
+    first.close()
+    const second = await openEventStore(name)
+    expect((await second.list()).map((e) => e.seq)).toEqual([2, 1])
+    expect((await second.record(tap())).seq).toBe(3)
+    second.close()
+  })
+
+  it('lists pending events oldest first, limited, and drops confirmed and rejected ones', async () => {
+    const store = await openEventStore(uniqueName())
+    const e1 = await store.record(tap())
+    const e2 = await store.record(tap())
+    const e3 = await store.record(tap())
+    expect((await store.pending(2)).map((e) => e.seq)).toEqual([1, 2])
+
+    await store.markConfirmed([e1.id])
+    expect((await store.pending(2)).map((e) => e.seq)).toEqual([2, 3])
+
+    await store.markRejected([e2.id])
+    expect((await store.pending(2)).map((e) => e.id)).toEqual([e3.id])
+    expect(await store.counts()).toEqual({ saved: 1, confirmed: 1, rejected: 1 })
+    store.close()
+  })
+})
