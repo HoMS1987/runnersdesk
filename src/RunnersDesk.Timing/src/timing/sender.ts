@@ -114,7 +114,8 @@ export function createSender(options: SenderOptions): Sender {
    */
   async function sendBatch(): Promise<{ sent: boolean; progress: boolean }> {
     const batch = await store.pending(BATCH_SIZE)
-    if (batch.length === 0) return { sent: false, progress: false }
+    // stop() may have run while pending() was awaited; no controller exists yet to abort, so check here.
+    if (batch.length === 0 || stopped) return { sent: false, progress: false }
 
     // The local upload status is not part of the wire contract.
     const events = batch.map(({ status: _status, ...dto }) => dto)

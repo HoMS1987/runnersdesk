@@ -416,4 +416,27 @@ describe('sender', () => {
     expect(fetchStub).toHaveBeenCalledTimes(1)
     expect((await store.counts()).saved).toBe(1)
   })
+
+  // Round 2: stop() while pending() is awaited must prevent the request completely.
+  it('sends nothing when stop is called while pending() is being read', async () => {
+    await store.record(tap())
+    let release!: () => void
+    const gate = new Promise<void>((resolve) => (release = resolve))
+    const slowStore: EventStore = {
+      ...store,
+      pending: async (limit) => {
+        await gate
+        return store.pending(limit)
+      },
+    }
+    const fetchStub = vi.fn(async () => json({ stored: [], rejected: [] }))
+    sender = createSender({ store: slowStore, fetch: fetchStub as unknown as typeof fetch })
+    sender.trigger()
+    await settle()
+    sender.stop()
+    release()
+    await settle()
+    expect(fetchStub).not.toHaveBeenCalled()
+    expect(vi.getTimerCount()).toBe(0)
+  })
 })
