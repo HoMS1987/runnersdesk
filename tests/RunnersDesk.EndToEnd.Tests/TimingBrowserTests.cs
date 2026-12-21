@@ -21,14 +21,28 @@ public sealed partial class TimingBrowserTests(BrowserFixture browser) : IClassF
     /// <summary>Closes contexts and servers (in reverse order of creation) and removes the data directories.</summary>
     public async ValueTask DisposeAsync()
     {
+        var errors = new List<Exception>();
         for (var i = _cleanup.Count - 1; i >= 0; i--)
         {
-            await _cleanup[i].DisposeAsync().ConfigureAwait(false);
+            // One failing dispose must not leave the remaining servers and contexts running.
+            try
+            {
+                await _cleanup[i].DisposeAsync().ConfigureAwait(false);
+            }
+            catch (Exception e)
+            {
+                errors.Add(e);
+            }
         }
 
         foreach (var directory in _directories)
         {
             TryDelete(directory);
+        }
+
+        if (errors.Count > 0)
+        {
+            throw new AggregateException("Cleanup of the test failed.", errors);
         }
     }
 
@@ -111,7 +125,10 @@ public sealed partial class TimingBrowserTests(BrowserFixture browser) : IClassF
         await context.SetOfflineAsync(false);
 
         await Expect(Entries(page, "übertragen")).ToHaveCountAsync(3);
-        var overview = await TimingApi.WaitForTapsAsync(server, 3);
+        await TimingApi.WaitForTapsAsync(server, 3);
+        // Read once more after the UI has settled: a late duplicate would show up as a fourth tap.
+        var overview = await TimingApi.GetAsync(server);
+        overview.Taps.Should().HaveCount(3);
         overview.Taps.Select(t => t.Seq).Should().OnlyHaveUniqueItems();
     }
 
@@ -123,26 +140,36 @@ public sealed partial class TimingBrowserTests(BrowserFixture browser) : IClassF
         var context = await NewContextAsync();
         var page = await OpenPhoneAsync(context, server);
 
-        var failed = false;
+        // Wait for the first clock measurement: its upload (a ClockSample batch) uses the same endpoint, and must not
+        // use up the one cut-off that is meant for the tap.
+        await Expect(page.GetByText(MeasuredClock())).ToBeVisibleAsync();
+
+        var cutOffs = 0;
+        var fetchedOk = false;
         await page.RouteAsync("**/api/timing/events", async route =>
         {
-            if (route.Request.Method != "POST" || failed)
+            var request = route.Request;
+            var isTapUpload = request.Method == "POST" && request.PostData?.Contains("\"type\":\"Tap\"", StringComparison.Ordinal) == true;
+            // Interlocked: route handlers can run concurrently, and only the first tap upload may be cut off.
+            if (!isTapUpload || Interlocked.CompareExchange(ref cutOffs, 1, 0) != 0)
             {
                 await route.ContinueAsync();
                 return;
             }
 
-            // The first upload reaches the server (the event is stored) but the phone never sees the answer.
-            failed = true;
-            await route.FetchAsync();
+            // The upload reaches the server and is stored, but the phone never sees the answer.
+            var response = await route.FetchAsync();
+            fetchedOk = response.Ok;
             await route.AbortAsync();
         });
 
         await TapButton(page).ClickAsync();
 
         await Expect(Entries(page, "übertragen")).ToHaveCountAsync(1);
-        failed.Should().BeTrue("the first upload must have been cut off");
-        (await TimingApi.WaitForTapsAsync(server, 1)).Taps.Should().ContainSingle();
+        cutOffs.Should().Be(1, "the first tap upload must have been cut off");
+        fetchedOk.Should().BeTrue("the server must really have stored the cut-off upload");
+        // Exactly once, also after the phone has resent: a late duplicate would show up here.
+        (await TimingApi.GetAsync(server)).Taps.Should().ContainSingle();
     }
 
     // Case 3: the page reloads without network (service worker serves it) and keeps showing and taking times.
@@ -269,7 +296,7 @@ public sealed partial class TimingBrowserTests(BrowserFixture browser) : IClassF
         {
             Directory.Delete(directory, recursive: true);
         }
-        catch (IOException)
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
             // The server may still close its log file; a leftover in the temp folder is harmless.
         }

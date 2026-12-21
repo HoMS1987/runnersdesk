@@ -51,6 +51,16 @@ jobs:
       - name: Test
         run: dotnet test --solution RunnersDesk.slnx --configuration Release --no-build
 
+      - name: Check published web root
+        # The browser tests build their own web root from the dist folders; this proves that publishing delivers
+        # the same files in wwwroot (admin at the root, phone app under /t/).
+        run: |
+          out="$(mktemp -d)"
+          dotnet publish src/RunnersDesk.Server --configuration Release --no-build --output "$out"
+          for f in wwwroot/index.html wwwroot/t/index.html wwwroot/t/sw.js; do
+            test -f "$out/$f" || { echo "Missing in published output: $f"; exit 1; }
+          done
+
       - name: Test interfaces
         run: |
           npm test --prefix src/RunnersDesk.Admin

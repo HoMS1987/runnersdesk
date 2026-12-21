@@ -129,7 +129,7 @@ public sealed class RunningServer : IAsyncDisposable
         {
             Directory.Delete(directory, recursive: true);
         }
-        catch (IOException)
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
             // Still held for a moment by the dying host.
         }
