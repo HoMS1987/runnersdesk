@@ -11,6 +11,7 @@ public sealed class TimingDbContext(DbContextOptions<TimingDbContext> options) :
         ArgumentNullException.ThrowIfNull(modelBuilder);
         modelBuilder.Entity<TimingEvent>(e =>
         {
+            e.ToTable("TimingEvents");
             e.HasKey(x => x.Id);
             e.HasIndex(x => new { x.DeviceId, x.Seq }).IsUnique();
             e.Property(x => x.Type).HasConversion<string>();

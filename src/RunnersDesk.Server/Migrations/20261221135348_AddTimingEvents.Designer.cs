@@ -11,7 +11,7 @@ using RunnersDesk.Server.Timing;
 namespace RunnersDesk.Server.Migrations
 {
     [DbContext(typeof(TimingDbContext))]
-    [Migration("20261221135029_AddTimingEvents")]
+    [Migration("20261221135348_AddTimingEvents")]
     partial class AddTimingEvents
     {
         /// <inheritdoc />
@@ -56,7 +56,7 @@ namespace RunnersDesk.Server.Migrations
                     b.HasIndex("DeviceId", "Seq")
                         .IsUnique();
 
-                    b.ToTable("Events");
+                    b.ToTable("TimingEvents", (string)null);
                 });
 #pragma warning restore 612, 618
         }

@@ -12,7 +12,7 @@ namespace RunnersDesk.Server.Migrations
         protected override void Up(MigrationBuilder migrationBuilder)
         {
             migrationBuilder.CreateTable(
-                name: "Events",
+                name: "TimingEvents",
                 columns: table => new
                 {
                     Id = table.Column<Guid>(type: "TEXT", nullable: false),
@@ -27,12 +27,12 @@ namespace RunnersDesk.Server.Migrations
                 },
                 constraints: table =>
                 {
-                    table.PrimaryKey("PK_Events", x => x.Id);
+                    table.PrimaryKey("PK_TimingEvents", x => x.Id);
                 });
 
             migrationBuilder.CreateIndex(
-                name: "IX_Events_DeviceId_Seq",
-                table: "Events",
+                name: "IX_TimingEvents_DeviceId_Seq",
+                table: "TimingEvents",
                 columns: new[] { "DeviceId", "Seq" },
                 unique: true);
         }
@@ -41,7 +41,7 @@ namespace RunnersDesk.Server.Migrations
         protected override void Down(MigrationBuilder migrationBuilder)
         {
             migrationBuilder.DropTable(
-                name: "Events");
+                name: "TimingEvents");
         }
     }
 }

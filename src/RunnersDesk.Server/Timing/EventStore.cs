@@ -8,10 +8,10 @@ public sealed record TimingEventDto(
     string? Id,
     string? DeviceId,
     string? TimeBase,
-    long Seq,
+    JsonElement? Seq,
     string? Type,
-    double MonoTs,
-    double WallTs,
+    JsonElement? MonoTs,
+    JsonElement? WallTs,
     JsonElement? Payload);
 
 public sealed record Rejection(string? Id, string Reason);
@@ -129,11 +129,11 @@ internal sealed class EventStore(TimingDbContext db, TimeProvider time, ILogger<
             || !TryGuid(dto.Id, out var id)
             || !TryGuid(dto.DeviceId, out var deviceId)
             || !TryGuid(dto.TimeBase, out var timeBase)
-            || dto.Seq < 1
+            || !TryInteger(dto.Seq, out var seq) || seq < 1
             || !Enum.TryParse<TimingEventType>(dto.Type, out var type)
             || !Enum.IsDefined(type)
-            || !double.IsFinite(dto.MonoTs)
-            || !double.IsFinite(dto.WallTs))
+            || !TryNumber(dto.MonoTs, out var monoTs)
+            || !TryNumber(dto.WallTs, out var wallTs))
         {
             return null;
         }
@@ -151,12 +151,24 @@ internal sealed class EventStore(TimingDbContext db, TimeProvider time, ILogger<
             Id = id,
             DeviceId = deviceId,
             TimeBase = timeBase,
-            Seq = dto.Seq,
+            Seq = seq,
             Type = type,
-            MonoTs = dto.MonoTs,
-            WallTs = dto.WallTs,
+            MonoTs = monoTs,
+            WallTs = wallTs,
             Payload = payload,
         };
+    }
+
+    private static bool TryInteger(JsonElement? element, out long value)
+    {
+        value = 0;
+        return element is { ValueKind: JsonValueKind.Number } e && e.TryGetInt64(out value);
+    }
+
+    private static bool TryNumber(JsonElement? element, out double value)
+    {
+        value = 0;
+        return element is { ValueKind: JsonValueKind.Number } e && e.TryGetDouble(out value) && double.IsFinite(value);
     }
 
     private static bool TryGuid(string? text, out Guid value) =>

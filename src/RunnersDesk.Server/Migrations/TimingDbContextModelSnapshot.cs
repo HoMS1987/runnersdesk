@@ -53,7 +53,7 @@ namespace RunnersDesk.Server.Migrations
                     b.HasIndex("DeviceId", "Seq")
                         .IsUnique();
 
-                    b.ToTable("Events");
+                    b.ToTable("TimingEvents", (string)null);
                 });
 #pragma warning restore 612, 618
         }

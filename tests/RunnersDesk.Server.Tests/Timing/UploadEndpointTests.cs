@@ -15,7 +15,7 @@ public sealed class UploadEndpointTests
 
     private sealed record UploadResponse(List<Guid> Stored, List<Rejection> Rejected);
 
-    private sealed record TapView(Guid Id, Guid DeviceId, long Seq, double ReceivedAt);
+    private sealed record TapView(Guid Id, Guid DeviceId, long Seq, double WallTs, double ReceivedAt);
 
     private sealed record Overview(List<TapView> Taps);
 
@@ -78,13 +78,14 @@ public sealed class UploadEndpointTests
         using var factory = new ServerFactory();
         using var client = factory.CreateClient();
         var id = Guid.CreateVersion7();
-        await UploadAsync(client, Tap(id, seq: 1, monoTs: 1000));
+        var original = Tap(id, seq: 1, monoTs: 1000);
+        await UploadAsync(client, original);
 
         var result = await UploadAsync(client, Tap(id, seq: 1, monoTs: 2000));
 
         result.Stored.Should().BeEmpty();
         result.Rejected.Should().Equal(new Rejection(id, "conflict"));
-        (await GetOverviewAsync(client)).Taps.Should().ContainSingle();
+        (await GetOverviewAsync(client)).Taps.Should().ContainSingle().Which.WallTs.Should().Be(WallTsOf(original));
     }
 
     [Fact]
@@ -92,14 +93,17 @@ public sealed class UploadEndpointTests
     {
         using var factory = new ServerFactory();
         using var client = factory.CreateClient();
-        await UploadAsync(client, Tap(seq: 1));
-        var other = Tap(seq: 1);
+        var original = Tap(seq: 1, monoTs: 1000);
+        await UploadAsync(client, original);
+        var other = Tap(seq: 1, monoTs: 2000);
 
         var result = await UploadAsync(client, other);
 
         result.Stored.Should().BeEmpty();
         result.Rejected.Should().Equal(new Rejection(IdOf(other), "conflict"));
-        (await GetOverviewAsync(client)).Taps.Should().ContainSingle();
+        var stored = (await GetOverviewAsync(client)).Taps.Should().ContainSingle().Subject;
+        stored.Id.Should().Be(IdOf(original));
+        stored.WallTs.Should().Be(WallTsOf(original));
     }
 
     [Fact]
@@ -178,6 +182,45 @@ public sealed class UploadEndpointTests
 
         var tap = (await GetOverviewAsync(client)).Taps.Single();
         tap.ReceivedAt.Should().Be(clock.GetUtcNow().ToUnixTimeMilliseconds());
+    }
+
+    private static double WallTsOf(object tap) => (double)tap.GetType().GetProperty("wallTs")!.GetValue(tap)!;
+
+    private static async Task<UploadResponse> UploadRawAsync(HttpClient client, string json)
+    {
+        using var content = new StringContent(json, System.Text.Encoding.UTF8, "application/json");
+        var response = await client.PostAsync(
+            new Uri("/api/timing/events", UriKind.Relative), content, TestContext.Current.CancellationToken);
+        response.EnsureSuccessStatusCode();
+        return (await response.Content.ReadFromJsonAsync<UploadResponse>(TestContext.Current.CancellationToken))!;
+    }
+
+    [Theory]
+    [InlineData("\"seq\": 1.5, \"monoTs\": 1, \"wallTs\": 1")]
+    [InlineData("\"seq\": \"x\", \"monoTs\": 1, \"wallTs\": 1")]
+    [InlineData("\"seq\": 1, \"monoTs\": \"x\", \"wallTs\": 1")]
+    [InlineData("\"seq\": 1, \"monoTs\": 1")]
+    [InlineData("\"seq\": 1, \"wallTs\": 1")]
+    [InlineData("\"monoTs\": 1, \"wallTs\": 1")]
+    public async Task Upload_MalformedNumbers_RejectsOnlyThatEvent(string numberFields)
+    {
+        using var factory = new ServerFactory();
+        using var client = factory.CreateClient();
+        var badId = Guid.CreateVersion7();
+        var valid = Tap(seq: 7);
+        var validJson = System.Text.Json.JsonSerializer.Serialize(valid);
+        var json = $$"""
+            { "events": [
+              { "id": "{{badId}}", "deviceId": "{{DeviceA}}", "timeBase": "{{TimeBase}}", "type": "Tap", {{numberFields}}, "payload": null },
+              {{validJson}}
+            ] }
+            """;
+
+        var result = await UploadRawAsync(client, json);
+
+        result.Stored.Should().Equal(IdOf(valid));
+        result.Rejected.Should().Equal(new Rejection(badId, "invalid"));
+        (await GetOverviewAsync(client)).Taps.Should().ContainSingle();
     }
 
     private static Guid IdOf(object tap) => (Guid)tap.GetType().GetProperty("id")!.GetValue(tap)!;
