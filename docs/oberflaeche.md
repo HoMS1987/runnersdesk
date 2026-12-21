@@ -137,8 +137,14 @@ Tablet. Sie zeigt keine Namen, nur Startnummern und Zeiten.
 
 ## Runden zählen beim Stundenlauf
 
-- Ein Handy zählt einen festen Teil der Läufer, z. B. 401 bis 412. Jeder Läufer ist eine Kachel mit Nummer, Zahl der
+- Ein Handy zählt einen festen Teil der Läufer, z. B. 401 bis 422. Jeder Läufer ist eine Kachel mit Nummer, Zahl der
   Runden und der Zeit seit der letzten Runde; ein Tipp zählt eine Runde **[V]**.
+- Alle Läufer eines Handys stehen gleichzeitig auf dem Bildschirm, in vier Spalten, bis 22 Läufer pro Handy. Keine
+  Reiter für mehrere Bereiche, weil ein Wechsel die Nummern unter dem Finger austauscht **[E]**. Mehr Läufer bedeuten
+  ein weiteres Handy. Beim letzten Stundenlauf des ersten Vereins starteten 44, also zwei Handys
+  ([vereine-und-cups.md](vereine-und-cups.md)).
+- „Andere Nummer …“ öffnet ein Zahlenfeld für Läufer, die ein anderes Handy zählt; die Runde zählt wie jede andere
+  **[E]**. Zählen zwei Handys dieselbe Nummer kurz hintereinander, gilt das als eine Runde **[V]**.
 - Die Kacheln bleiben in fester Reihenfolge nach Nummer und verschieben sich nie, wie bei der Zeitnahme **[V]**.
 - Wer vor weniger als einer Minute gezählt wurde, ist hell. Ein Tipp darauf zählt erst nach „Trotzdem zählen“, damit ein
   versehentlicher Doppeltipp keine Runde erzeugt **[V]**. Jede gezählte Runde lässt sich rückgängig machen **[V]**.
@@ -146,6 +152,7 @@ Tablet. Sie zeigt keine Namen, nur Startnummern und Zeiten.
   so lassen sich Zählungen später nachprüfen **[V]**.
 - Nach dem Ende stehen die Läufer still. Das Handy zeigt dann „Reststrecke“: Zeile antippen, Meter seit der letzten
   vollen Runde eintippen, das Handy springt zur nächsten fehlenden Zeile. Mehr als eine Runde wird abgelehnt **[V]**.
+- Wer vor Ablauf der Stunde aufhört, braucht eine Markierung „aufgehört“, damit die Kachel nicht als fehlend gilt **[O]**.
 - Wie die Nummern auf die Handys verteilt werden, ist offen **[O]**. Naheliegend: der Laptop teilt sie beim Verbinden in
   gleich große Blöcke **[V]**.
 

@@ -110,6 +110,19 @@ Von Anfang an wenig Aufwand, später teuer nachzurüsten:
 Später bei Bedarf: polnische Oberfläche und Urkunden, Sonderwertungen nach Ort oder Region, Regel
 gegen Doppelprämierung, Beträge in Złoty.
 
+## Stundenläufe in der Region
+
+Grundlage für die Rundenzählung (A-45). Alle Angaben aus Vereinsberichten, Stand 2026-12-21:
+
+- **Forster Stundenlauf (LTSV):** 2026 die 49. Ausgabe, 44 Starter, davon 15 Kinder und Jugendliche und vier Walker.
+  Gelaufen wird auf der Außensportanlage eines Gymnasiums, ein gemeinsamer Start, ohne Wertung. Wer keine Stunde
+  durchhält, darf vorher aufhören. Rundenlänge und Art der Zählung nennen die Berichte nicht.
+- **Döberner Stundenlauf (SV Döbern):** 2017 erstmals, 25 Starter über 60 Minuten und 19 über 30 Minuten auf der
+  Laufbahn; der 30-Minuten-Lauf war Wertungslauf eines Cups. Bester Mann über 60 Minuten: 14.950 m.
+- **Döberner Stunden-Paarlauf:** 2017, 27 Paare, gezählt von Rundenzählern am Rand.
+
+Folgerung für die Oberfläche: Mit 22 Läufern pro Handy reichen zwei Handys für 44 Starter.
+
 ## Offene Fragen
 
 - Wie arbeiten die übrigen fünf Cup-Ausrichter heute, und wer rechnet den Cup-Stand?
@@ -122,6 +135,10 @@ gegen Doppelprämierung, Beträge in Złoty.
 - [Sparkassen Lauf- und Walking-Cup](https://www.sparkasse-spree-neisse-laufcup.de/2017/)
 - [Cup-Ausschreibung 2026 (PDF)](http://www.sparkasse-spree-neisse-laufcup.de/2017/wp-content/uploads/2026/07/Ausschreibung-Sparkassen-LWC_2026_V03.pdf)
 - [LTSV: Ausschreibungen](https://ltsv.de/information-for-foreign-runners/), [Ranglisten](https://ltsv.de/rangliste/)
+- LTSV, Stundenläufe: [49. Forster Stundenlauf](https://ltsv.de/stundenlauf-in-forst-sonne-starke-leistungen-und-vorfreude-aufs-jubilaeum/),
+  [47. Forster Stundenlauf](https://ltsv.de/rundenkarussell-dreht-sich-wieder-beim-47-forster-stundenlauf/),
+  [Döberner Stundenlauf](https://ltsv.de/gelungene-premiere-beim-doeberner-stunden-lauf/),
+  [Döberner Stunden-Paarlauf](https://ltsv.de/grosse-geste-bei-verregneter-premiere-des-doeberner-stunden-paarlaufs/)
 - [Cottbuser Oktoberlauf](https://running.life/de/termine/cottbuser-oktoberlauf)
 - [Laufbewegung Weißwasser](https://laufbewegung-wsw.de/ueber-uns/), [Schlossparklauf 2026](https://laufbewegung-wsw.de/schlossparklauf/schlossparklauf-die-laeufe/schlossparklauf-2026/)
 - [Kristall-Lauf](https://running.life/de/termine/kristall-lauf-weisswasser-run-fire), [Braunsteichlauf](https://running.life/de/termine/braunsteichlauf-weisswasser)
