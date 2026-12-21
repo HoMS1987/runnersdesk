@@ -9,6 +9,7 @@
 import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { createClockSampler, createTimeBase, monoNow, type ClockOffset, type ClockSampler, type TimeBase } from './timing/clock'
 import { openEventStore, type EventStatus, type EventStore } from './timing/eventStore'
+import { createNativeEventBackup, type EventBackup, type EventBackupPlugin } from './timing/eventBackup'
 import { createSender, type Sender } from './timing/sender'
 import { isNativeApp, loadServerAddress, normalizeServerAddress, saveServerAddress } from './timing/serverAddress'
 import { pwaState } from './pwa'
@@ -16,7 +17,12 @@ import { pwaState } from './pwa'
 const props = withDefaults(defineProps<{
   /** Name of the IndexedDB database; tests pass a unique one so they do not share events. */
   dbName?: string
-}>(), { dbName: 'runnersdesk-timing' })
+  /**
+   * Second copy of the events outside IndexedDB. Tests pass one; when left out, the Android app uses its own file
+   * plugin and the browser has none (spec of the backup file).
+   */
+  backup?: EventBackup
+}>(), { dbName: 'runnersdesk-timing', backup: undefined })
 
 /** One row of the list. */
 interface Row {
@@ -68,6 +74,9 @@ let sampler: ClockSampler | undefined
 
 /** True inside the Android app; there the page does not come from the server (ADR 0018). */
 const nativeApp = isNativeApp()
+
+/** Set when the backup file could not be read or written; the times themselves are in IndexedDB. */
+const backupProblem = ref<'' | 'Sicherungsdatei nicht geschrieben' | 'Sicherungsdatei nicht lesbar'>('')
 /**
  * Where the server is: `''` in the browser, where every call stays relative to the page; in the Android app the
  * saved address, or `null` until the helper has entered one.
@@ -232,10 +241,29 @@ async function requestPersistence(): Promise<void> {
   }
 }
 
+/**
+ * The backup for this run: the one passed in, else the app's file plugin inside the Android app, else none.
+ *
+ * @remarks `@capacitor/core` is imported only inside the app, so the page in the browser does not load it.
+ */
+async function resolveBackup(): Promise<EventBackup | undefined> {
+  if (props.backup) return props.backup
+  if (!nativeApp) return undefined
+  const { registerPlugin } = await import('@capacitor/core')
+  return createNativeEventBackup(registerPlugin<EventBackupPlugin>('EventBackup'))
+}
+
 onMounted(async () => {
   let opened: EventStore
   try {
-    opened = await openEventStore(props.dbName)
+    const backup = await resolveBackup()
+    opened = await openEventStore(props.dbName, {
+      backup,
+      // Reading happens once at opening, writing with every event; the message says which one failed.
+      onBackupError: () => {
+        backupProblem.value = store ? 'Sicherungsdatei nicht geschrieben' : 'Sicherungsdatei nicht lesbar'
+      },
+    })
   } catch (error) {
     // Without a store no time can be saved; every tap now reports the error (Spec 6.2).
     rejectStore(error)
@@ -272,6 +300,8 @@ onUnmounted(() => {
     <header>
       <p>{{ connected === true ? 'Verbunden' : 'Keine Verbindung' }} · {{ openTaps }} offen</p>
       <p v-if="rejectedTaps > 0" role="alert">{{ rejectedTaps }} Zeiten vom Server abgelehnt</p>
+      <!-- Android app only: the time is saved, but its second copy outside the WebView is missing. -->
+      <p v-if="backupProblem" role="alert">{{ backupProblem }}</p>
       <p>{{ clockLine }}</p>
       <p>{{ nativeApp ? 'Speicher in der App' : persistent ? 'Speicher dauerhaft' : 'Speicher nicht dauerhaft' }}</p>
       <p>{{ pwaState.offlineReady ? 'Offline-Start bereit' : 'Offline-Start nicht verfügbar' }}</p>

@@ -1,5 +1,6 @@
 import { openDB, type DBSchema, type IDBPDatabase } from 'idb'
 import type { ClockSamplePayload, EventType, TimingEventDto } from './contract'
+import type { EventBackup } from './eventBackup'
 import { newUuid } from './ids'
 
 /**
@@ -84,34 +85,76 @@ interface TimingDb extends DBSchema {
   }
 }
 
+/** Options of {@link openEventStore}. */
+export interface EventStoreOptions {
+  /** Second copy of every event outside IndexedDB; set in the Android app only (see {@link EventBackup}). */
+  backup?: EventBackup
+  /** Called when the backup cannot be read or written; the event itself is in IndexedDB all the same. */
+  onBackupError?: (error: unknown) => void
+}
+
+/**
+ * Device identity and events to start a new database with, taken from the backup.
+ *
+ * @remarks The device id is the one of the event with the highest seq, i.e. the phone's latest identity, and the
+ * next seq continues after that device's highest one so new events never reuse a number the server has seen.
+ * Events of other device ids are kept as well; the server identifies every event by its own id.
+ */
+function seedFrom(events: TimingEventDto[]): { device: DeviceRecord; events: StoredEvent[] } {
+  if (events.length === 0) return { device: { deviceId: newUuid(), nextSeq: 1 }, events: [] }
+  const latest = events.reduce((a, b) => (b.seq > a.seq ? b : a))
+  const ownMax = Math.max(...events.filter((e) => e.deviceId === latest.deviceId).map((e) => e.seq))
+  // Each id once: a line appended twice must not make the restore fail on the primary key.
+  const unique = new Map(events.map((e) => [e.id, { ...e, status: 'saved' as const }]))
+  return { device: { deviceId: latest.deviceId, nextSeq: ownMax + 1 }, events: [...unique.values()] }
+}
+
 /**
  * Opens (and on first use creates) the event database.
  *
  * @param name Database name; tests pass a unique one per test to stay isolated.
+ * @param options Backup for the Android app; without it the store works on IndexedDB alone.
  * @remarks The device record is created inside the upgrade transaction. IndexedDB runs upgrades
  * one at a time per database, so two concurrent first opens cannot create two device ids.
+ *
+ * With a backup, the database is filled from it when it is created: same device id, all events as `saved`, so they
+ * are sent again and the server confirms the ones it already has. An existing database is never filled again.
  */
-export async function openEventStore(name = 'runnersdesk-timing'): Promise<EventStore> {
+export async function openEventStore(name = 'runnersdesk-timing', options: EventStoreOptions = {}): Promise<EventStore> {
+  const { backup, onBackupError } = options
+  // Read before opening: the upgrade transaction commits on its own once nothing is queued, so it cannot wait for
+  // the file.
+  let backedUp: TimingEventDto[] = []
+  if (backup) {
+    try {
+      backedUp = await backup.readAll()
+    } catch (error) {
+      onBackupError?.(error)
+    }
+  }
+
   const db = await openDB<TimingDb>(name, 1, {
     upgrade(upgradeDb, _old, _new, tx) {
       upgradeDb.createObjectStore('device')
       const events = upgradeDb.createObjectStore('events', { keyPath: 'id' })
       events.createIndex('seq', 'seq')
       events.createIndex('status', 'status')
-      // Not awaited: the put is queued in the upgrade transaction, which idb completes itself.
-      // A failure aborts that transaction and makes openDB reject, so the put's own rejection
+      const seed = seedFrom(backedUp)
+      // Not awaited: the writes are queued in the upgrade transaction, which idb completes itself.
+      // A failure aborts that transaction and makes openDB reject, so each write's own rejection
       // is a duplicate and is swallowed here to avoid an unhandled rejection.
-      tx.objectStore('device').put({ deviceId: newUuid(), nextSeq: 1 }, DEVICE_KEY).catch(() => {})
+      tx.objectStore('device').put(seed.device, DEVICE_KEY).catch(() => {})
+      for (const e of seed.events) events.put(e).catch(() => {})
     },
   })
 
   const device = await db.get('device', DEVICE_KEY)
   if (!device) throw new Error('Device record is missing in the event database.')
-  return createStore(db, device.deviceId)
+  return createStore(db, device.deviceId, options)
 }
 
 /** Builds the {@link EventStore} operations on top of an open database. */
-function createStore(db: IDBPDatabase<TimingDb>, deviceId: string): EventStore {
+function createStore(db: IDBPDatabase<TimingDb>, deviceId: string, options: EventStoreOptions): EventStore {
   /**
    * Moves the given `saved` events to `status` in one transaction. Ids not found and events that
    * are already confirmed or rejected are left alone: both states are final (Spec 6.2).
@@ -155,6 +198,15 @@ function createStore(db: IDBPDatabase<TimingDb>, deviceId: string): EventStore {
         tx.objectStore('events').add(stored),
         tx.done,
       ])
+      // The event is committed to IndexedDB at this point; the backup is the second copy. Its failure must not
+      // turn a saved time into an error, so it is reported instead (see the spec of the backup file).
+      if (options.backup) {
+        try {
+          await options.backup.append(stored)
+        } catch (error) {
+          options.onBackupError?.(error)
+        }
+      }
       return stored
     },
 

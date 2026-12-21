@@ -133,8 +133,10 @@ jobs:
             # The key file exists only for this step.
             trap 'rm -f "$RUNNERSDESK_KEYSTORE"' EXIT
             echo "$KEYSTORE_BASE64" | base64 --decode > "$RUNNERSDESK_KEYSTORE"
-            ./gradlew assembleRelease
+            ./gradlew assembleRelease assembleDebug
             cp app/build/outputs/apk/release/app-release.apk ../apk/runnersdesk-timing.apk
+            # For hand tests only: debuggable, so chrome://inspect can open the WebView. Not for helpers' phones.
+            cp app/build/outputs/apk/debug/app-debug.apk ../apk/runnersdesk-timing-debug-handtest.apk
           else
             ./gradlew assembleDebug
             cp app/build/outputs/apk/debug/app-debug.apk ../apk/runnersdesk-timing-debug.apk

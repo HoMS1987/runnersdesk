@@ -3,6 +3,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from './App.vue'
 import { pwaState } from './pwa'
 import { openEventStore } from './timing/eventStore'
+import type { EventBackup } from './timing/eventBackup'
+import type { TimingEventDto } from './timing/contract'
 
 /** Each test opens its own IndexedDB so tests never see each other's events. */
 let counter = 0
@@ -327,11 +329,47 @@ describe('App in the Android app', () => {
     }
   }
 
-  async function open() {
-    app = mount(App, { props: { dbName: uniqueName() } })
+  /** Backup in memory instead of the app's file; tests that need a failing one pass their own. */
+  function memoryBackup(): EventBackup & { events: TimingEventDto[] } {
+    const events: TimingEventDto[] = []
+    return { events, append: async (e) => void events.push(e), readAll: async () => [...events] }
+  }
+
+  async function open(backup: EventBackup = memoryBackup()) {
+    app = mount(App, { props: { dbName: uniqueName(), backup } })
     await flushPromises()
     return app
   }
+
+  // Every time also goes to the file outside the WebView's storage (spec of the backup file).
+  it('writes each tap to the backup as well', async () => {
+    stubServer()
+    const backup = memoryBackup()
+    const a = await open(backup)
+    await a.get('button.tap').trigger('click')
+    await flushPromises()
+
+    await vi.waitFor(() => expect(backup.events.map((e) => e.type)).toEqual(['Tap']))
+    expect(a.text()).not.toContain('Sicherungsdatei')
+  })
+
+  // The tap is saved in IndexedDB, but the helper must know that the second copy is missing.
+  it('warns when the backup cannot be written and still keeps the tap', async () => {
+    stubServer()
+    const a = await open({ append: async () => { throw new Error('disk full') }, readAll: async () => [] })
+    await a.get('button.tap').trigger('click')
+    await flushPromises()
+
+    await vi.waitFor(() => expect(a.get('[role="alert"]').text()).toBe('Sicherungsdatei nicht geschrieben'))
+    expect(a.text()).toContain('#1')
+  })
+
+  it('warns when the backup cannot be read', async () => {
+    stubServer()
+    const a = await open({ append: async () => {}, readAll: async () => { throw new Error('unreadable') } })
+
+    expect(a.text()).toContain('Sicherungsdatei nicht lesbar')
+  })
 
   async function enterAddress(a: VueWrapper, address: string) {
     await a.get('#server-address').setValue(address)
