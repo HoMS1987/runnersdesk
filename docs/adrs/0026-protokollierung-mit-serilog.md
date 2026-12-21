@@ -18,7 +18,8 @@ sind nicht verschlüsselt, Personendaten dagegen schon ([ADR 0009](0009-verschlu
 
 - Der Code schreibt ausschließlich über `ILogger<T>` aus `Microsoft.Extensions.Logging`. Kein Code hängt direkt an
   Serilog.
-- Serilog ist der Logging-Provider dahinter (`Serilog.Extensions.Hosting`), Lizenz Apache-2.0.
+- Serilog ist ein Logging-Provider dahinter (`Serilog.Extensions.Logging`), Lizenz Apache-2.0. Er hängt sich in die
+  normale Logger-Fabrik von .NET ein, damit deren Filter greifen.
 - Lokale Installation: Dateien im Datenordner über `Serilog.Sinks.File`, eine Datei pro Tag, alte Dateien werden nach
   einer festen Zahl von Tagen gelöscht. Server: Ausgabe auf die Konsole, das Sammeln übernimmt die Plattform.
 - Welche Stufe protokolliert wird, regeln die Filter von `Microsoft.Extensions.Logging` aus dem Abschnitt `[logging]` in
@@ -33,4 +34,5 @@ sind nicht verschlüsselt, Personendaten dagegen schon ([ADR 0009](0009-verschlu
 - Logdateien kann ein Verein ohne Bedenken an den Support weitergeben.
 - Fehlersuche ist bei Personendaten schwerer, weil Werte fehlen. Dafür reichen IDs, über die sich der Datensatz in der
   Anwendung finden lässt.
-- Zwei Abhängigkeiten mehr (`Serilog.Extensions.Hosting`, `Serilog.Sinks.File`), beide OSI-lizenziert.
+- Drei Abhängigkeiten mehr (`Serilog.Extensions.Logging`, `Serilog.Sinks.File`, `Serilog.Sinks.Console`), alle
+  OSI-lizenziert.
