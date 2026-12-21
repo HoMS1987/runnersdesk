@@ -60,6 +60,7 @@ club requirements contradict the design, ask the owner.
 - Runs locally on a single computer and on a server, from the same code base.
 - Versions follow Semantic Versioning with lower-case, two-digit pre-releases such as `1.2.0-rc02` (ADR 0023).
 - The project's own settings and configuration files are TOML. Changes apply at runtime where possible (ADR 0024).
-- Only dependencies with an OSI-approved licence. The project's own licence is still open.
+- Only dependencies with an OSI-approved licence. The project's code is AGPL-3.0-or-later with an app store
+  permission, texts are CC BY-SA 4.0, and name and logo are not licensed (`LICENSING.md`, ADR 0033).
 - Personal data is encrypted with the club key. Never put real runner data, result lists or
   personal contact details into the repository, tests or examples.

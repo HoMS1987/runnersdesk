@@ -79,8 +79,8 @@ Varianten verbauen **[V]**.
   öffentliches Repository und keine proprietären Abhängigkeiten voraus **[E]**. Bis zum ersten
   Release bleibt das Repository privat **[E]**.
 - Alle Abhängigkeiten müssen OSI-lizenziert sein und eine kommerzielle Nutzung erlauben **[V]**.
-- Lizenz des Projekts wird kurz vor der Veröffentlichung gewählt **[E]**; Favorit AGPL-3.0 **[V]**.
-  Bis dahin keine Fremdbeiträge ohne Zustimmungserklärung **[V]**.
+- Lizenz des Projekts: Code unter AGPL-3.0-or-later mit App-Store-Erlaubnis, Texte unter CC BY-SA 4.0, Name und
+  Logo nicht freigegeben, Beiträge mit Zustimmung nach dem DCO **[E]**, 2026-12-21 (ADR 0033).
 - Testbetrieb und erste Präsentation auf dem Heimserver des Eigentümers (Talos/Kubernetes)
   **[E]**; später ggf. Hetzner Cloud mit eigenem Talos-Cluster **[V]**.
 

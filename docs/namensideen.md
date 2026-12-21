@@ -23,6 +23,12 @@ kein Beleg. Die Namen liegen nah beieinander. Eine eingetragene Marke steht Runn
 nicht entgegen. Eine spätere Anmeldung durch Run-Desk ist möglich; die Suche lohnt sich vor einer
 Veröffentlichung zu wiederholen. Eigene Einschätzung, keine Rechtsberatung.
 
+**Weitere TMview-Suche durch den Eigentümer am 2026-12-21:** „RunnersDesk“, „Runners Desk“ und „RunnerDesk“: kein
+Treffer. Inhaber „meier.media“ und „Thomas Meier“: nur fremde Firmen mit ähnlichen Namen, keine Marke des Anbieters
+von Run-Desk. „Race Desk“: eine abgelaufene französische Marke (Klassen 6, 20, 28), sonst Möbel und Spielzeug.
+„RaceDesk“: nur „TraceDesk“ (Spanien, Klasse 42, Bauwesen-Software laut Inhabername, nicht geprüft). Nichts davon
+betrifft Laufveranstaltungen.
+
 Domain: runnersdesk.com ist seit 2026-12-19 durch den Eigentümer registriert, runnersdesk.de ist nicht nötig.
 
 **Geprüft** wurden Domains, GitHub, zum Teil der deutsche App Store und eine kurze Websuche. Markenrechte sind
