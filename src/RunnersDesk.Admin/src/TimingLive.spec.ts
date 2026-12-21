@@ -1,0 +1,211 @@
+import { flushPromises, mount } from '@vue/test-utils'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import TimingLive from './TimingLive.vue'
+
+// Test data only; no real club or runner data.
+const deviceA = 'aaaaaaaa-1111-7000-8000-000000000001'
+const deviceB = 'bbbbbbbb-2222-7000-8000-000000000002'
+
+/** Local-time Unix ms for 2026-12-21 hh:mm:ss.mmm, so expected texts do not depend on the time zone. */
+function at(h: number, m: number, s: number, ms = 0): number {
+  return new Date(2026, 11, 21, h, m, s, ms).getTime()
+}
+
+/** Overview with two taps (newest first) and one device; extra fields can be overridden per test. */
+function overview(over: Record<string, unknown> = {}) {
+  return {
+    taps: [
+      { id: 't2', deviceId: deviceA, seq: 2, wallTs: at(10, 0, 5, 340), receivedAt: at(10, 0, 6, 120), serverTime: at(10, 0, 5, 380), precision: 'Exact' },
+      { id: 't1', deviceId: deviceA, seq: 1, wallTs: at(10, 0, 1, 990), receivedAt: at(10, 0, 3, 0), serverTime: at(10, 0, 2, 20), precision: 'Exact' },
+    ],
+    devices: [{ deviceId: deviceA, tapCount: 2, lastOffsetMs: 30, lastRttMs: 41.6 }],
+    ...over,
+  }
+}
+
+function answer(body: unknown, init?: ResponseInit) {
+  return Promise.resolve(new Response(JSON.stringify(body), init))
+}
+
+/** Fake hub connection that records handlers so tests can trigger server messages. */
+function fakeHub() {
+  const handlers = new Map<string, (...args: unknown[]) => void>()
+  let reconnected: () => void = () => {}
+  let closed: () => void = () => {}
+  const hub = {
+    on: vi.fn((name: string, cb: (...args: unknown[]) => void) => void handlers.set(name, cb)),
+    onreconnected: vi.fn((cb: () => void) => void (reconnected = cb)),
+    onclose: vi.fn((cb: () => void) => void (closed = cb)),
+    start: vi.fn(() => Promise.resolve()),
+    stop: vi.fn(() => Promise.resolve()),
+  }
+  return {
+    hub,
+    signal: () => handlers.get('EventsStored')?.(1),
+    reconnect: () => reconnected(),
+    close: () => closed(),
+  }
+}
+
+function mountLive(fake = fakeHub()) {
+  const wrapper = mount(TimingLive, { props: { connect: () => fake.hub } })
+  return { wrapper, fake }
+}
+
+// Proves the raw live list (Spec 6.4): loading, push-triggered reload with throttle, reconnect, hints, failures.
+describe('TimingLive', () => {
+  beforeEach(() => vi.useFakeTimers())
+  afterEach(() => {
+    vi.useRealTimers()
+    vi.unstubAllGlobals()
+  })
+
+  it('loads on open and shows the newest tap first with formatted times', async () => {
+    vi.stubGlobal('fetch', vi.fn(() => answer(overview())))
+
+    const { wrapper } = mountLive()
+    await flushPromises()
+
+    const rows = wrapper.findAll('tbody tr')
+    expect(rows).toHaveLength(2)
+    expect(rows[0].text()).toContain('aaaaaaaa')
+    expect(rows[0].text()).toContain('10:00:05,3')
+    expect(rows[0].text()).toContain('10:00:06,1')
+    expect(rows[1].text()).toContain('10:00:02,0')
+    expect(wrapper.text()).toContain('Zeitnahme (Test)')
+    for (const head of ['Gerät', 'Nr.', 'Zeit', 'Handyuhr', 'Empfangen']) expect(wrapper.text()).toContain(head)
+    expect(wrapper.text()).toContain('Gerät aaaaaaaa: 2 Zeiten, Uhr +0,03 s (Laufzeit 42 ms)')
+  })
+
+  it('shows an empty state', async () => {
+    vi.stubGlobal('fetch', vi.fn(() => answer({ taps: [], devices: [] })))
+    const { wrapper } = mountLive()
+    await flushPromises()
+    expect(wrapper.text()).toContain('Noch keine Zeiten')
+  })
+
+  it('marks approximate and unsynced taps', async () => {
+    const body = overview({
+      taps: [
+        { id: 'a', deviceId: deviceB, seq: 1, wallTs: at(9, 0, 0), receivedAt: at(9, 0, 1), serverTime: at(9, 0, 0, 500), precision: 'Approximate' },
+        { id: 'b', deviceId: deviceB, seq: 2, wallTs: at(9, 0, 2), receivedAt: at(9, 0, 3), serverTime: null, precision: 'Unsynced' },
+      ],
+      devices: [{ deviceId: deviceB, tapCount: 2, lastOffsetMs: null, lastRttMs: null }],
+    })
+    vi.stubGlobal('fetch', vi.fn(() => answer(body)))
+
+    const { wrapper } = mountLive()
+    await flushPromises()
+
+    const rows = wrapper.findAll('tbody tr')
+    expect(rows[0].text()).toContain('09:00:00,5 (ungenauer)')
+    expect(rows[1].text()).toContain('Uhr nicht abgeglichen')
+    expect(wrapper.text()).toContain('Gerät bbbbbbbb: 2 Zeiten, Uhr nicht abgeglichen')
+  })
+
+  it('reloads on EventsStored', async () => {
+    const fetch = vi.fn(() => answer(overview()))
+    vi.stubGlobal('fetch', fetch)
+    const { fake } = mountLive()
+    await flushPromises()
+    expect(fetch).toHaveBeenCalledTimes(1)
+
+    // More than a second after the initial load: the signal reloads immediately.
+    await vi.advanceTimersByTimeAsync(1500)
+    fake.signal()
+    await flushPromises()
+
+    expect(fetch).toHaveBeenCalledTimes(2)
+  })
+
+  // Throttle: first signal immediately, the rest coalesced into one reload at the end of the second, never dropped.
+  it('coalesces three signals within one second into one extra reload', async () => {
+    const fetch = vi.fn(() => answer(overview()))
+    vi.stubGlobal('fetch', fetch)
+    const { fake } = mountLive()
+    await flushPromises()
+    await vi.advanceTimersByTimeAsync(1500)
+
+    fake.signal()
+    await vi.advanceTimersByTimeAsync(100)
+    fake.signal()
+    await vi.advanceTimersByTimeAsync(100)
+    fake.signal()
+    await flushPromises()
+    expect(fetch).toHaveBeenCalledTimes(2) // initial + first signal
+
+    await vi.advanceTimersByTimeAsync(900)
+    await flushPromises()
+    expect(fetch).toHaveBeenCalledTimes(3) // coalesced reload
+
+    await vi.advanceTimersByTimeAsync(5000)
+    expect(fetch).toHaveBeenCalledTimes(3)
+  })
+
+  it('reloads after the connection is re-established', async () => {
+    const fetch = vi.fn(() => answer(overview()))
+    vi.stubGlobal('fetch', fetch)
+    const { fake } = mountLive()
+    await flushPromises()
+    await vi.advanceTimersByTimeAsync(1500)
+
+    fake.reconnect()
+    await flushPromises()
+
+    expect(fetch).toHaveBeenCalledTimes(2)
+  })
+
+  // A failed GET must not blank the list the operator is looking at.
+  it('keeps the last data and shows an alert when a load fails, until the next success', async () => {
+    const fetch = vi
+      .fn()
+      .mockImplementationOnce(() => answer(overview()))
+      .mockImplementationOnce(() => answer({}, { status: 500 }))
+      .mockImplementation(() => answer(overview()))
+    vi.stubGlobal('fetch', fetch)
+    const { wrapper, fake } = mountLive()
+    await flushPromises()
+
+    await vi.advanceTimersByTimeAsync(1500)
+    fake.signal()
+    await flushPromises()
+    expect(wrapper.get('[role="alert"]').text()).toContain('Liste konnte nicht geladen werden')
+    expect(wrapper.findAll('tbody tr')).toHaveLength(2)
+
+    await vi.advanceTimersByTimeAsync(1500)
+    fake.signal()
+    await flushPromises()
+    expect(wrapper.find('[role="alert"]').exists()).toBe(false)
+  })
+
+  // withAutomaticReconnect does not cover a failed first start or a final close.
+  it('retries start every 5 s after a failed first start and after a final close', async () => {
+    vi.stubGlobal('fetch', vi.fn(() => answer(overview())))
+    const fake = fakeHub()
+    fake.hub.start.mockRejectedValueOnce(new Error('down'))
+    mountLive(fake)
+    await flushPromises()
+    expect(fake.hub.start).toHaveBeenCalledTimes(1)
+
+    await vi.advanceTimersByTimeAsync(5000)
+    expect(fake.hub.start).toHaveBeenCalledTimes(2)
+
+    fake.close()
+    await vi.advanceTimersByTimeAsync(5000)
+    expect(fake.hub.start).toHaveBeenCalledTimes(3)
+  })
+
+  it('stops the connection and all timers on unmount', async () => {
+    vi.stubGlobal('fetch', vi.fn(() => answer(overview())))
+    const fake = fakeHub()
+    fake.hub.start.mockRejectedValue(new Error('down'))
+    const { wrapper } = mountLive(fake)
+    await flushPromises()
+
+    wrapper.unmount()
+    await vi.advanceTimersByTimeAsync(20_000)
+
+    expect(fake.hub.stop).toHaveBeenCalled()
+    expect(fake.hub.start).toHaveBeenCalledTimes(1)
+  })
+})

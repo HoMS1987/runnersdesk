@@ -10,6 +10,9 @@ function answer(body: unknown, init?: ResponseInit) {
   return Promise.resolve(new Response(JSON.stringify(body), init))
 }
 
+/** Mount options that replace the live list: its own fetch would consume the stubbed answers and call counts below. */
+const options = { global: { stubs: { TimingLive: true } } }
+
 // Proves the admin start page: it shows the server status, retries until the server is there (the browser often
 // opens before the server is ready) and surfaces a settings error (ADR 0024).
 describe('App', () => {
@@ -24,7 +27,7 @@ describe('App', () => {
   it('shows the version once the server answers', async () => {
     vi.stubGlobal('fetch', vi.fn(() => answer(status)))
 
-    const app = mount(App)
+    const app = mount(App, options)
     await flushPromises()
 
     expect(app.text()).toContain('Version 0.1.0-alpha01')
@@ -37,7 +40,7 @@ describe('App', () => {
       .mockImplementation(() => answer(status))
     vi.stubGlobal('fetch', fetch)
 
-    const app = mount(App)
+    const app = mount(App, options)
     await flushPromises()
     expect(app.text()).toContain('Keine Verbindung zum Laptop')
 
@@ -56,7 +59,7 @@ describe('App', () => {
       .mockImplementation(() => answer(status))
     vi.stubGlobal('fetch', fetch)
 
-    const app = mount(App)
+    const app = mount(App, options)
     await flushPromises()
     await vi.advanceTimersByTimeAsync(2000)
     await flushPromises()
@@ -69,7 +72,7 @@ describe('App', () => {
     const fetch = vi.fn().mockRejectedValue(new TypeError('Failed to fetch'))
     vi.stubGlobal('fetch', fetch)
 
-    const app = mount(App)
+    const app = mount(App, options)
     await flushPromises()
     app.unmount()
     await vi.advanceTimersByTimeAsync(10_000)
@@ -80,7 +83,7 @@ describe('App', () => {
   it('shows a settings error from the server', async () => {
     vi.stubGlobal('fetch', vi.fn(() => answer({ ...status, settingsError: 'runnersdesk.toml: line 3' })))
 
-    const app = mount(App)
+    const app = mount(App, options)
     await flushPromises()
 
     expect(app.get('[role="alert"]').text()).toContain('runnersdesk.toml: line 3')
