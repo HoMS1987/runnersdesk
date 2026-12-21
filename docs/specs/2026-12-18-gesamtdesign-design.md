@@ -35,7 +35,7 @@ Varianten verbauen **[V]**.
 | 1 | Eigene Läufe eines Vereins ausrichten: Läufer, Veranstaltung, Zeitnahme, Ergebnisse, Urkunden | **[E]** zuerst |
 | 2 | Cupwertung über mehrere Ausrichter | **[E]** zweite Stufe |
 | später | Online-Anmeldung, weitere Wertungsarten (Gewichtslauf, Mehrkampf, Mannschaft), Hosting-Angebot | **[V]** |
-| nach dem ersten Feldtest | Android-Paket der Zeitnahme (6.4) | **[E]** |
+| nach den ersten Tests mit Vereinen | Android-Paket der Zeitnahme (6.4), mit möglichst hoher Priorität | **[E]** |
 
 ## 3. Ziele, Nicht-Ziele, Anti-Ziele
 
