@@ -90,7 +90,7 @@ Gründe für `rejected.reason`: `invalid`, `conflict`.
 | `src/RunnersDesk.Server/Timing/TimingHub.cs` | Leerer Hub, nur Server → Client |
 | `src/RunnersDesk.Server/Timing/TimingLog.cs` | `[LoggerMessage]` für Ablehnungen |
 | `src/RunnersDesk.Server/Migrations/*` | Von `dotnet ef` erzeugt |
-| `src/RunnersDesk.Timing/src/timing/ids.ts` | UUID v4 über `crypto.getRandomValues` |
+| `src/RunnersDesk.Timing/src/timing/ids.ts` | UUID v7 über `Date.now()` und `crypto.getRandomValues` |
 | `src/RunnersDesk.Timing/src/timing/eventStore.ts` | IndexedDB-Speicher |
 | `src/RunnersDesk.Timing/src/timing/sender.ts` | Postausgang mit Wiederholung |
 | `src/RunnersDesk.Timing/src/timing/clock.ts` | Zeitbasis, Messung, Messplan |
@@ -106,7 +106,8 @@ Gründe für `rejected.reason`: `invalid`, `conflict`.
 
 **Schnittstellen:**
 - Erzeugt: `sealed class TimingEvent { Guid Id; Guid DeviceId; Guid TimeBase; long Seq; TimingEventType Type;
-  double MonoTs; double WallTs; string? Payload /* JSON */; double ReceivedAt; }`,
+  double MonoTs; double WallTs; string? Payload /* JSON */; double ReceivedAt; }`. IDs kommen vom Handy (UUID v7);
+  der Server erzeugt selbst keine Ereignis-IDs. Abfragen ordnen nach `ReceivedAt`, `DeviceId`, `Seq`, nie nach `Id`.
   `enum TimingEventType { Tap, ClockSample }`.
 - Erzeugt: `EventStore.AppendAsync(IReadOnlyList<TimingEventDto>, CancellationToken) -> Task<UploadResult>`,
   `EventStore.ListAsync(CancellationToken) -> Task<IReadOnlyList<TimingEvent>>`.
@@ -204,8 +205,9 @@ einem neuen Ereignis.
 
 - [ ] **Schritt 1:** Pakete installieren, `fake-indexeddb/auto` per `setupFiles` in `vite.config.ts` für Tests laden.
 - [ ] **Schritt 2: Fehlschlagende Tests:**
-  - `newUuid` liefert Version 4 im Format `/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/`,
-    1000 Aufrufe ohne Doppelte.
+  - `newUuid` liefert Version 7 im Format `/^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/`,
+    die ersten 12 Hex-Ziffern sind `Date.now()` (mit `vi.setSystemTime` fest gesetzt), 1000 Aufrufe in derselben
+    Millisekunde ohne Doppelte. Keine Logik darf nach der ID sortieren (Spec 6.1).
   - `deviceId` bleibt nach erneutem Öffnen derselben Datenbank gleich.
   - `record` vergibt `seq` 1, 2, 3; zwei gleichzeitige `record` (`Promise.all`) → `seq` 1 und 2 (Review-Fokus 1).
   - Ereignisse überstehen Schließen und erneutes Öffnen.
