@@ -115,6 +115,10 @@ Tablet. Sie zeigt keine Namen, nur Startnummern und Zeiten.
   Kacheln links, Einträge und Zahlenfeld rechts **[V]**.
 - Kacheln bleiben an ihrem Platz, bis eine Lücke gefahrlos geschlossen werden kann, damit bei dichtem Einlauf kein Tipp die
   falsche Nummer trifft. Im Feldtest zu prüfen **[V]**.
+- Der Aufbau des Bildschirms bleibt fest: Der Platz für die Kacheln wächst und schrumpft nicht mit ihrer Zahl, damit kein
+  Knopf unter dem Finger wandert **[E]**. Wer mehr Einträge sehen will, öffnet die Liste mit „Alle zeigen“ in einer
+  Vollansicht über der Warteliste **[E]**. „Zeit ohne Nummer“ und das Zahlenfeld bleiben dabei erreichbar, der Knopf zurück
+  nennt die Zahl der wartenden Kacheln **[V]**. Auf dem Tablet ist genug Platz, dort gibt es keine Vollansicht **[V]**.
 - Warnung schon beim Eintippen: Nummer nicht vergeben (A-56) oder schon im Ziel **[V]**.
 - Eigenes, großes Zahlenfeld statt der Handy-Tastatur, Hochformat, mit einer Hand bedienbar, starker Kontrast für die
   Sonne **[V]**.
@@ -128,6 +132,16 @@ Tablet. Sie zeigt keine Namen, nur Startnummern und Zeiten.
 - Der Bildschirm darf sich während der Zeitnahme nicht sperren. Ob der Browser das über einfaches HTTP verhindern kann,
   ist nicht geprüft; sonst erscheint ein Hinweis, die automatische Sperre auszuschalten **[O]**.
 - Die Rundenzählung beim Stundenlauf bekommt eine eigene Skizze **[O]**.
+
+## Start am Laptop
+
+- Der Lauftag hat zwei Reiter: „Start“ und „Abgleich am Ziel“ **[V]**.
+- „Start“ listet die Wettbewerbe mit geplanter Zeit, Stand und laufender Uhr. Was gemeinsam startet, wird angekreuzt; der
+  Knopf nennt, was er startet, z. B. „5 km und 10 km gemeinsam starten“ **[V]**. Vorausgewählt ist der Wettbewerb mit der
+  nächsten geplanten Zeit **[V]**.
+- Keine Rückfrage vor dem Start, weil sie den Moment verzögert. Stattdessen „Rückgängig“ und „Startzeit korrigieren“
+  **[V]**.
+- Startwellen sind noch nicht gezeichnet **[O]**.
 
 ## Begriffe
 
@@ -145,7 +159,7 @@ Teilnehmer und Meldungen werden getrennt gezählt.
 
 ## Skizzen
 
-[Klickbare Wegwerf-Skizzen](https://claude.ai/artifact/AP9EX1Dw9Yb8AxfZACDZPE) (nur für den Eigentümer sichtbar) zeigen Übersicht, Meldeliste und
-Abgleich am Ziel, hell und dunkel, für Notebook und großen Monitor. Sie sind kein Produktcode. Die Rückmeldungen dazu laufen noch. Die Seite „Handy“ zeigt
+[Klickbare Wegwerf-Skizzen](https://claude.ai/artifact/AP9EX1Dw9Yb8AxfZACDZPE) (nur für den Eigentümer sichtbar) zeigen Übersicht, Meldeliste,
+Start und Abgleich am Ziel, hell und dunkel, für Notebook und großen Monitor. Sie sind kein Produktcode. Die Rückmeldungen dazu laufen noch. Die Seite „Handy“ zeigt
 die Zeitnahme am Ziel (Handy und Tablet) und den Vorposten, die Seite „Einstellungen“ die Bereiche „Für mich“, „Verein“
 und „Betrieb“ (Laptop und Server).
