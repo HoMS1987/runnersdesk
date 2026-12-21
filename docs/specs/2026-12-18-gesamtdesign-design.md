@@ -564,4 +564,5 @@ Wie im Projekt workoutcalendar **[E]**:
 - Projektstruktur, Schichtung, Bibliotheken innerhalb der Lizenzvorgabe
 - UI-Bibliothek für Vue (mit Begründung als ADR)
 - Konkretes Verschlüsselungsverfahren für Felder (z. B. AES-GCM), Argon2id-Parameter
-- Format der Sicherungsdatei, Port-Wahl, Gerätenamen, Logging
+- Format der Sicherungsdatei, Port-Wahl, Gerätenamen. Logging ist entschieden
+  ([ADR 0026](../adrs/0026-protokollierung-mit-serilog.md)).

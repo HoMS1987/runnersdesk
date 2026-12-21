@@ -6,8 +6,13 @@ write it as one word with a capital R and D.
 
 ## Project status
 
-Requirements phase. There is no code yet, apart from the placeholder page in `website/`. Do not scaffold projects or write product code until the
-owner says that the first club has reviewed the requirements and gives the go-ahead.
+Requirements phase, with the technical frame started on 2026-12-21. The owner allowed the project frame (solution,
+build, CI) and a timing spike: phones record times offline and hand them to the laptop. Do not build domain features
+or the domain data model until the first club has reviewed the requirements and the owner gives the go-ahead.
+
+Code lives on `dev` and feature branches with pull requests against `dev`. `main` holds releases, the documents and
+the website (ADR 0022). Identifiers, code comments and commit messages are English; texts in the user interface are
+German.
 
 ## Where to find what
 
