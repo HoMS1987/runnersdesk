@@ -53,3 +53,21 @@ export interface ClockSamplePayload {
   /** Phone `Date.now()` at t3. */
   w3: number
 }
+
+/**
+ * Body of `POST /api/timing/events`: a batch of events the phone has not yet had confirmed.
+ *
+ * @remarks The local upload `status` is not part of the wire contract and is stripped before sending.
+ */
+export interface UploadRequest {
+  /** Events in ascending `seq` order, at most 100 per request (Spec 6.2). */
+  events: TimingEventDto[]
+}
+
+/** Answer of `POST /api/timing/events`. */
+export interface UploadResponse {
+  /** Ids the server has stored, including events it already had (a resend after a lost answer). */
+  stored: string[]
+  /** Ids the server refused for good; `reason` is `invalid` or `conflict`. */
+  rejected: { id: string; reason: string }[]
+}
