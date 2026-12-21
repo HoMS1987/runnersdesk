@@ -1,4 +1,4 @@
-package com.runnersdesk.timing;
+package com.runnersdesk;
 
 import android.os.Bundle;
 import android.view.WindowManager;
