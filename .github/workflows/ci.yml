@@ -117,6 +117,10 @@ jobs:
         run: |
           mkdir -p ../apk
           if [ -n "$KEYSTORE_BASE64" ]; then
+            if [ -z "$RUNNERSDESK_KEYSTORE_PASSWORD" ]; then
+              echo "::error::Secret ANDROID_KEYSTORE_PASSWORD is missing, but ANDROID_KEYSTORE_BASE64 is set."
+              exit 1
+            fi
             export RUNNERSDESK_KEYSTORE="$RUNNER_TEMP/runnersdesk-release.p12"
             # The key file exists only for this step.
             trap 'rm -f "$RUNNERSDESK_KEYSTORE"' EXIT
