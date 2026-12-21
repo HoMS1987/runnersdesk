@@ -133,7 +133,8 @@ Tablet. Sie zeigt keine Namen, nur Startnummern und Zeiten.
   verhindern (Test vom 2026-12-21 mit Edge auf Android und Safari auf iOS: weder Wake Lock noch stummes Video). Am Laptop
   ohne Internet erscheint deshalb vor Beginn ein Hinweis, die automatische Sperre so lang wie möglich zu stellen **[V]**.
   Manche Android-Handys erlauben kein „Nie“, sondern z. B. höchstens 1 Stunde. Weil jeder Tipp die Zeit neu startet,
-  zählen nur ruhige Phasen. War der Bildschirm doch aus, sagt das Handy danach Bescheid und erinnert an die Einstellung
+  zählen nur ruhige Phasen. Der Hinweis nennt auch den Stromsparmodus, der die Sperrzeit verkürzt, und für iPhones den
+  Geführten Zugriff als Ausweg bei Diensthandys mit fester Sperrzeit **[V]**. War der Bildschirm doch aus, sagt das Handy danach Bescheid und erinnert an die Einstellung
   **[V]**. Im
   Server-Betrieb mit HTTPS soll die App den Bildschirm selbst anhalten; das ist noch nicht getestet **[V]**.
 - Die Rundenzählung beim Stundenlauf hat einen eigenen Abschnitt, siehe unten.
