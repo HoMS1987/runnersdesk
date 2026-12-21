@@ -158,7 +158,7 @@ Tablet. Sie zeigt keine Namen, nur Startnummern und Zeiten.
   vollen Runde eintippen, das Handy springt zur nächsten Zeile ohne Eintrag. Mehr als eine Runde wird abgelehnt **[V]**.
 - Eine Markierung „aufgehört“ gibt es nicht: Wer vor Ablauf der Stunde aufhört, behält seine bisher gelaufenen Runden
   **[E]**. Eine nicht eingetragene Reststrecke zählt als 0 m **[V]**.
-- Wie die Nummern auf die Handys verteilt werden, ist offen **[O]**. Naheliegend: der Laptop teilt sie beim Verbinden in
+- Wie die Nummern auf die Handys verteilt werden, ist offen **[O]**. Naheliegend: der Server teilt sie beim Verbinden in
   gleich große Blöcke **[V]**.
 
 ## Start am Laptop
@@ -183,6 +183,8 @@ In der Oberfläche steht für dieselbe Sache immer dasselbe Wort **[E]**:
 | Meldung | einzelner Eintrag für eine Strecke; wer zwei Strecken läuft, hat zwei Meldungen |
 | Nachmeldung | Meldung am Veranstaltungstag |
 | Wettbewerb | z. B. der 10-km-Lauf innerhalb der Veranstaltung |
+| Server | der Rechner, auf dem RunnersDesk läuft und bei dem alle Daten zusammenlaufen; im lokalen Betrieb der Laptop am Ziel, sonst ein Server im Internet. Die Handys verbinden sich immer mit dem Server **[E]**, 2026-12-21 |
+| Laptop | nur das Gerät, an dem jemand sitzt und bedient, z. B. „Start am Laptop“; nie für die Rolle des Servers **[E]**, 2026-12-21 |
 
 Teilnehmer und Meldungen werden getrennt gezählt.
 
