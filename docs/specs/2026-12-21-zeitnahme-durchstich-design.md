@@ -108,7 +108,7 @@ Ein Ereignis ist unveränderlich. Felder (Teilmenge von tech-analyse 3.5) **[V]*
 
 | Feld | Bedeutung |
 |---|---|
-| `id` | UUID, auf dem Gerät erzeugt |
+| `id` | UUID v7, auf dem Gerät erzeugt |
 | `deviceId` | UUID des Geräts, beim ersten Start erzeugt und in IndexedDB gespeichert |
 | `seq` | fortlaufend je Gerät ab 1, ohne Lücken |
 | `timeBase` | UUID je Laden der Seite; `monoTs` gilt nur innerhalb derselben Zeitbasis (6.5) |
@@ -118,6 +118,9 @@ Ein Ereignis ist unveränderlich. Felder (Teilmenge von tech-analyse 3.5) **[V]*
 | `payload` | bei `ClockSample` die vier Zeitstempel der Messung (6.5), bei `Tap` leer |
 | `receivedAt` | vom Server gesetzt |
 
+- **IDs sind UUID v7** **[E]**, auch Gerätekennung und Zeitbasis. Neue Einträge landen so im Datenbankindex hinten.
+  Sortiert wird nie nach der ID: Ihr Zeitstempel stammt von der Uhr des Handys, die falsch gehen kann. Über Geräte
+  hinweg ordnet die umgerechnete Serverzeit, innerhalb eines Geräts `seq`.
 - `seq` wird in derselben IndexedDB-Transaktion vergeben, in der das Ereignis gespeichert wird. So entstehen auch bei
   schnellem Tippen keine Lücken und keine doppelten Nummern.
 - Die Tabelle `type` ist erweiterbar; spätere Arten (Startnummer, Runde, Korrektur) kommen als neue Werte hinzu.
