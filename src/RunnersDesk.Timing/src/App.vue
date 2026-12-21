@@ -215,8 +215,14 @@ function onVisibility(): void {
   sender?.trigger()
 }
 
-/** Asks the browser to keep the stored times; only possible in a secure context (Spec 6.2). */
+/**
+ * Asks the browser to keep the stored times; only possible in a secure context (Spec 6.2).
+ *
+ * @remarks Skipped in the Android app: its WebView always refuses, and the data sits in the app's own storage,
+ * which only "Speicher löschen" or uninstalling removes (hand test 2026-12-21).
+ */
 async function requestPersistence(): Promise<void> {
+  if (nativeApp) return
   try {
     if (window.isSecureContext && navigator.storage?.persist) {
       persistent.value = await navigator.storage.persist()
@@ -267,7 +273,7 @@ onUnmounted(() => {
       <p>{{ connected === true ? 'Verbunden' : 'Keine Verbindung' }} · {{ openTaps }} offen</p>
       <p v-if="rejectedTaps > 0" role="alert">{{ rejectedTaps }} Zeiten vom Server abgelehnt</p>
       <p>{{ clockLine }}</p>
-      <p>{{ persistent ? 'Speicher dauerhaft' : 'Speicher nicht dauerhaft' }}</p>
+      <p>{{ nativeApp ? 'Speicher in der App' : persistent ? 'Speicher dauerhaft' : 'Speicher nicht dauerhaft' }}</p>
       <p>{{ pwaState.offlineReady ? 'Offline-Start bereit' : 'Offline-Start nicht verfügbar' }}</p>
       <p v-if="pwaState.needRefresh">Neue Version beim nächsten Öffnen</p>
     </header>

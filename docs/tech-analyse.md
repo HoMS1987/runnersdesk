@@ -257,6 +257,28 @@ Folgerungen **[Einschätzung]**:
 - Wie iPhones und Handys ohne Flag eine sichere Verbindung zum Laptop bekommen, ist die wichtigste offene Frage für
   die Zeitnahme.
 
+**Handtest der Android-App am 2026-12-21** (Prototyp mit Capacitor, APK mit Testsignatur aus der CI, Server als
+fertiges Paket auf dem Laptop, siehe [Spec](specs/2026-12-21-android-prototyp-design.md)):
+
+| Gerät | Offline-Start | Speicher dauerhaft | Ohne WLAN tippen, danach senden |
+|---|---|---|---|
+| Android, App | ja, auch nach Schließen der App ohne WLAN | Anzeige „nicht dauerhaft“, siehe unten | ja, alle Zeiten kamen an |
+
+- Nach der Eingabe der Server-Adresse kamen alle Zeiten am Laptop an.
+- WLAN aus, App geschlossen und neu geöffnet: Sie startete, zeigte alle Zeiten und speicherte neue. Nach dem
+  Einschalten des WLANs kamen alle zwischengespeicherten Zeiten an.
+- Das WebView der App lehnt die Anfrage nach dauerhaftem Speicher immer ab (laut einer älteren Chromium-Diskussion
+  unterstützt es sie nicht **[nicht für heute bestätigt]**). Die Daten liegen im Speicher der App, den nur
+  „Speicher löschen“ oder eine Deinstallation entfernt **[Einschätzung]**. Die App zeigt deshalb seit 2026-12-21
+  „Speicher in der App“.
+- Das Handy sperrte den Bildschirm nach 15 s. Die App hält ihn seit 2026-12-21 an, solange sie im Vordergrund ist.
+
+Folgerungen **[Einschätzung]**:
+
+- Die App löst die Lücke aus dem Browsertest für Android: Offline-Start ohne Flag und ohne Zertifikat.
+- Vor echten Vereinstests sollten die Zeiten in der App zusätzlich in einer Datei auf dem Handy liegen (z. B. SQLite
+  über ein Capacitor-Plugin), damit nichts vom Speicher des WebViews abhängt.
+
 ### 3.6 Wie machen es Webscorer, RaceSplitter, RaceClocker?
 
 | Produkt | Vorgehen | Quelle |
