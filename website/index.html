@@ -9,16 +9,24 @@
   <meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)">
   <meta name="theme-color" content="#101218" media="(prefers-color-scheme: dark)">
   <meta property="og:title" content="RunnersDesk">
-  <meta property="og:description" content="Race software for small running clubs">
+  <meta property="og:description" content="Software für kleine Vereine, die Läufe ausrichten">
+  <meta property="og:locale" content="de_DE">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://runnersdesk.com/">
   <meta property="og:image" content="https://runnersdesk.com/social-preview.png">
+  <link rel="canonical" href="https://runnersdesk.com/">
+  <link rel="alternate" hreflang="de" href="https://runnersdesk.com/">
+  <link rel="alternate" hreflang="en" href="https://runnersdesk.com/en.html">
+  <link rel="alternate" hreflang="x-default" href="https://runnersdesk.com/">
+  <!-- Runs before the page is drawn, so a visitor sent to the other language sees no flash; see ADR 0031 -->
+  <script src="lang.js"></script>
   <link rel="icon" href="favicon.ico" sizes="32x32">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="preload" href="archivo.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
+  <nav class="lang"><a href="en.html" hreflang="en" lang="en">English</a></nav>
   <main>
     <!-- The brand mark with both lanes extended, so that they run in from the left edge of the window -->
     <svg class="mark" viewBox="0 0 100 100" aria-hidden="true">
@@ -33,10 +41,6 @@
       <section>
         <p class="lead">Software für kleine Vereine, die Läufe ausrichten.</p>
         <p>Von der Anmeldung über die Zeitmessung bis zur Urkunde. RunnersDesk ist im Aufbau.</p>
-      </section>
-      <section lang="en">
-        <p class="lead">Race software for small running clubs.</p>
-        <p>From registration to timing and certificates. RunnersDesk is under construction.</p>
       </section>
     </div>
   </main>

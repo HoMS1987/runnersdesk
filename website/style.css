@@ -63,6 +63,21 @@ h1 {
 }
 
 section { max-width: 34rem; }
+
+/* Language switch in the top right corner, above the animated mark */
+.lang {
+  position: absolute;
+  top: clamp(1rem, 3vw, 2rem);
+  right: clamp(1.5rem, 6vw, 6rem);
+  font-weight: 650;
+}
+
+.lang a {
+  color: var(--primary);
+  text-decoration-color: var(--accent);
+  text-decoration-thickness: .12em;
+  text-underline-offset: .25em;
+}
 .lead { font-size: 1.3rem; font-weight: 650; line-height: 1.35; margin-bottom: .4rem; }
 
 @media (min-width: 48rem) {

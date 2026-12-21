@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>RunnersDesk – Software for running events</title>
+  <meta name="description" content="Software for small clubs that organise running events: registration, timing, results and certificates. Under construction.">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#101218" media="(prefers-color-scheme: dark)">
+  <meta property="og:title" content="RunnersDesk">
+  <meta property="og:description" content="Race software for small running clubs">
+  <meta property="og:locale" content="en_GB">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://runnersdesk.com/en.html">
+  <meta property="og:image" content="https://runnersdesk.com/social-preview.png">
+  <link rel="canonical" href="https://runnersdesk.com/en.html">
+  <link rel="alternate" hreflang="de" href="https://runnersdesk.com/">
+  <link rel="alternate" hreflang="en" href="https://runnersdesk.com/en.html">
+  <link rel="alternate" hreflang="x-default" href="https://runnersdesk.com/">
+  <!-- Runs before the page is drawn, so a visitor sent to the other language sees no flash; see ADR 0031 -->
+  <script src="lang.js"></script>
+  <link rel="icon" href="favicon.ico" sizes="32x32">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="preload" href="archivo.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <nav class="lang"><a href="./" hreflang="de" lang="de">Deutsch</a></nav>
+  <main>
+    <!-- The brand mark with both lanes extended, so that they run in from the left edge of the window -->
+    <svg class="mark" viewBox="0 0 100 100" aria-hidden="true">
+      <g transform="translate(10.1 -1.0) skewX(-10)" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="8">
+        <path class="lane late" pathLength="1" d="M54 62 74 71 66 85"/>
+        <path class="lane" pathLength="1" d="M-1400 17H55a22.5 22.5 0 0 1 0 45H33L28 85"/>
+        <path class="lane inner" pathLength="1" d="M-1400 31H55a8.5 8.5 0 0 1 0 17H35"/>
+      </g>
+    </svg>
+    <div class="text">
+      <h1>RunnersDesk</h1>
+      <section>
+        <p class="lead">Race software for small running clubs.</p>
+        <p>From registration to timing and certificates. RunnersDesk is under construction.</p>
+      </section>
+    </div>
+  </main>
+</body>
+</html>

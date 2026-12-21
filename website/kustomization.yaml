@@ -6,9 +6,11 @@ configMapGenerator:
     files:
       - archivo-OFL.txt
       - archivo.woff2
+      - en.html
       - favicon.ico
       - favicon.svg
       - index.html
+      - lang.js
       - social-preview.png
       - style.css
 generatorOptions:
