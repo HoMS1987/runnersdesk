@@ -37,7 +37,7 @@ Vorschläge zur Anwendung, bis zum ersten Release änderbar:
   bestätigt. Sie steht an genau einer Stelle, in `Directory.Build.props` (`VersionPrefix`, `VersionSuffix`). .NET liest
   sie dort direkt, die Android-App über `android/app/version.gradle`. Die `package.json` der Oberflächen tragen keine
   eigene Version.
-- Ein Release bekommt den Git-Tag mit dieser Version, z. B. `v1.2.0-rc02`. Die CI bricht ab, wenn Tag und Datei nicht
+- Ein Release bekommt als Git-Tag genau diese Version, ohne vorangestelltes `v`, z. B. `1.2.0-rc02` **[E]**, 2026-12-21. Die CI bricht ab, wenn Tag und Datei nicht
   übereinstimmen.
 - Vorabversionen bekommt nur, wer sie ausdrücklich auswählt. Updates bieten sonst nur fertige Versionen an.
 
