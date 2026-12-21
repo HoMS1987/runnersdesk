@@ -23,7 +23,8 @@ Lücke auch ohne Zertifikatsdienst schließen. Geprüft wurden:
 - Die Web-App ([ADR 0006](0006-zeitnahme-als-eigene-web-app.md)) bleibt die Basis. Jedes Handy kann
   ohne Installation mitmachen.
 - Zusätzlich gibt es ein Android-Paket (APK) mit Capacitor aus demselben Web-Code. Umgesetzt wird
-  es nach dem ersten Feldtest.
+  es nach den ersten Tests mit Vereinen, dann mit möglichst hoher Priorität **[E]**, 2026-12-21. Für die ersten
+  Tests reicht die Web-App im Browser.
 - Der Server liefert das passende APK selbst aus. Der QR-Code führt auf eine Beitrittsseite, die auf
   Android „Im Browser starten“ und „App installieren“ anbietet.
 - Das APK wird in der CI gebaut und signiert und liegt den Server-Paketen bei. Der Server baut oder
@@ -45,6 +46,11 @@ Lücke auch ohne Zertifikatsdienst schließen. Geprüft wurden:
   installierte App möglich.
 - Laufender Aufwand für Android- und Capacitor-Updates und Tests auf echten Geräten.
 - Der Server muss Anfragen der App von fremdem Ursprung zulassen (CORS), begrenzt auf die App.
+
+Der Handtest des Durchstichs am 2026-12-21 bestätigt die Lücke: Ohne sichere Verbindung gibt es im Browser
+keinen Offline-Start und keinen dauerhaften Speicher, auf Android ohne Browser-Flag genauso wie auf dem iPhone.
+Getippte Zeiten kommen trotzdem an, solange die Seite offen bleibt
+([tech-analyse 3.5](../tech-analyse.md#35-offline-puffer-synchronisation-konflikte)).
 
 Mit einem Prototyp zu prüfen:
 

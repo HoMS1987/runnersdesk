@@ -4,7 +4,7 @@ Datum: 2026-12-19
 
 ## Status
 
-Accepted
+Accepted, ergänzt durch ADR 0031 (Sprachwahl mit eigenem Skript)
 
 ## Kontext
 
