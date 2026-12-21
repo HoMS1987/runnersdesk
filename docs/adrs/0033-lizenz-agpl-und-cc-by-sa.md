@@ -41,6 +41,9 @@ Festgelegt durch den Eigentümer **[E]**, 2026-12-21:
   Pull Request trägt eine Zustimmung nach dem Developer Certificate of Origin 1.1 (`Signed-off-by`, `git commit -s`).
   Die Rechte bleiben bei den Beitragenden. Eine Beitragsvereinbarung (CLA), die dem Eigentümer weitere Rechte
   einräumt, gibt es nicht.
+- **Beiträge mit KI:** erlaubt, wenn sie demselben Standard folgen wie alle Beiträge: Tests zuerst, Ursache und
+  5-Why bei Fehlerbehebungen, Entscheidungen der ADRs. Wer beiträgt, verantwortet jede Zeile, gibt die Zustimmung
+  nach dem DCO selbst und nennt das Werkzeug. Details in `CONTRIBUTING.md`.
 - **Dateien:** `LICENSE` enthält den unveränderten AGPL-Text, damit GitHub die Lizenz erkennt. `LICENSING.md` ordnet
   die Teile des Repositorys den Lizenzen zu und enthält die Erlaubnis. `LICENSES/CC-BY-SA-4.0.txt` enthält den
   Lizenztext für die Dokumente. `CONTRIBUTING.md` regelt die Beiträge.

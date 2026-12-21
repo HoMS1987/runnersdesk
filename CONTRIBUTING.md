@@ -27,6 +27,34 @@ adds the line `Signed-off-by: Your Name <your.address@example.org>`. A GitHub no
 ## How changes are made
 
 - Branch from `dev` and open the pull request against `dev`; `main` receives releases only.
-- Commit messages are English and start with a type in brackets, for example `[FEATURE]` or `[BUGFIX]`.
-- Bug fixes start with a failing test.
+- Read [AGENTS.md](AGENTS.md) and the decisions in `docs/adrs/`. They apply to people and AI tools alike.
+- Commit messages are English and start with a type in brackets, for example `[FEATURE]` or `[BUGFIX]`. The subject
+  names the result of the analysis, not the symptom.
+- New behaviour comes with tests, written first (test-driven development).
+- Bug fixes start with a failing test that proves the bug. The commit body names the cause, the deepest cause found
+  by asking "why?" until it points to a process or structure, and the new test:
+
+  ```
+  [BUGFIX] Average calculation handles empty series instead of dividing by zero
+
+  Cause: ...
+  5-Why: ...
+  Test: ...
+  ```
+
+- Tests, build and the licence checks pass locally before you open the pull request.
 - Never put real runner data, result lists or personal contact details into code, tests or examples.
+
+## Contributions made with AI
+
+Contributions written with the help of AI tools are welcome, under the same standard as any other contribution:
+
+- **You are responsible.** You have read and understood every line, can explain it in the review and have run the
+  tests yourself. The sign-off is yours; an AI tool cannot give it.
+- **Same rules.** Tests first, the cause of every bug fix in the commit body, small and focused pull requests, and
+  the decisions in `docs/adrs/`. A pull request that does not meet them is closed, however it was made.
+- **Say so.** Name the tool in the pull request description, and add a trailer to commits it substantially wrote, for
+  example `Assisted-by: <tool and model>` or the `Co-Authored-By:` line the tool suggests.
+- **No foreign code.** AI output must not copy code whose licence does not fit the AGPL. If a tool reproduces a
+  recognisable piece of someone else's code, leave it out or credit it under its licence.
+- **No invented facts.** Check APIs, versions and sources the tool names; mark anything unverified as such.
