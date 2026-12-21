@@ -8,7 +8,7 @@
  */
 import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { createClockSampler, createTimeBase, monoNow, type ClockOffset, type ClockSampler, type TimeBase } from './timing/clock'
-import { openEventStore, type EventCounts, type EventStatus, type EventStore } from './timing/eventStore'
+import { openEventStore, type EventStatus, type EventStore } from './timing/eventStore'
 import { createSender, type Sender } from './timing/sender'
 import { pwaState } from './pwa'
 
@@ -19,7 +19,9 @@ const props = withDefaults(defineProps<{
 
 /** One row of the list. */
 interface Row {
+  /** Event id (UUID); the list key. */
   id: string
+  /** Per-phone sequence number shown as "#n". */
   seq: number
   /** Phone wall time, already formatted for display. */
   time: string
@@ -34,7 +36,10 @@ const statusWord: Record<EventStatus, string> = {
 }
 
 const rows = ref<Row[]>([])
-const counts = ref<EventCounts>({ saved: 0, confirmed: 0, rejected: 0 })
+/** Taps (not clock samples) that wait for the laptop; the "offen" number in the header. */
+const openTaps = ref(0)
+/** Taps the laptop refused for good. */
+const rejectedTaps = ref(0)
 const connected = ref<boolean | null>(null)
 const clockOffset = ref<ClockOffset | null>(null)
 const persistent = ref(false)
@@ -84,20 +89,33 @@ const clockLine = computed(() =>
     : 'Uhr nicht abgeglichen',
 )
 
+/**
+ * Connection state shown in the header: the result of whichever of outbox and clock sampler reported last.
+ *
+ * @remarks The outbox only reports while it has something to send, so after the laptop disappears with
+ * nothing pending only the sampler notices. On a tie the outbox wins, because it reflects real uploads.
+ */
+function currentConnection(): boolean | null {
+  const senderAt = sender?.connectedAt ?? -Infinity
+  const samplerAt = sampler?.lastAt ?? -Infinity
+  if (sampler?.lastOk != null && samplerAt > senderAt) return sampler.lastOk
+  return sender?.connected ?? null
+}
+
 /** Reloads list, counts and live values from the store and the helpers. */
 async function refresh(): Promise<void> {
   if (disposed || !store) return
   const generation = ++refreshGeneration
   try {
-    const [events, newCounts] = await Promise.all([store.list(), store.counts()])
+    const events = await store.list()
     // Disposed, or a newer refresh has started meanwhile and will deliver fresher data.
     if (disposed || generation !== refreshGeneration) return
-    // Only taps are listed; clock samples are internal events the runner does not need to see.
-    rows.value = events
-      .filter((e) => e.type === 'Tap')
-      .map((e) => ({ id: e.id, seq: e.seq, time: formatWallTime(e.wallTs), status: statusWord[e.status] }))
-    counts.value = newCounts
-    connected.value = sender?.connected ?? null
+    // Only taps are listed and counted; clock samples are internal events the runner does not need to see.
+    const taps = events.filter((e) => e.type === 'Tap')
+    rows.value = taps.map((e) => ({ id: e.id, seq: e.seq, time: formatWallTime(e.wallTs), status: statusWord[e.status] }))
+    openTaps.value = taps.filter((e) => e.status === 'saved').length
+    rejectedTaps.value = taps.filter((e) => e.status === 'rejected').length
+    connected.value = currentConnection()
     clockOffset.value = sampler?.last ?? null
   } catch {
     // The store may be closing while a late callback arrives; the next refresh shows the truth.
@@ -124,13 +142,13 @@ async function tap(): Promise<void> {
   sender?.trigger()
 }
 
-/** The network came back: send what is open and measure the clock again. */
+/** The network came back: send what is open and measure the clock again (the sampler checks the time base itself). */
 function onOnline(): void {
   sender?.trigger()
   void sampler?.sampleNow().then(refresh)
 }
 
-/** Returning to the page may follow a suspended phone; check the clock base before measuring (Spec 6.5). */
+/** Returning to the page may follow a suspended phone; check the clock base at once, then measure (Spec 6.5). */
 function onVisibility(): void {
   if (document.visibilityState !== 'visible') return
   timeBase.checkJump()
@@ -138,7 +156,7 @@ function onVisibility(): void {
   sender?.trigger()
 }
 
-/** Asks the browser to keep the stored times; only possible in a secure context (Spec 6.1). */
+/** Asks the browser to keep the stored times; only possible in a secure context (Spec 6.2). */
 async function requestPersistence(): Promise<void> {
   try {
     if (window.isSecureContext && navigator.storage?.persist) {
@@ -166,7 +184,7 @@ onMounted(async () => {
   store = opened
   resolveStore(opened)
   sender = createSender({ store, onChange: () => void refresh() })
-  sampler = createClockSampler({ store, timeBase, sender })
+  sampler = createClockSampler({ store, timeBase, sender, onChange: () => void refresh() })
   window.addEventListener('online', onOnline)
   document.addEventListener('visibilitychange', onVisibility)
   // Events left 'saved' by an earlier session (e.g. after an offline reload) go out now, even if
@@ -191,8 +209,8 @@ onUnmounted(() => {
     <h1>RunnersDesk Zeitnahme (Test)</h1>
 
     <header>
-      <p>{{ connected === true ? 'Verbunden' : 'Keine Verbindung' }} · {{ counts.saved }} offen</p>
-      <p v-if="counts.rejected > 0" role="alert">{{ counts.rejected }} Zeiten vom Laptop abgelehnt</p>
+      <p>{{ connected === true ? 'Verbunden' : 'Keine Verbindung' }} · {{ openTaps }} offen</p>
+      <p v-if="rejectedTaps > 0" role="alert">{{ rejectedTaps }} Zeiten vom Laptop abgelehnt</p>
       <p>{{ clockLine }}</p>
       <p>{{ persistent ? 'Speicher dauerhaft' : 'Speicher nicht dauerhaft' }}</p>
       <p>{{ pwaState.offlineReady ? 'Offline-Start bereit' : 'Offline-Start nicht verfügbar' }}</p>

@@ -39,6 +39,11 @@ export interface Sender {
   readonly lastError: string | null
   /** null before the first attempt, true after a success, false after a failure. */
   readonly connected: boolean | null
+  /**
+   * Wall time (ms) at which {@link Sender.connected} was last set by an attempt; null before the first one.
+   * The app compares it with the clock sampler's timestamp to show whichever result is newer.
+   */
+  readonly connectedAt: number | null
 }
 
 /**
@@ -57,6 +62,7 @@ export function createSender(options: SenderOptions): Sender {
 
   let lastError: string | null = null
   let connected: boolean | null = null
+  let connectedAt: number | null = null
   let stopped = false
   let running = false
   /** Set by a trigger that arrived during a request; leads to one more pass so it is not lost. */
@@ -75,6 +81,7 @@ export function createSender(options: SenderOptions): Sender {
     }
   }
 
+  /** Cancels the armed retry/poll timer, if any. */
   function clearTimer(): void {
     if (timer !== null) {
       clearTimeout(timer)
@@ -97,15 +104,12 @@ export function createSender(options: SenderOptions): Sender {
     const b = body as Partial<UploadResponse> | null
     const stored = b?.stored
     const rejected = b?.rejected
-    if (
-      !Array.isArray(stored) ||
-      !stored.every((id) => typeof id === 'string') ||
-      !Array.isArray(rejected) ||
-      !rejected.every((r) => r && typeof r.id === 'string')
-    ) {
+    if (!Array.isArray(stored) || !stored.every((id) => typeof id === 'string') || !Array.isArray(rejected)) {
       throw new Error('The server answered with an unexpected body.')
     }
-    return { stored, rejected }
+    // A rejected entry without a string id cannot be matched to an event. Skip just that entry: throwing
+    // would discard the valid `stored` ids as well, and the phone would resend events the laptop already has.
+    return { stored, rejected: rejected.filter((r) => r && typeof r.id === 'string') }
   }
 
   /**
@@ -187,12 +191,14 @@ export function createSender(options: SenderOptions): Sender {
             failures = 0
             lastError = null
             connected = true
+            connectedAt = Date.now()
           }
         } catch (error) {
           if (stopped) return
           failures++
           lastError = error instanceof Error ? error.message : String(error)
           connected = false
+          connectedAt = Date.now()
           notify()
           schedule(BACKOFF_MS[Math.min(failures - 1, BACKOFF_MS.length - 1)])
           return
@@ -225,6 +231,9 @@ export function createSender(options: SenderOptions): Sender {
     },
     get connected() {
       return connected
+    },
+    get connectedAt() {
+      return connectedAt
     },
   }
 }

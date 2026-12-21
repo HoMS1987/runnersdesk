@@ -61,8 +61,9 @@ export interface TimeBase {
  *
  * @remarks
  * Browsers may freeze the monotonic clock while the tab is in the background or the phone sleeps,
- * while the wall clock keeps running. The app calls `checkJump` on `visibilitychange` and `online`
- * (Task 7); this module never listens to window events itself (Spec 6.5).
+ * while the wall clock keeps running. The app calls `checkJump` on `visibilitychange`, and the clock
+ * sampler calls it before every measurement, so a timer that fires on wake before `visibilitychange`
+ * cannot carry a pre-freeze base. This module never listens to window events itself (Spec 6.5).
  * @param clock Clocks to read; defaults to the browser's.
  */
 export function createTimeBase(clock: Clock = systemClock): TimeBase {
@@ -166,11 +167,13 @@ export interface ClockSamplerOptions {
   fetch?: typeof fetch
   /** Clocks to read; defaults to the browser's. */
   clock?: Clock
+  /** Called after every finished measurement, successful or failed, so the screen can refresh. */
+  onChange?: () => void
 }
 
 /** Latest measurement result. */
 export interface ClockOffset {
-  /** Server time minus phone monotonic time, in ms. */
+  /** Server time minus phone monotonic time, in ms (add it to a phone `monoTs` to get server time). */
   offsetMs: number
   /** Network time of the round trip without the server's own processing, in ms. */
   rttMs: number
@@ -198,6 +201,13 @@ export interface ClockSampler {
   stop(): void
   /** Result of the last successful measurement; null before the first one. */
   readonly last: ClockOffset | null
+  /**
+   * Whether the laptop answered the last finished measurement (true) or not (false); null before the first.
+   * A measurement dropped by `stop` or a time base change does not count.
+   */
+  readonly lastOk: boolean | null
+  /** Phone wall time (ms) at which {@link ClockSampler.lastOk} was set; null before the first. */
+  readonly lastAt: number | null
 }
 
 /**
@@ -206,24 +216,40 @@ export interface ClockSampler {
  * @remarks
  * Offset and round trip use the same formulas as the server (Spec 6.5):
  * offset = ((t1 − t0) + (t2 − t3)) / 2, round trip = (t3 − t0) − (t2 − t1).
- * `visibilitychange` and `online` are wired by the app (checkJump, then sampleNow).
+ * The app wires `online` and `visibilitychange` to `sampleNow`; the time base is checked at the start of every measurement.
  */
 export function createClockSampler(options: ClockSamplerOptions): ClockSampler {
   const { store, timeBase, sender } = options
   const clock = options.clock ?? systemClock
 
   let last: ClockOffset | null = null
+  let lastOk: boolean | null = null
+  let lastAt: number | null = null
   let stopped = false
   /** Newest queued or running measurement and the time base it was requested for. */
   let tail: { baseId: string; promise: Promise<void> } | null = null
   let timer: ReturnType<typeof setTimeout> | null = null
 
   async function sample(): Promise<void> {
+    // A timer may fire on wake before visibilitychange; check here so the sample never carries a pre-freeze base.
+    timeBase.checkJump()
     // A change of the time base during the request would make t0 and t3 belong to different bases.
     const baseId = timeBase.id
+    let payload: ClockSamplePayload
     try {
-      const payload = await measure(options.fetch, clock)
-      if (stopped || timeBase.id !== baseId) return
+      payload = await measure(options.fetch, clock)
+    } catch {
+      // Intentionally ignored: offline is normal at the finish line, and a missing sample only
+      // makes the next one more important. No event, `last` stays as it was.
+      if (!stopped) {
+        lastOk = false
+        lastAt = clock.wall()
+        notify()
+      }
+      return
+    }
+    if (stopped || timeBase.id !== baseId) return
+    try {
       await store.record({ type: 'ClockSample', timeBase: baseId, monoTs: payload.t3, wallTs: payload.w3, payload })
       // stop() may have run while the event was being written; stay quiet from then on.
       if (stopped) return
@@ -231,10 +257,21 @@ export function createClockSampler(options: ClockSamplerOptions): ClockSampler {
         offsetMs: (payload.t1 - payload.t0 + (payload.t2 - payload.t3)) / 2,
         rttMs: payload.t3 - payload.t0 - (payload.t2 - payload.t1),
       }
+      lastOk = true
+      lastAt = clock.wall()
       sender.trigger()
+      notify()
     } catch {
-      // Intentionally ignored: offline is normal at the finish line, and a missing sample only
-      // makes the next one more important. No event, `last` stays as it was.
+      // Intentionally ignored: a failing store write is not a network problem and must not look like one.
+    }
+  }
+
+  /** Calls onChange; an error in the UI refresh must never stop the sampler, so it is swallowed. */
+  function notify(): void {
+    try {
+      options.onChange?.()
+    } catch {
+      // Intentionally ignored: measuring matters more than a failed screen refresh.
     }
   }
 
@@ -276,6 +313,12 @@ export function createClockSampler(options: ClockSamplerOptions): ClockSampler {
     },
     get last() {
       return last
+    },
+    get lastOk() {
+      return lastOk
+    },
+    get lastAt() {
+      return lastAt
     },
   }
 }

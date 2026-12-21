@@ -86,6 +86,35 @@ describe('App', () => {
     expect(a.text()).not.toContain('übertragen')
   })
 
+  // The outbox says nothing while nothing is pending, so the clock measurement must also feed the header.
+  it('shows Keine Verbindung within one sampler period after the laptop went away, without a tap', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    try {
+      const behaviour: Behaviour = { clock: true }
+      stubServer(behaviour)
+      const a = await open()
+      await tapButton(a)
+      await vi.waitFor(() => expect(a.text()).toContain('übertragen'))
+      expect(a.text()).toContain('Verbunden')
+
+      behaviour.offline = true
+      await vi.advanceTimersByTimeAsync(10_000)
+      await vi.waitFor(() => expect(a.text()).toContain('Keine Verbindung'))
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  // The backlog counts times the runner tapped; internal clock samples must not inflate it.
+  it('counts only taps as offen, not clock samples', async () => {
+    stubServer({ clock: true, upload: () => json({ stored: [], rejected: [] }) })
+    const a = await open()
+    await vi.waitFor(() => expect(a.text()).toContain('Uhr: +'))
+    await tapButton(a)
+    await vi.waitFor(() => expect(a.text()).toContain('gespeichert'))
+    expect(a.text()).toContain('1 offen')
+  })
+
   it('reports events the laptop rejected', async () => {
     stubServer({ upload: (ids) => json({ stored: [], rejected: ids.map((id) => ({ id, reason: 'invalid' })) }) })
     const a = await open()

@@ -149,7 +149,7 @@ describe('createClockSampler', () => {
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
     store = await openEventStore(uniqueName())
     trigger = vi.fn<() => void>()
-    sender = { trigger, stop: vi.fn(), lastError: null, connected: null }
+    sender = { trigger, stop: vi.fn(), lastError: null, connected: null, connectedAt: null }
   })
 
   afterEach(() => {
@@ -182,6 +182,52 @@ describe('createClockSampler', () => {
     // offset ((5000-1000)+(5010-1040))/2 = 3985, round trip 40 - 10 = 30
     expect(sampler.last).toEqual({ offsetMs: 3985, rttMs: 30 })
     expect(trigger).toHaveBeenCalledTimes(1)
+  })
+
+  // Spec 6.8: the header's connection state also needs the outcome of the clock measurement, because the
+  // outbox says nothing while nothing is pending.
+  it('exposes the outcome and time of its last measurement and reports every change', async () => {
+    const clock = fakeClock()
+    const server = clockServer(clock)
+    let fail = false
+    const onChange = vi.fn()
+    sampler = createClockSampler({
+      store, timeBase: createTimeBase(clock), sender, clock, onChange,
+      fetch: (async (...args: Parameters<typeof fetch>) => {
+        if (fail) throw new TypeError('offline')
+        return server(...args)
+      }) as typeof fetch,
+    })
+    expect(sampler.lastOk).toBeNull()
+    expect(sampler.lastAt).toBeNull()
+
+    await sampler.sampleNow()
+    expect(sampler.lastOk).toBe(true)
+    expect(sampler.lastAt).toBe(1_700_000_000_040)
+    expect(onChange).toHaveBeenCalledTimes(1)
+
+    fail = true
+    clock.advance(500)
+    await sampler.sampleNow()
+    expect(sampler.lastOk).toBe(false)
+    expect(sampler.lastAt).toBe(1_700_000_000_540)
+    expect(onChange).toHaveBeenCalledTimes(2)
+  })
+
+  // Spec 6.5: a timer may fire on wake before visibilitychange; the sample must not carry the frozen base.
+  it('checks the time base before every measurement', async () => {
+    const clock = fakeClock()
+    const base = createTimeBase(clock)
+    const before = base.id
+    sampler = createClockSampler({ store, timeBase: base, sender, clock, fetch: clockServer(clock) as unknown as typeof fetch })
+    await sampler.sampleNow()
+    clock.advance(0, 60_000) // frozen while the phone slept
+    await sampler.sampleNow()
+    expect(base.id).not.toBe(before)
+    const events = await store.list()
+    expect(events).toHaveLength(2)
+    expect(events[0].timeBase).toBe(base.id)
+    expect(events[1].timeBase).toBe(before)
   })
 
   it('stores nothing and does not throw when the network fails', async () => {

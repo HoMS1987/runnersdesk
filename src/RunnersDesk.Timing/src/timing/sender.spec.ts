@@ -201,6 +201,31 @@ describe('sender', () => {
     expect(second.events.map((e) => e.id)).not.toContain(b.id)
   })
 
+  // A malformed entry in `rejected` (null or non-string id) must not throw away the valid part of the answer:
+  // the stored ids were really stored, and discarding them would make the phone resend them forever.
+  it('skips rejected entries without a string id and still applies the rest', async () => {
+    const [a, b] = [await store.record(tap()), await store.record(tap())]
+    const fetchStub = vi.fn(async () =>
+      json({ stored: [a.id], rejected: [{ id: null, reason: 'x' }, { reason: 'y' }, { id: b.id, reason: 'invalid' }, 7] }))
+    start(fetchStub as unknown as typeof fetch).trigger()
+    await settle()
+    expect(await store.counts()).toEqual({ saved: 0, confirmed: 1, rejected: 1 })
+    expect(sender!.connected).toBe(true)
+  })
+
+  // The app compares this moment with the clock sampler's to show the newer connection result (Spec 6.8).
+  it('records when the connection state last changed by an attempt', async () => {
+    await store.record(tap())
+    const failing = vi.fn(async () => { throw new TypeError('offline') })
+    start(failing as unknown as typeof fetch)
+    expect(sender!.connectedAt).toBeNull()
+    const before = Date.now()
+    sender!.trigger()
+    await settle()
+    expect(sender!.connected).toBe(false)
+    expect(sender!.connectedAt).toBeGreaterThanOrEqual(before)
+  })
+
   // The server may answer with ids this batch did not contain; they must not touch other events.
   it('ignores ids in the response that were not in the batch', async () => {
     const early = await store.record(tap())
