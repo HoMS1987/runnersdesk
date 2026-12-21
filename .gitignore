@@ -55,6 +55,8 @@ local.properties
 .idea/
 .vscode/*
 !.vscode/extensions.json
+# Visual Studio starts the browser for the Vue projects from this file
+!.vscode/launch.json
 !.vscode/settings.json
 *.swp
 .DS_Store

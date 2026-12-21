@@ -15,6 +15,8 @@ dist-ssr
 # Editor directories and files
 .vscode/*
 !.vscode/extensions.json
+# Visual Studio starts the browser for the Vue projects from this file
+!.vscode/launch.json
 .idea
 .DS_Store
 *.suo
