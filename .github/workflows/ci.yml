@@ -82,7 +82,8 @@ jobs:
           done
 
   android:
-    # Debug-signed APK of the timing app for hand tests (Android prototype, ADR 0018); not meant for distribution.
+    # APK of the timing app (ADR 0018). Signed with the permanent key when the secrets ANDROID_KEYSTORE_BASE64 and
+    # ANDROID_KEYSTORE_PASSWORD exist, so a new APK installs over an older one; otherwise a debug APK for hand tests.
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -110,11 +111,30 @@ jobs:
 
       - name: Build APK
         working-directory: src/RunnersDesk.Timing/android
-        run: ./gradlew assembleDebug
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          RUNNERSDESK_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          mkdir -p ../apk
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            if [ -z "$RUNNERSDESK_KEYSTORE_PASSWORD" ]; then
+              echo "::error::Secret ANDROID_KEYSTORE_PASSWORD is missing, but ANDROID_KEYSTORE_BASE64 is set."
+              exit 1
+            fi
+            export RUNNERSDESK_KEYSTORE="$RUNNER_TEMP/runnersdesk-release.p12"
+            # The key file exists only for this step.
+            trap 'rm -f "$RUNNERSDESK_KEYSTORE"' EXIT
+            echo "$KEYSTORE_BASE64" | base64 --decode > "$RUNNERSDESK_KEYSTORE"
+            ./gradlew assembleRelease
+            cp app/build/outputs/apk/release/app-release.apk ../apk/runnersdesk-timing.apk
+          else
+            ./gradlew assembleDebug
+            cp app/build/outputs/apk/debug/app-debug.apk ../apk/runnersdesk-timing-debug.apk
+          fi
 
       - uses: actions/upload-artifact@v7
         with:
-          name: runnersdesk-timing-debug-apk
-          path: src/RunnersDesk.Timing/android/app/build/outputs/apk/debug/app-debug.apk
+          name: runnersdesk-timing-apk
+          path: src/RunnersDesk.Timing/apk/
           if-no-files-found: error
           retention-days: 14
