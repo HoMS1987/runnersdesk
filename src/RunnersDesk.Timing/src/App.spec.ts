@@ -342,6 +342,20 @@ describe('App in the Android app', () => {
   /** URLs of all calls the fake server received. */
   const calledUrls = (fetchStub: ReturnType<typeof stubServer>) => fetchStub.mock.calls.map((call) => String(call[0]))
 
+  // The WebView always refuses navigator.storage.persist(), but the data lives in the app's own storage, which only
+  // "Speicher löschen" or uninstalling removes; "nicht dauerhaft" would alarm helpers for nothing (hand test 2026-12-21).
+  it('says Speicher in der App instead of asking the WebView for persistence', async () => {
+    stubServer()
+    const persist = vi.fn(async () => false)
+    Object.defineProperty(navigator, 'storage', { value: { persist }, configurable: true })
+    const a = await open()
+
+    expect(a.text()).toContain('Speicher in der App')
+    expect(a.text()).not.toContain('dauerhaft')
+    expect(persist).not.toHaveBeenCalled()
+    Reflect.deleteProperty(navigator, 'storage')
+  })
+
   // The page is not served by the server, so without an address there is nobody to talk to yet.
   it('asks for the server address and makes no call before it has one', async () => {
     const fetchStub = stubServer()
