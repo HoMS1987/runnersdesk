@@ -131,7 +131,10 @@ Tablet. Sie zeigt keine Namen, nur Startnummern und Zeiten.
   fehlt“ und mehreren laufenden Wettbewerben, steht dort die Uhrzeit mit dem Zusatz „Uhr“ **[V]**.
 - Der Bildschirm darf sich während der Zeitnahme nicht sperren. Über einfaches HTTP im WLAN kann der Browser das nicht
   verhindern (Test vom 2026-12-21 mit Edge auf Android und Safari auf iOS: weder Wake Lock noch stummes Video). Am Laptop
-  ohne Internet erscheint deshalb vor Beginn ein Hinweis, die automatische Sperre auszuschalten **[V]**. Im
+  ohne Internet erscheint deshalb vor Beginn ein Hinweis, die automatische Sperre so lang wie möglich zu stellen **[V]**.
+  Manche Android-Handys erlauben kein „Nie“, sondern z. B. höchstens 1 Stunde. Weil jeder Tipp die Zeit neu startet,
+  zählen nur ruhige Phasen. War der Bildschirm doch aus, sagt das Handy danach Bescheid und erinnert an die Einstellung
+  **[V]**. Im
   Server-Betrieb mit HTTPS soll die App den Bildschirm selbst anhalten; das ist noch nicht getestet **[V]**.
 - Die Rundenzählung beim Stundenlauf hat einen eigenen Abschnitt, siehe unten.
 
