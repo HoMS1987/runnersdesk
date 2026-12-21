@@ -4,5 +4,8 @@
     <StartupCommand>npm run dev</StartupCommand>
     <BuildCommand>npm run build</BuildCommand>
     <BuildOutputFolder>$(MSBuildProjectDirectory)\dist</BuildOutputFolder>
+    <!-- Test Explorer runs the Vitest tests next to the code (needs Vitest 4, see ADR 0028) -->
+    <JavaScriptTestFramework>Vitest</JavaScriptTestFramework>
+    <JavaScriptTestRoot>src\</JavaScriptTestRoot>
   </PropertyGroup>
 </Project>

@@ -21,7 +21,8 @@ workload "ASP.NET and web development".
 | `src/RunnersDesk.Server` | ASP.NET Core server, serves both interfaces |
 | `src/RunnersDesk.Admin` | Admin interface (Vue), served at `/` |
 | `src/RunnersDesk.Timing` | Timing app for phones (Vue), served at `/t/` |
-| `tests/RunnersDesk.Server.Tests` | xUnit v3 tests |
+| `tests/RunnersDesk.Server.Tests` | xUnit v3 tests for the server |
+| `src/*/src/**/*.spec.ts` | Vitest tests for the interfaces, next to the code they test |
 
 In Visual Studio, open `RunnersDesk.slnx` and start the launch profile "RunnersDesk": it runs the server on port
 5080 and the Vite dev servers on ports 5173 (admin) and 5174 (timing). From the command line:
@@ -31,11 +32,16 @@ npm ci --prefix src/RunnersDesk.Admin
 npm ci --prefix src/RunnersDesk.Timing
 dotnet build RunnersDesk.slnx
 dotnet test --solution RunnersDesk.slnx
+npm test --prefix src/RunnersDesk.Admin
+npm test --prefix src/RunnersDesk.Timing
 dotnet run --project src/RunnersDesk.Server
 ```
 
 Settings live in `runnersdesk.toml` in the data directory (ADR 0024). While developing that is `.data/` in the
 repository, which Git ignores.
+
+Visual Studio's Test Explorer lists both the .NET and the Vitest tests. `npm run test:watch` in an interface folder
+reruns its tests on every change.
 
 ## Documents (German)
 
