@@ -152,7 +152,8 @@ Details und Quellen: [tech-analyse.md](../tech-analyse.md), Abschnitt 1 und 2.
 - **Konfigurationsdateien** in TOML **[E]** ([ADR 0024](../adrs/0024-konfigurationsdateien-in-toml.md)). Eine Datei
   `runnersdesk.toml` nur für den Betrieb (Port, Datenbank, Ordner); Einstellungen von Verein und Personen bleiben in
   der Datenbank **[V]**. Änderungen werden wenn möglich zur Laufzeit übernommen **[E]**; Port, Datenbank und Ordner
-  erst nach einem Neustart **[V]**.
+  erst nach einem Neustart **[V]**. In der Oberfläche unter Einstellungen › Betrieb: lokal änderbar, die Oberfläche
+  schreibt dann die Datei und meldet „Neustart nötig“, wo das zutrifft; auf dem Server nur zur Ansicht **[E]**.
 
 ### 6.3 Datenmodell (Skizze) [V]
 

@@ -22,6 +22,10 @@ Vorschläge zur Umsetzung, bis zum ersten Release änderbar:
 - Es gibt eine Datei, `runnersdesk.toml`, im Datenordner. Sie enthält nur, was den Betrieb betrifft: Port, Adresse,
   Datenbank, Ordner, Protokollierung.
 - Ohne Datei startet das Programm mit sinnvollen Standardwerten. Ehrenamtliche müssen sie nie öffnen.
+- Ergänzung vom 2026-12-21, vom Eigentümer entschieden: Die Oberfläche zeigt die Betriebswerte unter Einstellungen ›
+  Betrieb. Bei der lokalen Installation lassen sie sich dort ändern; die Oberfläche schreibt dann `runnersdesk.toml` und
+  meldet „Neustart nötig“, wo das zutrifft. Auf dem Server sind sie nur zu sehen, mit Herkunft (Datei oder
+  Umgebungsvariable), weil die Datei dort meist schreibgeschützt ist und der Betreiber sie pflegt.
 - Einstellungen des Vereins und der Personen, z. B. Altersklassen, Farben und Sortierung, bleiben in der Datenbank. Dort
   sind sie je Verein getrennt, Teil der Sicherung und über die Oberfläche änderbar.
 - Umgebungsvariablen haben Vorrang vor der Datei. Auf dem Server kommen Passwörter so aus Kubernetes-Secrets und stehen

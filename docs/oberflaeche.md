@@ -68,6 +68,16 @@ Vorschläge **[V]**:
 - Anzeige-Einstellungen wie Sortierung, Design und Sprache: Der Verein gibt einen Ausgangswert vor, jede Person kann für sich
   abweichen **[E]**. Ändert der Verein den Ausgangswert, bleibt eine eigene Wahl erhalten.
 - Was Ergebnisse oder Daten betrifft, z. B. Altersklassen, Startgebühren und Löschfristen, stellt nur der Verein ein **[E]**.
+- Aufbau **[V]**: Die Einstellungen erreicht man oben rechts neben der Läuferdatei, weil beide außerhalb der Veranstaltung
+  liegen. Links stehen die Bereiche „Für mich“, „Verein“, „Wertung“, „Datenschutz“, „Benutzer“, „Sicherung“ und
+  „Betrieb“. Je nach Rolle sind nur die passenden Bereiche zu sehen.
+- „Für mich“ bietet je Wert „Wie Verein (…)“ und die eigenen Möglichkeiten an. Unter „Verein“ steht bei jedem
+  Ausgangswert, wie viele Personen eine eigene Wahl haben **[V]**.
+- Was zu einer einzelnen Veranstaltung gehört, z. B. Wettbewerbe, Startzeiten und Gebühren, steht unter „Vorbereiten“ in
+  der Veranstaltung, nicht in den Einstellungen **[V]**.
+- Betriebswerte aus `runnersdesk.toml` (Port, Adresse, Ordner) stehen unter „Betrieb“: lokal änderbar mit dem Hinweis
+  „Neustart nötig“, wo das zutrifft, auf dem Server nur zur Ansicht mit Herkunft der Werte **[E]**
+  ([ADR 0024](adrs/0024-konfigurationsdateien-in-toml.md)).
 
 ## Übungsmodus und Online-Demo
 
@@ -128,4 +138,5 @@ Teilnehmer und Meldungen werden getrennt gezählt.
 
 [Klickbare Wegwerf-Skizzen](https://claude.ai/artifact/AP9EX1Dw9Yb8AxfZACDZPE) (nur für den Eigentümer sichtbar) zeigen Übersicht, Meldeliste und
 Abgleich am Ziel, hell und dunkel, für Notebook und großen Monitor. Sie sind kein Produktcode. Die Rückmeldungen dazu laufen noch. Die Seite „Handy“ zeigt
-die Zeitnahme am Ziel (Handy und Tablet) und den Vorposten.
+die Zeitnahme am Ziel (Handy und Tablet) und den Vorposten, die Seite „Einstellungen“ die Bereiche „Für mich“, „Verein“
+und „Betrieb“ (Laptop und Server).
