@@ -1,48 +1,212 @@
 <script setup lang="ts">
-import { onMounted, onUnmounted, ref } from 'vue'
+/**
+ * Raw timing screen of the phone (Spec 6.8): one large "Zeit" button, a list of the recorded times
+ * with their stored status, and a header with connection, backlog, clock and storage information.
+ *
+ * Lifecycle (Spec 6.2, 6.5, 6.6): this component owns the event store, time base, sender and clock
+ * sampler. It never shows "übertragen" before the store says `confirmed`, and it never reloads the page.
+ */
+import { computed, onMounted, onUnmounted, ref } from 'vue'
+import { createClockSampler, createTimeBase, monoNow, type ClockOffset, type ClockSampler, type TimeBase } from './timing/clock'
+import { openEventStore, type EventCounts, type EventStatus, type EventStore } from './timing/eventStore'
+import { createSender, type Sender } from './timing/sender'
+import { pwaState } from './pwa'
 
-interface Status {
-  product: string
-  version: string
-  settingsError: string | null
+const props = withDefaults(defineProps<{
+  /** Name of the IndexedDB database; tests pass a unique one so they do not share events. */
+  dbName?: string
+}>(), { dbName: 'runnersdesk-timing' })
+
+/** One row of the list. */
+interface Row {
+  id: string
+  seq: number
+  /** Phone wall time, already formatted for display. */
+  time: string
+  /** Status word taken from the stored status only, never guessed. */
+  status: string
 }
 
-// The browser often opens before the server is ready, and the laptop can be away for a moment;
-// keep asking until it answers.
-const retryAfterMs = 2000
+const statusWord: Record<EventStatus, string> = {
+  saved: 'gespeichert',
+  confirmed: 'übertragen',
+  rejected: 'abgelehnt',
+}
 
-const status = ref<Status | null>(null)
-const failed = ref(false)
-let retry: ReturnType<typeof setTimeout> | undefined
+const rows = ref<Row[]>([])
+const counts = ref<EventCounts>({ saved: 0, confirmed: 0, rejected: 0 })
+const connected = ref<boolean | null>(null)
+const clockOffset = ref<ClockOffset | null>(null)
+const persistent = ref(false)
+const tapError = ref(false)
 
-async function loadStatus() {
+let store: EventStore | undefined
+/** Created at once (it needs no I/O) so a tap that arrives while the database opens still gets its time base. */
+const timeBase: TimeBase = createTimeBase()
+/** Resolves with the store once the database is open; a tap during startup waits for it instead of being dropped. */
+let resolveStore: (opened: EventStore) => void = () => {}
+const storeReady = new Promise<EventStore>((resolve) => {
+  resolveStore = resolve
+})
+let sender: Sender | undefined
+let sampler: ClockSampler | undefined
+/** Set on unmount so work that finishes later does not touch a closed store. */
+let disposed = false
+
+/** Formats a Unix time in ms as local HH:MM:SS,s with one decimal (tenths are cut, not rounded, so 59.96 s never shows 60,0). */
+function formatWallTime(wallTs: number): string {
+  const d = new Date(wallTs)
+  const two = (n: number) => String(n).padStart(2, '0')
+  const tenth = Math.floor(d.getMilliseconds() / 100)
+  return `${two(d.getHours())}:${two(d.getMinutes())}:${two(d.getSeconds())},${tenth}`
+}
+
+/** Formats the clock offset in seconds with sign and German comma, e.g. "+0,03". */
+function formatOffset(offsetMs: number): string {
+  const text = (offsetMs / 1000).toFixed(2)
+  // A value that rounds to zero is shown as "+0,00" rather than "-0,00".
+  const signed = Number(text) === 0 ? '+0.00' : offsetMs < 0 ? text : `+${text}`
+  return signed.replace('.', ',')
+}
+
+const clockLine = computed(() =>
+  clockOffset.value
+    ? `Uhr: ${formatOffset(clockOffset.value.offsetMs)} s (Laufzeit ${Math.round(clockOffset.value.rttMs)} ms)`
+    : 'Uhr nicht abgeglichen',
+)
+
+/** Reloads list, counts and live values from the store and the helpers. */
+async function refresh(): Promise<void> {
+  if (disposed || !store) return
   try {
-    const response = await fetch('/api/status')
-    if (!response.ok) throw new Error(`HTTP ${response.status}`)
-    status.value = (await response.json()) as Status
-    failed.value = false
+    const [events, newCounts] = await Promise.all([store.list(), store.counts()])
+    if (disposed) return
+    // Only taps are listed; clock samples are internal events the runner does not need to see.
+    rows.value = events
+      .filter((e) => e.type === 'Tap')
+      .map((e) => ({ id: e.id, seq: e.seq, time: formatWallTime(e.wallTs), status: statusWord[e.status] }))
+    counts.value = newCounts
+    connected.value = sender?.connected ?? null
+    clockOffset.value = sampler?.last ?? null
   } catch {
-    failed.value = true
-    retry = setTimeout(loadStatus, retryAfterMs)
+    // The store may be closing while a late callback arrives; the next refresh shows the truth.
   }
 }
 
-onMounted(loadStatus)
-onUnmounted(() => clearTimeout(retry))
+/**
+ * Records a time. Storing comes first and the network is never awaited, so a slow or missing
+ * laptop cannot delay or lose a tap (Spec 6.2).
+ */
+async function tap(): Promise<void> {
+  // Read the clocks first: the time belongs to the moment of the tap, not to when the write finishes.
+  const monoTs = monoNow()
+  const wallTs = Date.now()
+  try {
+    const target = await storeReady
+    await target.record({ type: 'Tap', timeBase: timeBase.id, monoTs, wallTs, payload: null })
+    tapError.value = false
+  } catch {
+    tapError.value = true
+    return
+  }
+  await refresh()
+  sender?.trigger()
+}
+
+/** The network came back: send what is open and measure the clock again. */
+function onOnline(): void {
+  sender?.trigger()
+  void sampler?.sampleNow().then(refresh)
+}
+
+/** Returning to the page may follow a suspended phone; check the clock base before measuring (Spec 6.5). */
+function onVisibility(): void {
+  if (document.visibilityState !== 'visible') return
+  timeBase.checkJump()
+  void sampler?.sampleNow().then(refresh)
+  sender?.trigger()
+}
+
+/** Asks the browser to keep the stored times; only possible in a secure context (Spec 6.1). */
+async function requestPersistence(): Promise<void> {
+  try {
+    if (window.isSecureContext && navigator.storage?.persist) {
+      persistent.value = await navigator.storage.persist()
+    }
+  } catch {
+    // Not granted counts as "nicht dauerhaft"; the times are still saved.
+  }
+}
+
+onMounted(async () => {
+  const opened = await openEventStore(props.dbName)
+  if (disposed) {
+    // Unmounted while the database was opening.
+    opened.close()
+    return
+  }
+  store = opened
+  resolveStore(opened)
+  sender = createSender({ store, onChange: () => void refresh() })
+  sampler = createClockSampler({ store, timeBase, sender })
+  window.addEventListener('online', onOnline)
+  document.addEventListener('visibilitychange', onVisibility)
+  await refresh()
+  void requestPersistence()
+})
+
+onUnmounted(() => {
+  disposed = true
+  sender?.stop()
+  sampler?.stop()
+  window.removeEventListener('online', onOnline)
+  document.removeEventListener('visibilitychange', onVisibility)
+  store?.close()
+})
 </script>
 
 <template>
   <main>
-    <h1>RunnersDesk Zeitnahme</h1>
-    <p v-if="status">Version {{ status.version }}</p>
-    <p v-else-if="failed">Keine Verbindung zum Laptop. Neuer Versuch läuft …</p>
-    <p v-else>Verbinde mit dem Laptop …</p>
-    <p v-if="status?.settingsError" role="alert">Fehler in den Einstellungen: {{ status.settingsError }}</p>
+    <h1>RunnersDesk Zeitnahme (Test)</h1>
+
+    <header>
+      <p>{{ connected === true ? 'Verbunden' : 'Keine Verbindung' }} · {{ counts.saved }} offen</p>
+      <p v-if="counts.rejected > 0" role="alert">{{ counts.rejected }} Zeiten vom Laptop abgelehnt</p>
+      <p>{{ clockLine }}</p>
+      <p>{{ persistent ? 'Speicher dauerhaft' : 'Speicher nicht dauerhaft' }}</p>
+      <p>{{ pwaState.offlineReady ? 'Offline-Start bereit' : 'Offline-Start nicht verfügbar' }}</p>
+      <p v-if="pwaState.needRefresh">Neue Version beim nächsten Öffnen</p>
+    </header>
+
+    <!-- Never disabled: fast repeated taps must all be stored. -->
+    <button type="button" class="tap" @click="tap">Zeit</button>
+    <p v-if="tapError" role="alert">Zeit konnte nicht gespeichert werden</p>
+
+    <ul>
+      <li v-for="row in rows" :key="row.id">#{{ row.seq }} {{ row.time }} {{ row.status }}</li>
+    </ul>
   </main>
 </template>
 
 <style scoped>
 main {
   padding: 1rem;
+}
+
+header p {
+  margin: 0.25rem 0;
+}
+
+.tap {
+  width: 100%;
+  min-height: 8rem;
+  margin: 1rem 0;
+  font-size: 2.5rem;
+}
+
+ul {
+  list-style: none;
+  padding: 0;
+  font-variant-numeric: tabular-nums;
 }
 </style>

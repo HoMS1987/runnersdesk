@@ -17,6 +17,8 @@ env:
   TESTINGPLATFORM_TELEMETRY_OPTOUT: true
   # OSI-approved licences only (ADR 0012); keep in step with build/allowed-licenses.json
   ALLOWED_NPM_LICENSES: 0BSD;Apache-2.0;BlueOak-1.0.0;BSD-2-Clause;BSD-3-Clause;ISC;MIT;MPL-2.0;Zlib
+  # Packages used only at build time and not shipped may also be CC-BY-4.0 (ADR 0012)
+  ALLOWED_NPM_BUILD_LICENSES: 0BSD;Apache-2.0;BlueOak-1.0.0;BSD-2-Clause;BSD-3-Clause;ISC;MIT;MPL-2.0;Zlib;CC-BY-4.0
 
 jobs:
   build:
@@ -58,7 +60,10 @@ jobs:
             --allowed-license-types build/allowed-licenses.json --exclude-projects-matching "*.esproj" --error-only
 
       - name: Check licences of npm packages
+        # Shipped packages (dependencies) are checked strictly; build-time packages (devDependencies) may add
+        # CC-BY-4.0 (ADR 0012)
         run: |
           for app in src/RunnersDesk.Admin src/RunnersDesk.Timing; do
-            npx --yes license-checker-rseidelsohn@5.0.1 --start "$app" --excludePrivatePackages --onlyAllow "$ALLOWED_NPM_LICENSES"
+            npx --yes license-checker-rseidelsohn@5.0.1 --start "$app" --excludePrivatePackages --production --onlyAllow "$ALLOWED_NPM_LICENSES"
+            npx --yes license-checker-rseidelsohn@5.0.1 --start "$app" --excludePrivatePackages --development --onlyAllow "$ALLOWED_NPM_BUILD_LICENSES"
           done
