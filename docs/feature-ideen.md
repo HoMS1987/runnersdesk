@@ -73,7 +73,7 @@ Die Einschätzungen sind technisch begründet, aber noch nicht geprüft.
 
 | Variante | Zusätzliche Hardware | Einschätzung |
 |---|---|---|
-| Vorposten: Helfer tippt Startnummern einige hundert Meter vor dem Ziel | keine | Favorit, nur eine weitere Rolle in der Zeitnahme-App; braucht dort eine Verbindung |
+| Vorposten: Helfer tippt Startnummern einige hundert Meter vor dem Ziel | keine | Favorit, nur eine weitere Rolle in der Zeitnahme-App; braucht dort eine Verbindung. Seit 2026-12-21 Anforderung A-104 in Stufe 1, Teil der gemeinsamen Warteliste (Gesamtdesign 6.4) |
 | Prognose aus Rundenzeiten oder Zwischenzeiten | keine | Favorit für Rundenläufe und Stundenlauf |
 | Startnummern per Handykamera erkennen | keine | Test in einer späteren Stufe vorgesehen; verdeckte Nummern, Licht und Datenschutz sind offen |
 | Bluetooth-Tags | Tag pro Läufer | ungenau bei der Entfernung, Kosten und Aufwand für Ausgabe, Rückgabe und Batterien; Empfang nur mit der Android-App |

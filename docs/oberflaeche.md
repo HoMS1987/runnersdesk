@@ -1,6 +1,6 @@
 # Oberfläche
 
-Stand: 2026-12-20. Anforderungen an Aufbau und Verhalten der Verwaltungsoberfläche. Farben, Icon und Animation stehen in
+Stand: 2026-12-21. Anforderungen an Aufbau und Verhalten der Verwaltungsoberfläche und der Zeitnahme am Handy und Tablet. Farben, Icon und Animation stehen in
 [erscheinungsbild.md](erscheinungsbild.md). Kennzeichnung: **[E]** vom Eigentümer entschieden oder bestätigt,
 **[V]** Vorschlag, **[O]** offen.
 
@@ -76,6 +76,40 @@ Vorschläge **[V]**:
 - Er eignet sich auch für eine Online-Demo (Idee des Eigentümers), später. Dafür nötig **[V]**: eigener Bereich je Besucher, automatisches Löschen,
   Hinweis gegen echte Namen, Grenzen gegen Missbrauch.
 
+## Zeitnahme am Handy und Tablet
+
+Die Zeitnahme ist eine eigene, schlichte Web-App ([ADR 0006](adrs/0006-zeitnahme-als-eigene-web-app.md)) für Handy und
+Tablet. Sie zeigt keine Namen, nur Startnummern und Zeiten.
+
+- Startnummern lassen sich eintippen, sobald die Läufer in Sicht sind. Jede Nummer steht dann als Kachel bereit; ein Tipp
+  auf die Kachel nimmt die Zeit **[E]**.
+- Die bisherigen Einträge stehen mit Startnummer und Zeit in einer Liste. Dort lässt sich eine falsche Nummer korrigieren
+  **[E]**. Weitere Korrekturen: Eintrag streichen, zwei Einträge tauschen, letzten Tipp rückgängig machen. Jede Korrektur ist
+  ein eigener Eintrag, nichts wird gelöscht **[V]**.
+- Die Taste „Zeit ohne Nummer“ nimmt sofort eine Zeit, auch wenn die Nummer noch nicht eingetippt oder nicht lesbar ist.
+  Die Nummer wird in der Liste nachgetragen **[V]**.
+- Ein Bildschirm für alle Verfahren **[E]**: Wer allein arbeitet, tippt Nummern und Kacheln. Beim Zwei-Personen-Verfahren
+  tippt eine Person nur „Zeit ohne Nummer“, die andere nur die Nummern in Einlaufreihenfolge.
+- Mehrere Geräte teilen sich eine Warteliste **[E]**: Was ein Vorposten oder ein Zeitnehmer eintippt, erscheint auf allen
+  Handys am Ziel in der Reihenfolge der Eingabe. Wird eine Kachel angetippt, verschwindet sie auf allen Geräten. Ohne
+  Verbindung arbeitet jedes Handy mit seiner eigenen Liste weiter.
+- Ein Handy kann auf einen oder mehrere Wettbewerbe beschränkt werden und zeigt dann nur deren Kacheln **[E]**. Die
+  Auswahl nennt je Wettbewerb, wie viele Läufer noch unterwegs sind. Ohne Einstellung sieht jeder alle **[V]**.
+- Sind alle gestarteten Läufer eines Wettbewerbs erfasst, melden die Geräte das. Ein Gerät, das auf diesen Wettbewerb
+  beschränkt ist, bietet an, bei allen zu helfen oder gezielt einen weiteren Wettbewerb dazuzunehmen **[E]**.
+  Als gestartet gilt jede Meldung mit Startnummer ohne den Status „nicht angetreten“ oder „aufgegeben“ **[V]**.
+- Statt eines Handys kann auch ein Tablet die Zeiten nehmen **[E]**. Im Querformat stehen die Warteliste mit größeren
+  Kacheln links, Einträge und Zahlenfeld rechts **[V]**.
+- Kacheln bleiben an ihrem Platz, bis eine Lücke gefahrlos geschlossen werden kann, damit bei dichtem Einlauf kein Tipp die
+  falsche Nummer trifft. Im Feldtest zu prüfen **[V]**.
+- Warnung schon beim Eintippen: Nummer nicht vergeben (A-56) oder schon im Ziel **[V]**.
+- Eigenes, großes Zahlenfeld statt der Handy-Tastatur, Hochformat, mit einer Hand bedienbar, starker Kontrast für die
+  Sonne **[V]**.
+- Statuszeile: verbunden oder nicht, Zahl der noch nicht übertragenen Zeiten, Uhr abgeglichen **[V]**.
+- Der Bildschirm darf sich während der Zeitnahme nicht sperren. Ob der Browser das über einfaches HTTP verhindern kann,
+  ist nicht geprüft; sonst erscheint ein Hinweis, die automatische Sperre auszuschalten **[O]**.
+- Die Rundenzählung beim Stundenlauf bekommt eine eigene Skizze **[O]**.
+
 ## Begriffe
 
 In der Oberfläche steht für dieselbe Sache immer dasselbe Wort **[E]**:
@@ -93,4 +127,5 @@ Teilnehmer und Meldungen werden getrennt gezählt.
 ## Skizzen
 
 [Klickbare Wegwerf-Skizzen](https://claude.ai/artifact/AP9EX1Dw9Yb8AxfZACDZPE) (nur für den Eigentümer sichtbar) zeigen Übersicht, Meldeliste und
-Abgleich am Ziel, hell und dunkel, für Notebook und großen Monitor. Sie sind kein Produktcode. Die Rückmeldungen dazu laufen noch.
+Abgleich am Ziel, hell und dunkel, für Notebook und großen Monitor. Sie sind kein Produktcode. Die Rückmeldungen dazu laufen noch. Die Seite „Handy“ zeigt
+die Zeitnahme am Ziel (Handy und Tablet) und den Vorposten.

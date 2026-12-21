@@ -6,7 +6,7 @@
 # RunnersDesk – Software für Laufveranstaltungen: Anforderungen
 
 Entwurf zur Abstimmung mit interessierten Vereinen
-Stand: 19.12.2026
+Stand: 21.12.2026
 
 ## Worum es geht
 
@@ -120,10 +120,18 @@ Am Ende stehen Fragen an den Verein. Die Antworten fließen direkt in die nächs
 | A-52 | Werden Zeiten gleichzeitig mit der Stoppuhr und mit Handys genommen, bleiben beide getrennt erhalten. Der Verein legt fest, welche gelten, und kann die Abweichungen je Startnummer vergleichen. | 1 |
 | A-53 | Für Android-Handys gibt es zusätzlich eine App, die sich direkt vom Laptop installieren lässt. Sie ist freiwillig, die Zeitnahme im Browser bleibt möglich. | Später |
 | A-54 | Zeiten aus anderen Zeitmessprogrammen oder Chip-Systemen können als Text- oder CSV-Datei übernommen werden. Danach zeigt die Software, was übernommen wurde, was nicht und warum. | 1 |
-| A-55 | Wird dieselbe Startnummer innerhalb weniger Sekunden doppelt erfasst, zählt sie nur einmal. | 1 |
+| A-55 | Wird dieselbe Startnummer innerhalb weniger Sekunden doppelt erfasst, zählt sie nur einmal, mit der früheren Zeit. Liegen die Zeiten mehr als eine Sekunde auseinander, kommt der Fall auf die Prüfliste. | 1 |
 | A-56 | Das Handy warnt sofort, wenn eine Startnummer nicht vergeben ist, z. B. bei einem Zahlendreher. | 1 |
 | A-57 | Teilnehmende können als nicht angetreten, aufgegeben oder disqualifiziert (mit Grund) gekennzeichnet werden. | 1 |
 | A-58 | Am Ziel genügt ein eigenes WLAN ohne Internet, z. B. über einen kleinen Router. Die Software erklärt die Einrichtung Schritt für Schritt. | 1 |
+| A-100 | Startnummern lassen sich am Handy schon eintippen, sobald die Läufer in Sicht kommen. Läuft jemand durchs Ziel, genügt ein Tipp auf seine Nummer. | 1 |
+| A-101 | Ist eine Nummer nicht eingetippt oder nicht lesbar, wird trotzdem sofort eine Zeit genommen. Die Nummer wird danach nachgetragen. | 1 |
+| A-102 | Die erfassten Nummern und Zeiten stehen am Handy in einer Liste. Dort lassen sich Nummern korrigieren, Einträge streichen und vertauschte Nummern tauschen. Nichts geht dabei verloren. | 1 |
+| A-103 | Mehrere Zeitnehmer teilen sich eine gemeinsame Liste der erwarteten Nummern. Wurde eine Nummer auf einem Handy erfasst, verschwindet sie auf allen anderen. | 1 |
+| A-104 | Ein Helfer einige hundert Meter vor dem Ziel kann Startnummern eintippen. Sie stehen dann am Ziel schon bereit. | 1 |
+| A-105 | Ein Handy kann auf einzelne Wettbewerbe beschränkt werden. Sind alle gestarteten Läufer eines Wettbewerbs im Ziel, meldet die Software das. Wer dafür zuständig war, kann dann bei allen helfen oder sich gezielt einen weiteren Wettbewerb dazunehmen. | 1 |
+| A-106 | Statt eines Handys kann auch ein Tablet die Zeiten nehmen. | 1 |
+| A-107 | Läuft die Software auf einem Server, können Handys ihre Zeiten auch über das Mobilfunknetz schicken, z. B. wenn das WLAN nicht bis zum Vorposten reicht. Ohne Internet geht es über das WLAN am Ziel weiter. | Später |
 
 ## 6. Ergebnisse und Urkunden
 
@@ -230,8 +238,8 @@ Diese Fragen helfen, die Anforderungen an die Praxis des Vereins anzupassen.
 11. Was an dieser Liste ist überflüssig, was fehlt?
 12. Wer im Verein hätte Lust, eine erste Testversion bei einem Lauf parallel zum gewohnten
     Ablauf auszuprobieren?
-13. Wäre es am Ziel hilfreich, schon vorher zu sehen, wer gleich ankommt? Eine Idee: Eine Person
-    steht einige hundert Meter vor dem Ziel und tippt die Startnummern ins Handy.
+13. Würdet ihr einen Helfer einige hundert Meter vor dem Ziel einsetzen, der die Startnummern ins
+    Handy tippt (A-104)? Reicht euer WLAN bis dorthin, oder gibt es dort Handyempfang?
 14. Nehmen regelmäßig Läuferinnen und Läufer aus dem Ausland teil, z. B. aus Polen? Welche
     Unterlagen wären in deren Sprache hilfreich?
 

@@ -237,6 +237,20 @@ Grundlage: [tech-analyse.md](../tech-analyse.md), Abschnitt 3. Vom Eigentümer b
 - **Doppelte Erfassung** derselben Startnummer innerhalb weniger Sekunden wird zusammengefasst **[E]**. Die
   Ereignisse bleiben gespeichert, nur die Auswertung zählt sie einmal. Das Zeitfenster ist voreingestellt und
   deutlich kürzer als eine Runde **[V]**.
+  - Liegen die Zeiten höchstens 1 Sekunde auseinander, gilt die frühere; ein späterer Tipp ist eher ein Nachtippen.
+    Liegen sie weiter auseinander, kommt der Fall auf die Prüfliste **[E]**.
+- **Gemeinsame Warteliste** mehrerer Geräte **[E]** (A-100 bis A-104, Vorposten in Stufe 1): Startnummern, die ein Vorposten oder ein Zeitnehmer vorab eintippt,
+  erscheinen auf allen Handys am Ziel als Kacheln. Ein Tipp auf die Kachel nimmt die Zeit, die Kachel verschwindet dann
+  auf allen Geräten. Die Liste ist eine Projektion aus dem Ereignisprotokoll; sie verteilt nur Arbeit und erzeugt selbst
+  nie eine Zeit. Ohne Verbindung arbeitet jedes Handy mit seiner Liste weiter; doppelte Zeiten fängt die Regel oben ab.
+  Zwei „Zeit ohne Nummer“ verschiedener Geräte kurz nacheinander lassen sich nicht sicher einem Läufer zuordnen und
+  stehen als „vermutlich derselbe Läufer“ auf der Prüfliste **[V]**. Bedienung: [oberflaeche.md](../oberflaeche.md).
+- **Wettbewerb abgeschlossen** **[E]**: Sind alle gestarteten Läufer eines Wettbewerbs erfasst, melden das die Geräte
+  und der Laptop. Ein auf diesen Wettbewerb beschränktes Gerät bietet an, bei allen zu helfen oder gezielt einen weiteren
+  Wettbewerb dazuzunehmen, z. B. wenn dort nur noch wenige Läufer unterwegs sind (A-105). Gestartet ist
+  jede Meldung mit Startnummer ohne Status „nicht angetreten“ oder „aufgegeben“ **[V]**; fehlt dieser Status, wird
+  der Wettbewerb nie abgeschlossen, deshalb zeigt der Laptop die noch Fehlenden an **[V]**.
+- **Tablets** nehmen Zeiten genauso wie Handys, mit eigener Aufteilung im Querformat **[E]**.
 - **Abgleichansicht** **[E]**: Zeiten und Startnummern nebeneinander, Abweichungen farbig und zusätzlich mit
   Symbol, damit die Anzeige auch bei Farbsehschwäche lesbar ist **[V]**.
 - **Warnung bei unbekannter Startnummer** am Handy **[E]**. Das Gerät erhält dafür nur die vergebenen Nummern,
@@ -269,6 +283,14 @@ Handys und Laptop brauchen ein gemeinsames WLAN, aber kein Internet. Reihenfolge
    - Windows bietet Programmen eine eigene Schnittstelle (Wi-Fi Direct im „Legacy Mode“), mit der der Laptop
      als normaler Zugangspunkt auftritt. Damit könnte die Software das WLAN selbst starten. Ob das mit
      üblichen WLAN-Karten und mehreren Handys stabil läuft, zeigt ein Test **[O]**.
+
+**Im Serverbetrieb** senden die Handys über Mobilfunk direkt an den Server; das WLAN zum Laptop am Ziel ist der
+Rückfallweg **[E]**, Stufe „Später“ (A-107). Ist die Veranstaltung an einen Laptop ausgeliehen, dient der Server nur
+als Weiterleitung: Er sammelt die Zeiten in einem Postfach und gibt sie an den Laptop weiter, sobald dieser Internet hat.
+In die ausgeliehene Veranstaltung schreibt er nichts, die Sperre aus 6.10 bleibt **[E]**
+([ADR 0025](../adrs/0025-server-als-weiterleitung-fuer-zeiten.md)). Schon in Stufe 1 vorzusehen **[E]**: eindeutige
+Ereignis-IDs (vorhanden), eine Geräte-Freigabe, die später auch der Server prüfen kann, und keine Namen in
+Zeitnahme-Ereignissen.
 
 Ein zweiter QR-Code kann die Handys direkt mit dem WLAN verbinden **[V]**. Im Feldtest zu prüfen **[O]**:
 Reichweite, Zahl der Handys und ob sie ohne Internet im WLAN bleiben oder zu Mobilfunk wechseln.
