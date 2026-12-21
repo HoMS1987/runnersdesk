@@ -1,4 +1,5 @@
 using System.Text.Json.Serialization;
+using Microsoft.AspNetCore.SignalR;
 using Microsoft.EntityFrameworkCore;
 
 namespace RunnersDesk.Server.Timing;
@@ -61,7 +62,7 @@ public static class TimingEndpoints
     private static double UnixMilliseconds(TimeProvider time) =>
         (time.GetUtcNow() - DateTimeOffset.UnixEpoch).TotalMilliseconds;
 
-    /// <summary>Registers the clock, the database and the event store.</summary>
+    /// <summary>Registers the clock, the database, the event store and SignalR.</summary>
     /// <param name="builder">The application builder.</param>
     /// <param name="dataDirectory">Folder of the database file <c>runnersdesk.db</c>.</param>
     public static void AddTiming(this WebApplicationBuilder builder, string dataDirectory)
@@ -76,6 +77,8 @@ public static class TimingEndpoints
             o.UseSqlite($"Data Source={Path.Combine(dataDirectory, "runnersdesk.db")};Pooling=False"));
         // Scoped because it uses the scoped DbContext; one instance per request.
         builder.Services.AddScoped<EventStore>();
+        // SignalR only pushes news to the admin interface (ADR 0029); it never carries times or events.
+        builder.Services.AddSignalR();
     }
 
     /// <summary>Creates the database or brings it to the current schema (EF Core migrations, Spec 6.3).</summary>
@@ -89,7 +92,7 @@ public static class TimingEndpoints
         await db.Database.MigrateAsync().ConfigureAwait(false);
     }
 
-    /// <summary>Maps the upload, the live list and the clock endpoints (Spec 6.3, 6.5).</summary>
+    /// <summary>Maps the upload, the live list, the clock endpoints and the notification hub (Spec 6.3, 6.4, 6.5).</summary>
     /// <param name="app">The built application.</param>
     public static void MapTiming(this WebApplication app)
     {
@@ -97,9 +100,31 @@ public static class TimingEndpoints
 
         // Spec 6.3. Always answers 200 with the per-event outcome; a rejected event is not an HTTP error,
         // so the phone can drop the stored ones and look at the rest.
-        app.MapPost("/api/timing/events", async (UploadRequest request, EventStore store, CancellationToken ct) =>
+        app.MapPost("/api/timing/events", async (
+            UploadRequest request,
+            EventStore store,
+            IHubContext<TimingHub> hub,
+            ILogger<TimingHub> logger,
+            CancellationToken ct) =>
         {
             var result = await store.AppendAsync(request.Events ?? [], ct).ConfigureAwait(false);
+            // Spec 6.4: tell the admin interface after the commit, so a client that reloads the list on the
+            // message already sees the new events. A resend adds nothing and is no news.
+            if (result.Added > 0)
+            {
+                try
+                {
+                    // Not tied to the request token: the events are stored, the news should still go out.
+                    await hub.Clients.All.SendAsync(TimingHubMessages.EventsStored, result.Added, CancellationToken.None)
+                        .ConfigureAwait(false);
+                }
+                catch (Exception ex)
+                {
+                    // The phone must get its answer and drop its local copy even if the broadcast fails.
+                    TimingLog.NotifyFailed(logger, ex);
+                }
+            }
+
             return new { result.Stored, result.Rejected };
         });
 
@@ -124,5 +149,8 @@ public static class TimingEndpoints
 
             return Results.Ok(new ClockResponse(t0, t1, UnixMilliseconds(time)));
         });
+
+        // Spec 6.4: server to client news only; the hub has no methods a client could call.
+        app.MapHub<TimingHub>("/hubs/timing");
     }
 }

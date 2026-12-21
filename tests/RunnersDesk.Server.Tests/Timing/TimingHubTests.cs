@@ -1,0 +1,97 @@
+using System.Net.Http.Json;
+using Microsoft.AspNetCore.Http.Connections;
+using Microsoft.AspNetCore.SignalR.Client;
+using Microsoft.AspNetCore.TestHost;
+
+namespace RunnersDesk.Server.Tests.Timing;
+
+/// <summary>
+/// Proves the server to client news of Spec 6.4 / ADR 0029: the hub <c>/hubs/timing</c> sends
+/// <c>EventsStored(count)</c> after an upload that added events, and stays silent otherwise.
+/// </summary>
+public sealed class TimingHubTests
+{
+    private static readonly Guid DeviceId = Guid.CreateVersion7();
+    private static readonly Guid TimeBase = Guid.CreateVersion7();
+
+    /// <summary>How long a test waits for a message that must arrive.</summary>
+    private static readonly TimeSpan ArrivalTimeout = TimeSpan.FromSeconds(5);
+
+    /// <summary>How long a test waits to be sure that no message arrives.</summary>
+    private static readonly TimeSpan SilenceWindow = TimeSpan.FromSeconds(1);
+
+    /// <summary>A valid Tap event as the phone sends it.</summary>
+    private static object Tap(long seq) => new
+    {
+        id = Guid.CreateVersion7(),
+        deviceId = DeviceId,
+        timeBase = TimeBase,
+        seq,
+        type = "Tap",
+        monoTs = 1000d + seq,
+        wallTs = 1_700_000_000_000d + seq,
+        payload = (object?)null,
+    };
+
+    /// <summary>Uploads events and fails the test on a non-success status.</summary>
+    private static async Task UploadAsync(HttpClient client, params object[] events)
+    {
+        var response = await client.PostAsJsonAsync(
+            "/api/timing/events", new { events }, TestContext.Current.CancellationToken);
+        response.EnsureSuccessStatusCode();
+    }
+
+    /// <summary>
+    /// Connects a hub client through the in-memory server. Long polling is used because the test server
+    /// has no real socket; the message contract is the same for every transport.
+    /// </summary>
+    private static async Task<(HubConnection Connection, TaskCompletionSource<int> FirstMessage)> ConnectAsync(
+        ServerFactory factory)
+    {
+        var connection = new HubConnectionBuilder()
+            .WithUrl(new Uri(factory.Server.BaseAddress, "/hubs/timing"), o =>
+            {
+                o.HttpMessageHandlerFactory = _ => factory.Server.CreateHandler();
+                o.Transports = HttpTransportType.LongPolling;
+            })
+            .Build();
+        var first = new TaskCompletionSource<int>(TaskCreationOptions.RunContinuationsAsynchronously);
+        connection.On<int>("EventsStored", count => first.TrySetResult(count));
+        await connection.StartAsync(TestContext.Current.CancellationToken);
+        return (connection, first);
+    }
+
+    // New events: the connected admin interface hears how many were stored.
+    [Fact]
+    public async Task Upload_WithNewEvents_NotifiesConnectedClients()
+    {
+        using var factory = new ServerFactory();
+        using var client = factory.CreateClient();
+        var (connection, first) = await ConnectAsync(factory);
+        await using var _ = connection;
+
+        await UploadAsync(client, Tap(1), Tap(2));
+
+        var finished = await Task.WhenAny(first.Task, Task.Delay(ArrivalTimeout, TestContext.Current.CancellationToken));
+        finished.Should().BeSameAs(first.Task, "the upload added events");
+        (await first.Task).Should().Be(2);
+    }
+
+    // A resend of stored events is not news: the live list would reload for nothing.
+    [Fact]
+    public async Task Upload_OnlyDuplicates_SendsNoNotification()
+    {
+        using var factory = new ServerFactory();
+        using var client = factory.CreateClient();
+        var batch = new[] { Tap(1), Tap(2) };
+        // The first upload happens before the client connects, so only the resend could notify.
+        await UploadAsync(client, batch);
+        var (connection, first) = await ConnectAsync(factory);
+        await using var _ = connection;
+
+        await UploadAsync(client, batch);
+
+        var finished = await Task.WhenAny(first.Task, Task.Delay(SilenceWindow, TestContext.Current.CancellationToken));
+        finished.Should().NotBeSameAs(first.Task, "an idempotent resend adds nothing");
+    }
+}

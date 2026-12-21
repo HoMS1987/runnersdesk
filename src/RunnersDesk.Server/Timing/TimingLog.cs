@@ -12,4 +12,13 @@ internal static partial class TimingLog
     /// <param name="reason">Either <c>invalid</c> or <c>conflict</c>.</param>
     [LoggerMessage(Level = LogLevel.Warning, Message = "Rejected timing event {EventId}: {Reason}")]
     public static partial void Rejected(ILogger logger, string? eventId, string reason);
+
+    /// <summary>
+    /// Records that the live-list notification could not be sent. The events are already stored, so the upload
+    /// still succeeds; the admin interface catches up the next time it reloads the list.
+    /// </summary>
+    /// <param name="logger">The logger to write to.</param>
+    /// <param name="exception">What went wrong while broadcasting.</param>
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Could not notify clients about stored timing events")]
+    public static partial void NotifyFailed(ILogger logger, Exception exception);
 }

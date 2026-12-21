@@ -34,7 +34,12 @@ public sealed record Rejection(string? Id, string Reason);
 /// <summary>Answer to an upload: which events are safely stored and which were refused.</summary>
 /// <param name="Stored">Ids of events that are in the database, including ones that were already there.</param>
 /// <param name="Rejected">Events that were refused, each with a reason.</param>
-public sealed record UploadResult(IReadOnlyList<string> Stored, IReadOnlyList<Rejection> Rejected);
+/// <param name="Added">
+/// How many events this upload newly inserted. Resent events that were already stored are in
+/// <paramref name="Stored"/> but not counted here; it drives the live-list notification (Spec 6.4) and is not
+/// part of the HTTP answer.
+/// </param>
+public sealed record UploadResult(IReadOnlyList<string> Stored, IReadOnlyList<Rejection> Rejected, int Added);
 
 /// <summary>Append-only event storage. Uploading the same event again is harmless.</summary>
 /// <remarks>Spec 6.3. There is deliberately no method that changes or deletes an event.</remarks>
@@ -63,6 +68,7 @@ internal sealed class EventStore(TimingDbContext db, TimeProvider time, ILogger<
     /// <returns>
     /// The ids that are stored and the rejected events. The result is returned only after the changes are saved,
     /// so a phone that sees an id in <see cref="UploadResult.Stored"/> may drop its local copy (Spec 6.3).
+    /// <see cref="UploadResult.Added"/> counts only the events inserted by this call.
     /// </returns>
     public async Task<UploadResult> AppendAsync(IReadOnlyList<TimingEventDto> dtos, CancellationToken cancellationToken)
     {
@@ -86,7 +92,7 @@ internal sealed class EventStore(TimingDbContext db, TimeProvider time, ILogger<
 
         if (candidates.Count == 0)
         {
-            return new UploadResult(stored, rejected);
+            return new UploadResult(stored, rejected, 0);
         }
 
         await WriteLock.WaitAsync(cancellationToken).ConfigureAwait(false);
@@ -146,7 +152,7 @@ internal sealed class EventStore(TimingDbContext db, TimeProvider time, ILogger<
                 await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
             }
 
-            return new UploadResult(stored, rejected);
+            return new UploadResult(stored, rejected, added.Count);
         }
         finally
         {
