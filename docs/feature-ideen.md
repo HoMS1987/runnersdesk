@@ -95,6 +95,23 @@ Verschlüsselung, Urkunden, Live-Anzeige, Datensicherung und Auslieferung.
 Falls die Idee wieder aufkommt: als separate Turnier-Anwendung, nicht als Teil der
 Laufsoftware. Vorher vorhandene Turniersoftware prüfen. Bis dahin keine Verallgemeinerung auf Vorrat.
 
+### F. Spätere Idee: Streckenposten
+
+Stand 2026-12-21, Idee des Eigentümers, keine feste Anforderung. Frühestens nach Stufe 1. Helfer stehen an
+Punkten der Strecke, etwa „km 5“, und tippen die Startnummern, die vorbeikommen. Technisch ist das dieselbe
+Rolle wie der Vorposten (A-104), nur mit einem Ort. Die Einschätzungen sind technisch begründet, aber nicht geprüft.
+
+- **Wofür:** Zwischenzeiten in der Ergebnisliste, Streckenkontrolle (wer fehlt an einem Posten, hat vermutlich
+  abgekürzt), Sicherheit (wer ist noch draußen, wo ist der letzte Läufer, wer hat aufgegeben).
+- **Offline zuerst:** Das Handy sammelt ohne Netz und gibt alles ab, sobald der Posten zurück im WLAN am Ziel ist.
+  Das kann die Zeitnahme seit dem Durchstich schon. Zwischenzeiten und Kontrolle sind dann erst nach der Rückkehr
+  der Posten vollständig; dafür reicht das.
+- **Live nur im Serverbetrieb:** „Wer ist noch auf der Strecke?“ geht nur, wenn die Handys über Mobilfunk einen
+  Server im Internet erreichen. Der Serverbetrieb ist ohnehin vorgesehen. Im lokalen Betrieb am Laptop gibt es
+  diese Variante nicht.
+- **Aufwand am Lauftag:** ein Helfer mit Handy je Posten. Startnummern in einer Gruppe abzulesen ist schwierig;
+  Lücken an einem Posten dürfen deshalb nie allein zur Disqualifikation führen.
+
 ## Mögliche Positionierung
 
 Eine Option wäre ein Werkzeug für **regionale Laufserien plus Offline-Zeitnahme für kleine

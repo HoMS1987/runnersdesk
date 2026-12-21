@@ -1,6 +1,6 @@
 # Marktanalyse: Software für Laufveranstaltungen kleiner Vereine
 
-Stand: 18.12.2026, Abschnitt zu Tria ergänzt am 19.12.2026. Grundlage ist eine Websuche. Die meisten Angaben stammen von Herstellerseiten
+Stand: 18.12.2026, Abschnitt zu Tria ergänzt am 19.12.2026, Run-Desk am 21.12.2026. Grundlage ist eine Websuche. Die meisten Angaben stammen von Herstellerseiten
 oder App-Store-Einträgen und sind nicht durch eigene Tests geprüft.
 
 ## Zielgruppe
@@ -21,6 +21,7 @@ Teilnehmende, ehrenamtliche Helfer, oft keine Chip-Zeitmessung, kleines oder kei
 | WeRace (Dresden) | Web-Plattform für Anmeldung, Bezahlung und Ergebnisse | kostenlos für Veranstaltungen ohne Startgeld, sonst Gebühren | Anmeldung, Ergebnisse |
 | WinLaufen (winlaufen.de) | Windows-Desktop-Programm, Schwerpunkt Wintersport (Langlauf, Biathlon, Skigaue), auch Laufen | Vereinslizenz, Preis laut Bestellseite | **Aktiv:** jährliche Version im Dezember, zuletzt 21.0 (12/2026) mit Live-Ergebnissen im Browser (lokales Netz oder Internet, Zusatzmodul als Open Source); nur Windows; Altersklassen, Serienwertungen, Transponder-Anbindung |
 | Winlauf (runningsoft.de) | Windows-Desktop-Programm für Laufveranstaltungen | 150 € Vereinslizenz, Shareware-Testversion | **Vermutlich nicht mehr aktiv:** Version 10, Produktseite zuletzt geändert 12/2022, Startseite 04/2009 |
+| Run-Desk (run-desk.de, meier.media, Köln) | Web-Abo für die Verwaltung von Lauf- und Wandervereinen, ohne App, laut Anbieter in der Einführungsphase (Stand 21.12.2026) | 9,90 € bis 30,90 € im Monat nach Zahl der Verwaltungszugänge, 4 Wochen kostenlos | **Andere Aufgabe:** Mitglieder, SEPA-Beiträge, Trainingsgruppen, Helferplanung, Rundschreiben, Veranstaltungskalender. Keine Zeitnahme, keine Ergebnisse, keine Urkunden, keine Anmeldung zu Läufen. Ergänzt RunnersDesk eher, als dass es konkurriert. Name sehr ähnlich, siehe `namensideen.md` |
 | Zeitnahme-Dienstleister | Dienstleistung inkl. Chip-Zeitmessung | pro Veranstaltung | Vollservice; *Vermutung, nicht recherchiert: für viele Vereine der übliche Weg ab mittlerer Größe* |
 
 ### Open Source
@@ -125,5 +126,6 @@ Mögliche Lücken (*Vermutungen, noch nicht gegen die Produkte geprüft*):
 - [laufprog (SourceForge)](https://sourceforge.net/p/laufprog/)
 - [PikaTimer Releases](https://github.com/PikaTimer/pikatimer/releases)
 - [resulter](https://github.com/HenryJobst/resulter)
+- [Run-Desk](https://run-desk.de/), [Preise und FAQ](https://run-desk.de/), [Impressum](https://run-desk.de/impressum/)
 - [Tria Triathlon-Auswertung (heise)](https://www.heise.de/download/product/tria-triathlon-auswertung-36134)
 - [Tria (triazeit.de)](https://triazeit.de/tria-auswertungsprogramm/), [Handbuch 12.4](https://triazeit.de/wp-content/uploads/2022/12/Handbuchtria124.pdf), [Downloads](https://triazeit.de/download/)

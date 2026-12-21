@@ -44,7 +44,16 @@ dunkelblauem Grund. Ob genau dieses Bild eingetragen ist, ist nicht bestätigt.
 - **Einschätzung, keine Rechtsberatung:** gut zu unterscheiden, aber näher als der erste Treffer.
 - **Entscheidung [E], 2026-12-19:** Das Rot sitzt in der inneren Bahn statt im Bein, um Ähnlichkeiten von vornherein
   zu vermeiden. Es gehört immer dazu, die einfarbige Fassung nur dort, wo Farbe nicht möglich ist.
-- **Offen vor der Veröffentlichung:** Gibt es noch eine EU-Marke dazu (vermutlich 017926712)?
+- **EU-Marke geprüft am 2026-12-21** (EUIPO-Register, Nummer 017926712): Ja, die UK-Marke ist der Ableger dieser
+  EU-Marke. Bildmarke „R“, ROOQ GmbH, Aachen, angemeldet 2018-07-05, eingetragen 2020-01-08, gültig bis 2028-07-05,
+  Klassen 9, 25, 28, 41 und 42; dazu eine internationale Registrierung (WIPO 1476802). Eingetragen ist: ein massives,
+  kantiges R in Dunkelblau auf **roter** Kachel mit runden Ecken, unten links ein abgesetztes Pfeilstück.
+- **Vergleich mit dem eingetragenen Bild:** Die Farben sind dort umgekehrt (dunkles R auf Rot, bei uns helles R auf
+  Dunkelblau mit roter Innenbahn). Das R ist dort ein gefüllter, kantiger Block, bei uns zwei runde Bahnen mit
+  laufenden Beinen. Gemeinsam bleiben der Buchstabe R, die Kachel und das Farbpaar Rot und Dunkelblau.
+- **Einschätzung, keine Rechtsberatung:** Der Gesamteindruck unterscheidet sich deutlich; eine Verwechslung halte ich
+  für unwahrscheinlich. Ein einzelner Buchstabe in üblichen Farben gibt der Marke nur einen engen Schutzbereich.
+  Sicherheit gibt nur eine Markenrecherche durch eine Fachperson, falls das Logo selbst als Marke angemeldet werden soll.
 
 ## Animation
 
