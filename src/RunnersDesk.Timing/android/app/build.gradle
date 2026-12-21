@@ -1,4 +1,5 @@
 apply plugin: 'com.android.application'
+apply from: 'version.gradle'
 
 def androidxAppCompatVersion = rootProject.ext.androidxAppCompatVersion
 def androidxCoordinatorLayoutVersion = rootProject.ext.androidxCoordinatorLayoutVersion
@@ -13,8 +14,9 @@ android {
     defaultConfig {
         applicationId "com.runnersdesk"
         minSdkVersion rootProject.ext.minSdkVersion
-        versionCode 1
-        versionName "1.0"
+        // Both come from Directory.Build.props, see version.gradle (ADR 0023).
+        versionCode runnersDeskVersionCode
+        versionName runnersDeskVersion
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.

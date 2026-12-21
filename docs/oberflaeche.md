@@ -54,6 +54,9 @@ Auf dem Notebook klappen Details unter der angeklickten Zeile auf, statt die Lis
 - Ein anklickbares „?“ erklärt die jeweilige Seite und einzelne Begriffe, auch auf Geräten ohne Maus **[E]**.
   Tooltips gibt es nur als Ergänzung, Wichtiges steht sichtbar da.
 - Das Handbuch ist ohne Internet verfügbar und öffnet sich an der passenden Stelle **[V]**.
+- Jede Oberfläche, also Laptop, Server und Zeitnahme am Handy, hat einen Dialog „Über RunnersDesk“ mit Version, Lizenz
+  und einem Link zum Quellcode **[E]**, 2026-12-21. Die AGPL verlangt den Link für Nutzer, die die Software über das
+  Netz verwenden (`LICENSING.md`, ADR 0033). Er muss vor der ersten öffentlichen Version da sein.
 
 ## Verhalten
 

@@ -1,0 +1,61 @@
+// Version of the Android app (ADR 0023). All parts of RunnersDesk carry the same version, and its only source is
+// Directory.Build.props at the repository root; this script reads it there instead of keeping a second copy.
+
+/** Reads VersionPrefix and VersionSuffix from Directory.Build.props and returns e.g. "0.1.0-alpha01". */
+def readRunnersDeskVersion(File props) {
+    def text = props.getText('UTF-8')
+    def prefix = (text =~ /<VersionPrefix>\s*([^<\s]+)\s*<\/VersionPrefix>/)
+    if (!prefix.find()) throw new GradleException("VersionPrefix is missing in ${props}")
+    def suffix = (text =~ /<VersionSuffix>\s*([^<\s]*)\s*<\/VersionSuffix>/)
+    def s = suffix.find() ? suffix.group(1) : ''
+    return s ? "${prefix.group(1)}-${s}" : prefix.group(1)
+}
+
+/**
+ * Turns a version into Android's versionCode, which must grow with every newer version or the update is refused.
+ *
+ * MAJOR * 10,000,000 + MINOR * 100,000 + PATCH * 1,000 + stage, where the stage is alpha 0 + n, beta 300 + n,
+ * rc 600 + n (n = 01..99) and 999 for the final version. So 0.1.0-alpha01 < 0.1.0-beta01 < 0.1.0-rc01 < 0.1.0,
+ * as SemVer orders them. MINOR and PATCH stay below 100 and MAJOR at most 209, so the code stays within Google's limit of 2,100,000,000.
+ */
+int runnersDeskVersionCode(String version) {
+    def m = (version =~ /^(\d+)\.(\d+)\.(\d+)(?:-(alpha|beta|rc)(\d{2}))?$/)
+    if (!m.matches()) throw new GradleException("Version ${version} does not follow ADR 0023, e.g. 1.2.0-rc02")
+    int major = m.group(1) as int, minor = m.group(2) as int, patch = m.group(3) as int
+    if (major > 209 || minor > 99 || patch > 99) throw new GradleException("Version ${version} is too large for a versionCode")
+    int stage
+    if (m.group(4) == null) {
+        stage = 999
+    } else {
+        int n = m.group(5) as int
+        if (n < 1) throw new GradleException("Pre-release numbers start at 01 (ADR 0023): ${version}")
+        stage = [alpha: 0, beta: 300, rc: 600][m.group(4)] + n
+    }
+    return major * 10_000_000 + minor * 100_000 + patch * 1_000 + stage
+}
+
+ext.runnersDeskVersion = readRunnersDeskVersion(rootProject.file('../../../Directory.Build.props'))
+ext.runnersDeskVersionCode = runnersDeskVersionCode(runnersDeskVersion)
+
+// Self-check of the mapping; runs before every build, so a broken formula fails CI instead of shipping.
+tasks.register('verifyVersionCode') {
+    doLast {
+        def expected = ['0.1.0-alpha01': 100_001, '0.1.0-beta02': 100_302, '0.1.0-rc03': 100_603, '0.1.0': 100_999,
+                        '1.2.3': 10_203_999, '1.2.0-rc02': 10_200_602, '209.99.99': 2_099_999_999]
+        expected.each { v, code ->
+            def actual = runnersDeskVersionCode(v)
+            if (actual != code) throw new GradleException("versionCode of ${v} is ${actual}, expected ${code}")
+        }
+        def ordered = ['0.1.0-alpha01', '0.1.0-alpha99', '0.1.0-beta01', '0.1.0-rc01', '0.1.0-rc99', '0.1.0',
+                       '0.1.1-alpha01', '0.2.0', '1.0.0-alpha01', '1.0.0']
+        def codes = ordered.collect { runnersDeskVersionCode(it) }
+        if (codes != codes.sort(false)) throw new GradleException("versionCode does not grow with the version: ${codes}")
+        ['0.1.0-RC01', '0.1.0-rc1', '0.1.0-rc00', '0.1', '0.100.0', '210.0.0'].each { v ->
+            def failed = false
+            try { runnersDeskVersionCode(v) } catch (GradleException ignored) { failed = true }
+            if (!failed) throw new GradleException("Invalid version ${v} was accepted")
+        }
+        println "versionCode check passed: ${runnersDeskVersion} -> ${runnersDeskVersionCode}"
+    }
+}
+tasks.named('preBuild') { dependsOn 'verifyVersionCode' }

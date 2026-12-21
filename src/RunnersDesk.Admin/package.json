@@ -1,7 +1,6 @@
 {
   "name": "runnersdesk-admin",
   "private": true,
-  "version": "0.1.0-alpha01",
   "type": "module",
   "scripts": {
     "dev": "vite",

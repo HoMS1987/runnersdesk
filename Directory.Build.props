@@ -6,7 +6,8 @@
     <LangVersion>latest</LangVersion>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
     <AnalysisLevel>latest-recommended</AnalysisLevel>
-    <!-- Semantic Versioning with two-digit pre-releases, see ADR 0023 -->
+    <!-- The one version of every part of RunnersDesk: server, web pages and Android app (ADR 0023).
+         Semantic Versioning with two-digit pre-releases; the Android app reads it from here. -->
     <VersionPrefix>0.1.0</VersionPrefix>
     <VersionSuffix>alpha01</VersionSuffix>
     <Company>RunnersDesk</Company>
