@@ -10,6 +10,12 @@ const POLL_MS = 5000
 /** Wait after the 1st, 2nd, ... failed attempt in a row; the last value repeats (Spec 6.2). */
 const BACKOFF_MS = [1000, 2000, 4000, 8000, 16000, 30000]
 
+/**
+ * Longest time one upload request may take. A request that hangs (no answer, no error) would block
+ * the outbox forever, so after this time it is aborted and handled as an ordinary failure.
+ */
+const REQUEST_TIMEOUT_MS = 10_000
+
 /** Relative URL of the upload endpoint; relative so it works on any host the page is served from. */
 const UPLOAD_URL = '/api/timing/events'
 
@@ -27,7 +33,7 @@ export interface SenderOptions {
 export interface Sender {
   /** Starts a pass now, or schedules one more pass if a request is already running. Does nothing after `stop`. */
   trigger(): void
-  /** Cancels the pending timer and prevents all further requests. A request in flight is not aborted. */
+  /** Cancels the pending timer and prevents all further requests. A request in flight is aborted. */
   stop(): void
   /** Message of the last failed attempt; null before the first attempt and after a success. */
   readonly lastError: string | null
@@ -57,9 +63,16 @@ export function createSender(options: SenderOptions): Sender {
   let rerun = false
   let failures = 0
   let timer: ReturnType<typeof setTimeout> | null = null
+  /** Controller of the request in flight, so `stop` can abort it. */
+  let inFlight: AbortController | null = null
 
+  /** Calls onChange; an error in the UI refresh must never stop the outbox, so it is swallowed. */
   function notify(): void {
-    onChange?.()
+    try {
+      onChange?.()
+    } catch {
+      // Intentionally ignored: sending timing events matters more than a failed screen refresh.
+    }
   }
 
   function clearTimer(): void {
@@ -69,8 +82,10 @@ export function createSender(options: SenderOptions): Sender {
     }
   }
 
+  /** Arms the single retry/poll timer; never after `stop`, so a stopped sender holds no timer. */
   function schedule(ms: number): void {
     clearTimer()
+    if (stopped) return
     timer = setTimeout(() => {
       timer = null
       void run()
@@ -94,8 +109,8 @@ export function createSender(options: SenderOptions): Sender {
   }
 
   /**
-   * Sends one batch. Resolves with true if the batch made progress (at least one event was
-   * confirmed or rejected); throws on any failure, leaving the store untouched.
+   * Sends one batch. Resolves with `sent: false` if nothing was pending, and with `progress: true`
+   * if at least one event was confirmed or rejected; throws on any failure, leaving the store untouched.
    */
   async function sendBatch(): Promise<{ sent: boolean; progress: boolean }> {
     const batch = await store.pending(BATCH_SIZE)
@@ -103,13 +118,35 @@ export function createSender(options: SenderOptions): Sender {
 
     // The local upload status is not part of the wire contract.
     const events = batch.map(({ status: _status, ...dto }) => dto)
-    const response = await doFetch(UPLOAD_URL, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ events }),
+
+    // One controller covers both the timeout and stop(); aborting it turns a hang into a failure.
+    const controller = new AbortController()
+    inFlight = controller
+    const timeout = setTimeout(() => controller.abort(new Error('The request timed out.')), REQUEST_TIMEOUT_MS)
+    // Racing against the abort also frees us from a fetch that ignores its signal.
+    const aborted = new Promise<never>((_, reject) => {
+      controller.signal.addEventListener('abort', () => reject(controller.signal.reason ?? new Error('Aborted.')))
     })
-    if (!response.ok) throw new Error(`The server answered with HTTP ${response.status}.`)
-    const result = parseResponse(await response.json())
+    aborted.catch(() => {})
+    let result: UploadResponse
+    try {
+      result = await Promise.race([
+        (async () => {
+          const response = await doFetch(UPLOAD_URL, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ events }),
+            signal: controller.signal,
+          })
+          if (!response.ok) throw new Error(`The server answered with HTTP ${response.status}.`)
+          return parseResponse(await response.json())
+        })(),
+        aborted,
+      ])
+    } finally {
+      clearTimeout(timeout)
+      if (inFlight === controller) inFlight = null
+    }
 
     // Ids that were not in this batch are ignored: they must never change other events.
     const inBatch = new Set(batch.map((e) => e.id))
@@ -120,7 +157,13 @@ export function createSender(options: SenderOptions): Sender {
     return { sent: true, progress: stored.length + rejected.length > 0 }
   }
 
-  /** One pass: sends batches back to back until nothing is pending, a failure occurs or the sender stops. */
+  /**
+   * One pass: sends batches back to back until nothing is pending, a failure occurs or the sender stops.
+   *
+   * @remarks Every exit leaves the sender either idle with nothing pending, or with a timer armed
+   * (poll after success, backoff after failure), or stopped. Any error, including one from the store
+   * after the request, is handled as a failure so no `saved` event is left without a retry.
+   */
   async function run(): Promise<void> {
     if (stopped) return
     if (running) {
@@ -130,40 +173,35 @@ export function createSender(options: SenderOptions): Sender {
     running = true
     clearTimer()
     try {
-      let again = true
-      while (again && !stopped) {
-        again = false
+      while (!stopped) {
         rerun = false
-        let progress = false
+        let progress: boolean
+        let stillPending: boolean
         try {
           const result = await sendBatch()
+          progress = result.progress
+          // Inside the try: a failing store read is a failure with backoff, not a silent stop.
+          stillPending = (await store.counts()).saved > 0
           if (result.sent) {
             failures = 0
             lastError = null
             connected = true
           }
-          progress = result.progress
         } catch (error) {
+          if (stopped) return
           failures++
           lastError = error instanceof Error ? error.message : String(error)
           connected = false
           notify()
-          if (!stopped) schedule(BACKOFF_MS[Math.min(failures - 1, BACKOFF_MS.length - 1)])
+          schedule(BACKOFF_MS[Math.min(failures - 1, BACKOFF_MS.length - 1)])
           return
         }
         notify()
         if (stopped) return
-        const stillPending = (await store.counts()).saved > 0
-        if (stillPending && progress) {
-          // More events waiting and the server is taking them: next batch without waiting.
-          again = true
-        } else if (rerun) {
-          // A trigger arrived during the request; look again for events recorded since.
-          again = stillPending
-        } else if (stillPending) {
-          // Pending but no progress (server stored nothing): poll instead of looping hot.
-          schedule(POLL_MS)
-        }
+        if (stillPending && progress) continue // the server is taking events: next batch without waiting
+        if (rerun) continue // a trigger arrived during this pass; any such trigger forces another pass
+        if (stillPending) schedule(POLL_MS) // pending but no progress: poll instead of looping hot
+        return
       }
     } finally {
       running = false
@@ -179,6 +217,7 @@ export function createSender(options: SenderOptions): Sender {
     stop() {
       stopped = true
       clearTimer()
+      inFlight?.abort(new Error('The sender was stopped.'))
     },
     get lastError() {
       return lastError

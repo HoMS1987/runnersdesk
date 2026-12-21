@@ -302,4 +302,118 @@ describe('sender', () => {
     await settle()
     expect(fetchStub).toHaveBeenCalledTimes(1)
   })
+
+  // Fix round 1, finding 1: a throwing UI callback must not strand events.
+  it('keeps sending and retrying when onChange throws', async () => {
+    await store.record(tap())
+    let fail = true
+    const fetchStub = vi.fn(async (_u: unknown, init?: RequestInit) => {
+      if (fail) throw new TypeError('offline')
+      const body = JSON.parse(init!.body as string) as UploadRequest
+      return json({ stored: body.events.map((e) => e.id), rejected: [] })
+    })
+    start(fetchStub as unknown as typeof fetch, () => {
+      throw new Error('refresh failed')
+    }).trigger()
+    await settle()
+    expect(vi.getTimerCount()).toBe(1)
+    fail = false
+    await vi.advanceTimersByTimeAsync(1000)
+    await settle()
+    expect(await store.counts()).toEqual({ saved: 0, confirmed: 1, rejected: 0 })
+  })
+
+  // Finding 1: a failing store read after the request is a failure with a scheduled retry.
+  it('schedules a retry when counts() fails after a request', async () => {
+    await store.record(tap())
+    const server = okServer()
+    let failCounts = true
+    const flakyStore: EventStore = {
+      ...store,
+      counts: async () => {
+        if (failCounts) throw new Error('IndexedDB failed')
+        return store.counts()
+      },
+    }
+    sender = createSender({ store: flakyStore, fetch: server.fetchStub as unknown as typeof fetch })
+    sender.trigger()
+    await settle()
+    expect(sender.lastError).toBe('IndexedDB failed')
+    expect(sender.connected).toBe(false)
+    expect(vi.getTimerCount()).toBe(1)
+    failCounts = false
+    await store.record(tap())
+    await vi.advanceTimersByTimeAsync(1000)
+    await settle()
+    expect((await store.counts()).saved).toBe(0)
+  })
+
+  // Finding 2: a hanging request becomes a failure after 10 s, then the normal backoff applies.
+  it('aborts a hanging request after 10 s and retries after the backoff', async () => {
+    await store.record(tap())
+    const fetchStub = vi.fn(
+      (_u: unknown, init?: RequestInit) =>
+        new Promise<Response>((_resolve, reject) => {
+          init!.signal!.addEventListener('abort', () => reject(new Error('aborted')))
+        }),
+    )
+    start(fetchStub as unknown as typeof fetch).trigger()
+    await settle()
+    expect(fetchStub).toHaveBeenCalledTimes(1)
+    await vi.advanceTimersByTimeAsync(9999)
+    await settle()
+    expect(sender!.connected).toBeNull()
+    await vi.advanceTimersByTimeAsync(1)
+    await settle()
+    expect(sender!.connected).toBe(false)
+    expect(sender!.lastError).not.toBeNull()
+    expect((await store.counts()).saved).toBe(1)
+    await vi.advanceTimersByTimeAsync(1000)
+    await settle()
+    expect(fetchStub).toHaveBeenCalledTimes(2)
+  })
+
+  // Finding 3: a trigger landing while counts() runs must still cause another pass.
+  it('does not lose a trigger that arrives while counts() runs', async () => {
+    await store.record(tap())
+    const server = okServer()
+    let once = true
+    const hookedStore: EventStore = {
+      ...store,
+      counts: async () => {
+        if (once) {
+          once = false
+          await store.record(tap())
+          sender!.trigger()
+          // Reports nothing pending, as if the new event had not been visible yet.
+          return { saved: 0, confirmed: 0, rejected: 0 }
+        }
+        return store.counts()
+      },
+    }
+    sender = createSender({ store: hookedStore, fetch: server.fetchStub as unknown as typeof fetch })
+    sender.trigger()
+    await settle()
+    expect(server.fetchStub).toHaveBeenCalledTimes(2)
+    expect((await store.counts()).saved).toBe(0)
+  })
+
+  // Finding 4: stop during a request aborts it and leaves no timer behind.
+  it('aborts the request on stop and arms no timer afterwards', async () => {
+    await store.record(tap())
+    const fetchStub = vi.fn(
+      (_u: unknown, init?: RequestInit) =>
+        new Promise<Response>((_resolve, reject) => {
+          init!.signal!.addEventListener('abort', () => reject(new Error('aborted')))
+        }),
+    )
+    start(fetchStub as unknown as typeof fetch).trigger()
+    await settle()
+    sender!.stop()
+    await settle()
+    expect(vi.getTimerCount()).toBe(0)
+    await vi.advanceTimersByTimeAsync(60_000)
+    expect(fetchStub).toHaveBeenCalledTimes(1)
+    expect((await store.counts()).saved).toBe(1)
+  })
 })
