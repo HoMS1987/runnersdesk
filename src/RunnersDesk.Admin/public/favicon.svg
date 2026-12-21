@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" role="img" aria-label="RunnersDesk">
+  <title>RunnersDesk</title>
+  <rect width="100" height="100" rx="23" fill="#14206B"/>
+  <g transform="translate(10.1 -1.0) skewX(-10)" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="10">
+    <path stroke="#FFFFFF" d="M54 62 74 71 66 85"/>
+    <path stroke="#FFFFFF" d="M12 17H55a22.5 22.5 0 0 1 0 45H33L28 85"/>
+    <path stroke="#FF5A3C" d="M26 31H55a8.5 8.5 0 0 1 0 17H35"/>
+  </g>
+</svg>
