@@ -131,7 +131,21 @@ Tablet. Sie zeigt keine Namen, nur Startnummern und Zeiten.
   fehlt“ und mehreren laufenden Wettbewerben, steht dort die Uhrzeit mit dem Zusatz „Uhr“ **[V]**.
 - Der Bildschirm darf sich während der Zeitnahme nicht sperren. Ob der Browser das über einfaches HTTP verhindern kann,
   ist nicht geprüft; sonst erscheint ein Hinweis, die automatische Sperre auszuschalten **[O]**.
-- Die Rundenzählung beim Stundenlauf bekommt eine eigene Skizze **[O]**.
+- Die Rundenzählung beim Stundenlauf hat einen eigenen Abschnitt, siehe unten.
+
+## Runden zählen beim Stundenlauf
+
+- Ein Handy zählt einen festen Teil der Läufer, z. B. 401 bis 412. Jeder Läufer ist eine Kachel mit Nummer, Zahl der
+  Runden und der Zeit seit der letzten Runde; ein Tipp zählt eine Runde **[V]**.
+- Die Kacheln bleiben in fester Reihenfolge nach Nummer und verschieben sich nie, wie bei der Zeitnahme **[V]**.
+- Wer vor weniger als einer Minute gezählt wurde, ist hell. Ein Tipp darauf zählt erst nach „Trotzdem zählen“, damit ein
+  versehentlicher Doppeltipp keine Runde erzeugt **[V]**. Jede gezählte Runde lässt sich rückgängig machen **[V]**.
+- „Zuletzt gezählt“ listet die letzten Runden mit gelaufener Zeit **[V]**. Jede Runde wird mit ihrer Zeit gespeichert,
+  so lassen sich Zählungen später nachprüfen **[V]**.
+- Nach dem Ende stehen die Läufer still. Das Handy zeigt dann „Reststrecke“: Zeile antippen, Meter seit der letzten
+  vollen Runde eintippen, das Handy springt zur nächsten fehlenden Zeile. Mehr als eine Runde wird abgelehnt **[V]**.
+- Wie die Nummern auf die Handys verteilt werden, ist offen **[O]**. Naheliegend: der Laptop teilt sie beim Verbinden in
+  gleich große Blöcke **[V]**.
 
 ## Start am Laptop
 
@@ -162,5 +176,5 @@ Teilnehmer und Meldungen werden getrennt gezählt.
 
 [Klickbare Wegwerf-Skizzen](https://claude.ai/artifact/AP9EX1Dw9Yb8AxfZACDZPE) (nur für den Eigentümer sichtbar) zeigen Übersicht, Meldeliste,
 Start und Abgleich am Ziel, hell und dunkel, für Notebook und großen Monitor. Sie sind kein Produktcode. Die Rückmeldungen dazu laufen noch. Die Seite „Handy“ zeigt
-die Zeitnahme am Ziel (Handy und Tablet) und den Vorposten, die Seite „Einstellungen“ die Bereiche „Für mich“, „Verein“
+die Zeitnahme am Ziel (Handy und Tablet), den Vorposten und das Rundenzählen beim Stundenlauf, die Seite „Einstellungen“ die Bereiche „Für mich“, „Verein“
 und „Betrieb“ (Laptop und Server).
