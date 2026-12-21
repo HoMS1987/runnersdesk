@@ -10,8 +10,8 @@ Requirements phase, with the technical frame started on 2026-12-21. The owner al
 build, CI) and a timing spike: phones record times offline and hand them to the laptop. Do not build domain features
 or the domain data model until the first club has reviewed the requirements and the owner gives the go-ahead.
 
-Code lives on `dev` and feature branches with pull requests against `dev`. `main` holds releases, the documents and
-the website (ADR 0022). Identifiers, code comments and commit messages are English; texts in the user interface are
+All changes, whether code, documents or website, go through a branch and a pull request against `dev`. `main` holds
+releases only, and the website goes live from `dev` (ADR 0032). Identifiers, code comments and commit messages are English; texts in the user interface are
 German.
 
 ## Where to find what
@@ -26,7 +26,7 @@ German.
 | `docs/datenschutz.md` | Data protection: legal basis, retention periods |
 | `docs/erscheinungsbild.md` | Icon files and colours for light and dark design |
 | `docs/oberflaeche.md` | User interface: structure, behaviour, screen sizes, wording |
-| `website/` | Placeholder page for runnersdesk.com. Everything on `main` goes live (ADR 0022) |
+| `website/` | Placeholder page for runnersdesk.com. Everything on `dev` goes live (ADR 0022, 0032) |
 | `docs/namensideen.md` | Name ideas with availability checks, including rejected ones |
 | `docs/feature-ideen.md` | Ideas, not decided |
 | `docs/tech-analyse.md`, `docs/marktanalyse.md` | Background research |
