@@ -1,11 +1,24 @@
-import { beforeEach, describe, expect, it } from 'vitest'
-import { lastOptions, updateCalls } from './test/pwa-register-stub'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { lastOptions, registerCalls, updateCalls } from './test/pwa-register-stub'
 import { pwaState, registerPwa } from './pwa'
 
 describe('pwa', () => {
   beforeEach(() => {
     pwaState.offlineReady = false
     pwaState.needRefresh = false
+  })
+
+  afterEach(() => {
+    vi.unstubAllGlobals()
+  })
+
+  // Android prototype: the app carries its page, so it always starts offline and needs no service worker.
+  it('registers no service worker in the Android app and reports the offline start as ready', () => {
+    vi.stubGlobal('Capacitor', { isNativePlatform: () => true })
+    registerCalls.count = 0
+    registerPwa()
+    expect(registerCalls.count).toBe(0)
+    expect(pwaState.offlineReady).toBe(true)
   })
 
   // Spec 6.6: the app reports "Offline-Start bereit" once the service worker has cached everything.

@@ -53,8 +53,18 @@ describe('sender', () => {
     vi.useRealTimers()
   })
 
-  const start = (fetchStub: typeof fetch, onChange?: () => void) =>
-    (sender = createSender({ store, fetch: fetchStub, onChange }))
+  const start = (fetchStub: typeof fetch, onChange?: () => void, baseUrl?: string) =>
+    (sender = createSender({ store, fetch: fetchStub, onChange, baseUrl }))
+
+  // In the Android app the page is not served by the server, so the upload needs the server's address.
+  it('sends to the given server address', async () => {
+    const server = okServer()
+    await store.record(tap())
+    start(server.fetchStub as unknown as typeof fetch, undefined, 'http://192.168.1.20:5080').trigger()
+    await settle()
+
+    expect(server.fetchStub.mock.calls[0][0]).toBe('http://192.168.1.20:5080/api/timing/events')
+  })
 
   // Basic path: everything open goes out in one request, without the local status field.
   it('sends all pending events in one request and confirms them', async () => {

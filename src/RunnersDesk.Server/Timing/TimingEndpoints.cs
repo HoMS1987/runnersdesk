@@ -54,6 +54,12 @@ public sealed record ClockResponse(double T0, double T1, double T2);
 /// <summary>Registers and maps everything the timing spike adds to the server (ADR 0029: times over HTTP).</summary>
 public static class TimingEndpoints
 {
+    /// <summary>Name of the CORS policy that lets the Android app reach the phone endpoints.</summary>
+    public const string AppCorsPolicy = "TimingApp";
+
+    /// <summary>Origin of the Android app: Capacitor serves the bundled page from http://localhost (ADR 0018).</summary>
+    private const string AppOrigin = "http://localhost";
+
     /// <summary>Server time as Unix milliseconds with sub-millisecond precision.</summary>
     /// <remarks>
     /// Computed from the <see cref="TimeSpan"/> total instead of <see cref="DateTimeOffset.ToUnixTimeMilliseconds"/>,
@@ -79,6 +85,12 @@ public static class TimingEndpoints
         builder.Services.AddScoped<EventStore>();
         // SignalR only pushes news to the admin interface (ADR 0029); it never carries times or events.
         builder.Services.AddSignalR();
+        // The Android app is a page from another origin, so the WebView needs the server's consent (ADR 0018).
+        // Only that origin, only POST with a JSON body; the endpoints opt in one by one with RequireCors.
+        builder.Services.AddCors(o => o.AddPolicy(AppCorsPolicy, p => p
+            .WithOrigins(AppOrigin)
+            .WithMethods(HttpMethods.Post)
+            .WithHeaders("Content-Type")));
     }
 
     /// <summary>Creates the database or brings it to the current schema (EF Core migrations, Spec 6.3).</summary>
@@ -126,7 +138,7 @@ public static class TimingEndpoints
             }
 
             return new { result.Stored, result.Rejected };
-        });
+        }).RequireCors(AppCorsPolicy);
 
         // Spec 6.4: the live list reads everything on each call and converts it to server time on the fly,
         // so new clock samples improve the times of earlier taps.
@@ -148,7 +160,7 @@ public static class TimingEndpoints
             }
 
             return Results.Ok(new ClockResponse(t0, t1, UnixMilliseconds(time)));
-        });
+        }).RequireCors(AppCorsPolicy);
 
         // Spec 6.4: server to client news only; the hub has no methods a client could call.
         app.MapHub<TimingHub>("/hubs/timing");

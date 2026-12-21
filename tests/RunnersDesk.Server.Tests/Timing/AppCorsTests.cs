@@ -1,0 +1,88 @@
+using System.Net.Http.Json;
+
+namespace RunnersDesk.Server.Tests.Timing;
+
+/// <summary>
+/// Proves the CORS rule for the Android app (spec of the Android prototype): the app runs under http://localhost
+/// on the phone, so its calls to the server are cross-origin and need its consent, but only for the two
+/// calls the phone makes and only for that origin.
+/// </summary>
+public sealed class AppCorsTests
+{
+    /// <summary>Origin of the Capacitor app on Android (androidScheme http).</summary>
+    private const string AppOrigin = "http://localhost";
+
+    // The browser asks first (preflight) because the phone posts JSON; both phone calls must say yes.
+    [Theory]
+    [InlineData("/api/clock")]
+    [InlineData("/api/timing/events")]
+    public async Task Preflight_FromApp_IsAllowed(string path)
+    {
+        using var factory = new ServerFactory();
+        using var client = factory.CreateClient();
+
+        using var response = await client.SendAsync(Preflight(path, AppOrigin), TestContext.Current.CancellationToken);
+
+        response.IsSuccessStatusCode.Should().BeTrue();
+        AllowedOrigin(response).Should().Be(AppOrigin);
+    }
+
+    // Any other web page must not be able to post times or read the clock through a visitor's browser.
+    [Fact]
+    public async Task Preflight_FromOtherOrigin_IsNotAllowed()
+    {
+        using var factory = new ServerFactory();
+        using var client = factory.CreateClient();
+
+        using var response = await client.SendAsync(
+            Preflight("/api/timing/events", "http://evil.example"), TestContext.Current.CancellationToken);
+
+        AllowedOrigin(response).Should().BeNull();
+    }
+
+    // The real request must carry the consent too, or the WebView hides the answer from the app.
+    [Fact]
+    public async Task Clock_FromApp_CarriesAllowedOrigin()
+    {
+        using var factory = new ServerFactory();
+        using var client = factory.CreateClient();
+        using var request = new HttpRequestMessage(HttpMethod.Post, "/api/clock")
+        {
+            Content = JsonContent.Create(new { t0 = 1.5 }),
+        };
+        request.Headers.Add("Origin", AppOrigin);
+
+        using var response = await client.SendAsync(request, TestContext.Current.CancellationToken);
+
+        response.EnsureSuccessStatusCode();
+        AllowedOrigin(response).Should().Be(AppOrigin);
+    }
+
+    // The live list belongs to the admin page; the app has no business reading it.
+    [Fact]
+    public async Task LiveList_FromApp_IsNotShared()
+    {
+        using var factory = new ServerFactory();
+        using var client = factory.CreateClient();
+        using var request = new HttpRequestMessage(HttpMethod.Get, "/api/timing/events");
+        request.Headers.Add("Origin", AppOrigin);
+
+        using var response = await client.SendAsync(request, TestContext.Current.CancellationToken);
+
+        AllowedOrigin(response).Should().BeNull();
+    }
+
+    /// <summary>A CORS preflight as a WebView sends it before posting JSON.</summary>
+    private static HttpRequestMessage Preflight(string path, string origin)
+    {
+        var request = new HttpRequestMessage(HttpMethod.Options, path);
+        request.Headers.Add("Origin", origin);
+        request.Headers.Add("Access-Control-Request-Method", "POST");
+        request.Headers.Add("Access-Control-Request-Headers", "content-type");
+        return request;
+    }
+
+    /// <summary>The allowed origin the server answered with, or null if it gave none.</summary>
+    private static string? AllowedOrigin(HttpResponseMessage response) =>
+        response.Headers.TryGetValues("Access-Control-Allow-Origin", out var values) ? values.Single() : null;
+}

@@ -7,7 +7,7 @@ namespace RunnersDesk.EndToEnd.Tests;
 
 /// <summary>
 /// The six cases of Spec 2, tested as described in Spec 6.7, in a real Chromium against the real server: a phone
-/// records times offline and hands them to the laptop without loss and without duplicates. Each test gets its own
+/// records times offline and hands them to the server without loss and without duplicates. Each test gets its own
 /// data directory, its own server and fresh browser storage, so the tests do not influence each other.
 /// </summary>
 public sealed partial class TimingBrowserTests(BrowserFixture browser) : IClassFixture<BrowserFixture>, IAsyncLifetime
@@ -132,7 +132,7 @@ public sealed partial class TimingBrowserTests(BrowserFixture browser) : IClassF
         overview.Taps.Select(t => t.Seq).Should().OnlyHaveUniqueItems();
     }
 
-    // Case 2: the laptop stores the event but the answer is lost; the phone resends and must not create a second tap.
+    // Case 2: the server stores the event but the answer is lost; the phone resends and must not create a second tap.
     [Fact]
     public async Task LostResponse_DoesNotDuplicate()
     {
@@ -217,7 +217,7 @@ public sealed partial class TimingBrowserTests(BrowserFixture browser) : IClassF
         }
     }
 
-    // Case 4: the laptop program is restarted while the phone keeps recording; nothing is lost, and the open admin
+    // Case 4: the server program is restarted while the phone keeps recording; nothing is lost, and the open admin
     // page shows the new times without being reloaded.
     [Fact]
     public async Task ServerRestart_LosesNothing()

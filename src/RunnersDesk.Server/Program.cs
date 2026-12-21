@@ -39,6 +39,8 @@ await app.MigrateTimingAsync().ConfigureAwait(false);
 // Used by the admin page to show the version and a settings error.
 app.MapGet("/api/status", () => new { Product = "RunnersDesk", Version = version, SettingsError = settings.LastError });
 
+// Applies the CORS policies the endpoints ask for; only the phone endpoints have one (ADR 0018).
+app.UseCors();
 app.MapTiming();
 
 // The admin interface is served at the root; the timing app for phones lives under /t/ (Spec 6.6).

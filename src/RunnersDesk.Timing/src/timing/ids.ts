@@ -3,7 +3,7 @@
  * variant bits 10, and random bits for the rest.
  *
  * @remarks `crypto.randomUUID` is not used because it is missing in insecure contexts, and phones
- * reach the laptop over plain HTTP in the local network. No monotonic counter is added: events are
+ * reach the server over plain HTTP in the local network. No monotonic counter is added: events are
  * ordered by `seq`, and nothing may sort by id (Spec 6.1).
  * @returns The UUID in lower-case canonical form.
  */

@@ -71,7 +71,7 @@ const reloadIntervalMs = 1000
 /** Delay before another start attempt; withAutomaticReconnect covers neither a failed first start nor a final close. */
 const restartAfterMs = 5000
 
-/** Real connection: keeps retrying forever with a delay of at most 5 s, so the list recovers when the laptop returns. */
+/** Real connection: keeps retrying forever with a delay of at most 5 s, so the list recovers when the server returns. */
 function connectToServer(): HubLike {
   return new HubConnectionBuilder()
     .withUrl('/hubs/timing')

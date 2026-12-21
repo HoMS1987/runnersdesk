@@ -2,8 +2,9 @@ import type { ClockSamplePayload } from './contract'
 import type { EventStore } from './eventStore'
 import { newUuid } from './ids'
 import type { Sender } from './sender'
+import { apiUrl } from './serverAddress'
 
-/** Relative URL of the clock endpoint; relative so it works on any host the page is served from. */
+/** Path of the clock endpoint; relative in the browser, prefixed with the server address in the Android app. */
 const CLOCK_URL = '/api/clock'
 
 /**
@@ -96,7 +97,7 @@ export function createTimeBase(clock: Clock = systemClock): TimeBase {
 const isFiniteNumber = (value: unknown): value is number => typeof value === 'number' && Number.isFinite(value)
 
 /**
- * Measures the clock of the laptop with one round trip (Spec 6.5).
+ * Measures the clock of the server with one round trip (Spec 6.5).
  *
  * @remarks
  * `t0` and `w0` are read right before the request, `t3` and `w3` right after the response body was
@@ -104,13 +105,18 @@ const isFiniteNumber = (value: unknown): value is number => typeof value === 'nu
  * value means the answer belongs to another request and is refused.
  * @param fetchFn HTTP function; defaults to `globalThis.fetch`. Tests inject a stub.
  * @param clock Clocks to read; defaults to the browser's.
+ * @param baseUrl Server address in the Android app; `''` (the default) keeps the call relative to the page.
  * If the monotonic clock stood still (or the wall clock jumped) during the request, the two clocks
  * differ by more than 1000 ms between t0 and t3; the sample is refused because its round trip is
  * meaningless.
  * @throws If the request fails or times out, the status is not 2xx, the body is malformed, or the
  * clocks moved apart during the request.
  */
-export async function measure(fetchFn?: typeof fetch, clock: Clock = systemClock): Promise<ClockSamplePayload> {
+export async function measure(
+  fetchFn?: typeof fetch,
+  clock: Clock = systemClock,
+  baseUrl = '',
+): Promise<ClockSamplePayload> {
   // Resolved at call time so a test that replaces globalThis.fetch later still works.
   const doFetch: typeof fetch = fetchFn ?? ((...args) => globalThis.fetch(...args))
 
@@ -127,7 +133,7 @@ export async function measure(fetchFn?: typeof fetch, clock: Clock = systemClock
       (async () => {
         const t0 = clock.mono()
         const w0 = clock.wall()
-        const response = await doFetch(CLOCK_URL, {
+        const response = await doFetch(apiUrl(baseUrl, CLOCK_URL), {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ t0 }),
@@ -161,7 +167,7 @@ export interface ClockSamplerOptions {
   store: EventStore
   /** Time base of this page; its id is stored with each sample. */
   timeBase: TimeBase
-  /** Outbox that is triggered after each stored sample so it goes to the laptop. */
+  /** Outbox that is triggered after each stored sample so it goes to the server. */
   sender: Sender
   /** HTTP function; defaults to `globalThis.fetch`. */
   fetch?: typeof fetch
@@ -169,6 +175,8 @@ export interface ClockSamplerOptions {
   clock?: Clock
   /** Called after every finished measurement, successful or failed, so the screen can refresh. */
   onChange?: () => void
+  /** Server address in the Android app; omitted in the browser, where calls stay relative to the page. */
+  baseUrl?: string
 }
 
 /** Latest measurement result. */
@@ -202,7 +210,7 @@ export interface ClockSampler {
   /** Result of the last successful measurement; null before the first one. */
   readonly last: ClockOffset | null
   /**
-   * Whether the laptop answered the last finished measurement (true) or not (false); null before the first.
+   * Whether the server answered the last finished measurement (true) or not (false); null before the first.
    * A measurement dropped by `stop` or a time base change does not count.
    */
   readonly lastOk: boolean | null
@@ -237,7 +245,7 @@ export function createClockSampler(options: ClockSamplerOptions): ClockSampler {
     const baseId = timeBase.id
     let payload: ClockSamplePayload
     try {
-      payload = await measure(options.fetch, clock)
+      payload = await measure(options.fetch, clock, options.baseUrl)
     } catch {
       // Intentionally ignored: offline is normal at the finish line, and a missing sample only
       // makes the next one more important. No event, `last` stays as it was.

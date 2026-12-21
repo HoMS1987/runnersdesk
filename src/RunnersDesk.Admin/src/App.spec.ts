@@ -65,7 +65,7 @@ describe('App', () => {
 
     const app = mount(App, options)
     await flushPromises()
-    expect(app.text()).toContain('Keine Verbindung zum Laptop')
+    expect(app.text()).toContain('Keine Verbindung zum Server')
 
     await vi.advanceTimersByTimeAsync(2000)
     await flushPromises()

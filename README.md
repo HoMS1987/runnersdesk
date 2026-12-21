@@ -62,6 +62,19 @@ Allow the Windows firewall prompt for private networks; the server listens on po
 browser. The live list is on the admin page at `http://localhost:5080/` on the laptop. The steps are in section 8 of
 `docs/specs/2026-12-21-zeitnahme-durchstich-design.md`.
 
+### Android app (prototype)
+
+The same timing page also runs as an Android app (ADR 0018). It starts without the server and keeps its times
+without a secure connection, so the browser flag above is not needed. CI builds a debug-signed APK in the `android`
+job; download the artifact `runnersdesk-timing-debug-apk` from the workflow run and install it with
+`adb install app-debug.apk`, or copy it to the phone and allow the installation from that source. On first start the
+app asks for the server address, for example `192.168.1.20:5080` (`ipconfig` on the laptop shows the address of the Wi-Fi
+adapter).
+The steps are in `docs/specs/2026-12-21-android-prototyp-design.md`.
+
+To build the app page and copy it into the Android project locally, run `npm run android:sync` in
+`src/RunnersDesk.Timing`. Building the APK itself needs Java 21 and the Android SDK, so it is left to CI.
+
 Settings live in `runnersdesk.toml` in the data directory (ADR 0024). While developing that is `.data/` in the
 repository, which Git ignores.
 
