@@ -86,18 +86,19 @@ describe('measure', () => {
     await expect(measure(fetchStub as unknown as typeof fetch, clock)).rejects.toThrow()
   })
 
-  describe('with a hanging request', () => {
-    beforeEach(() => vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] }))
-    afterEach(() => vi.useRealTimers())
-
-    // A request that never answers must not block the sampler forever: abort after 5 s.
-    it('aborts after 5 seconds', async () => {
+  // A request that never answers must not block the sampler forever: abort after 5 s.
+  // Fake timers are switched on inside the test, not in a nested describe, which Visual Studio cannot discover.
+  it('aborts a hanging request after 5 seconds', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    try {
       const fetchStub = vi.fn(() => new Promise<Response>(() => {}))
       const result = measure(fetchStub as unknown as typeof fetch, fakeClock())
       const assertion = expect(result).rejects.toThrow()
       await vi.advanceTimersByTimeAsync(5000)
       await assertion
-    })
+    } finally {
+      vi.useRealTimers()
+    }
   })
 })
 
