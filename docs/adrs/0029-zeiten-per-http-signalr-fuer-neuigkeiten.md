@@ -14,6 +14,20 @@ liegen genau am Übergang zwischen beiden: Was ist halb über SignalR angekommen
 Zeitnahme-Durchstichs ([Design](../specs/2026-12-21-zeitnahme-durchstich-design.md)) stand die Wahl zwischen beiden
 Wegen, nur HTTP und nur SignalR.
 
+### Weitere geprüfte Wege
+
+Abgewogen am 2026-12-21 aus dem Kenntnisstand, ohne eigene Recherche **[ungeprüft]**:
+
+| Weg | Warum nicht |
+|---|---|
+| NATS mit JetStream als Nachrichtenbus | Der Browser-Client puffert während einer Unterbrechung nur im Arbeitsspeicher; nach einem Neuladen wäre der Puffer weg, IndexedDB bliebe nötig. Die Erkennung doppelter Nachrichten gilt nur in einem Zeitfenster (Standard 2 Minuten), die idempotente Speicherung in SQLite bliebe also auch nötig. Dazu käme ein eigener Serverprozess auf dem Laptop mit Einrichtung, Port, Zugriffsschutz und Auslieferung. Seine Stärke, viele Dienste zu verbinden, braucht es hier nicht. |
+| PouchDB mit CouchDB | Fertiger Abgleich zwischen Browser und Server, auch offline, aber CouchDB wäre eine zweite Datenbank neben SQLite und PostgreSQL ([ADR 0003](0003-sqlite-lokal-postgresql-im-server.md)) mit dokumentbasiertem Modell, für Daten, die nur angehängt werden. |
+| Background Sync des Browsers | Sendet nach, auch wenn die Seite geschlossen ist, gibt es aber nur in Chromium-Browsern und nur in sicheren Kontexten, also nicht auf iPhones und nicht über HTTP im LAN. |
+| SignalR mit eigener Bestätigung | Machbar, braucht aber denselben Puffer und dieselbe idempotente Speicherung und verliert den einfachen Rückfallweg. |
+
+Die Sicherheit kommt aus drei Regeln, nicht aus dem Transport: erst auf dem Gerät speichern, dann senden; jede Zeit
+hat eine eindeutige ID; der Server bestätigt erst nach dem dauerhaften Festschreiben.
+
 ## Entscheidung
 
 - Handys übertragen Zeit-Ereignisse und Uhrmessungen **nur per HTTP**: Sie senden alles Unbestätigte, der Server
