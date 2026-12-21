@@ -194,6 +194,15 @@ Vorschlag **[Einschätzung]**:
 4. Erwartbare Genauigkeit im WLAN: deutlich unter 100 ms **[Einschätzung, ungeprüft]**; bei Handzeitnahme ist die Reaktionszeit des Menschen ohnehin der größere Fehler. Anzeige auf ganze Sekunden; die genaue Rundungsregel (Straßenlauf: Aufrunden auf volle Sekunde) gegen die aktuelle IWR prüfen **[ungeprüft]**.
 5. Risiko: `performance.now()` kann bei Gerätesleep stehen bleiben (nicht spezifikationsgarantiert, dass es weiterläuft) **[ungeprüft]** → nach jedem `visibilitychange` neu abgleichen und Zeitsprünge zwischen monotoner und Wanduhr erkennen.
 
+**Handtest am 2026-12-21** (Durchstich, siehe [Spec](specs/2026-12-21-zeitnahme-durchstich-design.md)):
+
+- Ein Android-Handy mit Edge und ein iPhone mit Safari, Bildschirm eine Minute gesperrt, danach getippt. Beide
+  Zeiten kamen stimmig an.
+- Beide Handys tippten gleichzeitig: Nach der Umrechnung zeigten beide 18:20:02,3, obwohl die Uhr des
+  Android-Handys 0,7 s vorging. Die Umrechnung über den Uhrabgleich funktioniert also geräteübergreifend.
+- Ob `performance.now()` während der Sperre stehen bleibt, zeigt der Test nicht direkt. Eine Abweichung danach war
+  nicht zu sehen.
+
 ### 3.5 Offline-Puffer, Synchronisation, Konflikte
 
 **Append-only-Ereignisprotokoll [Einschätzung]:**
@@ -217,6 +226,36 @@ TimingEvent {
 - Ergebnisse sind eine **Projektion** über das Protokoll und lassen sich jederzeit neu berechnen – auch nachträglich mit korrigierten Uhr-Offsets.
 - **Zwei-Personen-Verfahren** (Zeiten-Tipper + Startnummern-Erfasser): Zuordnung über Reihenfolge, mit Werkzeug zum Einfügen/Entfernen von Lücken. Webscorer macht es genauso („Bib sync“, auf zwei Geräte begrenzt, Anzahl Zeitstempel muss gleich der Anzahl Startnummern sein) **[belegt]** ([Webscorer Bib Sync](https://www.webscorer.com/blog/post/how-to-setup-timing-mode-bib-sync)).
 - **Stundenlauf:** Rundentaps je Startnummer (`LapTap`), Ende der Stunde als Ereignis, Reststrecke der letzten Runde manuell erfassen (Markierung durch Streckenposten) **[Einschätzung]**.
+
+**Handtest am 2026-12-21** (Durchstich, Server als fertiges Paket auf dem Laptop, Handys im selben WLAN):
+
+| Gerät | Offline-Start | Speicher dauerhaft | Ohne WLAN tippen, danach senden |
+|---|---|---|---|
+| Android, Edge mit Flag für die Laptop-Adresse | ja | erst, nachdem die Seite als Lesezeichen gespeichert war | ja, auch mit Neuladen ohne WLAN |
+| Android, Edge ohne Flag | nein | nein | ja, solange die Seite offen bleibt |
+| iPhone, Safari | nein | nein, auch mit Lesezeichen | ja, solange die Seite offen bleibt |
+
+- Ohne WLAN, aber mit mobilen Daten hält sich das Handy für online; die Anfragen an den Laptop laufen ins Leere.
+  Auch dann kamen alle Zeiten nach dem Wiedereinschalten genau einmal und in der richtigen Reihenfolge an.
+- Server gestoppt, auf beiden Handys getippt, Server neu gestartet: Alles kam an, die Liste am Laptop zeigte die
+  Zeiten ohne Neuladen.
+- Ohne sichere Verbindung (Flag oder HTTPS) gibt es keinen Offline-Start und keinen dauerhaften Speicher. Ein
+  versehentliches Neuladen ohne Netz verliert dann zwar keine gespeicherte Zeit, aber die Seite lädt nicht mehr, bis
+  das WLAN wieder da ist. Für iPhones gibt es kein Flag; dort hilft nur HTTPS (siehe 3.1, 3.2).
+- Gefunden und behoben: Die Live-Liste zeigte den Anfang der Gerätekennung. Bei UUID v7 ist das ein Zeitstempel,
+  zwei Handys sahen dadurch fast gleich aus (01a29992 und 01a29997). Jetzt steht dort das zufällige Ende.
+- Gefunden und behoben: Wurde der Server aus einem anderen Ordner gestartet, lieferte er keine Seiten aus.
+- Ein Tipp auf dem Android-Handy fehlte am Laptop. Er stand auch nicht in der Liste auf dem Handy, der Knopf hatte
+  also nicht ausgelöst. Eine gespeicherte Zeit ging nicht verloren.
+
+Folgerungen **[Einschätzung]**:
+
+- Die Zeitnahme sollte anzeigen, wenn der Speicher nicht dauerhaft ist, und dazu raten, die Seite als Lesezeichen
+  zu speichern.
+- Der Knopf „Zeit“ braucht eine deutliche Rückmeldung (z. B. Aufleuchten oder Vibration), damit ein nicht erkannter
+  Druck auffällt.
+- Wie iPhones und Handys ohne Flag eine sichere Verbindung zum Laptop bekommen, ist die wichtigste offene Frage für
+  die Zeitnahme.
 
 ### 3.6 Wie machen es Webscorer, RaceSplitter, RaceClocker?
 
