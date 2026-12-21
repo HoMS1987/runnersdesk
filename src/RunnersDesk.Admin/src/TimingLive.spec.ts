@@ -23,11 +23,16 @@ function overview(over: Record<string, unknown> = {}) {
   }
 }
 
+/** Wraps a JSON body in a resolved fetch result; a 4xx/5xx init makes `response.ok` false. */
 function answer(body: unknown, init?: ResponseInit) {
   return Promise.resolve(new Response(JSON.stringify(body), init))
 }
 
-/** Fake hub connection that records handlers so tests can trigger server messages. */
+/**
+ * Fake hub connection that records the handlers the component registers.
+ * @returns the fake `hub` to inject plus triggers: `signal` sends EventsStored, `reconnect` simulates a successful
+ * automatic reconnect, `close` simulates a final close.
+ */
 function fakeHub() {
   const handlers = new Map<string, (...args: unknown[]) => void>()
   let reconnected: () => void = () => {}
@@ -47,6 +52,7 @@ function fakeHub() {
   }
 }
 
+/** Mounts the component with an injected fake hub (the only test hook, Spec 6.4); returns wrapper and fake. */
 function mountLive(fake = fakeHub()) {
   const wrapper = mount(TimingLive, { props: { connect: () => fake.hub } })
   return { wrapper, fake }
@@ -59,6 +65,16 @@ describe('TimingLive', () => {
     vi.useRealTimers()
     vi.unstubAllGlobals()
   })
+
+  /**
+   * Lets the initial load and the catch-up load after start() (see startHub) happen and the second pass, so a
+   * following signal starts from a quiet baseline: the next load is allowed immediately.
+   */
+  async function settle() {
+    await flushPromises()
+    await vi.advanceTimersByTimeAsync(2100)
+    await flushPromises()
+  }
 
   it('loads on open and shows the newest tap first with formatted times', async () => {
     vi.stubGlobal('fetch', vi.fn(() => answer(overview())))
@@ -103,28 +119,27 @@ describe('TimingLive', () => {
     expect(wrapper.text()).toContain('Gerät bbbbbbbb: 2 Zeiten, Uhr nicht abgeglichen')
   })
 
-  it('reloads on EventsStored', async () => {
+  // The count must rise right after the signal, with no timer advanced: proves the push reloads at once.
+  it('reloads immediately on EventsStored when the last load is over a second ago', async () => {
     const fetch = vi.fn(() => answer(overview()))
     vi.stubGlobal('fetch', fetch)
     const { fake } = mountLive()
-    await flushPromises()
-    expect(fetch).toHaveBeenCalledTimes(1)
+    await settle()
+    const baseline = fetch.mock.calls.length
 
-    // More than a second after the initial load: the signal reloads immediately.
-    await vi.advanceTimersByTimeAsync(1500)
     fake.signal()
     await flushPromises()
 
-    expect(fetch).toHaveBeenCalledTimes(2)
+    expect(fetch).toHaveBeenCalledTimes(baseline + 1)
   })
 
   // Throttle: first signal immediately, the rest coalesced into one reload at the end of the second, never dropped.
-  it('coalesces three signals within one second into one extra reload', async () => {
+  it('coalesces signals within one second into one trailing load at the end of that second', async () => {
     const fetch = vi.fn(() => answer(overview()))
     vi.stubGlobal('fetch', fetch)
     const { fake } = mountLive()
-    await flushPromises()
-    await vi.advanceTimersByTimeAsync(1500)
+    await settle()
+    const baseline = fetch.mock.calls.length
 
     fake.signal()
     await vi.advanceTimersByTimeAsync(100)
@@ -132,47 +147,57 @@ describe('TimingLive', () => {
     await vi.advanceTimersByTimeAsync(100)
     fake.signal()
     await flushPromises()
-    expect(fetch).toHaveBeenCalledTimes(2) // initial + first signal
+    expect(fetch).toHaveBeenCalledTimes(baseline + 1)
 
-    await vi.advanceTimersByTimeAsync(900)
+    // 1 s after the first load is at 1000 ms; 200 ms are gone, so 799 ms later it is still waiting.
+    await vi.advanceTimersByTimeAsync(799)
+    expect(fetch).toHaveBeenCalledTimes(baseline + 1)
+    await vi.advanceTimersByTimeAsync(1)
     await flushPromises()
-    expect(fetch).toHaveBeenCalledTimes(3) // coalesced reload
+    expect(fetch).toHaveBeenCalledTimes(baseline + 2)
 
     await vi.advanceTimersByTimeAsync(5000)
-    expect(fetch).toHaveBeenCalledTimes(3)
+    expect(fetch).toHaveBeenCalledTimes(baseline + 2)
   })
 
-  it('reloads after the connection is re-established', async () => {
+  it('reloads after the connection is re-established and joins a signal in the same second', async () => {
     const fetch = vi.fn(() => answer(overview()))
     vi.stubGlobal('fetch', fetch)
     const { fake } = mountLive()
-    await flushPromises()
-    await vi.advanceTimersByTimeAsync(1500)
+    await settle()
+    const baseline = fetch.mock.calls.length
 
     fake.reconnect()
     await flushPromises()
+    expect(fetch).toHaveBeenCalledTimes(baseline + 1)
 
-    expect(fetch).toHaveBeenCalledTimes(2)
+    // A signal right after the reconnect load is throttled into one trailing load, not an immediate second one.
+    fake.signal()
+    fake.signal()
+    await flushPromises()
+    expect(fetch).toHaveBeenCalledTimes(baseline + 1)
+    await vi.advanceTimersByTimeAsync(1000)
+    await flushPromises()
+    expect(fetch).toHaveBeenCalledTimes(baseline + 2)
   })
 
   // A failed GET must not blank the list the operator is looking at.
-  it('keeps the last data and shows an alert when a load fails, until the next success', async () => {
-    const fetch = vi
-      .fn()
-      .mockImplementationOnce(() => answer(overview()))
-      .mockImplementationOnce(() => answer({}, { status: 500 }))
-      .mockImplementation(() => answer(overview()))
+  it('keeps the last data and shows an alert when a signal-triggered load fails, until the next success', async () => {
+    let failing = false
+    const fetch = vi.fn(() => (failing ? answer({}, { status: 500 }) : answer(overview())))
     vi.stubGlobal('fetch', fetch)
     const { wrapper, fake } = mountLive()
-    await flushPromises()
+    await settle()
+    expect(wrapper.find('[role="alert"]').exists()).toBe(false)
 
-    await vi.advanceTimersByTimeAsync(1500)
+    failing = true
     fake.signal()
     await flushPromises()
     expect(wrapper.get('[role="alert"]').text()).toContain('Liste konnte nicht geladen werden')
     expect(wrapper.findAll('tbody tr')).toHaveLength(2)
 
-    await vi.advanceTimersByTimeAsync(1500)
+    failing = false
+    await vi.advanceTimersByTimeAsync(1000)
     fake.signal()
     await flushPromises()
     expect(wrapper.find('[role="alert"]').exists()).toBe(false)
@@ -193,6 +218,29 @@ describe('TimingLive', () => {
     fake.close()
     await vi.advanceTimersByTimeAsync(5000)
     expect(fake.hub.start).toHaveBeenCalledTimes(3)
+  })
+
+  // Two retry chains would keep calling start() on a live connection for ever.
+  it('keeps a single retry chain when the connection closes while a retry is pending', async () => {
+    vi.stubGlobal('fetch', vi.fn(() => answer(overview())))
+    const fake = fakeHub()
+    fake.hub.start.mockRejectedValueOnce(new Error('down'))
+    mountLive(fake)
+    await flushPromises()
+
+    await vi.advanceTimersByTimeAsync(2000)
+    fake.close()
+    await vi.advanceTimersByTimeAsync(500)
+    fake.close()
+    // The original retry (at 5 s) was replaced by the latest one (at 7.5 s).
+    await vi.advanceTimersByTimeAsync(4999)
+    expect(fake.hub.start).toHaveBeenCalledTimes(1)
+    await vi.advanceTimersByTimeAsync(1)
+    expect(fake.hub.start).toHaveBeenCalledTimes(2)
+
+    // That start succeeds, so nothing may start again.
+    await vi.advanceTimersByTimeAsync(30_000)
+    expect(fake.hub.start).toHaveBeenCalledTimes(2)
   })
 
   it('stops the connection and all timers on unmount', async () => {

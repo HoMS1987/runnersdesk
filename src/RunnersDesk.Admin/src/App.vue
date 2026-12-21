@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { onMounted, onUnmounted, ref } from 'vue'
+import TimingLive from './TimingLive.vue'
 
 /** Answer of GET /api/status (see Program.cs on the server). */
 interface Status {
@@ -48,6 +49,8 @@ onUnmounted(() => clearTimeout(retry))
     <p v-else>Verbinde mit dem Laptop …</p>
     <p v-if="status?.settingsError" role="alert">Fehler in den Einstellungen: {{ status.settingsError }}</p>
   </main>
+  <!-- Raw live list of timing events below the status page (Spec 6.4) -->
+  <TimingLive />
 </template>
 
 <style scoped>

@@ -50,6 +50,7 @@ export interface HubLike {
   stop(): Promise<void>
 }
 
+/** Component props. */
 const props = defineProps<{
   /** Creates the hub connection; defaults to the real one. Tests inject a fake. */
   connect?: () => HubLike
@@ -73,12 +74,15 @@ const overview = ref<TimingOverview | null>(null)
 /** True after a failed load until the next successful one. */
 const loadFailed = ref(false)
 
+/** The connection; created on mount, undefined before that. */
 let hub: HubLike | undefined
+/** Set on unmount so late answers and timers do nothing on a page that is gone. */
 let disposed = false
 /** Start time of the latest load; basis of the throttle. */
 let lastLoadAt = -Infinity
 /** Timer for the coalesced reload; at most one is pending. */
 let reloadTimer: ReturnType<typeof setTimeout> | undefined
+/** Timer of the pending start retry; at most one, see scheduleRestart. */
 let restartTimer: ReturnType<typeof setTimeout> | undefined
 /** Counts loads so a slow, older answer cannot overwrite a newer one. */
 let loadGeneration = 0
@@ -118,15 +122,25 @@ function requestLoad(): void {
   }, wait)
 }
 
+/**
+ * Plans the next start attempt in 5 s. Clears a pending one first: a close while a retry is waiting would
+ * otherwise start a second retry chain that keeps calling start on a live connection.
+ */
+function scheduleRestart(): void {
+  clearTimeout(restartTimer)
+  if (!disposed) restartTimer = setTimeout(startHub, restartAfterMs)
+}
+
 /** Starts the connection and, if that fails, tries again in 5 s. */
 async function startHub(): Promise<void> {
   if (disposed || !hub) return
   try {
     await hub.start()
-    // The connection may have come up while data changed; catch up on anything missed.
+    // The load on mount ran before the connection existed, so taps stored in between sent no signal. The
+    // throttle turns this into a single catch-up load at most one second after the previous one.
     requestLoad()
   } catch {
-    if (!disposed) restartTimer = setTimeout(startHub, restartAfterMs)
+    scheduleRestart()
   }
 }
 
@@ -137,9 +151,7 @@ onMounted(() => {
   hub.on('EventsStored', requestLoad)
   hub.onreconnected(requestLoad)
   // After a final close nothing reconnects by itself.
-  hub.onclose(() => {
-    if (!disposed) restartTimer = setTimeout(startHub, restartAfterMs)
-  })
+  hub.onclose(scheduleRestart)
   void startHub()
 })
 
