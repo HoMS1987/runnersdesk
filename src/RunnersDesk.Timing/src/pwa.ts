@@ -38,5 +38,11 @@ export function registerPwa(): void {
     onNeedRefresh() {
       pwaState.needRefresh = true
     },
+    // In prompt mode vite-plugin-pwa reloads the page as soon as a new worker takes control, unless this
+    // callback is given. A reload during timing could cost a recorded time (Spec 6.6, anti-goal in Spec 2),
+    // so the takeover is only announced, exactly like a waiting update.
+    onNeedReload() {
+      pwaState.needRefresh = true
+    },
   })
 }

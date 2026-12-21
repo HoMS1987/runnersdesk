@@ -23,4 +23,15 @@ describe('pwa', () => {
     expect(pwaState.needRefresh).toBe(true)
     expect(updateCalls.count).toBe(0)
   })
+
+  // Spec 6.6 and anti-goal: without `onNeedReload`, vite-plugin-pwa calls window.location.reload() once a new
+  // worker takes control. The app must supply the callback so the library never reloads the page itself.
+  it('supplies onNeedReload, which only announces the update and does not reload', () => {
+    updateCalls.count = 0
+    registerPwa()
+    expect(lastOptions!.onNeedReload).toBeTypeOf('function')
+    lastOptions!.onNeedReload!()
+    expect(pwaState.needRefresh).toBe(true)
+    expect(updateCalls.count).toBe(0)
+  })
 })
