@@ -2,6 +2,7 @@ import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from './App.vue'
 import { pwaState } from './pwa'
+import { openEventStore } from './timing/eventStore'
 
 /** Each test opens its own IndexedDB so tests never see each other's events. */
 let counter = 0
@@ -48,11 +49,12 @@ describe('App', () => {
     app?.unmount()
     app = undefined
     vi.unstubAllGlobals()
+    vi.restoreAllMocks()
     Reflect.deleteProperty(navigator, 'storage')
   })
 
-  async function open() {
-    app = mount(App, { props: { dbName: uniqueName() } })
+  async function open(dbName = uniqueName()) {
+    app = mount(App, { props: { dbName } })
     await flushPromises()
     return app
   }
@@ -156,5 +158,116 @@ describe('App', () => {
     window.dispatchEvent(new Event('online'))
     await flushPromises()
     expect(fetchStub.mock.calls.length).toBe(calls)
+  })
+
+  const uploads = (fetchStub: ReturnType<typeof stubServer>) =>
+    fetchStub.mock.calls.filter(([url]) => url === '/api/timing/events').length
+
+  // Spec 6.2: a store that cannot be opened must be visible; waiting forever would hide lost taps.
+  it('shows the error on a tap when the database cannot be opened', async () => {
+    stubServer({ offline: true })
+    vi.spyOn(indexedDB, 'open').mockImplementation(() => {
+      throw new Error('storage blocked')
+    })
+    const a = await open()
+    await tapButton(a)
+    await vi.waitFor(() => expect(a.get('[role="alert"]').text()).toBe('Zeit konnte nicht gespeichert werden'))
+    expect(a.find('li').exists()).toBe(false)
+  })
+
+  it('shows the error when writing the tap fails', async () => {
+    stubServer({ offline: true })
+    const a = await open()
+    const original = IDBDatabase.prototype.transaction
+    // Only the write of record() (an array of stores in readwrite mode) fails; reads keep working.
+    vi.spyOn(IDBDatabase.prototype, 'transaction').mockImplementation(function (this: IDBDatabase, ...args) {
+      if (Array.isArray(args[0]) && args[1] === 'readwrite') throw new Error('quota exceeded')
+      return original.apply(this, args)
+    })
+    await tapButton(a)
+    await vi.waitFor(() => expect(a.get('[role="alert"]').text()).toBe('Zeit konnte nicht gespeichert werden'))
+    expect(a.find('li').exists()).toBe(false)
+  })
+
+  // A tap right after the page opened must not be dropped while the database is still opening.
+  it('stores a tap that is issued while the store is still opening', async () => {
+    stubServer({ offline: true })
+    app = mount(App, { props: { dbName: uniqueName() } })
+    await tapButton(app)
+    await vi.waitFor(() => expect(app!.text()).toContain('#1'))
+    expect(app.text()).toContain('1 offen')
+  })
+
+  // Events left saved by an earlier session go out at mount, even without a tap and with a failing clock endpoint.
+  it('sends events left over from an earlier session without any tap', async () => {
+    const name = uniqueName()
+    const earlier = await openEventStore(name)
+    await earlier.record({ type: 'Tap', timeBase: '00000000-0000-7000-8000-000000000001', monoTs: 1, wallTs: 2, payload: null })
+    earlier.close()
+    const fetchStub = stubServer()
+    const a = await open(name)
+    await vi.waitFor(() => expect(a.text()).toContain('übertragen'))
+    expect(uploads(fetchStub)).toBeGreaterThan(0)
+  })
+
+  // Spec 6.2: coming back online sends what is open at once instead of waiting for the retry delay.
+  it('uploads open events when the browser reports online', async () => {
+    const behaviour: Behaviour = { offline: true }
+    const fetchStub = stubServer(behaviour)
+    const a = await open()
+    await tapButton(a)
+    await vi.waitFor(() => expect(a.text()).toContain('1 offen'))
+    behaviour.offline = false
+    window.dispatchEvent(new Event('online'))
+    await vi.waitFor(() => expect(a.text()).toContain('übertragen'))
+    expect(uploads(fetchStub)).toBeGreaterThan(0)
+  })
+
+  // Spec 6.5: on return to the page checkJump runs first, so the new clock sample belongs to the new time
+  // base; then the outbox is triggered.
+  it('checks the time base, then measures, then uploads on visibilitychange', async () => {
+    const behaviour: Behaviour = { offline: true, clock: true }
+    const fetchStub = stubServer(behaviour)
+    const name = uniqueName()
+    const a = await open(name)
+    await tapButton(a)
+    await vi.waitFor(() => expect(a.text()).toContain('1 offen'))
+
+    // The wall clock jumps forward while the monotonic clock does not: checkJump must start a new time base.
+    const realNow = Date.now()
+    vi.spyOn(Date, 'now').mockReturnValue(realNow + 60_000)
+    Object.defineProperty(document, 'visibilityState', { value: 'visible', configurable: true })
+    behaviour.offline = false
+    document.dispatchEvent(new Event('visibilitychange'))
+    await vi.waitFor(() => expect(a.text()).toContain('übertragen'))
+    await tapButton(a)
+    await vi.waitFor(() => expect(a.text()).toContain('#'))
+
+    const reader = await openEventStore(name)
+    const events = (await reader.list()).reverse()
+    reader.close()
+    const taps = events.filter((e) => e.type === 'Tap')
+    const lastSample = events.filter((e) => e.type === 'ClockSample').at(-1)
+    expect(taps[1].timeBase).not.toBe(taps[0].timeBase)
+    // Measured after checkJump: the sample carries the new time base, not the old one.
+    expect(lastSample?.timeBase).toBe(taps[1].timeBase)
+    expect(uploads(fetchStub)).toBeGreaterThan(0)
+    Reflect.deleteProperty(document, 'visibilityState')
+  })
+
+  it('removes the online and visibilitychange listeners on unmount', async () => {
+    stubServer({ offline: true })
+    const added = vi.spyOn(document, 'addEventListener')
+    const addedWindow = vi.spyOn(window, 'addEventListener')
+    const removed = vi.spyOn(document, 'removeEventListener')
+    const removedWindow = vi.spyOn(window, 'removeEventListener')
+    const a = await open()
+    // The listeners are added once the database is open, which takes real I/O time.
+    await vi.waitFor(() => expect(added.mock.calls.some(([t]) => t === 'visibilitychange')).toBe(true))
+    a.unmount()
+    app = undefined
+    const handlerOf = (spy: typeof added, type: string) => spy.mock.calls.find(([t]) => t === type)![1]
+    expect(removed).toHaveBeenCalledWith('visibilitychange', handlerOf(added, 'visibilitychange'))
+    expect(removedWindow).toHaveBeenCalledWith('online', handlerOf(addedWindow, 'online'))
   })
 })

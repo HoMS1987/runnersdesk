@@ -43,11 +43,20 @@ const tapError = ref(false)
 let store: EventStore | undefined
 /** Created at once (it needs no I/O) so a tap that arrives while the database opens still gets its time base. */
 const timeBase: TimeBase = createTimeBase()
-/** Resolves with the store once the database is open; a tap during startup waits for it instead of being dropped. */
+/**
+ * Resolves with the store once the database is open; a tap during startup waits for it instead of being dropped.
+ * Rejects when the database cannot be opened, so a tap shows the error instead of waiting forever (Spec 6.2).
+ */
 let resolveStore: (opened: EventStore) => void = () => {}
-const storeReady = new Promise<EventStore>((resolve) => {
+let rejectStore: (reason: unknown) => void = () => {}
+const storeReady = new Promise<EventStore>((resolve, reject) => {
   resolveStore = resolve
+  rejectStore = reject
 })
+// Every tap handles the rejection itself; this keeps it from counting as unhandled when no tap happens.
+storeReady.catch(() => {})
+/** Counts refreshes; a slower, older refresh must not overwrite the result of a newer one. */
+let refreshGeneration = 0
 let sender: Sender | undefined
 let sampler: ClockSampler | undefined
 /** Set on unmount so work that finishes later does not touch a closed store. */
@@ -78,9 +87,11 @@ const clockLine = computed(() =>
 /** Reloads list, counts and live values from the store and the helpers. */
 async function refresh(): Promise<void> {
   if (disposed || !store) return
+  const generation = ++refreshGeneration
   try {
     const [events, newCounts] = await Promise.all([store.list(), store.counts()])
-    if (disposed) return
+    // Disposed, or a newer refresh has started meanwhile and will deliver fresher data.
+    if (disposed || generation !== refreshGeneration) return
     // Only taps are listed; clock samples are internal events the runner does not need to see.
     rows.value = events
       .filter((e) => e.type === 'Tap')
@@ -139,7 +150,14 @@ async function requestPersistence(): Promise<void> {
 }
 
 onMounted(async () => {
-  const opened = await openEventStore(props.dbName)
+  let opened: EventStore
+  try {
+    opened = await openEventStore(props.dbName)
+  } catch (error) {
+    // Without a store no time can be saved; every tap now reports the error (Spec 6.2).
+    rejectStore(error)
+    return
+  }
   if (disposed) {
     // Unmounted while the database was opening.
     opened.close()
@@ -151,6 +169,9 @@ onMounted(async () => {
   sampler = createClockSampler({ store, timeBase, sender })
   window.addEventListener('online', onOnline)
   document.addEventListener('visibilitychange', onVisibility)
+  // Events left 'saved' by an earlier session (e.g. after an offline reload) go out now, even if
+  // nothing is tapped and the clock endpoint fails.
+  sender.trigger()
   await refresh()
   void requestPersistence()
 })
