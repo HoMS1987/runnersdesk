@@ -1,9 +1,10 @@
+using RunnersDesk.Server;
 using System.Reflection;
 using RunnersDesk.Server.Logging;
 using RunnersDesk.Server.Settings;
 using RunnersDesk.Server.Timing;
 
-var builder = WebApplication.CreateBuilder(args);
+var builder = WebApplication.CreateBuilder(ServerHost.CreateOptions(args));
 
 // The data directory comes first because the settings file, the database and the logs all live in it.
 var dataDirectory = DataDirectory.Resolve(builder.Configuration);
