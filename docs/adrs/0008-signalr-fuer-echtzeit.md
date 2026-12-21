@@ -4,7 +4,7 @@ Datum: 2026-12-18
 
 ## Status
 
-Accepted
+Accepted. Die Übertragung der Erfassungen ist ersetzt durch [ADR 0029](0029-zeiten-per-http-signalr-fuer-neuigkeiten.md).
 
 ## Kontext
 
