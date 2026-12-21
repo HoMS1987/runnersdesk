@@ -1,0 +1,10 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/RunnersDesk.Admin/RunnersDesk.Admin.esproj" Type="JavaScript" />
+    <Project Path="src/RunnersDesk.Server/RunnersDesk.Server.csproj" />
+    <Project Path="src/RunnersDesk.Timing/RunnersDesk.Timing.esproj" Type="JavaScript" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/RunnersDesk.Server.Tests/RunnersDesk.Server.Tests.csproj" />
+  </Folder>
+</Solution>

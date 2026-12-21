@@ -1,0 +1,20 @@
+import vue from '@vitejs/plugin-vue'
+import { defineConfig } from 'vite'
+
+// The server runs on port 5080 (runnersdesk.toml); during development Vite forwards API and SignalR calls to it.
+const server = 'http://localhost:5080'
+
+export default defineConfig({
+  base: '/',
+  plugins: [vue()],
+  server: {
+    port: 5173,
+    strictPort: true,
+    // Reachable from phones in the local network
+    host: true,
+    proxy: {
+      '/api': server,
+      '/hubs': { target: server, ws: true },
+    },
+  },
+})

@@ -10,6 +10,8 @@
 *.rdbackup
 /backups/
 /daten/
+# Data directory used while developing (RUNNERSDESK_DATA in launchSettings.json)
+/.data/
 *.pdf
 
 # Local configuration and secrets

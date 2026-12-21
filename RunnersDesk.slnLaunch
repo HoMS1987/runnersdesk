@@ -1,0 +1,10 @@
+[
+  {
+    "Name": "RunnersDesk",
+    "Projects": [
+      { "Path": "src\\RunnersDesk.Server\\RunnersDesk.Server.csproj", "Action": "Start" },
+      { "Path": "src\\RunnersDesk.Admin\\RunnersDesk.Admin.esproj", "Action": "Start" },
+      { "Path": "src\\RunnersDesk.Timing\\RunnersDesk.Timing.esproj", "Action": "Start" }
+    ]
+  }
+]

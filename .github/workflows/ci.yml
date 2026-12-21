@@ -1,0 +1,59 @@
+name: CI
+
+on:
+  push:
+    branches: [dev, main]
+    paths-ignore: ['docs/**', 'website/**', '*.md']
+  pull_request:
+    branches: [dev, main]
+    paths-ignore: ['docs/**', 'website/**', '*.md']
+
+permissions:
+  contents: read
+
+env:
+  DOTNET_NOLOGO: true
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
+  TESTINGPLATFORM_TELEMETRY_OPTOUT: true
+  # OSI-approved licences only (ADR 0012); keep in step with build/allowed-licenses.json
+  ALLOWED_NPM_LICENSES: 0BSD;Apache-2.0;BlueOak-1.0.0;BSD-2-Clause;BSD-3-Clause;ISC;MIT;MPL-2.0;Zlib
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+          dotnet-version: 10.0.x
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: src/*/package-lock.json
+
+      - name: Install interface dependencies
+        run: |
+          npm ci --prefix src/RunnersDesk.Admin
+          npm ci --prefix src/RunnersDesk.Timing
+
+      - name: Build
+        run: dotnet build RunnersDesk.slnx --configuration Release
+
+      - name: Test
+        run: dotnet test --solution RunnersDesk.slnx --configuration Release --no-build
+
+      - name: Check licences of .NET packages
+        run: |
+          dotnet tool restore
+          dotnet nuget-license --input RunnersDesk.slnx --include-transitive \
+            --allowed-license-types build/allowed-licenses.json --exclude-projects-matching "*.esproj" --error-only
+
+      - name: Check licences of npm packages
+        run: |
+          for app in src/RunnersDesk.Admin src/RunnersDesk.Timing; do
+            npx --yes license-checker-rseidelsohn@5.0.1 --start "$app" --excludePrivatePackages --onlyAllow "$ALLOWED_NPM_LICENSES"
+          done

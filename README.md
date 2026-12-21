@@ -8,7 +8,34 @@
 Concept for software that helps small clubs plan and run road-running events: runner management,
 bib assignment, timing, results and certificates.
 
-Status: concept phase, no code yet. The placeholder page for runnersdesk.com is in [`website/`](website/).
+Status: requirements phase with a first technical frame on the `dev` branch. The placeholder page for
+runnersdesk.com is in [`website/`](website/).
+
+## Development
+
+Requirements: .NET SDK 11 with the .NET 10 runtime, Node.js 24 or later. Visual Studio 2026 needs the
+workload "ASP.NET and web development".
+
+| Path | Content |
+|---|---|
+| `src/RunnersDesk.Server` | ASP.NET Core server, serves both interfaces |
+| `src/RunnersDesk.Admin` | Admin interface (Vue), served at `/` |
+| `src/RunnersDesk.Timing` | Timing app for phones (Vue), served at `/t/` |
+| `tests/RunnersDesk.Server.Tests` | xUnit v3 tests |
+
+In Visual Studio, open `RunnersDesk.slnx` and start the launch profile "RunnersDesk": it runs the server on port
+5080 and the Vite dev servers on ports 5173 (admin) and 5174 (timing). From the command line:
+
+```
+npm ci --prefix src/RunnersDesk.Admin
+npm ci --prefix src/RunnersDesk.Timing
+dotnet build RunnersDesk.slnx
+dotnet test --solution RunnersDesk.slnx
+dotnet run --project src/RunnersDesk.Server
+```
+
+Settings live in `runnersdesk.toml` in the data directory (ADR 0024). While developing that is `.data/` in the
+repository, which Git ignores.
 
 ## Documents (German)
 
