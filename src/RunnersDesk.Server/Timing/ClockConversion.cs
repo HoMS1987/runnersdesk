@@ -23,15 +23,21 @@ public static class ClockConversion
 
     /// <summary>Builds the tap list, newest first, with server time and precision per tap.</summary>
     /// <param name="events">All stored events of all devices.</param>
-    /// <returns>One view per Tap event, ordered by arrival (newest first), never by the phone-made id.</returns>
+    /// <returns>
+    /// One view per Tap event, newest first. Across devices the converted server time orders the list (the arrival
+    /// time stands in for a tap without one); within a device <c>Seq</c> decides (Spec 6.1). Never ordered by the
+    /// phone-made id, whose timestamp comes from a clock that can be wrong.
+    /// </returns>
     public static IReadOnlyList<TapView> Convert(IReadOnlyList<TimingEvent> events)
     {
         ArgumentNullException.ThrowIfNull(events);
         var samplesByDevice = ParseSamples(events).ToLookup(s => s.Event.DeviceId);
         return events
             .Where(e => e.Type == TimingEventType.Tap)
-            .OrderByDescending(e => e.ReceivedAt).ThenBy(e => e.DeviceId).ThenByDescending(e => e.Seq)
             .Select(tap => ToView(tap, samplesByDevice[tap.DeviceId].ToList()))
+            // WHY: arrival order is wrong for a phone that delivers late after being offline. The device id is a
+            // stable tiebreak between devices; seq orders the taps of one device with equal server time.
+            .OrderByDescending(v => v.ServerTime ?? v.ReceivedAt).ThenBy(v => v.DeviceId).ThenByDescending(v => v.Seq)
             .ToList();
     }
 

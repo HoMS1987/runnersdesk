@@ -51,8 +51,9 @@ public sealed class ClockConversionTests
         return RawSample(device, timeBase, seq, t3, Json(t0, t1, t1, t3, w0, w3), receivedAt, w3);
     }
 
-    /// <summary>A Tap event; ReceivedAt is fixed because only the conversion is under test.</summary>
-    private static TimingEvent Tap(Guid device, Guid timeBase, long seq, double monoTs, double wallTs = 0) =>
+    /// <summary>A Tap event; ReceivedAt defaults to a fixed value because mostly only the conversion is under test.</summary>
+    private static TimingEvent Tap(
+        Guid device, Guid timeBase, long seq, double monoTs, double wallTs = 0, double receivedAt = 1) =>
         new()
         {
             Id = Guid.CreateVersion7(),
@@ -62,7 +63,7 @@ public sealed class ClockConversionTests
             Type = TimingEventType.Tap,
             MonoTs = monoTs,
             WallTs = wallTs,
-            ReceivedAt = 1,
+            ReceivedAt = receivedAt,
         };
 
     // Proves the formulas of Spec 6.5 with hand-computed values.
@@ -87,6 +88,43 @@ public sealed class ClockConversionTests
 
         tap.ServerTime.Should().Be(7000);
         tap.Precision.Should().Be(Precision.Exact);
+    }
+
+    // Spec 6.1: across devices the converted server time orders the list, within a device seq. Arrival order is
+    // wrong when a phone delivers late (it was offline), so device A's earlier tap arrives last.
+    [Fact]
+    public void Convert_OrdersAcrossDevicesByServerTime_NotByArrival()
+    {
+        var events = new[]
+        {
+            Sample(DeviceA, BaseA, 1, t3: 1000, offset: 1000),
+            Sample(DeviceB, BaseB, 1, t3: 1000, offset: 0),
+            Tap(DeviceA, BaseA, 2, 5000, receivedAt: 9000), // server time 6000, arrived last
+            Tap(DeviceB, BaseB, 2, 7000, receivedAt: 7100), // server time 7000
+            Tap(DeviceA, BaseA, 3, 5000, receivedAt: 9001), // same server time as seq 2: seq decides
+            Tap(DeviceB, BaseB, 3, 8000, receivedAt: 8100), // server time 8000
+        };
+
+        var taps = ClockConversion.Convert(events);
+
+        taps.Select(t => (t.DeviceId, t.Seq)).Should().Equal(
+            (DeviceB, 3L), (DeviceB, 2L), (DeviceA, 3L), (DeviceA, 2L));
+    }
+
+    // A tap without a usable clock has no server time; its arrival time stands in so it is still placed.
+    [Fact]
+    public void Convert_PlacesUnsyncedTapByArrival()
+    {
+        var events = new[]
+        {
+            Sample(DeviceA, BaseA, 1, t3: 1000, offset: 0),
+            Tap(DeviceA, BaseA, 2, 5000),                    // server time 5000
+            Tap(DeviceB, BaseB, 1, 1, receivedAt: 6000),     // unsynced, arrived at 6000
+        };
+
+        var taps = ClockConversion.Convert(events);
+
+        taps.Select(t => t.DeviceId).Should().Equal(DeviceB, DeviceA);
     }
 
     // Proves the rule "lowest round trip wins" inside the window of nearest samples.
