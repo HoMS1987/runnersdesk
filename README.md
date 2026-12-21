@@ -45,6 +45,23 @@ Build first, then download it:
 pwsh tests/RunnersDesk.EndToEnd.Tests/bin/Debug/net10.0/playwright.ps1 install chromium
 ```
 
+## Hand test of the timing spike
+
+The service worker only exists in the built app, so the hand test needs the published server, not F5 or `dotnet run`
+(the latter has an empty `wwwroot`). Use a fixed data folder so restarts keep the stored times:
+
+```
+dotnet publish src/RunnersDesk.Server -c Release -o <dir>
+set RUNNERSDESK_DATA=<data-dir>
+<dir>\RunnersDesk.Server.exe
+```
+
+Allow the Windows firewall prompt for private networks; the server listens on port 5080. On the phone (same Wi-Fi) open
+`http://<LAN-IP>:5080/t/`. A plain HTTP address is not a secure context, so in Edge for Android open
+`edge://flags/#unsafely-treat-insecure-origin-as-secure`, add `http://<LAN-IP>:5080`, enable the flag and restart the
+browser. The live list is on the admin page at `http://localhost:5080/` on the laptop. The steps are in section 8 of
+`docs/specs/2026-12-21-zeitnahme-durchstich-design.md`.
+
 Settings live in `runnersdesk.toml` in the data directory (ADR 0024). While developing that is `.data/` in the
 repository, which Git ignores.
 

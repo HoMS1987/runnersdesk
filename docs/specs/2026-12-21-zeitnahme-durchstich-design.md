@@ -265,8 +265,9 @@ persistent gilt und ob der Service Worker aktiv ist. Die Wörter sind vorläufig
 
 ## 8. Handtest mit dem Handy des Eigentümers
 
-1. Laptop und Handy im selben WLAN, Server veröffentlicht oder per F5 gestartet, Edge-Einstellung für die Adresse des
-   Laptops gesetzt.
+1. Laptop und Handy im selben WLAN, Server veröffentlicht (`dotnet publish`) und von dort gestartet, Edge-Einstellung
+   für die Adresse des Laptops gesetzt. F5 taugt dafür nicht: Dort liefert der Vite-Entwicklungsserver die App ohne
+   Service Worker aus, und das Datenverzeichnis ist ein anderes als beim veröffentlichten Server.
 2. Zeitnahme öffnen, prüfen, dass Service Worker und persistenter Speicher aktiv sind.
 3. Einige Zeiten tippen, Flugmodus an, weitere tippen, Seite neu laden, weiter tippen, Flugmodus aus. Am Laptop
    Anzahl und Reihenfolge prüfen.
