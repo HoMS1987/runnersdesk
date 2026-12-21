@@ -1,0 +1,158 @@
+using System.Text.Json;
+
+namespace RunnersDesk.Server.Timing;
+
+/// <summary>
+/// Converts the phones' tap times to server time using their clock samples.
+/// </summary>
+/// <remarks>
+/// Spec 6.5. A pure function over the stored events: no database, no clock, so it can be tested with plain
+/// objects and re-run whenever new samples arrive.
+/// </remarks>
+public static class ClockConversion
+{
+    /// <summary>How many samples on each side of a tap are considered (Spec 6.5).</summary>
+    private const int SamplesPerSide = 5;
+
+    /// <summary>One usable clock sample with its derived values.</summary>
+    /// <param name="Event">The stored ClockSample event (its MonoTs is t3, its WallTs is w3).</param>
+    /// <param name="OffsetMs">Server time minus phone monotonic time.</param>
+    /// <param name="RttMs">Network round trip without the server's processing time.</param>
+    /// <param name="WallOffsetMs">Server time minus phone wall-clock time.</param>
+    private sealed record Sample(TimingEvent Event, double OffsetMs, double RttMs, double WallOffsetMs);
+
+    /// <summary>Builds the tap list, newest first, with server time and precision per tap.</summary>
+    /// <param name="events">All stored events of all devices.</param>
+    /// <returns>One view per Tap event, ordered by arrival (newest first), never by the phone-made id.</returns>
+    public static IReadOnlyList<TapView> Convert(IReadOnlyList<TimingEvent> events)
+    {
+        ArgumentNullException.ThrowIfNull(events);
+        var samplesByDevice = ParseSamples(events).ToLookup(s => s.Event.DeviceId);
+        return events
+            .Where(e => e.Type == TimingEventType.Tap)
+            .OrderByDescending(e => e.ReceivedAt).ThenBy(e => e.DeviceId).ThenByDescending(e => e.Seq)
+            .Select(tap => ToView(tap, samplesByDevice[tap.DeviceId].ToList()))
+            .ToList();
+    }
+
+    /// <summary>Lists every device that sent at least one event, with its tap count and latest clock sample.</summary>
+    /// <param name="events">All stored events of all devices.</param>
+    /// <returns>One view per device, ordered by the device id as a string.</returns>
+    public static IReadOnlyList<DeviceView> Devices(IReadOnlyList<TimingEvent> events)
+    {
+        ArgumentNullException.ThrowIfNull(events);
+        var samplesByDevice = ParseSamples(events).ToLookup(s => s.Event.DeviceId);
+        return events
+            .Select(e => e.DeviceId).Distinct()
+            .OrderBy(d => d.ToString(), StringComparer.Ordinal)
+            .Select(device =>
+            {
+                // "Last" means last received, not highest monoTs: monoTs of different time bases is not comparable.
+                var last = samplesByDevice[device]
+                    .OrderByDescending(s => s.Event.ReceivedAt).ThenByDescending(s => s.Event.Seq)
+                    .FirstOrDefault();
+                var taps = events.Count(e => e.DeviceId == device && e.Type == TimingEventType.Tap);
+                return new DeviceView(device, taps, last?.OffsetMs, last?.RttMs);
+            })
+            .ToList();
+    }
+
+    private static TapView ToView(TimingEvent tap, List<Sample> deviceSamples)
+    {
+        var (serverTime, precision) = ConvertTap(tap, deviceSamples);
+        return new TapView(tap.Id, tap.DeviceId, tap.Seq, tap.WallTs, tap.ReceivedAt, serverTime, precision);
+    }
+
+    private static (double? ServerTime, Precision Precision) ConvertTap(TimingEvent tap, List<Sample> deviceSamples)
+    {
+        var sameBase = deviceSamples.Where(s => s.Event.TimeBase == tap.TimeBase).ToList();
+        if (sameBase.Count > 0)
+        {
+            var best = PickBestNear(sameBase, tap.MonoTs);
+            return (tap.MonoTs + best.OffsetMs, Precision.Exact);
+        }
+
+        if (deviceSamples.Count > 0)
+        {
+            // WHY: the monotonic clock restarted (new time base), so only the wall clock links tap and sample.
+            // The wall clock can jump (user, NTP, time zone), so the result is only approximate.
+            var nearest = deviceSamples.MinBy(s => Math.Abs(s.Event.WallTs - tap.WallTs))!;
+            return (tap.WallTs + nearest.WallOffsetMs, Precision.Approximate);
+        }
+
+        return (null, Precision.Unsynced);
+    }
+
+    /// <summary>
+    /// Takes up to five samples at or before and up to five after the tap, and among them the one with the
+    /// lowest round trip.
+    /// </summary>
+    /// <remarks>
+    /// Spec 6.5. A short round trip bounds the error of the offset estimate, so it beats mere closeness in time;
+    /// the window keeps the offset from drifting far from the moment of the tap. Ties go to the sample nearest
+    /// in monoTs.
+    /// </remarks>
+    private static Sample PickBestNear(List<Sample> sameBase, double monoTs)
+    {
+        var before = sameBase.Where(s => s.Event.MonoTs <= monoTs)
+            .OrderByDescending(s => s.Event.MonoTs).Take(SamplesPerSide);
+        var after = sameBase.Where(s => s.Event.MonoTs > monoTs)
+            .OrderBy(s => s.Event.MonoTs).Take(SamplesPerSide);
+        return before.Concat(after)
+            .OrderBy(s => s.RttMs).ThenBy(s => Math.Abs(s.Event.MonoTs - monoTs))
+            .First();
+    }
+
+    private static IEnumerable<Sample> ParseSamples(IReadOnlyList<TimingEvent> events) =>
+        events.Where(e => e.Type == TimingEventType.ClockSample)
+            .Select(TryParse).OfType<Sample>();
+
+    /// <summary>
+    /// Derives offset, round trip and wall-clock offset from the sample payload (formulas of Spec 6.5).
+    /// </summary>
+    /// <returns>The sample, or null if the payload does not hold finite numbers t0, t1, t2, t3, w0, w3.</returns>
+    /// <remarks>
+    /// Upload validation only checks that a payload exists, so a malformed one must be skipped here instead of
+    /// breaking the whole list.
+    /// </remarks>
+    private static Sample? TryParse(TimingEvent e)
+    {
+        if (e.Payload is null)
+        {
+            return null;
+        }
+
+        try
+        {
+            using var doc = JsonDocument.Parse(e.Payload);
+            var root = doc.RootElement;
+            if (root.ValueKind != JsonValueKind.Object
+                || !TryGet(root, "t0", out var t0) || !TryGet(root, "t1", out var t1)
+                || !TryGet(root, "t2", out var t2) || !TryGet(root, "t3", out var t3)
+                || !TryGet(root, "w0", out var w0) || !TryGet(root, "w3", out var w3))
+            {
+                return null;
+            }
+
+            // NTP: averaging both directions cancels a symmetric network delay.
+            var offset = ((t1 - t0) + (t2 - t3)) / 2;
+            // Round trip minus the time the server spent between receiving and answering.
+            var rtt = (t3 - t0) - (t2 - t1);
+            var wallOffset = ((t1 - w0) + (t2 - w3)) / 2;
+            return new Sample(e, offset, rtt, wallOffset);
+        }
+        catch (JsonException)
+        {
+            return null;
+        }
+    }
+
+    private static bool TryGet(JsonElement root, string name, out double value)
+    {
+        value = 0;
+        return root.TryGetProperty(name, out var p)
+            && p.ValueKind == JsonValueKind.Number
+            && p.TryGetDouble(out value)
+            && double.IsFinite(value);
+    }
+}

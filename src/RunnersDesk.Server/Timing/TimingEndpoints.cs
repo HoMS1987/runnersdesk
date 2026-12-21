@@ -19,8 +19,19 @@ public sealed record DeviceView(Guid DeviceId, int TapCount, double? LastOffsetM
 
 public sealed record TimingOverview(IReadOnlyList<TapView> Taps, IReadOnlyList<DeviceView> Devices);
 
+/// <summary>Body of POST /api/clock: the phone's monotonic time when it sent the request.</summary>
+/// <param name="T0">Phone time t0 in milliseconds; null if missing.</param>
+public sealed record ClockRequest(double? T0);
+
+/// <summary>Answer of POST /api/clock: the echoed t0 and the server times t1 (received) and t2 (answered).</summary>
+public sealed record ClockResponse(double T0, double T1, double T2);
+
 public static class TimingEndpoints
 {
+    /// <summary>Server time as Unix milliseconds with sub-millisecond precision.</summary>
+    private static double UnixMilliseconds(TimeProvider time) =>
+        (time.GetUtcNow() - DateTimeOffset.UnixEpoch).TotalMilliseconds;
+
     public static void AddTiming(this WebApplicationBuilder builder, string dataDirectory)
     {
         ArgumentNullException.ThrowIfNull(builder);
@@ -53,16 +64,20 @@ public static class TimingEndpoints
         app.MapGet("/api/timing/events", async (EventStore store, CancellationToken ct) =>
         {
             var events = await store.ListAsync(ct).ConfigureAwait(false);
-            var taps = events.Where(e => e.Type == TimingEventType.Tap).ToList();
-            // Order by arrival, never by the phone-made id.
-            var views = taps
-                .OrderByDescending(e => e.ReceivedAt).ThenBy(e => e.DeviceId).ThenByDescending(e => e.Seq)
-                .Select(e => new TapView(e.Id, e.DeviceId, e.Seq, e.WallTs, e.ReceivedAt, null, Precision.Unsynced))
-                .ToList();
-            var devices = events.Select(e => e.DeviceId).Distinct().Order()
-                .Select(d => new DeviceView(d, taps.Count(t => t.DeviceId == d), null, null))
-                .ToList();
-            return new TimingOverview(views, devices);
+            return new TimingOverview(ClockConversion.Convert(events), ClockConversion.Devices(events));
+        });
+
+        // Spec 6.5: one clock-sync round trip. t1 is taken first and t2 last so the server's own processing
+        // time is the only thing between them; the phone subtracts it from the round trip.
+        app.MapPost("/api/clock", (ClockRequest request, TimeProvider time) =>
+        {
+            var t1 = UnixMilliseconds(time);
+            if (request.T0 is not { } t0 || !double.IsFinite(t0))
+            {
+                return Results.BadRequest();
+            }
+
+            return Results.Ok(new ClockResponse(t0, t1, UnixMilliseconds(time)));
         });
     }
 }

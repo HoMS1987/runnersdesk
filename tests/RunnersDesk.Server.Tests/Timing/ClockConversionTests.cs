@@ -1,0 +1,211 @@
+using System.Globalization;
+using RunnersDesk.Server.Timing;
+
+namespace RunnersDesk.Server.Tests.Timing;
+
+/// <summary>
+/// Proves the tap-to-server-time conversion of Spec 6.5: NTP formulas, nearest-sample choice per time base,
+/// wall-clock fallback, per-device isolation and tolerance of malformed samples.
+/// </summary>
+public sealed class ClockConversionTests
+{
+    private static readonly Guid DeviceA = Guid.CreateVersion7();
+    private static readonly Guid DeviceB = Guid.CreateVersion7();
+    private static readonly Guid BaseA = Guid.CreateVersion7();
+    private static readonly Guid BaseB = Guid.CreateVersion7();
+
+    /// <summary>Builds the clock sample payload JSON as the phone sends it.</summary>
+    private static string Json(double t0, double t1, double t2, double t3, double w0, double w3) =>
+        string.Create(
+            CultureInfo.InvariantCulture,
+            $$"""{"t0":{{t0}},"t1":{{t1}},"t2":{{t2}},"t3":{{t3}},"w0":{{w0}},"w3":{{w3}}}""");
+
+    /// <summary>A ClockSample event with an arbitrary payload; t3 becomes its monoTs.</summary>
+    private static TimingEvent RawSample(
+        Guid device, Guid timeBase, long seq, double t3, string? payload, double receivedAt = 0, double wallTs = 0) =>
+        new()
+        {
+            Id = Guid.CreateVersion7(),
+            DeviceId = device,
+            TimeBase = timeBase,
+            Seq = seq,
+            Type = TimingEventType.ClockSample,
+            MonoTs = t3,
+            WallTs = wallTs,
+            Payload = payload,
+            ReceivedAt = receivedAt,
+        };
+
+    /// <summary>
+    /// A sample with exactly the given offset, round trip and wall-clock offset: the network delay is symmetric
+    /// and the server needs no processing time, so the formulas return the inputs unchanged.
+    /// </summary>
+    private static TimingEvent Sample(
+        Guid device, Guid timeBase, long seq, double t3, double offset, double rtt = 20, double wallOffset = 0,
+        double receivedAt = 0)
+    {
+        var t0 = t3 - rtt;
+        var t1 = t0 + offset + (rtt / 2);
+        var w3 = t1 + (rtt / 2) - wallOffset;
+        var w0 = w3 - rtt;
+        return RawSample(device, timeBase, seq, t3, Json(t0, t1, t1, t3, w0, w3), receivedAt, w3);
+    }
+
+    /// <summary>A Tap event; ReceivedAt is fixed because only the conversion is under test.</summary>
+    private static TimingEvent Tap(Guid device, Guid timeBase, long seq, double monoTs, double wallTs = 0) =>
+        new()
+        {
+            Id = Guid.CreateVersion7(),
+            DeviceId = device,
+            TimeBase = timeBase,
+            Seq = seq,
+            Type = TimingEventType.Tap,
+            MonoTs = monoTs,
+            WallTs = wallTs,
+            ReceivedAt = 1,
+        };
+
+    // Proves the formulas of Spec 6.5 with hand-computed values.
+    [Fact]
+    public void Offset_And_RoundTrip_FollowNtpFormula()
+    {
+        var sample = RawSample(DeviceA, BaseA, 1, 1030, Json(1000, 6010, 6012, 1030, 0, 0), receivedAt: 5);
+
+        var device = ClockConversion.Devices([sample]).Single();
+
+        device.LastOffsetMs.Should().Be(4996);
+        device.LastRttMs.Should().Be(28);
+    }
+
+    [Fact]
+    public void Tap_WithSampleOfSameTimeBase_IsExact()
+    {
+        var events = new[] { Sample(DeviceA, BaseA, 1, t3: 1500, offset: 5000), Tap(DeviceA, BaseA, 2, 2000) };
+
+        var tap = ClockConversion.Convert(events).Single();
+
+        tap.ServerTime.Should().Be(7000);
+        tap.Precision.Should().Be(Precision.Exact);
+    }
+
+    // Proves the rule "lowest round trip wins" inside the window of nearest samples.
+    [Fact]
+    public void Tap_PicksSampleWithLowestRoundTripAmongNearest()
+    {
+        var events = new[]
+        {
+            Sample(DeviceA, BaseA, 1, t3: 1900, offset: 5000, rtt: 40),
+            Sample(DeviceA, BaseA, 2, t3: 1950, offset: 5010, rtt: 10),
+            Sample(DeviceA, BaseA, 3, t3: 2100, offset: 5020, rtt: 30),
+            Tap(DeviceA, BaseA, 4, 2000),
+        };
+
+        ClockConversion.Convert(events).Single().ServerTime.Should().Be(7010);
+    }
+
+    // Proves the window limit: a better sample outside the five nearest must not be used.
+    [Fact]
+    public void Tap_IgnoresSamplesBeyondFiveOnEachSide()
+    {
+        // Seven samples before the tap; the best one (rtt 1) is the seventh nearest and must not be used.
+        var samples = Enumerable.Range(1, 7)
+            .Select(i => Sample(
+                DeviceA, BaseA, i, t3: 100 * i, offset: 5000 + i, rtt: i == 1 ? 1 : 50))
+            .ToList();
+        var events = samples.Append(Tap(DeviceA, BaseA, 8, 1000)).ToList();
+
+        var tap = ClockConversion.Convert(events).Single();
+
+        tap.ServerTime.Should().NotBe(1000 + 5001);
+        // Nearest five are i=3..7 with equal rtt; the tie goes to the one nearest in monoTs (i=7).
+        tap.ServerTime.Should().Be(1000 + 5007);
+    }
+
+    // Proves that monotonic offsets of another time base are never mixed in; the wall clock is the fallback.
+    [Fact]
+    public void Tap_IgnoresSamplesOfOtherTimeBase_FallsBackToWallClock()
+    {
+        var events = new[]
+        {
+            Sample(DeviceA, BaseA, 1, t3: 1500, offset: 5000, wallOffset: 300),
+            Tap(DeviceA, BaseB, 2, 2000, wallTs: 50_000),
+        };
+
+        var tap = ClockConversion.Convert(events).Single();
+
+        tap.ServerTime.Should().Be(50_300);
+        tap.Precision.Should().Be(Precision.Approximate);
+    }
+
+    [Fact]
+    public void Tap_WithoutAnySampleOfDevice_IsUnsynced()
+    {
+        var tap = ClockConversion.Convert([Tap(DeviceA, BaseA, 1, 2000)]).Single();
+
+        tap.ServerTime.Should().BeNull();
+        tap.Precision.Should().Be(Precision.Unsynced);
+    }
+
+    // Proves that another device with a tempting sample cannot influence this device.
+    [Fact]
+    public void Tap_UsesOnlySamplesOfItsOwnDevice()
+    {
+        var events = new[]
+        {
+            Sample(DeviceB, BaseA, 1, t3: 1990, offset: 9000, rtt: 1),
+            Sample(DeviceA, BaseA, 1, t3: 1500, offset: 5000, rtt: 50),
+            Tap(DeviceA, BaseA, 2, 2000),
+        };
+
+        ClockConversion.Convert(events).Single().ServerTime.Should().Be(7000);
+    }
+
+    // Proves that upload-valid but unusable payloads are skipped and never throw.
+    [Fact]
+    public void Convert_IgnoresSampleWithMalformedPayload()
+    {
+        var events = new[]
+        {
+            RawSample(DeviceA, BaseA, 1, 1500, """{"t0":"x","t1":1,"t2":1,"t3":1,"w0":1,"w3":1}"""),
+            RawSample(DeviceA, BaseA, 2, 1600, "[1,2]"),
+            RawSample(DeviceA, BaseA, 3, 1700, "not json"),
+            RawSample(DeviceA, BaseA, 4, 1800, """{"t0":1}"""),
+            RawSample(DeviceA, BaseA, 5, 1900, "5"),
+            Tap(DeviceA, BaseA, 6, 2000),
+        };
+
+        var tap = ClockConversion.Convert(events).Single();
+        var device = ClockConversion.Devices(events).Single();
+
+        tap.Precision.Should().Be(Precision.Unsynced);
+        device.LastOffsetMs.Should().BeNull();
+        device.LastRttMs.Should().BeNull();
+    }
+
+    // Proves the device list: tap count excludes samples, "last" means last received, order by device id.
+    [Fact]
+    public void Devices_CountTapsAndShowLastSample()
+    {
+        var events = new[]
+        {
+            Sample(DeviceA, BaseA, 1, t3: 1000, offset: 100, rtt: 10, receivedAt: 10),
+            Sample(DeviceA, BaseA, 2, t3: 2000, offset: 200, rtt: 20, receivedAt: 30),
+            Sample(DeviceA, BaseA, 3, t3: 3000, offset: 300, rtt: 30, receivedAt: 20),
+            Tap(DeviceA, BaseA, 4, 2500),
+            Tap(DeviceA, BaseA, 5, 2600),
+            Tap(DeviceB, BaseB, 1, 100),
+        };
+
+        var devices = ClockConversion.Devices(events);
+
+        devices.Select(d => d.DeviceId).Should().Equal(
+            new[] { DeviceA, DeviceB }.OrderBy(g => g.ToString(), StringComparer.Ordinal));
+        var a = devices.Single(d => d.DeviceId == DeviceA);
+        a.TapCount.Should().Be(2);
+        a.LastOffsetMs.Should().Be(200);
+        a.LastRttMs.Should().Be(20);
+        var b = devices.Single(d => d.DeviceId == DeviceB);
+        b.TapCount.Should().Be(1);
+        b.LastOffsetMs.Should().BeNull();
+    }
+}
