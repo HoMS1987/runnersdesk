@@ -5,5 +5,8 @@
     <BuildCommand>npm run build</BuildCommand>
     <!-- vite.config.ts builds into dist/t, so the server publishes the app under /t/ -->
     <BuildOutputFolder>$(MSBuildProjectDirectory)\dist</BuildOutputFolder>
+    <!-- Test Explorer runs the Vitest tests next to the code (needs Vitest 4, see ADR 0028) -->
+    <JavaScriptTestFramework>Vitest</JavaScriptTestFramework>
+    <JavaScriptTestRoot>src\</JavaScriptTestRoot>
   </PropertyGroup>
 </Project>

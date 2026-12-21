@@ -46,6 +46,11 @@ jobs:
       - name: Test
         run: dotnet test --solution RunnersDesk.slnx --configuration Release --no-build
 
+      - name: Test interfaces
+        run: |
+          npm test --prefix src/RunnersDesk.Admin
+          npm test --prefix src/RunnersDesk.Timing
+
       - name: Check licences of .NET packages
         run: |
           dotnet tool restore
