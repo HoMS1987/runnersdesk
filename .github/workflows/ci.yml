@@ -162,3 +162,107 @@ jobs:
           path: src/RunnersDesk.Timing/apk/
           if-no-files-found: error
           retention-days: 14
+
+  package:
+    # Portable server packages for Windows and Linux, built on every run so a broken package shows up in the pull
+    # request and not only on release day (ADR 0034).
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.packages.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+          dotnet-version: 10.0.x
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: src/*/package-lock.json
+
+      - name: Test the choice of release text
+        run: bash build/release/release-notes.test.sh
+
+      - name: Build packages
+        id: packages
+        run: |
+          npm ci --prefix src/RunnersDesk.Admin
+          npm ci --prefix src/RunnersDesk.Timing
+          bash build/package/make-packages.sh dist > package.log
+          cat package.log
+          grep '^version=' package.log >> "$GITHUB_OUTPUT"
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: runnersdesk-packages
+          path: dist/
+          if-no-files-found: error
+          retention-days: 14
+
+  release:
+    # A push to main whose version has no tag yet becomes a GitHub release with that tag (ADR 0032, ADR 0034).
+    # Tags have no leading v (ADR 0023); alpha, beta and rc versions are marked as pre-releases.
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: [build, android, package]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      VERSION: ${{ needs.package.outputs.version }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Skip when the version is already released
+        id: check
+        run: |
+          test -n "$VERSION" || { echo "::error::The package job reported no version."; exit 1; }
+          if git ls-remote --exit-code --tags origin "refs/tags/$VERSION" > /dev/null; then
+            echo "Version $VERSION already has a tag; nothing to release."
+            echo "release=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "release=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/download-artifact@v8
+        if: steps.check.outputs.release == 'true'
+        with:
+          name: runnersdesk-packages
+          path: dist
+
+      - uses: actions/download-artifact@v8
+        if: steps.check.outputs.release == 'true'
+        with:
+          name: runnersdesk-timing-apk
+          path: apk
+
+      - name: Create the release
+        if: steps.check.outputs.release == 'true'
+        run: |
+          # Only the APK signed with the permanent key is released, never a debug build.
+          test -f apk/runnersdesk-timing.apk || { echo "::error::The signed APK is missing; are the signing secrets set?"; exit 1; }
+          cp apk/runnersdesk-timing.apk "dist/RunnersDesk-$VERSION.apk"
+          bash build/release/release-notes.sh "$VERSION" notes.md > notes.log
+          cat notes.log
+          flags=(--target "$GITHUB_SHA" --title "$VERSION")
+          case "$VERSION" in *-*) flags+=(--prerelease) ;; esac
+          if grep -qx 'mode=generated' notes.log; then
+            # Before the first changelog: the test-build notice, followed by notes GitHub generates from the PR titles.
+            gh release create "$VERSION" "${flags[@]}" --generate-notes --notes "$(cat notes.md)" dist/*
+          else
+            gh release create "$VERSION" "${flags[@]}" --notes-file notes.md dist/*
+          fi
+
+      - name: Check the release on GitHub
+        if: steps.check.outputs.release == 'true'
+        run: |
+          # gh reports success once the request is sent; read back what GitHub actually holds.
+          gh release view "$VERSION" --json tagName,isPrerelease,assets > release.json
+          cat release.json
+          test "$(jq -r .tagName release.json)" = "$VERSION"
+          expected=false; case "$VERSION" in *-*) expected=true ;; esac
+          test "$(jq -r .isPrerelease release.json)" = "$expected" || { echo "::error::Pre-release flag is not $expected."; exit 1; }
+          test "$(jq '.assets | length' release.json)" -eq 3 || { echo "::error::Expected 3 files in the release."; exit 1; }
