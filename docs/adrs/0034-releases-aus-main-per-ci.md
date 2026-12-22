@@ -1,4 +1,4 @@
-# 0034. Releases entstehen in der CI aus main, sobald sich die Version ändert
+# 0034. Releases entstehen in der CI, sobald sich die Version ändert; finale nur aus main
 
 Datum: 2026-12-22
 
@@ -17,9 +17,13 @@ steht an genau einer Stelle, in `Directory.Build.props`, und ein Tag ist die Ver
 
 Der Eigentümer hat den Ablauf am 22.12.2026 so festgelegt **[E]**:
 
-- **Auslöser:** Ein Push auf `main`, dessen Version noch keinen Tag hat. Die CI legt dann den Tag an und erstellt das
-  GitHub-Release. Gibt es den Tag schon, passiert nichts. Eine neue Version entsteht also so: Versionsnummer per PR in
-  `dev` ändern, dann `dev` nach `main` mergen.
+- **Auslöser:** Ein Push, dessen Version noch keinen Tag hat. Die CI legt dann den Tag an und erstellt das
+  GitHub-Release. Gibt es den Tag schon, passiert nichts.
+- **Welcher Branch:** Finale Versionen entstehen nur auf `main`, Pre-Releases auf `main` und auf `dev` **[E]**,
+  22.12.2026. Ein Pre-Release entsteht also schon, wenn der PR mit der neuen Versionsnummer in `dev` gemergt ist. Eine
+  finale Version wird auf `dev` vorbereitet und erst mit dem Merge von `dev` nach `main` veröffentlicht. Das ergänzt
+  [ADR 0032](0032-arbeit-ueber-dev-main-nur-fuer-releases.md): `main` hält weiterhin nur Releases, aber nicht jedes
+  Pre-Release muss dort ankommen.
 - **Pre-Release:** Versionen mit `alpha`, `beta` oder `rc` werden als Pre-Release markiert, finale Versionen nicht.
 - **Pakete im Release:** Server für Windows (`.zip`) und Linux (`.tar.gz`) als portable Pakete mit eingebautem .NET,
   Startskript und Daten im Ordner `data` daneben ([ADR 0013](0013-auslieferung-und-plattformen.md)), dazu das mit dem
@@ -40,8 +44,8 @@ Umsetzung: Jobs `package` und `release` in `.github/workflows/ci.yml`, Skripte u
 ## Konsequenzen
 
 - Jede Version hat einen Tag, eine Release-Seite und ihre Pakete. Vereine laden von dort.
-- Wer die Version in `Directory.Build.props` ändert und nach `main` bringt, veröffentlicht. Ein Release lässt sich nicht
-  aus Versehen auf `dev` erzeugen.
+- Wer die Version in `Directory.Build.props` ändert, veröffentlicht: ein Pre-Release mit dem Merge nach `dev`, eine
+  finale Version mit dem Merge nach `main`. Eine finale Version lässt sich nicht aus Versehen auf `dev` veröffentlichen.
 - Die portablen Pakete sind etwa 115 MB groß, weil sie .NET mitbringen. Helfer müssen dafür nichts installieren.
 - Noch offen: Installer und Code-Signatur für Windows, macOS, Docker-Image. Sie kommen als eigene Schritte dazu.
 - Tags, die der Release-Job mit dem Token der CI anlegt, starten keine weiteren Workflows. Das ist gewollt: Die Prüfung

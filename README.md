@@ -85,10 +85,10 @@ reruns its tests on every change.
 
 ## Releases
 
-A release is made by changing the version in `Directory.Build.props` in a pull request to `dev` and then merging `dev`
-into `main`. CI then tags the commit with the plain version (for example `0.1.0-alpha01`, no leading `v`) and creates
-a GitHub release with the portable server packages for Windows and Linux and the signed APK (ADR 0034). Versions with
-`alpha`, `beta` or `rc` become pre-releases. Every pull request already builds the packages (artifact
+A release is made by changing the version in `Directory.Build.props` in a pull request to `dev`. Pre-releases
+(`alpha`, `beta`, `rc`) are released when that pull request is merged into `dev`; final versions only when `dev` is
+merged into `main`. CI tags the commit with the plain version (for example `0.1.0-alpha01`, no leading `v`) and creates
+a GitHub release with the portable server packages for Windows and Linux and the signed APK (ADR 0034). Every pull request already builds the packages (artifact
 `runnersdesk-packages`), so a broken package shows up before the release. To build them locally, run
 `bash build/package/make-packages.sh <out-dir>` after `npm ci` in both web apps.
 

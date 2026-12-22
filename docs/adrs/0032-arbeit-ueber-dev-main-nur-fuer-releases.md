@@ -4,7 +4,7 @@ Datum: 2026-12-21
 
 ## Status
 
-Accepted
+Accepted, ergänzt durch [ADR 0034](0034-releases-aus-main-per-ci.md): Pre-Releases entstehen auch auf `dev`.
 
 ## Kontext
 
