@@ -15,7 +15,7 @@ Stand: 22.12.2026. Anforderungen an Aufbau und Verhalten der Verwaltungsoberflä
 - Die Zeitnahme am Handy zeigt nur Startnummern und Zeiten: Nummern werden zu Kacheln, ein Tipp nimmt die Zeit, mehrere
   Geräte teilen sich eine Warteliste **[E]**.
 - Der Aufbau des Zeitnahme-Bildschirms bleibt fest, damit kein Knopf unter dem Finger wandert **[E]**; in der
-  Android-App bleibt der Bildschirm an.
+  Android-App bleibt der Bildschirm an, über HTTPS soll er es auch im Browser.
 - Beim Stundenlauf zählt jedes Handy eine feste Nummerngruppe, die der Verein am Laptop zuweist **[E]**; die Details
   warten auf die Rückmeldung des Vereins.
 - Der Start erfolgt am Laptop ohne Rückfrage, mit „Rückgängig“ und „Startzeit korrigieren“ **[V]**.
@@ -162,8 +162,14 @@ Tablet. Sie zeigt keine Namen, nur Startnummern und Zeiten.
   Manche Android-Handys erlauben kein „Nie“, sondern z. B. höchstens 1 Stunde. Weil jeder Tipp die Zeit neu startet,
   zählen nur ruhige Phasen. Der Hinweis nennt auch den Stromsparmodus, der die Sperrzeit verkürzt, und für iPhones den
   Geführten Zugriff als Ausweg bei Diensthandys mit fester Sperrzeit **[V]**. War der Bildschirm doch aus, sagt das Handy danach Bescheid und erinnert an die Einstellung
-  **[V]**. Im
-  Server-Betrieb mit HTTPS soll die App den Bildschirm selbst anhalten; das ist noch nicht getestet **[V]**.
+  **[V]**.
+- Kommt die Seite über HTTPS, hält sie den Bildschirm selbst an, auch im normalen Browser-Tab. Der Browser
+  hebt das beim Wechsel in eine andere App auf, deshalb fordert die Seite es bei der Rückkehr und beim nächsten Tippen
+  neu an. Die Statuszeile sagt, ob der Bildschirm an bleibt; sonst nennt sie die automatische Sperre **[V]**. Auf einer Prüfseite
+  blieb der Bildschirm so an (Edge auf Android, 22.12.2026), in der Zeitnahme selbst und auf dem iPhone ist es noch
+  nicht getestet **[O]**.
+- Über HTTPS lässt sich die Zeitnahme als Web-App installieren („Zeitnahme“ auf dem Startbildschirm). Das ist
+  freiwillig, der QR-Code genügt **[V]**.
 - Die Rundenzählung beim Stundenlauf hat einen eigenen Abschnitt, siehe unten.
 
 ## Runden zählen beim Stundenlauf
