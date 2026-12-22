@@ -253,7 +253,9 @@ Folgerungen **[Einschätzung]**:
 - Die Zeitnahme sollte anzeigen, wenn der Speicher nicht dauerhaft ist, und dazu raten, die Seite als Lesezeichen
   zu speichern.
 - Der Knopf „Zeit“ braucht eine deutliche Rückmeldung (z. B. Aufleuchten oder Vibration), damit ein nicht erkannter
-  Druck auffällt.
+  Druck auffällt. Umgesetzt am 2026-12-22: Nach dem Speichern vibriert das Handy kurz und der Knopf leuchtet grün
+  auf, eine nicht gespeicherte Zeit vibriert zweimal lang. In der App über `@capacitor/haptics`, im Browser über
+  `navigator.vibrate`; Safari auf dem iPhone vibriert nicht, dort bleibt das Aufleuchten.
 - Wie iPhones und Handys ohne Flag eine sichere Verbindung zum Laptop bekommen, ist die wichtigste offene Frage für
   die Zeitnahme.
 
