@@ -31,28 +31,34 @@ export interface FeedbackEnvironment {
   nativeApp: boolean
   /** `navigator.vibrate`, bound; undefined where the browser has none (Safari on the iPhone). */
   vibrate: ((pattern: number | number[]) => boolean) | undefined
-  /** Loads the haptics plugin; only called inside the app. */
-  loadHaptics?: () => Promise<HapticsLike>
+  /**
+   * Loads the haptics plugin; only called inside the app.
+   *
+   * @remarks Resolves to an object that holds the plugin, never to the plugin itself: Capacitor plugins are proxies
+   * that answer `then` as well, so a promise resolved with one calls the missing native method `then`.
+   */
+  loadHaptics?: () => Promise<{ Haptics: HapticsLike }>
 }
 
 /**
  * Loads `@capacitor/haptics` on first use, so the page in the browser never loads it.
  *
- * @remarks The plugin's own enum values are the strings used here ('LIGHT', 'ERROR').
+ * @remarks The plugin's own enum values are the strings used here ('LIGHT', 'ERROR'). The module namespace is
+ * returned, not the plugin, see {@link FeedbackEnvironment.loadHaptics}.
  */
-async function loadCapacitorHaptics(): Promise<HapticsLike> {
-  const { Haptics } = await import('@capacitor/haptics')
-  return Haptics as unknown as HapticsLike
+async function loadCapacitorHaptics(): Promise<{ Haptics: HapticsLike }> {
+  const module = await import('@capacitor/haptics')
+  return { Haptics: module.Haptics as unknown as HapticsLike }
 }
 
 /** Builds the feedback for the given environment. Never throws: feedback must not disturb recording. */
 export function createTapFeedback(env: FeedbackEnvironment): TapFeedback {
-  let haptics: Promise<HapticsLike> | undefined
+  let haptics: Promise<{ Haptics: HapticsLike }> | undefined
 
   /** Runs one haptics call; loading or vibration errors are ignored, the time is stored either way. */
   function native(use: (h: HapticsLike) => Promise<void>): void {
     haptics ??= (env.loadHaptics ?? loadCapacitorHaptics)()
-    haptics.then(use).catch(() => {})
+    haptics.then((loaded) => use(loaded.Haptics)).catch(() => {})
   }
 
   function vibrate(pattern: number | number[]): void {
