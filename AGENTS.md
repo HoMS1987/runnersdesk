@@ -47,6 +47,9 @@ club requirements contradict the design, ask the owner.
 - A change to a requirement usually affects both the club document and the design. Keep them in step.
 - New architecture decisions get an ADR based on `docs/adrs/template.md`.
 - Mark unverified claims as such and list sources for research.
+- Longer documents for people start with an unnumbered section `Auf einen Blick`: 4 to 8 bullets, one sentence each,
+  updated together with the document. ADRs, plans and files for Claude have none.
+- Dates in German text are written `TT.MM.JJJJ` (22.12.2026). File names, links, ADR headers and code keep ISO dates.
 - Do not commit PDFs. They are generated outside the repository when needed.
 
 ## Guardrails for every design choice

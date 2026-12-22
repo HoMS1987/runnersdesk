@@ -1,8 +1,25 @@
 # Oberfläche
 
-Stand: 2026-12-21. Anforderungen an Aufbau und Verhalten der Verwaltungsoberfläche und der Zeitnahme am Handy und Tablet. Farben, Icon und Animation stehen in
+Stand: 22.12.2026. Anforderungen an Aufbau und Verhalten der Verwaltungsoberfläche und der Zeitnahme am Handy und Tablet. Farben, Icon und Animation stehen in
 [erscheinungsbild.md](erscheinungsbild.md). Kennzeichnung: **[E]** vom Eigentümer entschieden oder bestätigt,
 **[V]** Vorschlag, **[O]** offen.
+
+## Auf einen Blick
+
+- Die Oberfläche ist schlicht und gut strukturiert, zeigt je nach Rolle nur, was gebraucht wird, und dreht sich um die
+  geöffnete Veranstaltung **[E]** (Abschnitte „Grundsätze“ und „Aufbau“).
+- Ein „?“ erklärt jede Seite, und jede Oberfläche bekommt einen Dialog „Über RunnersDesk“ mit Version, Lizenz und Link
+  zum Quellcode **[E]**.
+- Anzeige-Einstellungen gibt der Verein vor, jede Person kann abweichen; was Ergebnisse oder Daten betrifft, stellt nur
+  der Verein ein **[E]**.
+- Die Zeitnahme am Handy zeigt nur Startnummern und Zeiten: Nummern werden zu Kacheln, ein Tipp nimmt die Zeit, mehrere
+  Geräte teilen sich eine Warteliste **[E]**.
+- Der Aufbau des Zeitnahme-Bildschirms bleibt fest, damit kein Knopf unter dem Finger wandert **[E]**; in der
+  Android-App bleibt der Bildschirm an.
+- Beim Stundenlauf zählt jedes Handy eine feste Nummerngruppe, die der Verein am Laptop zuweist **[E]**; die Details
+  warten auf die Rückmeldung des Vereins.
+- Der Start erfolgt am Laptop ohne Rückfrage, mit „Rückgängig“ und „Startzeit korrigieren“ **[V]**.
+- Am Ende stehen die Begriffe, die überall gleich verwendet werden, und Skizzen.
 
 ## Grundsätze
 
@@ -55,7 +72,7 @@ Auf dem Notebook klappen Details unter der angeklickten Zeile auf, statt die Lis
   Tooltips gibt es nur als Ergänzung, Wichtiges steht sichtbar da.
 - Das Handbuch ist ohne Internet verfügbar und öffnet sich an der passenden Stelle **[V]**.
 - Jede Oberfläche, also Laptop, Server und Zeitnahme am Handy, hat einen Dialog „Über RunnersDesk“ mit Version, Lizenz
-  und einem Link zum Quellcode **[E]**, 2026-12-21. Die AGPL verlangt den Link für Nutzer, die die Software über das
+  und einem Link zum Quellcode **[E]**, 21.12.2026. Die AGPL verlangt den Link für Nutzer, die die Software über das
   Netz verwenden (`LICENSING.md`, ADR 0033). Er muss vor der ersten öffentlichen Version da sein.
 
 ## Verhalten
@@ -133,8 +150,8 @@ Tablet. Sie zeigt keine Namen, nur Startnummern und Zeiten.
 - Einträge zeigen die gelaufene Zeit, nicht die Uhrzeit **[E]**. Ist der Wettbewerb noch unbekannt, etwa bei „Nummer
   fehlt“ und mehreren laufenden Wettbewerben, steht dort die Uhrzeit mit dem Zusatz „Uhr“ **[V]**.
 - Der Bildschirm darf sich während der Zeitnahme nicht sperren. In der Android-App bleibt er an, solange sie im
-  Vordergrund ist (Handtest 2026-12-21). Über einfaches HTTP im WLAN kann der Browser das nicht
-  verhindern (Test vom 2026-12-21 mit Edge auf Android und Safari auf iOS: weder Wake Lock noch stummes Video). Für
+  Vordergrund ist (Handtest 21.12.2026). Über einfaches HTTP im WLAN kann der Browser das nicht
+  verhindern (Test vom 21.12.2026 mit Edge auf Android und Safari auf iOS: weder Wake Lock noch stummes Video). Für
   Handys ohne App, also vor allem iPhones, erscheint am Laptop ohne Internet deshalb vor Beginn ein Hinweis, die automatische Sperre so lang wie möglich zu stellen **[V]**.
   Manche Android-Handys erlauben kein „Nie“, sondern z. B. höchstens 1 Stunde. Weil jeder Tipp die Zeit neu startet,
   zählen nur ruhige Phasen. Der Hinweis nennt auch den Stromsparmodus, der die Sperrzeit verkürzt, und für iPhones den
@@ -199,8 +216,8 @@ In der Oberfläche steht für dieselbe Sache immer dasselbe Wort **[E]**:
 | Meldung | einzelner Eintrag für eine Strecke; wer zwei Strecken läuft, hat zwei Meldungen |
 | Nachmeldung | Meldung am Veranstaltungstag |
 | Wettbewerb | z. B. der 10-km-Lauf innerhalb der Veranstaltung |
-| Server | der Rechner, auf dem RunnersDesk läuft und bei dem alle Daten zusammenlaufen; im lokalen Betrieb der Laptop am Ziel, sonst ein Server im Internet. Die Handys verbinden sich immer mit dem Server **[E]**, 2026-12-21 |
-| Laptop | nur das Gerät, an dem jemand sitzt und bedient, z. B. „Start am Laptop“; nie für die Rolle des Servers **[E]**, 2026-12-21 |
+| Server | der Rechner, auf dem RunnersDesk läuft und bei dem alle Daten zusammenlaufen; im lokalen Betrieb der Laptop am Ziel, sonst ein Server im Internet. Die Handys verbinden sich immer mit dem Server **[E]**, 21.12.2026 |
+| Laptop | nur das Gerät, an dem jemand sitzt und bedient, z. B. „Start am Laptop“; nie für die Rolle des Servers **[E]**, 21.12.2026 |
 
 Teilnehmer und Meldungen werden getrennt gezählt.
 

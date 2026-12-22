@@ -1,7 +1,7 @@
 # RunnersDesk – Gesamtdesign: Software für Laufveranstaltungen kleiner Vereine
 
-Datum: 2026-12-18
-Status: Vom Eigentümer freigegeben am 2026-12-19. Die Rückmeldung des ersten Vereins steht noch aus.
+Datum: 18.12.2026
+Status: Vom Eigentümer freigegeben am 19.12.2026. Die Rückmeldung des ersten Vereins steht noch aus.
 Name: RunnersDesk **[E]** (früherer Arbeitstitel: Runners Competition Planner)
 
 Grundlagen: [anforderungen.md](../anforderungen.md) (Lastenheft 2019),
@@ -10,6 +10,26 @@ Grundlagen: [anforderungen.md](../anforderungen.md) (Lastenheft 2019),
 
 Kennzeichnung: **[E]** = Entscheidung des Eigentümers, **[V]** = Vorschlag/Annahme von Claude,
 korrigierbar, **[O]** = offen.
+
+## Auf einen Blick
+
+- RunnersDesk richtet sich an kleine Vereine mit Läufen von 50 bis 500 Teilnehmenden, meist ohne Chip-Zeitmessung und
+  mit Ehrenamtlichen; erste Testpartner sind der LTSV Forst und die Ausrichter des Cups Spree-Neiße
+  **[E]** (Abschnitt 1).
+- Stufe 1 wickelt die eigenen Läufe eines Vereins ab, Stufe 2 bringt die Cupwertung über mehrere Ausrichter
+  **[E]** (Abschnitt 2).
+- Als Misserfolg gilt, wenn am Ziel eine Zeit verloren geht, Helfer an Installation oder Fachbegriffen scheitern oder
+  ein Verein seine Daten verliert (Abschnitt 3).
+- Gewählt ist .NET 10 mit ASP.NET Core, EF Core und Vue 3 in einem Prozess; die Zeitnahme ist eine eigene, schlanke
+  Web-App für die Handys **[E]** (Abschnitte 5 und 6.1).
+- Dieselbe Software läuft lokal auf dem Laptop am Ziel mit SQLite und als Server mit Docker und Helm
+  **[E]** (Abschnitt 6.2).
+- Personendaten werden mit einem Schlüssel des Vereins verschlüsselt, bevor sie in die Datenbank gehen
+  **[E]** (Abschnitt 6.8).
+- Ein Laptop leiht sich eine Veranstaltung vom Server aus und lädt die Änderungen danach wieder hoch
+  **[V]** (Abschnitt 6.10).
+- Offen sind vor allem die Fragen an den Verein, Feldtests mit mehreren Handys und die rechtliche Prüfung des
+  Datenschutzes (Abschnitt 8).
 
 ## 1. Absicht
 
@@ -80,7 +100,7 @@ Varianten verbauen **[V]**.
   Release bleibt das Repository privat **[E]**.
 - Alle Abhängigkeiten müssen OSI-lizenziert sein und eine kommerzielle Nutzung erlauben **[V]**.
 - Lizenz des Projekts: Code unter AGPL-3.0-or-later mit App-Store-Erlaubnis, Texte unter CC BY-SA 4.0, Name und
-  Logo nicht freigegeben, Beiträge mit Zustimmung nach dem DCO **[E]**, 2026-12-21 (ADR 0033).
+  Logo nicht freigegeben, Beiträge mit Zustimmung nach dem DCO **[E]**, 21.12.2026 (ADR 0033).
 - Testbetrieb und erste Präsentation auf dem Heimserver des Eigentümers (Talos/Kubernetes)
   **[E]**; später ggf. Hetzner Cloud mit eigenem Talos-Cluster **[V]**.
 
@@ -546,7 +566,7 @@ Wie im Projekt workoutcalendar **[E]**:
 
 ### Vom Eigentümer zu entscheiden
 
-6. Name der Anwendung: entschieden am 2026-12-19, **RunnersDesk** **[E]**
+6. Name der Anwendung: entschieden am 19.12.2026, **RunnersDesk** **[E]**
    ([namensideen.md](../namensideen.md)).
 7. Lizenz (kurz vor Veröffentlichung).
 

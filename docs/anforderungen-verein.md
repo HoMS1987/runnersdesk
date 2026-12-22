@@ -6,7 +6,20 @@
 # RunnersDesk – Software für Laufveranstaltungen: Anforderungen
 
 Entwurf zur Abstimmung mit interessierten Vereinen
-Stand: 21.12.2026
+Stand: 22.12.2026
+
+## Auf einen Blick
+
+- RunnersDesk soll kleinen Vereinen helfen, ihre Läufe vorzubereiten, durchzuführen und auszuwerten: von der Anmeldung
+  über die Zeitnahme bis zu Ergebnisliste und Urkunde.
+- Am Ziel reichen ein Laptop und die Handys der Helferinnen und Helfer, auch ohne Internet.
+- Fällt ein Handy, das WLAN oder der Laptop aus, bleiben alle erfassten Zeiten erhalten.
+- Die Daten bleiben beim Verein; es gibt keine Kosten pro Teilnehmer und keine besondere Technik.
+- Jede Anforderung hat eine Nummer und eine Stufe: Stufe 1 ist die erste Version für einen kompletten Lauf, Stufe 2
+  bringt vor allem Cup und Jahresrangliste.
+- Das Dokument ist ein Entwurf: Ihre Rückmeldungen und Antworten auf die Fragen in Abschnitt 11 fließen in die nächste
+  Fassung ein.
+- Danach folgen zwei Testläufe, bei denen die bisherige Zeitnahme zur Sicherheit weiterläuft (Abschnitt 12).
 
 ## Worum es geht
 

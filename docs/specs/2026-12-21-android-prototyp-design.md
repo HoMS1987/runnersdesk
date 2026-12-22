@@ -1,6 +1,16 @@
 # Android-Prototyp der Zeitnahme
 
-Datum: 2026-12-21. Kurze Spec, vom Eigentümer im Gespräch freigegeben **[E]**.
+Datum: 21.12.2026. Kurze Spec, vom Eigentümer im Gespräch freigegeben **[E]**.
+
+## Auf einen Blick
+
+- Die Zeitnahme läuft zusätzlich als Android-App mit Capacitor, damit Offline-Start und dauerhafter Speicher ohne
+  Zertifikat und ohne Browser-Flag gehen.
+- Die App fragt beim ersten Start nach der Adresse des Servers und spricht ihn über unverschlüsseltes HTTP im WLAN an.
+- Der Server erlaubt der App nur die beiden Zeitnahme-Aufrufe; die Web-App im Browser bleibt unverändert.
+- Die CI baut das APK; lokal ist keine Android-Installation nötig.
+- Für später offen waren unter anderem App-Icon, dauerhafte Signatur und Lizenzprüfung der Gradle-Pakete; diese drei
+  sind inzwischen umgesetzt (ADR 0018).
 
 ## Ziel
 
