@@ -1,0 +1,4 @@
+# Windows batch files need CRLF everywhere, also when CI on Linux packs them into the Windows package (ADR 0034).
+*.cmd text eol=crlf
+# Shell scripts need LF, also in a Windows checkout.
+*.sh text eol=lf
