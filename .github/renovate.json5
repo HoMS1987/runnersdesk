@@ -1,0 +1,38 @@
+{
+  $schema: 'https://docs.renovatebot.com/renovate-schema.json',
+  extends: ['config:recommended'],
+  // All work goes through dev; main only receives releases (ADR 0032).
+  baseBranches: ['dev'],
+  dependencyDashboard: true,
+  // One batch a week keeps the number of full CI runs small.
+  schedule: ['before 6am on monday'],
+  timezone: 'Europe/Berlin',
+  // Commit and PR titles follow the project convention "[CHORE] ..." instead of semantic commits.
+  semanticCommits: 'disabled',
+  commitMessagePrefix: '[CHORE]',
+  // Merged only after the owner's approval, never automatically.
+  automerge: false,
+  labels: ['dependencies'],
+  packageRules: [
+    {
+      description: 'Group minor and patch updates per ecosystem into one pull request each',
+      matchUpdateTypes: ['minor', 'patch'],
+      matchManagers: ['npm'],
+      groupName: 'npm packages (minor and patch)',
+    },
+    {
+      matchUpdateTypes: ['minor', 'patch'],
+      matchManagers: ['nuget'],
+      groupName: 'NuGet packages (minor and patch)',
+    },
+    {
+      matchUpdateTypes: ['minor', 'patch'],
+      matchManagers: ['gradle', 'gradle-wrapper'],
+      groupName: 'Gradle packages (minor and patch)',
+    },
+    {
+      matchManagers: ['github-actions'],
+      groupName: 'GitHub Actions',
+    },
+  ],
+}
