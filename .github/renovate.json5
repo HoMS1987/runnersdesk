@@ -2,8 +2,10 @@
   $schema: 'https://docs.renovatebot.com/renovate-schema.json',
   extends: ['config:recommended'],
   // All work goes through dev; main only receives releases (ADR 0032).
-  baseBranches: ['dev'],
-  dependencyDashboard: true,
+  baseBranchPatterns: ['dev'],
+  dependencyDashboard: {
+    enabled: true,
+  },
   // One batch a week keeps the number of full CI runs small.
   schedule: ['before 6am on monday'],
   timezone: 'Europe/Berlin',
