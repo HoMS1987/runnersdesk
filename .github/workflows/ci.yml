@@ -127,6 +127,7 @@ jobs:
           }
           # An empty report would pass as well, so the check must have seen packages; the summary shows which licences.
           report=app/build/reports/dependency-license/index.json
+          test -f "$report" || { ls -R app/build/reports/dependency-license; exit 1; }
           count="$(jq '.dependencies | length' "$report")"
           echo "Checked $count packages:"
           jq -r '.dependencies[] | (.moduleLicenses // [] | map(.moduleLicense) | join(" / "))' "$report" | sort | uniq -c

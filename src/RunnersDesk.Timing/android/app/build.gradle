@@ -8,6 +8,8 @@ licenseReport {
     configurations = ['releaseRuntimeClasspath']
     allowedLicensesFile = rootProject.file('../../../build/allowed-licenses-android.json')
     filters = [new com.github.jk1.license.filter.LicenseBundleNormalizer()]
+    // index.json lets CI count the packages and list their licences.
+    renderers = [new com.github.jk1.license.render.JsonReportRenderer('index.json')]
 }
 
 def androidxAppCompatVersion = rootProject.ext.androidxAppCompatVersion
