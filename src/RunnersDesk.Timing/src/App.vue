@@ -11,6 +11,7 @@ import { createClockSampler, createTimeBase, monoNow, type ClockOffset, type Clo
 import { openEventStore, type EventStatus, type EventStore } from './timing/eventStore'
 import { createTapFeedback, type TapFeedback } from './timing/feedback'
 import { isHomeScreenHintClosed, rememberHomeScreenHintClosed, shouldOfferHomeScreen } from './timing/homeScreenHint'
+import { createNetworkBinding, type NetworkBinding } from './timing/networkBinding'
 import { createSender, type Sender } from './timing/sender'
 import { isNativeApp, loadServerAddress, normalizeServerAddress, saveServerAddress } from './timing/serverAddress'
 import { createScreenWakeLock, type WakeLockState } from './timing/wakeLock'
@@ -21,7 +22,9 @@ const props = withDefaults(defineProps<{
   dbName?: string
   /** Vibration for saved and failed taps; tests pass a fake, otherwise it is built for this device. */
   feedback?: TapFeedback
-}>(), { dbName: 'runnersdesk-timing', feedback: undefined })
+  /** Keeps the Android app on the laptop's Wi-Fi; tests pass a fake, otherwise it is built for this device. */
+  networkBinding?: NetworkBinding
+}>(), { dbName: 'runnersdesk-timing', feedback: undefined, networkBinding: undefined })
 
 /** One row of the list. */
 interface Row {
@@ -115,6 +118,8 @@ function closeHomeScreenHint(): void {
 /** Vibration for saved and failed taps (see feedback.ts). */
 const feedback: TapFeedback =
   props.feedback ?? createTapFeedback({ nativeApp, vibrate: navigator.vibrate?.bind(navigator) })
+/** Keeps the Android app on the laptop's Wi-Fi (see networkBinding.ts). */
+const networkBinding: NetworkBinding = props.networkBinding ?? createNetworkBinding({ nativeApp })
 /** True for a moment after a stored tap; colours the button. */
 const savedFlash = ref(false)
 /** Length of the flash, in ms. */
@@ -234,6 +239,8 @@ function startNetwork(): void {
   sampler?.stop()
   sender = undefined
   sampler = undefined
+  // Before the first request, so that it already takes the right way.
+  networkBinding.useServer(serverBase.value || null)
   if (!store || serverBase.value === null) return
   const baseUrl = serverBase.value
   sender = createSender({ store, baseUrl, onChange: () => void refresh() })

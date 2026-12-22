@@ -79,4 +79,8 @@ verifizierten Entwicklers.
 Bildschirm wach halten ist in der App erledigt (seit 2026-12-21, Handtest bestanden): Er bleibt an, solange die App im
 Vordergrund ist. Kamera und Auslieferung über den Laptop sind weiter offen.
 
+WLAN ohne Internet, 2026-12-22: Mit eingeschalteten mobilen Daten verlor die App den Laptop nach kurzer Zeit. Sie bindet
+sich deshalb an das WLAN, solange die IP-Adresse des Servers darin liegt. Die Abnahme am Handy steht aus
+([Befund](../https-im-lokalen-netz.md#wlan-ohne-internet)).
+
 Siehe auch: [Gesamtdesign](../specs/2026-12-18-gesamtdesign-design.md)

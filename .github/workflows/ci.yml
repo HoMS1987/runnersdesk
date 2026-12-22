@@ -175,6 +175,10 @@ jobs:
           jq -r '.dependencies[] | (.moduleLicense // "none")' "$report" | sort | uniq -c
           test "$count" -gt 0 || { echo "::error::The licence report lists no packages."; exit 1; }
 
+      - name: Test the native part of the app
+        working-directory: src/RunnersDesk.Timing/android
+        run: ./gradlew :app:testDebugUnitTest
+
       - name: Build APK
         working-directory: src/RunnersDesk.Timing/android
         env:
