@@ -114,6 +114,7 @@ contribute.
 - [Market analysis](docs/marktanalyse.md)
 - [Clubs, race series and Poland](docs/vereine-und-cups.md)
 - [Analysis of Tria and TriaZeit](docs/tria-analyse.md)
+- [Secure context for phones in the local network](docs/https-im-lokalen-netz.md)
 - [Data protection research](docs/datenschutz.md)
 - [Visual identity](docs/erscheinungsbild.md)
 - [User interface](docs/oberflaeche.md)
