@@ -362,6 +362,90 @@ describe('App', () => {
   })
 })
 
+// Hand test 2026-12-22: only the web app on the home screen gets lasting storage on the iPhone, and it does not see
+// times taken in the Safari tab. So the hint must come before the first time and never after it.
+describe('App in a Safari tab on the iPhone', () => {
+  const hint = 'Zum Home-Bildschirm'
+  let app: VueWrapper | undefined
+  let items: Map<string, string>
+
+  beforeEach(() => {
+    items = new Map()
+    vi.stubGlobal('localStorage', {
+      getItem: (key: string) => items.get(key) ?? null,
+      setItem: (key: string, value: string) => void items.set(key, value),
+    })
+    vi.stubGlobal('isSecureContext', true)
+    vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue('Mozilla/5.0 (iPhone) Version/27.2 Mobile Safari/604.1')
+    Object.defineProperty(navigator, 'standalone', { value: false, configurable: true })
+    Object.defineProperty(navigator, 'maxTouchPoints', { value: 5, configurable: true })
+    stubServer({ offline: true })
+  })
+
+  afterEach(() => {
+    app?.unmount()
+    app = undefined
+    vi.unstubAllGlobals()
+    vi.restoreAllMocks()
+    Reflect.deleteProperty(navigator, 'standalone')
+    Reflect.deleteProperty(navigator, 'maxTouchPoints')
+  })
+
+  function open(dbName = uniqueName()) {
+    app = mount(App, { props: { dbName } })
+    return app
+  }
+
+  it('suggests the home screen before the first time, below the button, and drops it with the first tap', async () => {
+    const a = open()
+    await vi.waitFor(() => expect(a.text()).toContain(hint))
+    // Above the button, the disappearing hint would move the button under the finger.
+    expect(a.html().indexOf('class="tap"')).toBeLessThan(a.html().indexOf('class="hint"'))
+
+    await a.get('button.tap').trigger('click')
+    await vi.waitFor(() => expect(a.text()).toContain('1 offen'))
+    expect(a.text()).not.toContain(hint)
+  })
+
+  it('stays silent when times were already taken in this tab', async () => {
+    const name = uniqueName()
+    const earlier = await openEventStore(name)
+    await earlier.record({ type: 'Tap', timeBase: '00000000-0000-7000-8000-000000000001', monoTs: 1, wallTs: 2, payload: null })
+    earlier.close()
+    const a = open(name)
+    // Never visible, not even for a moment while the database is still opening.
+    expect(a.text()).not.toContain(hint)
+    await vi.waitFor(() => expect(a.text()).toContain('1 offen'))
+    expect(a.text()).not.toContain(hint)
+  })
+
+  it('stays away after it was closed, also on the next visit', async () => {
+    const a = open()
+    await vi.waitFor(() => expect(a.text()).toContain(hint))
+    await a.get('.hint button').trigger('click')
+    expect(a.text()).not.toContain(hint)
+    a.unmount()
+
+    const next = open()
+    // Long enough for the database to open; the first visit above shows the hint by then.
+    await flushPromises()
+    await new Promise((resolve) => setTimeout(resolve, 50))
+    expect(next.text()).not.toContain(hint)
+  })
+
+  // Private windows can refuse localStorage; the hint must still close.
+  it('closes even when the choice cannot be saved', async () => {
+    vi.stubGlobal('localStorage', {
+      getItem: () => { throw new Error('blocked') },
+      setItem: () => { throw new Error('blocked') },
+    })
+    const a = open()
+    await vi.waitFor(() => expect(a.text()).toContain(hint))
+    await a.get('.hint button').trigger('click')
+    expect(a.text()).not.toContain(hint)
+  })
+})
+
 describe('App in the Android app', () => {
   let app: VueWrapper | undefined
 

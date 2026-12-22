@@ -10,6 +10,7 @@ import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { createClockSampler, createTimeBase, monoNow, type ClockOffset, type ClockSampler, type TimeBase } from './timing/clock'
 import { openEventStore, type EventStatus, type EventStore } from './timing/eventStore'
 import { createTapFeedback, type TapFeedback } from './timing/feedback'
+import { isHomeScreenHintClosed, rememberHomeScreenHintClosed, shouldOfferHomeScreen } from './timing/homeScreenHint'
 import { createSender, type Sender } from './timing/sender'
 import { isNativeApp, loadServerAddress, normalizeServerAddress, saveServerAddress } from './timing/serverAddress'
 import { createScreenWakeLock, type WakeLockState } from './timing/wakeLock'
@@ -90,6 +91,27 @@ const screenLine = computed(() => {
   return 'Bildschirm kann ausgehen: am Handy die automatische Sperre so lang wie möglich stellen'
 })
 
+/** True once the stored times are known; before that nobody can say whether a time was already taken. */
+const listLoaded = ref(false)
+/** True when this browser gets the home screen hint and the helper has not closed it. */
+const homeScreenOffer = ref(
+  shouldOfferHomeScreen({
+    nativeApp,
+    secureContext: window.isSecureContext,
+    standalone: (navigator as Navigator & { standalone?: boolean }).standalone,
+    userAgent: navigator.userAgent,
+    maxTouchPoints: navigator.maxTouchPoints,
+  }) && !isHomeScreenHintClosed(),
+)
+/** Only before the first time: the web app would not show times that were taken in this tab. */
+const showHomeScreenHint = computed(() => homeScreenOffer.value && listLoaded.value && rows.value.length === 0)
+
+/** Closes the hint for good on this phone. */
+function closeHomeScreenHint(): void {
+  homeScreenOffer.value = false
+  rememberHomeScreenHintClosed()
+}
+
 /** Vibration for saved and failed taps (see feedback.ts). */
 const feedback: TapFeedback =
   props.feedback ?? createTapFeedback({ nativeApp, vibrate: navigator.vibrate?.bind(navigator) })
@@ -167,6 +189,7 @@ async function refresh(): Promise<void> {
     // Only taps are listed and counted; clock samples are internal events the runner does not need to see.
     const taps = events.filter((e) => e.type === 'Tap')
     rows.value = taps.map((e) => ({ id: e.id, seq: e.seq, time: formatWallTime(e.wallTs), status: statusWord[e.status] }))
+    listLoaded.value = true
     openTaps.value = taps.filter((e) => e.status === 'saved').length
     rejectedTaps.value = taps.filter((e) => e.status === 'rejected').length
     connected.value = currentConnection()
@@ -350,6 +373,16 @@ onUnmounted(() => {
     <button type="button" class="tap" :class="{ saved: savedFlash }" @click="tap">Zeit</button>
     <p v-if="tapError" role="alert">Zeit konnte nicht gespeichert werden</p>
 
+    <!-- Below the button, so that its disappearing never moves the button under a finger. -->
+    <aside v-if="showHomeScreenHint" class="hint">
+      <p>
+        <strong>Am besten jetzt auf den Home-Bildschirm legen:</strong> im Safari-Menü auf „Teilen“ tippen, dann auf
+        „Zum Home-Bildschirm“. Dort bleiben die Zeiten dauerhaft gespeichert.
+      </p>
+      <p>Danach nur noch das Symbol „Zeitnahme“ benutzen. Zeiten aus Safari sind dort nicht zu sehen.</p>
+      <button type="button" @click="closeHomeScreenHint">Hinweis schließen</button>
+    </aside>
+
     <ul>
       <li v-for="row in rows" :key="row.id">#{{ row.seq }} {{ row.time }} {{ row.status }}</li>
     </ul>
@@ -383,6 +416,21 @@ header p {
 .tap.saved {
   background: #1b7f3b;
   color: #fff;
+}
+
+.hint {
+  padding: 0.75rem 1rem;
+  border: 1px solid currentColor;
+  border-radius: 0.5rem;
+}
+
+.hint p {
+  margin: 0 0 0.5rem;
+}
+
+.hint button {
+  min-height: 2.75rem;
+  padding: 0 1rem;
 }
 
 ul {
