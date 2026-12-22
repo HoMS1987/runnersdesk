@@ -1,7 +1,19 @@
 # Erscheinungsbild
 
-Stand: 2026-12-19. Icon und die Farbrichtung Dunkelblau mit Rot hat der Eigentümer ausgewählt **[E]**. Die Farbwerte
+Stand: 19.12.2026. Icon und die Farbrichtung Dunkelblau mit Rot hat der Eigentümer ausgewählt **[E]**. Die Farbwerte
 für die Oberfläche sind ein Vorschlag **[V]** und werden mit den ersten Ansichten überprüft.
+
+## Auf einen Blick
+
+- Das Icon ist ein laufendes R aus zwei Laufbahnen, die innere Bahn ist rot; ausgewählt vom Eigentümer **[E]**.
+- Alle Icon-Dateien liegen in `assets/brand/`; die SVGs sind die Vorlage, PNGs und Favicon sind daraus erzeugt.
+- Die Android-App nutzt ein adaptives Icon auf Dunkelblau `#14206B` mit einfarbiger Ebene für Android 13 und neuer.
+- Zwei ähnliche Bildmarken wurden geprüft; eine Verwechslung ist nach eigener Einschätzung unwahrscheinlich, keine
+  Rechtsberatung (Abschnitt „Ähnliche Marken“).
+- Die kurze Animation der Website gefällt dem Eigentümer **[E]**; in der Software höchstens beim Start und auf der
+  Live-Anzeige, nie in der Zeitnahme **[V]**.
+- Die Farbwerte für helles und dunkles Design sind ein Vorschlag **[V]** und erreichen mindestens WCAG AA.
+- Die Schrift der Oberfläche ist offen **[O]**.
 
 ## Icon
 
@@ -28,7 +40,7 @@ Dunkelblau. Die PNGs unter `src/RunnersDesk.Timing/android/app/src/main/res/` si
 
 ### Ähnliche Marken
 
-Bildsuche in TMview durch den Eigentümer am 2026-12-19. Ähnlichster gemeldeter Treffer: EU-Bildmarke 018679056
+Bildsuche in TMview durch den Eigentümer am 19.12.2026. Ähnlichster gemeldeter Treffer: EU-Bildmarke 018679056
 (AcceleRail Advisors GmbH, eingetragen, Klassen 35, 39 und 42).
 
 - **Gemeinsam:** ein R aus zwei Linien, die von links kommen, weiß auf dunkelblauer Kachel.
@@ -47,10 +59,10 @@ dunkelblauem Grund. Ob genau dieses Bild eingetragen ist, ist nicht bestätigt.
 - **Anders:** ein kantiger, massiver Buchstabe statt zweier runder Bahnen; das Rot ist dort ein Pfeil unten links,
   bei uns die innere Bahn im Bogen.
 - **Einschätzung, keine Rechtsberatung:** gut zu unterscheiden, aber näher als der erste Treffer.
-- **Entscheidung [E], 2026-12-19:** Das Rot sitzt in der inneren Bahn statt im Bein, um Ähnlichkeiten von vornherein
+- **Entscheidung [E], 19.12.2026:** Das Rot sitzt in der inneren Bahn statt im Bein, um Ähnlichkeiten von vornherein
   zu vermeiden. Es gehört immer dazu, die einfarbige Fassung nur dort, wo Farbe nicht möglich ist.
-- **EU-Marke geprüft am 2026-12-21** (EUIPO-Register, Nummer 017926712): Ja, die UK-Marke ist der Ableger dieser
-  EU-Marke. Bildmarke „R“, ROOQ GmbH, Aachen, angemeldet 2018-07-05, eingetragen 2020-01-08, gültig bis 2028-07-05,
+- **EU-Marke geprüft am 21.12.2026** (EUIPO-Register, Nummer 017926712): Ja, die UK-Marke ist der Ableger dieser
+  EU-Marke. Bildmarke „R“, ROOQ GmbH, Aachen, angemeldet 05.07.2018, eingetragen 08.01.2020, gültig bis 05.07.2028,
   Klassen 9, 25, 28, 41 und 42; dazu eine internationale Registrierung (WIPO 1476802). Eingetragen ist: ein massives,
   kantiges R in Dunkelblau auf **roter** Kachel mit runden Ecken, unten links ein abgesetztes Pfeilstück.
 - **Vergleich mit dem eingetragenen Bild:** Die Farben sind dort umgekehrt (dunkles R auf Rot, bei uns helles R auf
@@ -63,7 +75,7 @@ dunkelblauem Grund. Ob genau dieses Bild eingetragen ist, ist nicht bestätigt.
 ## Animation
 
 Auf der [Website](../website/) laufen die beiden Bahnen vom linken Fensterrand ein und werden zum R. Dem Eigentümer
-gefällt das **[E]**, 2026-12-19. Umgesetzt ist es nur mit SVG und CSS, siehe `website/index.html` und
+gefällt das **[E]**, 19.12.2026. Umgesetzt ist es nur mit SVG und CSS, siehe `website/index.html` und
 `website/style.css`.
 
 Ideen für die Software **[V]**:

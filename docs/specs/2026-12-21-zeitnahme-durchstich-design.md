@@ -1,7 +1,21 @@
 # Zeitnahme-Durchstich: Zeiten vom Handy sicher zum Laptop
 
-Datum: 2026-12-21
+Datum: 21.12.2026
 Status: Entwurf, mit dem Eigentümer abgestimmt
+
+## Auf einen Blick
+
+- Der Durchstich ist ein technischer Nachweis: Ein Handy nimmt Zeiten, speichert sie sofort auf dem Gerät und überträgt
+  sie an den Laptop, der sie live anzeigt **[E]**.
+- Erbracht ist der Nachweis, wenn Tippen ohne Netz, Ausfall von WLAN oder Server, Neustart der Seite ohne Netz, zwei
+  Handys gleichzeitig und der Uhrabgleich funktionieren (Abschnitt 2).
+- Zeiten gehen nur per HTTP zum Server, der sie genau einmal speichert; SignalR meldet nur Neuigkeiten an den Laptop
+  **[E]** (Abschnitt 4, ADR 0029).
+- Ein fachliches Datenmodell mit Veranstaltung, Wettbewerb und Startnummer gehört nicht dazu, und die Oberfläche ist
+  absichtlich roh.
+- Bleiben sollen Ereignis-Format, Speicher und Sender am Handy, Speicherung am Server und Uhrabgleich; die Oberfläche
+  fällt später weg (Abschnitt 7).
+- Die Ergebnisse des Handtests vom 21.12.2026 stehen in [tech-analyse.md](../tech-analyse.md), Abschnitt 3.
 
 ## 1. Absicht
 

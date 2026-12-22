@@ -22,7 +22,48 @@ env:
   ALLOWED_NPM_BUILD_LICENSES: 0BSD;Apache-2.0;BlueOak-1.0.0;BSD-2-Clause;BSD-3-Clause;ISC;MIT;MPL-2.0;Unlicense;Zlib;CC-BY-4.0
 
 jobs:
+  reuse:
+    # Finds an earlier successful run that checked exactly the same files, so build, android and package do not run
+    # twice for one state: the pull request to dev, the push to dev and the fast-forward of main usually share it
+    # (ADR 0034). The fingerprint covers every file except docs/ and website/, which CI ignores anyway.
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      contents: read
+    outputs:
+      run-id: ${{ steps.find.outputs.run-id }}
+      fingerprint: ${{ steps.find.outputs.fingerprint }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Look for a run that already checked these files
+        id: find
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY_ID: ${{ github.repository_id }}
+        run: |
+          fingerprint="$(git ls-tree -r HEAD | awk -F'\t' '$2 !~ /^(docs|website)\//' | sha256sum | cut -c1-40)"
+          echo "fingerprint=$fingerprint" >> "$GITHUB_OUTPUT"
+          if [ "$GITHUB_REF_TYPE" = tag ]; then
+            # A tag set by hand is checked in full, because only the build job compares the tag with the version.
+            echo "Tag push: full run."
+            exit 0
+          fi
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=verified-$fingerprint&per_page=100" > found.json
+          # Only runs of this repository count: a pull request from a fork runs its own workflow file and could upload
+          # a marker with forged packages.
+          run_id="$(jq -r --argjson repo "$REPOSITORY_ID" \
+            '[.artifacts[] | select(.expired == false and .workflow_run.head_repository_id == $repo)][0].workflow_run.id // empty' found.json)"
+          if [ -n "$run_id" ]; then
+            echo "::notice::Run $run_id already checked these files; reusing its packages and APK."
+            echo "run-id=$run_id" >> "$GITHUB_OUTPUT"
+          else
+            echo "No earlier run checked these files: full run."
+          fi
+
   build:
+    needs: reuse
+    if: needs.reuse.outputs.run-id == ''
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -92,6 +133,8 @@ jobs:
   android:
     # APK of the timing app (ADR 0018). Signed with the permanent key when the secrets ANDROID_KEYSTORE_BASE64 and
     # ANDROID_KEYSTORE_PASSWORD exist, so a new APK installs over an older one; otherwise a debug APK for hand tests.
+    needs: reuse
+    if: needs.reuse.outputs.run-id == ''
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -116,6 +159,22 @@ jobs:
         run: |
           npm ci
           npm run android:sync
+
+      - name: Check licences of Android packages
+        # Everything in the APK must have an OSI-approved licence (ADR 0012); prints the offenders on failure.
+        working-directory: src/RunnersDesk.Timing/android
+        run: |
+          ./gradlew :app:checkLicense || {
+            cat app/build/reports/dependency-license/dependencies-without-allowed-license.json 2>/dev/null
+            exit 1
+          }
+          # An empty report would pass as well, so the check must have seen packages; the summary shows which licences.
+          report=app/build/reports/dependency-license/index.json
+          test -f "$report" || { ls -R app/build/reports/dependency-license; exit 1; }
+          count="$(jq '.dependencies | length' "$report")"
+          echo "Checked $count packages:"
+          jq -r '.dependencies[] | (.moduleLicense // "none")' "$report" | sort | uniq -c
+          test "$count" -gt 0 || { echo "::error::The licence report lists no packages."; exit 1; }
 
       - name: Build APK
         working-directory: src/RunnersDesk.Timing/android
@@ -148,3 +207,155 @@ jobs:
           path: src/RunnersDesk.Timing/apk/
           if-no-files-found: error
           retention-days: 14
+
+  package:
+    # Portable server packages for Windows and Linux, built on every run so a broken package shows up in the pull
+    # request and not only on release day (ADR 0034).
+    needs: reuse
+    if: needs.reuse.outputs.run-id == ''
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+          dotnet-version: 10.0.x
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: src/*/package-lock.json
+
+      - name: Test the choice of release text
+        run: bash build/release/release-notes.test.sh
+
+      - name: Build packages
+        run: |
+          npm ci --prefix src/RunnersDesk.Admin
+          npm ci --prefix src/RunnersDesk.Timing
+          bash build/package/make-packages.sh dist
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: runnersdesk-packages
+          path: dist/
+          if-no-files-found: error
+          retention-days: 14
+
+  verified:
+    # Marks the fingerprint as checked once build, android and package all passed; later runs with the same files
+    # reuse this run (see the reuse job).
+    needs: [reuse, build, android, package]
+    if: needs.reuse.outputs.run-id == ''
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "${{ needs.reuse.outputs.fingerprint }} $GITHUB_SHA" > verified.txt
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: verified-${{ needs.reuse.outputs.fingerprint }}
+          path: verified.txt
+          # One day shorter than the packages and the APK, so a marker never points at expired files.
+          retention-days: 13
+
+  release:
+    # A push whose version has no tag yet becomes a GitHub release with that tag (ADR 0034). Final versions only from
+    # main, pre-releases (alpha, beta, rc) from main or dev. Tags have no leading v (ADR 0023).
+    # Runs after this run's checks passed or, when the reuse job found an earlier run, with that run's files.
+    if: >-
+      !cancelled() && !failure() && github.event_name == 'push'
+      && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/dev')
+    needs: [reuse, verified]
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REUSED_RUN: ${{ needs.reuse.outputs.run-id }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+          dotnet-version: 10.0.x
+
+      - name: Skip when the version is already released
+        id: check
+        run: |
+          VERSION="$(dotnet msbuild src/RunnersDesk.Server -getProperty:Version)"
+          test -n "$VERSION" || { echo "::error::Could not read the version from Directory.Build.props."; exit 1; }
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+          if [ "$GITHUB_REF_NAME" != main ] && [ "${VERSION#*-}" = "$VERSION" ]; then
+            # A final version on dev is being prepared; it is released once dev is merged into main.
+            echo "::notice::$VERSION is a final version; final releases come only from main."
+            echo "release=false" >> "$GITHUB_OUTPUT"
+          elif git ls-remote --exit-code --tags origin "refs/tags/$VERSION" > /dev/null; then
+            echo "Version $VERSION already has a tag; nothing to release."
+            echo "release=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "release=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/download-artifact@v8
+        if: steps.check.outputs.release == 'true' && env.REUSED_RUN == ''
+        with:
+          name: runnersdesk-packages
+          path: dist
+
+      - uses: actions/download-artifact@v8
+        if: steps.check.outputs.release == 'true' && env.REUSED_RUN == ''
+        with:
+          name: runnersdesk-timing-apk
+          path: apk
+
+      - uses: actions/download-artifact@v8
+        if: steps.check.outputs.release == 'true' && env.REUSED_RUN != ''
+        with:
+          name: runnersdesk-packages
+          path: dist
+          run-id: ${{ env.REUSED_RUN }}
+          github-token: ${{ github.token }}
+
+      - uses: actions/download-artifact@v8
+        if: steps.check.outputs.release == 'true' && env.REUSED_RUN != ''
+        with:
+          name: runnersdesk-timing-apk
+          path: apk
+          run-id: ${{ env.REUSED_RUN }}
+          github-token: ${{ github.token }}
+
+      - name: Create the release
+        if: steps.check.outputs.release == 'true'
+        run: |
+          # The packages must belong to this version, also when they come from an earlier run.
+          for f in "RunnersDesk-$VERSION-win-x64.zip" "RunnersDesk-$VERSION-linux-x64.tar.gz"; do
+            test -f "dist/$f" || { echo "::error::dist/$f is missing."; ls -l dist; exit 1; }
+          done
+          # Only the APK signed with the permanent key is released, never a debug build.
+          test -f apk/runnersdesk-timing.apk || { echo "::error::The signed APK is missing; are the signing secrets set?"; exit 1; }
+          cp apk/runnersdesk-timing.apk "dist/RunnersDesk-$VERSION.apk"
+          bash build/release/release-notes.sh "$VERSION" notes.md > notes.log
+          cat notes.log
+          flags=(--target "$GITHUB_SHA" --title "$VERSION")
+          case "$VERSION" in *-*) flags+=(--prerelease) ;; esac
+          if grep -qx 'mode=generated' notes.log; then
+            # Before the first changelog: the test-build notice, followed by notes GitHub generates from the PR titles.
+            gh release create "$VERSION" "${flags[@]}" --generate-notes --notes "$(cat notes.md)" dist/*
+          else
+            gh release create "$VERSION" "${flags[@]}" --notes-file notes.md dist/*
+          fi
+
+      - name: Check the release on GitHub
+        if: steps.check.outputs.release == 'true'
+        run: |
+          # gh reports success once the request is sent; read back what GitHub actually holds.
+          gh release view "$VERSION" --json tagName,isPrerelease,assets > release.json
+          cat release.json
+          test "$(jq -r .tagName release.json)" = "$VERSION"
+          expected=false; case "$VERSION" in *-*) expected=true ;; esac
+          test "$(jq -r .isPrerelease release.json)" = "$expected" || { echo "::error::Pre-release flag is not $expected."; exit 1; }
+          test "$(jq '.assets | length' release.json)" -eq 3 || { echo "::error::Expected 3 files in the release."; exit 1; }

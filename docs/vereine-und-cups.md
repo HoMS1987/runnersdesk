@@ -1,7 +1,23 @@
 # Vereine, Laufserien und Polen: Recherche
 
-Stand: 2026-12-19. Grundlage sind öffentlich zugängliche Webseiten, Ausschreibungen und
+Stand: 19.12.2026. Grundlage sind öffentlich zugängliche Webseiten, Ausschreibungen und
 Ergebnislisten. Die Vereine wurden nicht befragt. Einschätzungen sind als solche gekennzeichnet.
+
+## Auf einen Blick
+
+- Der Sparkassen Lauf- und Walking-Cup Spree-Neiße hat zehn Wertungsläufe von sechs Vereinen; seine Regeln (Punkte je
+  Platz, beste 7 von mindestens 4, Teamwertung nach Teilnehmerzahl) sind ein Testfall für die Cupwertung.
+- Der SachsenEnergie Läufer-Cup wertet anders, mit Kilometerpunkten und anderen Regeln bei Gleichstand, und ist deshalb
+  ein zweiter Testfall.
+- Elf mögliche weitere Anforderungen hat der Eigentümer am 19.12.2026 zur Aufnahme freigegeben; mit dem Verein
+  abgestimmt sind sie noch nicht (Abschnitt „Mögliche weitere Anforderungen“).
+- Siegerehrung etwa 15 Minuten nach Wettkampfende heißt: Auswertung und Urkunden müssen direkt nach dem Zieleinlauf
+  fertig sein.
+- Polen ist eine interessante Zielgruppe, aber nicht für den Anfang; polnische Zeichen, Nationalität und übersetzbare
+  Oberfläche kosten von Anfang an wenig.
+- Die Stundenläufe der Region haben bis 44 Starter, dafür reichen zwei Handys zum Rundenzählen.
+- Grundlage sind öffentliche Webseiten und Ausschreibungen; die Vereine wurden nicht befragt, offene Fragen stehen am
+  Ende.
 
 ## Sparkassen Lauf- und Walking-Cup Spree-Neiße 2026
 
@@ -53,7 +69,7 @@ größer sind und einen Dienstleister haben. Als Beispiel für andere Cup-Regeln
 
 ## Mögliche weitere Anforderungen
 
-Vom Eigentümer am 2026-12-19 zur Aufnahme in Vereinsdokument und Design freigegeben, mit dem Verein
+Vom Eigentümer am 19.12.2026 zur Aufnahme in Vereinsdokument und Design freigegeben, mit dem Verein
 noch nicht abgestimmt. Nr. 11 fällt dort unter die spätere Mannschaftswertung (A-14).
 
 | Nr. | Vorschlag | Anlass | Stufe |
@@ -112,7 +128,7 @@ gegen Doppelprämierung, Beträge in Złoty.
 
 ## Stundenläufe in der Region
 
-Grundlage für die Rundenzählung (A-45). Alle Angaben aus Vereinsberichten, Stand 2026-12-21:
+Grundlage für die Rundenzählung (A-45). Alle Angaben aus Vereinsberichten, Stand 21.12.2026:
 
 - **Forster Stundenlauf (LTSV):** 2026 die 49. Ausgabe, 44 Starter, davon 15 Kinder und Jugendliche und vier Walker.
   Gelaufen wird auf der Außensportanlage eines Gymnasiums, ein gemeinsamer Start, ohne Wertung. Wer keine Stunde

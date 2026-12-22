@@ -4,6 +4,20 @@ Stand: 18.12.2026. Die Ideen beruhen auf der [Marktanalyse](marktanalyse.md). �
 heißt: in den recherchierten Lösungen nicht gefunden. Ein Nachweis, dass es das nirgends gibt, ist
 das nicht, und ob Vereine dafür Bedarf haben, ist ungeprüft.
 
+## Auf einen Blick
+
+- Gesammelt sind Ideen, die in den recherchierten Lösungen fehlen; ob Vereine dafür Bedarf haben, ist ungeprüft.
+- Zielgruppe sind Vereine, die einmal im Jahr einen Lauf mit 50 bis 500 Teilnehmenden ohne Chip-Zeitmessung ausrichten.
+- Die stärksten Kandidaten sind Cupwertung als Kernfunktion, Offline-Zeitnahme mit Handys im lokalen WLAN und
+  Datenschutz von Anfang an (Abschnitt A).
+- Sinnvolle Ergänzungen reichen von Nachmeldung und Kasse am Lauftag bis zu Startwellen und dem Start am Handy
+  (Abschnitt B).
+- Urkunden, Online-Anmeldung mit Bezahlung, Helferplanung und Chip-Zeitmessung decken andere Lösungen schon gut ab
+  (Abschnitt C).
+- Für später notiert sind die Ankündigung von Läufern vor dem Ziel, Streckenposten und eine geparkte Idee für
+  Volleyballturniere (Abschnitte D bis F).
+- Offen sind die Fragen an Vereine und Serien am Ende des Dokuments.
+
 ## Leitgedanke
 
 Die etablierten Lösungen setzen auf Cloud, Konten, Gebühren pro Teilnehmer oder Zeitmess-Hardware.
@@ -56,9 +70,9 @@ diesem einen Tag bedienen.
    doppelte Startnummern, Läufer in falscher Distanz, jeweils mit Korrekturvorschlag.
 8. **Vereinsvorlagen**: Veranstaltung aus dem Vorjahr samt Distanzen, Altersklassen, Gebühren und
    Urkundenlayout mit einem Klick übernehmen.
-9. **Start am Handy** (Stand 2026-12-21, eventuell später): eine eigene Rolle in der Zeitnahme-App, mit der die Person am
+9. **Start am Handy** (Stand 21.12.2026, eventuell später): eine eigene Rolle in der Zeitnahme-App, mit der die Person am
    Start die Uhr startet. In Stufe 1 startet der Laptop (A-43).
-10. **Startwellen** (Stand 2026-12-21, nicht in der ersten Version): ein Wettbewerb startet in mehreren Gruppen mit
+10. **Startwellen** (Stand 21.12.2026, nicht in der ersten Version): ein Wettbewerb startet in mehreren Gruppen mit
     eigener Startzeit, jede Meldung gehört zu einer Welle. Bei kleinen Veranstaltungen selten; bis dahin lassen sich
     Gruppen als eigene Wettbewerbe anlegen.
 
@@ -71,14 +85,14 @@ diesem einen Tag bedienen.
 
 ### D. Spätere Idee: Läufer vor dem Ziel ankündigen
 
-Stand 2026-12-19, keine feste Anforderung. Der Eigentümer möchte die Kameraerkennung später testen
+Stand 19.12.2026, keine feste Anforderung. Der Eigentümer möchte die Kameraerkennung später testen
 und findet den Vorposten interessant. Die Zeitnahme zeigt vorab, welche Startnummern
 gleich ankommen. Eine Ankündigung ist nur ein Hinweis und erzeugt nie selbst eine Zeit.
 Die Einschätzungen sind technisch begründet, aber noch nicht geprüft.
 
 | Variante | Zusätzliche Hardware | Einschätzung |
 |---|---|---|
-| Vorposten: Helfer tippt Startnummern einige hundert Meter vor dem Ziel | keine | Favorit, nur eine weitere Rolle in der Zeitnahme-App; braucht dort eine Verbindung. Seit 2026-12-21 Anforderung A-104 in Stufe 1, Teil der gemeinsamen Warteliste (Gesamtdesign 6.4) |
+| Vorposten: Helfer tippt Startnummern einige hundert Meter vor dem Ziel | keine | Favorit, nur eine weitere Rolle in der Zeitnahme-App; braucht dort eine Verbindung. Seit 21.12.2026 Anforderung A-104 in Stufe 1, Teil der gemeinsamen Warteliste (Gesamtdesign 6.4) |
 | Prognose aus Rundenzeiten oder Zwischenzeiten | keine | Favorit für Rundenläufe und Stundenlauf |
 | Startnummern per Handykamera erkennen | keine | Test in einer späteren Stufe vorgesehen; verdeckte Nummern, Licht und Datenschutz sind offen |
 | Bluetooth-Tags | Tag pro Läufer | ungenau bei der Entfernung, Kosten und Aufwand für Ausgabe, Rückgabe und Batterien; Empfang nur mit der Android-App |
@@ -86,7 +100,7 @@ Die Einschätzungen sind technisch begründet, aber noch nicht geprüft.
 
 ### E. Geparkte Idee: Volleyballturniere
 
-Stand 2026-12-19, spontane Idee mit niedriger Priorität. Erste Einschätzung ohne Recherche: Der
+Stand 19.12.2026, spontane Idee mit niedriger Priorität. Erste Einschätzung ohne Recherche: Der
 fachliche Kern ist zu verschieden für dieselbe Anwendung. Ein Turnier braucht Mannschaften,
 Gruppen, Spielplan, Feldbelegung, Sätze und K.-o.-Runden statt Startnummern, Zeiten und
 Altersklassenplätzen. Wiederverwendbar wären Anmeldung und Startgeld, Vereinsverwaltung,
@@ -97,7 +111,7 @@ Laufsoftware. Vorher vorhandene Turniersoftware prüfen. Bis dahin keine Verallg
 
 ### F. Spätere Idee: Streckenposten
 
-Stand 2026-12-21, Idee des Eigentümers, keine feste Anforderung. Frühestens nach Stufe 1. Helfer stehen an
+Stand 21.12.2026, Idee des Eigentümers, keine feste Anforderung. Frühestens nach Stufe 1. Helfer stehen an
 Punkten der Strecke, etwa „km 5“, und tippen die Startnummern, die vorbeikommen. Technisch ist das dieselbe
 Rolle wie der Vorposten (A-104), nur mit einem Ort. Die Einschätzungen sind technisch begründet, aber nicht geprüft.
 

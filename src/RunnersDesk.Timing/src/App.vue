@@ -10,6 +10,7 @@ import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { createClockSampler, createTimeBase, monoNow, type ClockOffset, type ClockSampler, type TimeBase } from './timing/clock'
 import { openEventStore, type EventStatus, type EventStore } from './timing/eventStore'
 import { createNativeEventBackup, type EventBackup, type EventBackupPlugin } from './timing/eventBackup'
+import { createTapFeedback, type TapFeedback } from './timing/feedback'
 import { createSender, type Sender } from './timing/sender'
 import { isNativeApp, loadServerAddress, normalizeServerAddress, saveServerAddress } from './timing/serverAddress'
 import { pwaState } from './pwa'
@@ -22,7 +23,9 @@ const props = withDefaults(defineProps<{
    * plugin and the browser has none (spec of the backup file).
    */
   backup?: EventBackup
-}>(), { dbName: 'runnersdesk-timing', backup: undefined })
+  /** Vibration for saved and failed taps; tests pass a fake, otherwise it is built for this device. */
+  feedback?: TapFeedback
+}>(), { dbName: 'runnersdesk-timing', backup: undefined, feedback: undefined })
 
 /** One row of the list. */
 interface Row {
@@ -77,6 +80,21 @@ const nativeApp = isNativeApp()
 
 /** Set when the backup file could not be read or written; the times themselves are in IndexedDB. */
 const backupProblem = ref<'' | 'Sicherungsdatei nicht geschrieben' | 'Sicherungsdatei nicht lesbar'>('')
+/** Vibration for saved and failed taps (see feedback.ts). */
+const feedback: TapFeedback =
+  props.feedback ?? createTapFeedback({ nativeApp, vibrate: navigator.vibrate?.bind(navigator) })
+/** True for a moment after a stored tap; colours the button. */
+const savedFlash = ref(false)
+/** Length of the flash, in ms. */
+const FLASH_MS = 250
+let flashTimer: ReturnType<typeof setTimeout> | undefined
+
+/** Lights the button up; a new tap during the flash restarts it, so every stored tap is seen. */
+function flashSaved(): void {
+  clearTimeout(flashTimer)
+  savedFlash.value = true
+  flashTimer = setTimeout(() => (savedFlash.value = false), FLASH_MS)
+}
 /**
  * Where the server is: `''` in the browser, where every call stays relative to the page; in the Android app the
  * saved address, or `null` until the helper has entered one.
@@ -162,8 +180,12 @@ async function tap(): Promise<void> {
     tapError.value = false
   } catch {
     tapError.value = true
+    feedback.failed()
     return
   }
+  // Only now, with the time durable: the helper feels and sees that this tap counted.
+  feedback.saved()
+  flashSaved()
   await refresh()
   sender?.trigger()
 }
@@ -285,6 +307,7 @@ onMounted(async () => {
 
 onUnmounted(() => {
   disposed = true
+  clearTimeout(flashTimer)
   sender?.stop()
   sampler?.stop()
   window.removeEventListener('online', onOnline)
@@ -330,7 +353,7 @@ onUnmounted(() => {
     </p>
 
     <!-- Never disabled: fast repeated taps must all be stored. -->
-    <button type="button" class="tap" @click="tap">Zeit</button>
+    <button type="button" class="tap" :class="{ saved: savedFlash }" @click="tap">Zeit</button>
     <p v-if="tapError" role="alert">Zeit konnte nicht gespeichert werden</p>
 
     <ul>
@@ -360,6 +383,12 @@ header p {
   min-height: 8rem;
   margin: 1rem 0;
   font-size: 2.5rem;
+}
+
+/* Short flash after a time is stored; also visible where the phone cannot vibrate (iPhone browser). */
+.tap.saved {
+  background: #1b7f3b;
+  color: #fff;
 }
 
 ul {

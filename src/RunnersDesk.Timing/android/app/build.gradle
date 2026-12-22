@@ -1,5 +1,16 @@
 apply plugin: 'com.android.application'
 apply from: 'version.gradle'
+apply plugin: 'com.github.jk1.dependency-license-report'
+
+// OSI-approved licences only, for everything shipped in the APK (ADR 0012). `./gradlew :app:checkLicense` fails on
+// any other licence; CI runs it. The list mirrors build/allowed-licenses.json, spelled the way Maven POMs name them.
+licenseReport {
+    configurations = ['releaseRuntimeClasspath']
+    allowedLicensesFile = rootProject.file('../../../build/allowed-licenses-android.json')
+    filters = [new com.github.jk1.license.filter.LicenseBundleNormalizer()]
+    // index.json lets CI count the packages and list their licences.
+    renderers = [new com.github.jk1.license.render.JsonReportRenderer('index.json')]
+}
 
 def androidxAppCompatVersion = rootProject.ext.androidxAppCompatVersion
 def androidxCoordinatorLayoutVersion = rootProject.ext.androidxCoordinatorLayoutVersion

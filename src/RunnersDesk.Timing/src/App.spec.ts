@@ -195,6 +195,34 @@ describe('App', () => {
   const uploads = (fetchStub: ReturnType<typeof stubServer>) =>
     fetchStub.mock.calls.filter(([url]) => url === '/api/timing/events').length
 
+  // Hand test 2026-12-21: one tap did not register and nobody noticed. Saved taps now vibrate and light up the button.
+  it('confirms a saved tap by vibration and a flash of the button', async () => {
+    stubServer({ offline: true })
+    const feedback = { saved: vi.fn(), failed: vi.fn() }
+    app = mount(App, { props: { dbName: uniqueName(), feedback } })
+    await flushPromises()
+    await tapButton(app)
+
+    await vi.waitFor(() => expect(feedback.saved).toHaveBeenCalledOnce())
+    expect(app.get('button.tap').classes()).toContain('saved')
+    expect(feedback.failed).not.toHaveBeenCalled()
+  })
+
+  it('signals a tap that could not be saved differently', async () => {
+    stubServer({ offline: true })
+    vi.spyOn(indexedDB, 'open').mockImplementation(() => {
+      throw new Error('storage blocked')
+    })
+    const feedback = { saved: vi.fn(), failed: vi.fn() }
+    app = mount(App, { props: { dbName: uniqueName(), feedback } })
+    await flushPromises()
+    await tapButton(app)
+
+    await vi.waitFor(() => expect(feedback.failed).toHaveBeenCalledOnce())
+    expect(feedback.saved).not.toHaveBeenCalled()
+    expect(app.get('button.tap').classes()).not.toContain('saved')
+  })
+
   // Spec 6.2: a store that cannot be opened must be visible; waiting forever would hide lost taps.
   it('shows the error on a tap when the database cannot be opened', async () => {
     stubServer({ offline: true })

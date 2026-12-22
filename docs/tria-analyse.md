@@ -1,7 +1,20 @@
 # Analyse: Tria und TriaZeit
 
-Stand: 2026-12-19. Grundlage sind die beiden Handbücher (Tria 12.4 von 2018, TriaZeit 5.1 von 2017), die
+Stand: 19.12.2026. Grundlage sind die beiden Handbücher (Tria 12.4 von 2018, TriaZeit 5.1 von 2017), die
 Webseiten und die GitHub-Repositories. Die Programme wurden nicht installiert oder getestet.
+
+## Auf einen Blick
+
+- Tria wertet aus, TriaZeit nimmt Zeiten auf; beide laufen unter Windows und tauschen Daten über eine Textdatei
+  (`.trz`).
+- Sichtbar weiterentwickelt werden sie nicht: Die letzte Version ist von 2018, der Entwickler ist verstorben, das Team
+  hinter triazeit.de sucht Unterstützung.
+- Bei der Auswertung ist Tria stark und kostenlos; Schwächen sind Zeitnahme nur am Windows-Rechner, Word und Excel als
+  Voraussetzung und fehlende Cup-Regeln.
+- Neun Ideen aus Tria sind beschlossen und stehen in Design und Vereinsdokument, darunter der Import von Text- und
+  CSV-Dateien mit fertiger Zuordnung für TriaZeit (Abschnitt „Übernahme“).
+- RunnersDesk ist eine eigenständige Lösung und führt Tria nicht weiter (entschieden am 19.12.2026).
+- Die Analyse beruht auf Handbüchern, Webseiten und Quellcode; die Programme wurden nicht installiert.
 
 ## Was die Programme tun
 
@@ -102,7 +115,7 @@ Start enthält.
 ## Keine Fortführung von Tria
 
 Wir entwickeln eine eigenständige Lösung unter eigenem Namen und führen Tria nicht weiter (entschieden am
-2026-12-19). Ein Austausch mit dem Team von triazeit.de ist denkbar.
+19.12.2026). Ein Austausch mit dem Team von triazeit.de ist denkbar.
 
 ## Lizenz
 
