@@ -130,7 +130,7 @@ jobs:
           test -f "$report" || { ls -R app/build/reports/dependency-license; exit 1; }
           count="$(jq '.dependencies | length' "$report")"
           echo "Checked $count packages:"
-          jq -r '.dependencies[] | (.moduleLicenses // [] | map(.moduleLicense) | join(" / "))' "$report" | sort | uniq -c
+          jq -r '.dependencies[] | (.moduleLicense // "none")' "$report" | sort | uniq -c
           test "$count" -gt 0 || { echo "::error::The licence report lists no packages."; exit 1; }
 
       - name: Build APK
