@@ -300,6 +300,73 @@ public sealed partial class TimingBrowserTests(BrowserFixture browser) : IClassF
         tap.ServerTime.Should().BeInRange(before - 250, after + 250);
     }
 
+    // Spike of 22.12.2026: in a secure context (HTTPS or localhost) the page can keep the screen on by itself.
+    [Fact]
+    public async Task SecureContext_KeepsScreenOn_AlsoAfterReturningToThePage()
+    {
+        var (server, _) = await StartServerAsync();
+        var context = await NewContextAsync();
+        // Counts the locks the real browser grants, so the test does not only trust the text on the page.
+        await context.AddInitScriptAsync("""
+            (() => {
+              window.grantedLocks = []
+              const request = navigator.wakeLock.request.bind(navigator.wakeLock)
+              navigator.wakeLock.request = async (type) => {
+                const lock = await request(type)
+                window.grantedLocks.push(lock)
+                return lock
+              }
+            })()
+            """);
+        await context.GrantPermissionsAsync(["screen-wake-lock"]);
+        var page = await OpenPhoneAsync(context, server);
+
+        await Expect(page.GetByText("Bildschirm bleibt an", new() { Exact = true })).ToBeVisibleAsync();
+        (await page.EvaluateAsync<bool>("window.grantedLocks.at(-1).released")).Should().BeFalse();
+
+        // A headless page is never really hidden, so the release by the browser is triggered by hand.
+        await page.EvaluateAsync("window.grantedLocks.at(-1).release()");
+        await Expect(page.GetByText("Tippen, damit der Bildschirm an bleibt")).ToBeVisibleAsync();
+        await page.EvaluateAsync("document.dispatchEvent(new Event('visibilitychange'))");
+
+        await Expect(page.GetByText("Bildschirm bleibt an", new() { Exact = true })).ToBeVisibleAsync();
+        (await page.EvaluateAsync<int>("window.grantedLocks.length")).Should().Be(2);
+    }
+
+    // Checked piece by piece, because Page.getInstallabilityErrors of the headless browser stays empty even when every
+    // icon is missing. The icons are decoded by the browser, so a wrong path or a wrong size shows up here.
+    [Fact]
+    public async Task PhonePage_IsInstallable()
+    {
+        var (server, _) = await StartServerAsync();
+        var context = await NewContextAsync();
+        var page = await OpenPhoneAsync(context, server);
+
+        var app = await page.EvaluateAsync<JsonElement>("""
+            async () => {
+              const url = document.querySelector('link[rel="manifest"]').href
+              const manifest = await (await fetch(url)).json()
+              const icons = []
+              for (const icon of manifest.icons) {
+                const image = new Image()
+                image.src = new URL(icon.src, url).href
+                const loaded = await image.decode().then(() => true, () => false)
+                icons.push({ declared: icon.sizes, actual: loaded ? `${image.naturalWidth}x${image.naturalHeight}` : 'missing' })
+              }
+              return { display: manifest.display, startUrl: new URL(manifest.start_url, url).href, icons }
+            }
+            """);
+
+        app.GetProperty("display").GetString().Should().Be("standalone");
+        app.GetProperty("startUrl").GetString().Should().Be(page.Url);
+        var icons = app.GetProperty("icons").EnumerateArray()
+            .Select(i => (Declared: i.GetProperty("declared").GetString(), Actual: i.GetProperty("actual").GetString()))
+            .ToList();
+        // Chromium asks for at least these two sizes before it offers the installation.
+        icons.Select(i => i.Declared).Should().Contain(["192x192", "512x512"]);
+        icons.Should().OnlyContain(i => i.Actual == i.Declared);
+    }
+
     /// <summary>The clock line once a measurement exists ("Uhr: +7,00 s ..."), as opposed to "Uhr nicht abgeglichen".</summary>
     [GeneratedRegex(@"^Uhr: [+-]")]
     private static partial Regex MeasuredClock();

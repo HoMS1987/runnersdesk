@@ -38,6 +38,14 @@ mit 55 von 108 dp, damit es in jeder Maskenform des Launchers vollständig bleib
 (Android 13 und neuer) gibt es eine einfarbige Ebene aus `mark-mono.svg`. Der Startbildschirm zeigt das Zeichen auf
 Dunkelblau. Die PNGs unter `src/RunnersDesk.Timing/android/app/src/main/res/` sind aus den SVGs erzeugt.
 
+Die Zeitnahme als Web-App nutzt eigene PNGs in `src/RunnersDesk.Timing/public/`, ebenfalls aus den SVGs erzeugt:
+
+| Datei | Vorlage |
+|---|---|
+| `icon-192.png`, `icon-512.png` | `icon-dark.svg` |
+| `icon-maskable-512.png` | `mark-on-dark.svg` auf 62 % der Fläche, Grund `#14206B`; Android schneidet die Form zu |
+| `apple-touch-icon.png` (180 px) | `mark-on-dark.svg` auf 88 % der Fläche, Grund `#14206B`; iOS rundet die Ecken selbst |
+
 ### Ähnliche Marken
 
 Bildsuche in TMview durch den Eigentümer am 19.12.2026. Ähnlichster gemeldeter Treffer: EU-Bildmarke 018679056

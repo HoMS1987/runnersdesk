@@ -12,6 +12,7 @@ import { openEventStore, type EventStatus, type EventStore } from './timing/even
 import { createTapFeedback, type TapFeedback } from './timing/feedback'
 import { createSender, type Sender } from './timing/sender'
 import { isNativeApp, loadServerAddress, normalizeServerAddress, saveServerAddress } from './timing/serverAddress'
+import { createScreenWakeLock, type WakeLockState } from './timing/wakeLock'
 import { pwaState } from './pwa'
 
 const props = withDefaults(defineProps<{
@@ -71,6 +72,23 @@ let sampler: ClockSampler | undefined
 
 /** True inside the Android app; there the page does not come from the server (ADR 0018). */
 const nativeApp = isNativeApp()
+
+/** Whether the screen stays on. The Android app does that natively (MainActivity), so it never asks the WebView. */
+const screenState = ref<WakeLockState>(nativeApp ? 'held' : 'waiting')
+const screenLock = nativeApp
+  ? undefined
+  : createScreenWakeLock({ wakeLock: navigator.wakeLock, onChange: updateScreenState })
+
+/** Copies the state of the wake lock to the screen. */
+function updateScreenState(): void {
+  if (screenLock) screenState.value = screenLock.state
+}
+
+const screenLine = computed(() => {
+  if (screenState.value === 'held') return 'Bildschirm bleibt an'
+  if (screenState.value === 'waiting') return 'Tippen, damit der Bildschirm an bleibt'
+  return 'Bildschirm kann ausgehen: am Handy die automatische Sperre so lang wie möglich stellen'
+})
 
 /** Vibration for saved and failed taps (see feedback.ts). */
 const feedback: TapFeedback =
@@ -256,6 +274,9 @@ async function requestPersistence(): Promise<void> {
 }
 
 onMounted(async () => {
+  // Before the database opens: the screen must stay on even if that is slow or fails.
+  updateScreenState()
+  screenLock?.start()
   let opened: EventStore
   try {
     opened = await openEventStore(props.dbName)
@@ -280,6 +301,7 @@ onMounted(async () => {
 
 onUnmounted(() => {
   disposed = true
+  screenLock?.stop()
   clearTimeout(flashTimer)
   sender?.stop()
   sampler?.stop()
@@ -297,6 +319,7 @@ onUnmounted(() => {
       <p>{{ connected === true ? 'Verbunden' : 'Keine Verbindung' }} · {{ openTaps }} offen</p>
       <p v-if="rejectedTaps > 0" role="alert">{{ rejectedTaps }} Zeiten vom Server abgelehnt</p>
       <p>{{ clockLine }}</p>
+      <p>{{ screenLine }}</p>
       <p>{{ nativeApp ? 'Speicher in der App' : persistent ? 'Speicher dauerhaft' : 'Speicher nicht dauerhaft' }}</p>
       <p>{{ pwaState.offlineReady ? 'Offline-Start bereit' : 'Offline-Start nicht verfügbar' }}</p>
       <p v-if="pwaState.needRefresh">Neue Version beim nächsten Öffnen</p>

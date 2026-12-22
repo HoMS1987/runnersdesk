@@ -52,6 +52,7 @@ describe('App', () => {
     vi.unstubAllGlobals()
     vi.restoreAllMocks()
     Reflect.deleteProperty(navigator, 'storage')
+    Reflect.deleteProperty(navigator, 'wakeLock')
   })
 
   async function open(dbName = uniqueName()) {
@@ -165,6 +166,33 @@ describe('App', () => {
     stubServer({ offline: true })
     const a = await open()
     expect(a.text()).toContain('Speicher nicht dauerhaft')
+  })
+
+  // Spike 2026-12-22: over HTTPS the browser can keep the screen on, but the page never asked for it.
+  it('says that the screen stays on once the browser holds it', async () => {
+    stubServer({ offline: true })
+    const sentinel = { release: async () => {}, addEventListener: () => {} }
+    Object.defineProperty(navigator, 'wakeLock', { value: { request: async () => sentinel }, configurable: true })
+    const a = await open()
+    expect(a.text()).toContain('Bildschirm bleibt an')
+    expect(a.text()).not.toContain('automatische Sperre')
+  })
+
+  it('asks for a tap when the browser refuses the screen lock before one', async () => {
+    stubServer({ offline: true })
+    const request = async () => { throw new DOMException('refused', 'NotAllowedError') }
+    Object.defineProperty(navigator, 'wakeLock', { value: { request }, configurable: true })
+    const a = await open()
+    expect(a.text()).toContain('Tippen, damit der Bildschirm an bleibt')
+  })
+
+  // Plain HTTP: only the phone's own setting helps.
+  it('points to the phone setting where the browser cannot keep the screen on', async () => {
+    stubServer({ offline: true })
+    const a = await open()
+    expect(a.text()).toContain('Bildschirm kann ausgehen')
+    expect(a.text()).toContain('automatische Sperre')
+    expect(a.text()).not.toContain('Bildschirm bleibt an')
   })
 
   it('shows the offline-start and update hints from the pwa state', async () => {
@@ -320,13 +348,17 @@ describe('App', () => {
     const removed = vi.spyOn(document, 'removeEventListener')
     const removedWindow = vi.spyOn(window, 'removeEventListener')
     const a = await open()
-    // The listeners are added once the database is open, which takes real I/O time.
-    await vi.waitFor(() => expect(added.mock.calls.some(([t]) => t === 'visibilitychange')).toBe(true))
+    // These listeners are added once the database is open, which takes real I/O time.
+    await vi.waitFor(() => expect(addedWindow.mock.calls.some(([t]) => t === 'online')).toBe(true))
     a.unmount()
     app = undefined
-    const handlerOf = (spy: typeof added, type: string) => spy.mock.calls.find(([t]) => t === type)![1]
-    expect(removed).toHaveBeenCalledWith('visibilitychange', handlerOf(added, 'visibilitychange'))
-    expect(removedWindow).toHaveBeenCalledWith('online', handlerOf(addedWindow, 'online'))
+    const handlersOf = (spy: typeof added, type: string) => spy.mock.calls.filter(([t]) => t === type).map(([, h]) => h)
+    // Two on the document: one of the page itself, one of the screen wake lock.
+    expect(handlersOf(added, 'visibilitychange')).toHaveLength(2)
+    for (const handler of handlersOf(added, 'visibilitychange')) {
+      expect(removed).toHaveBeenCalledWith('visibilitychange', handler)
+    }
+    expect(removedWindow).toHaveBeenCalledWith('online', handlersOf(addedWindow, 'online')[0])
   })
 })
 
@@ -382,6 +414,18 @@ describe('App in the Android app', () => {
     expect(a.text()).not.toContain('dauerhaft')
     expect(persist).not.toHaveBeenCalled()
     Reflect.deleteProperty(navigator, 'storage')
+  })
+
+  // The app keeps the screen on natively (MainActivity), so it neither asks the WebView nor warns.
+  it('says that the screen stays on without asking the WebView', async () => {
+    stubServer()
+    const request = vi.fn()
+    Object.defineProperty(navigator, 'wakeLock', { value: { request }, configurable: true })
+    const a = await open()
+
+    expect(a.text()).toContain('Bildschirm bleibt an')
+    expect(request).not.toHaveBeenCalled()
+    Reflect.deleteProperty(navigator, 'wakeLock')
   })
 
   // The page is not served by the server, so without an address there is nobody to talk to yet.
