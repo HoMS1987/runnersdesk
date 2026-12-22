@@ -4,7 +4,7 @@ Datum: 2026-12-21
 
 ## Status
 
-Accepted, ergänzt durch [ADR 0034](0034-releases-aus-main-per-ci.md): Pre-Releases entstehen auch auf `dev`.
+Accepted, ergänzt durch [ADR 0034](0034-releases-aus-main-per-ci.md): Pre-Releases entstehen auch auf `dev`, und `main` wird per Fast-Forward auf `dev` nachgezogen.
 
 ## Kontext
 
