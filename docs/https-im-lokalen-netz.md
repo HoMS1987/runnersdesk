@@ -1,0 +1,246 @@
+# Sicherer Kontext für Helfer-Handys im lokalen Netz
+
+Stand: 22.12.2026, Recherche, keine Entscheidung
+
+## Auf einen Blick
+
+- Einen sicheren Kontext ohne Zutun des Helfers gibt es auf dem iPhone nur mit einem öffentlich vertrauenswürdigen Zertifikat für einen echten Domainnamen; das ist das Plex-Modell aus ADR 0007 (Abschnitt „Plex-Modell“) **[Einschätzung]**.
+- Das Plex-Modell braucht am Ziel keine Internetverbindung für das Zertifikat, wohl aber eine **Namensauflösung (DNS)** für den Namen des Laptops; ohne DNS findet das Handy den Laptop nicht, auch wenn der Service Worker die Seite offline startet **[Einschätzung]**. Ohne Internet am Ziel geht das nur über den Router des Vereins oder den Laptop als DNS-Server; ob mobile Daten am Handy die Auflösung übernehmen, ist **[ungeprüft]**.
+- Öffentliche Zertifikate laufen immer kürzer: höchstens 200 Tage seit 15.03.2026, 100 Tage ab 15.03.2027, 47 Tage ab 15.03.2029; Let's Encrypt stellt ab 10.02.2027 nur noch 64 Tage aus. Der Laptop muss also wenige Wochen vor jedem Lauf online gewesen sein **[belegt]**.
+- Eine eigene Zertifizierungsstelle (CA) funktioniert offline, verlangt auf dem iPhone aber drei Schritte in den Einstellungen und auf Android einen Umweg über die Sicherheitseinstellungen; für fremde Helfer-Handys bleibt das unzumutbar **[Einschätzung]**.
+- Wake Lock gibt es in Safari seit 16.4, in Web-Apps vom Home-Bildschirm erst seit iOS 18.4; dauerhafter Speicher wird auf iOS vor allem Home-Bildschirm-Web-Apps gewährt, und seit iOS 26 öffnet jedes Lesezeichen auf dem Home-Bildschirm standardmäßig als Web-App **[belegt]**.
+- **Empfehlung [Einschätzung]:** Das Plex-Modell in einem kleinen Spike mit statischen DNS-Einträgen und einem einzigen Let's-Encrypt-Zertifikat prüfen, dabei vor allem die Namensauflösung ohne Internet; parallel in fünf Minuten testen, ob Safari nach „Diese Website besuchen“ bei einem selbst signierten Zertifikat Wake Lock erlaubt (Abschnitt „Empfehlung“).
+- Vorgabe des Eigentümers: Am Handy soll das Scannen des QR-Codes reichen; die Seite als Lesezeichen oder Web-App abzulegen ist gerade noch zumutbar, mehr nicht **[E]** (Abschnitt „Vorgabe: am Handy nur der QR-Code“).
+- Offen bleiben vor allem: DNS über mobile Daten bei WLAN ohne Internet, Verhalten von Safari bei Zertifikatsausnahmen, und ob der Verein einen eigenen Router mit lokalem DNS mitbringt (Abschnitt „Offene Fragen“).
+
+## Vorgabe: am Handy nur der QR-Code
+
+Der Eigentümer hat am 22.12.2026 festgelegt **[E]**: Am Handy soll es einfach bleiben. Am besten reicht das Scannen des
+QR-Codes. Die angezeigte Seite als Lesezeichen oder als Web-App auf dem Home-Bildschirm abzulegen, ist noch in Ordnung.
+Alles, was darüber hinausgeht, ist für die meisten Helfer zu kompliziert.
+
+Damit scheiden aus: die eigene Zertifizierungsstelle (D), weil sie Schritte in den Einstellungen verlangt, und das
+selbst signierte Zertifikat (E), weil jede Warnung weggeklickt werden muss. Was bleibt **[Einschätzung]**:
+
+| Weg | Am Handy | Voraussetzung am Ziel | Stand |
+|---|---|---|---|
+| A. HTTP wie heute | QR-Code | keine | funktioniert, aber auf dem iPhone ohne Offline-Start, dauerhaften Speicher und Wake Lock |
+| B. Plex-Modell, Namensauflösung über mobile Daten | QR-Code, optional Home-Bildschirm | Handys mit mobilen Daten | **[ungeprüft]**, wichtigste Frage für den Spike |
+| B′. Plex-Modell, Namensauflösung am Router des Vereins | QR-Code, optional Home-Bildschirm | eigener Router mit lokalem DNS-Eintrag, einmal eingerichtet | Router-Fähigkeiten **[ungeprüft]** |
+| B″. Plex-Modell, Laptop als Hotspot und DNS | QR-Code, optional Home-Bildschirm | Hotspot startet ohne Internet | **[ungeprüft]** |
+| H′. App Clip für iOS (Mini-App, die ein QR-Code ohne Installation öffnet) | QR-Code | keine | Idee, nicht recherchiert; braucht eine vollständige App im App Store, macOS zum Bauen und 99 USD im Jahr **[ungeprüft]** |
+
+Die Android-App (ADR 0018) erfüllt die Vorgabe nur, wenn die Installation aus dem QR-Code heraus einfach genug ist;
+das ist eigens zu prüfen.
+
+## Vergleich
+
+| Weg | Sicherer Kontext iOS | Android ohne App | Internet am Ziel nötig | Aufwand Helfer | Aufwand Projekt | Kosten | Risiken |
+|---|---|---|---|---|---|---|---|
+| A. HTTP (heute) | nein | nein (nur mit Browser-Flag) | nein | keiner | keiner | keine | Kein Offline-Start, kein Wake Lock, kein dauerhafter Speicher |
+| B. Plex-Modell: öffentliche Domain, Zertifikat je Installation | ja | ja | Zertifikat: nein; DNS: ja, außer mit lokalem DNS am Router | keiner (QR-Code) | hoch: Domain, autoritativer DNS, ACME-Schnittstelle, Betrieb | Domain im Jahr, Server; Let's Encrypt kostenlos | DNS-Rebind-Schutz, Ablauf des Zertifikats, Ausfall des Projektdienstes, Namen öffentlich im CT-Log |
+| B′. Wie B, Name per lokalem DNS am Vereinsrouter | ja | ja | nein (nur vor dem Lauf für Verlängerung) | keiner | wie B, dazu Anleitung für den Router | wie B, dazu Router | Router-Einrichtung durch den Verein, feste IP des Laptops |
+| C. Gemeinsames Wildcard-Zertifikat (local-ip.sh-Prinzip) | ja, bis zum Widerruf | ja | DNS wie B | keiner | gering | gering | **Nicht tragfähig:** privater Schlüssel öffentlich, Widerruf |
+| D. Eigene CA, Wurzel auf dem Handy installiert | ja | ja (Chrome vertraut Nutzer-CAs) | nein | hoch: Profil laden, installieren, Vertrauen einschalten; danach entfernen | mittel | keine | Wurzel-CA auf Privatgeräten, Schlüssel auf dem Laptop |
+| E. Selbst signiert, „trotzdem fortfahren“ | **[ungeprüft]**, Service Worker eher nein | Service Worker eher nein | nein | Warnung wegklicken, je Gerät und Sitzung | gering | keine | Helfer lernen, Warnungen wegzuklicken |
+| F. mDNS-Name `.local` | nur mit eigener CA (D) | nur mit eigener CA | nein | wie D | wie D | keine | Öffentliche CAs stellen für `.local` nicht aus |
+| G. Captive Portal / Laptop als Hotspot | löst das Problem nicht allein | löst das Problem nicht allein | nein | gering | mittel | keine | Hotspot unter Windows startet ohne Internet oft nicht |
+| H. Native iOS-App | entfällt (App) | Android-App gibt es | nein | App installieren | hoch: Mac-Build, Prüfung, Pflege | 99 USD im Jahr | Prüfung durch Apple, Installation auf fremden Handys |
+
+## A. HTTP ohne sicheren Kontext (heutiger Stand)
+
+- `http://192.168.x.y` ist kein sicherer Kontext; Service Worker, Wake Lock und `navigator.storage` brauchen einen **[belegt]** ([MDN: Features restricted to secure contexts](https://developer.mozilla.org/en-US/docs/Web/Security/Secure_Contexts/features_restricted_to_secure_contexts)).
+- Handtest vom 21.12.2026: kein Offline-Start, kein dauerhafter Speicher, aber getippte Zeiten kommen an, solange die Seite offen bleibt (tech-analyse 3.5).
+- Folge für iOS: Eine Seite in einem Safari-Tab unterliegt der 7-Tage-Regel von ITP. Nach sieben Tagen Safari-Nutzung ohne Interaktion mit der Seite löscht Safari allen per Skript beschreibbaren Speicher, auch IndexedDB **[belegt]** ([WebKit: Full Third-Party Cookie Blocking and More](https://webkit.org/blog/10218/full-third-party-cookie-blocking-and-more/)). Für einen Lauftag spielt das kaum eine Rolle, weil die Zeiten früh synchronisiert werden **[Einschätzung]**.
+- Web-Apps vom Home-Bildschirm haben einen eigenen Tageszähler und fallen nicht unter die Safari-Zählung **[belegt]** (gleiche Quelle). Das gilt nach dem Text auch für HTTP-Seiten; geprüft ist es nicht **[ungeprüft]**.
+
+## B. Plex-Modell: öffentliche Domain mit Zertifikat je Installation
+
+**Wie es funktioniert.** Jede Installation bekommt eine zufällige Kennung und ein Wildcard-Zertifikat für `*.<id>.<domain>`. Ein DNS-Dienst des Projekts beantwortet `192-168-1-10.<id>.<domain>` mit `192.168.1.10`. Das Handy öffnet `https://192-168-1-10.<id>.<domain>:5080`. Plex macht das mit `*.plex.direct` und Wildcard-Zertifikaten von DigiCert je Nutzer bzw. Server **[belegt]** ([Filippo Valsorda: How Plex is doing HTTPS for all its users](https://words.filippo.io/how-plex-is-doing-https-for-all-its-users/)). Tailscale macht etwas Ähnliches mit Let's Encrypt: Der Knoten erzeugt seine Schlüssel selbst, die Steuerzentrale von Tailscale setzt nur den TXT-Eintrag für die DNS-01-Prüfung **[belegt]** ([Tailscale: Enabling HTTPS](https://tailscale.com/docs/how-to/set-up-https-certificates)).
+
+**Sicherer Kontext.** Ein gültiges öffentliches Zertifikat für einen echten Namen ergibt einen normalen HTTPS-Ursprung. Damit gehen Service Worker, Wake Lock und `navigator.storage` in Safari und Chrome wie auf jeder Website **[Einschätzung, auf Basis MDN]**. Chromes „Local Network Access“ regelt Anfragen von öffentlichen Seiten ins lokale Netz **[belegt]** ([Chrome: Local Network Access](https://developer.chrome.com/blog/local-network-access)). Hier lädt das Handy die Seite selbst aus dem lokalen Netz, die Anfragen gehen an denselben Ursprung. Ob Chrome trotzdem nachfragt, ist **[ungeprüft]**.
+
+**Was am Ziel nötig ist.**
+
+- **Zertifikat:** Es liegt auf dem Laptop und wird offline geprüft. Let's Encrypt hat OCSP am 06.08.2025 abgeschaltet und nutzt Sperrlisten (CRL) **[belegt]** ([Let's Encrypt: OCSP Service Has Reached End of Life](https://letsencrypt.org/2025/08/06/ocsp-service-has-reached-end-of-life.html)). Eine Online-Prüfung durch das Handy entfällt damit **[Einschätzung]**.
+- **Gültigkeit:** Höchstgrenzen nach CA/B-Forum-Beschluss SC-081v3: 200 Tage ab 15.03.2026, 100 Tage ab 15.03.2027, 47 Tage ab 15.03.2029 **[belegt]** ([CA/B Forum: Ballot SC-081v3](https://cabforum.org/2025/04/11/ballot-sc081v3-introduce-schedule-of-reducing-validity-and-data-reuse-periods/) für Beschluss und Eckwerte, [DigiCert](https://www.digicert.com/faq/tls-ssl-certificate-validity) für die Zwischenstufen). Let's Encrypt: heute 90 Tage, ab 10.02.2027 64 Tage, ab 16.02.2028 45 Tage **[belegt]** ([Let's Encrypt: From 90 to 45](https://letsencrypt.org/2025/12/02/from-90-to-45.html)). Folge: Der Laptop muss im Zeitraum der Gültigkeit vor dem Lauf einmal online gewesen sein, ab 2028 also höchstens rund sechs Wochen vorher. Ein Verein, der den Laptop nur einmal im Jahr startet, muss ihn vor dem Lauf bewusst einmal ins Internet bringen **[Einschätzung]**.
+- **DNS:** Das Handy muss den Namen auflösen. Ohne Internet am Ziel gibt es keinen Weg zum DNS des Projekts. Ein Service Worker startet die Seite zwar ohne Netz, aber jede Anfrage an den Laptop braucht die IP-Adresse aus dem DNS **[Einschätzung]**. Siehe B′.
+- **DNS-Rebind-Schutz:** Viele Router verwerfen DNS-Antworten, die auf private Adressen zeigen. Plex nennt das als bekannte Ursache für fehlende sichere Verbindungen; die übliche Abhilfe ist eine Ausnahme für die Domain **[belegt über Suchauszug und Forum]** ([Plex Support](https://support.plex.tv/articles/206225077-how-to-use-secure-server-connections/), Seite blockierte den Abruf; [Plex Forum](https://forums.plex.tv/t/adding-plex-direct-to-dns-rebinding-protection-whitelist/754355)). Die FRITZ!Box hat diesen Schutz; Ausnahmen trägt man als vollständige Hostnamen ein **[belegt über Suchauszug]** ([AVM/FRITZ! Wissensdatenbank 3565](https://en.fritz.com/service/knowledge-base/dok/FRITZ-Box-7590/3565_The-FRITZ-Box-reports-Your-DNS-rebind-protection-rejected-your-query-for-reasons-of-security), Seite lieferte beim Abruf 404). Ob ein Domain-Eintrag alle Unternamen abdeckt, ist **[ungeprüft]**. Im Vereinsheim mit FRITZ!Box wäre das eine Einstellung pro Router; im Plex-Modell mit IP im Namen ändert sich der Hostname mit jeder IP **[Einschätzung]**.
+
+**Was der Helfer tut.** Nichts außer QR-Code scannen **[Einschätzung]**.
+
+**Aufwand für das Projekt [Einschätzung].**
+
+- Domain registrieren.
+- Autoritativen DNS-Server betreiben, der Namen mit eingebetteter IP beantwortet (mindestens zwei Nameserver für Ausfallsicherheit). sslip.io zeigt, dass das geht; Lizenz und Eignung des Codes sind **[ungeprüft]**.
+- Eine Schnittstelle, über die eine Installation ihren TXT-Eintrag für DNS-01 setzt, mit Anmeldung je Installation und Missbrauchsschutz.
+- Wildcard-Zertifikate verlangen bei Let's Encrypt DNS-01 **[Einschätzung, Kenntnisstand]**.
+- Dauerbetrieb: Fällt der Dienst aus, kann keine Installation verlängern. Laufende Läufe sind nicht betroffen, solange das Zertifikat gilt.
+
+**Ausstellungslimits bei Let's Encrypt** **[belegt]** ([Let's Encrypt: Rate Limits](https://letsencrypt.org/docs/rate-limits/)):
+
+- 50 neue Zertifikate je registrierter Domain in 7 Tagen, über alle Konten. Die registrierte Domain bestimmt die Public Suffix List.
+- Verlängerungen mit derselben Namensmenge sind von diesem Limit ausgenommen; Verlängerungen über ARI von allen Limits.
+- 5 Zertifikate je identischer Namensmenge in 7 Tagen, ohne Ausnahme.
+- Höhere Limits auf Antrag, Bearbeitung „einige Wochen“.
+- Folge: Bis zu 50 neue Installationen pro Woche reichen lange **[Einschätzung]**. Wer neu installiert, sollte die Kennung behalten, sonst zählt es als neues Zertifikat **[Einschätzung]**.
+
+**Risiken [Einschätzung, wo nicht anders vermerkt].**
+
+- Der private Schlüssel bleibt auf dem Laptop und gilt nur für `*.<id>.<domain>`. Wird ein Laptop gestohlen, kann der Dieb nur diese eine Kennung vortäuschen. Das ist deutlich besser als Weg C.
+- Alle Zertifikate stehen öffentlich in den Certificate-Transparency-Logs, mit vollständigem Namen **[belegt]** ([Tailscale](https://tailscale.com/docs/how-to/set-up-https-certificates)). Die Kennung darf deshalb keinen Vereinsnamen enthalten.
+- Ein DNS-Dienst, der jede eingebettete private IP beantwortet, ist genau das, was ein DNS-Rebinding-Angriff braucht **[belegt]** ([Filippo Valsorda](https://words.filippo.io/how-plex-is-doing-https-for-all-its-users/)). Abhilfe: nur für registrierte Kennungen antworten. Ganz verhindern lässt sich der Missbrauch nicht.
+- Let's-Encrypt-Konto je Installation; die Nutzungsbedingungen akzeptiert dann der Verein **[ungeprüft]**.
+
+**Variante ohne eigenen DNS-Server [Einschätzung].** Statt der IP im Namen setzt der Laptop, solange er online ist, über eine Schnittstelle des Projekts einen festen Namen `zeit.<id>.<domain>` auf seine aktuelle LAN-IP. Das spart den eigenen Nameserver, nicht aber DNS am Ziel. Es scheitert, wenn der Laptop am Ziel eine andere IP bekommt als beim letzten Online-Sein.
+
+**Kommerzielle CA statt Let's Encrypt.** Plex nutzt DigiCert **[belegt]**. Vorteil heute: bis 199 Tage Gültigkeit. Der Vorteil schrumpft bis 2029 auf dieselben 47 Tage **[Einschätzung]**. Kosten und Bedingungen für ein solches Partnerprogramm sind **[ungeprüft]**.
+
+## B′. Plex-Modell mit lokalem DNS am Vereinsrouter
+
+Die tech-analyse empfiehlt seit 19.12.2026 einen eigenen kleinen Router am Ziel (3.3). Beantwortet dieser Router den Namen des Laptops selbst, braucht am Ziel niemand Internet **[Einschätzung]**.
+
+- Mit dnsmasq (z. B. OpenWrt-basierte Reiserouter) lässt sich eine ganze Domain auf eine feste IP legen (`address=/<id>.<domain>/192.168.8.10`) **[ungeprüft, Kenntnisstand; die OpenWrt-Doku blockierte den Abruf]**. Der Laptop braucht dann eine feste Adresse über eine DHCP-Reservierung.
+- OpenWrt hat einen Rebind-Schutz für Antworten von außen; lokale Einträge betrifft er nach meinem Kenntnisstand nicht **[ungeprüft]**.
+- Ob die FRITZ!Box eigene DNS-Einträge für fremde Domains erlaubt, ist **[ungeprüft]**; nach meinem Kenntnisstand nur für Gerätenamen unter `fritz.box`.
+- Aufwand: einmalige Einrichtung des Routers durch eine technisch versierte Person im Verein, nach einer Anleitung des Projekts. Für Helfer bleibt es beim QR-Code.
+- Der Laptop als Windows-Hotspot wäre ein eigener DNS-Server über die Internetverbindungsfreigabe. Ob dieser ohne Internet Einträge aus der `hosts`-Datei beantwortet, ist **[ungeprüft]**. Der Hotspot startet ohne bestehende Verbindung oft nicht (tech-analyse 3.3).
+
+**Mobile Daten statt lokalem DNS.** Hat das Handy mobile Daten und das WLAN kein Internet, könnte das Handy den Namen über das Mobilfunknetz auflösen und den Laptop dann über das WLAN erreichen. Ob iOS und Android das tun und ob Mobilfunk-DNS private Adressen ausliefert, ist **[ungeprüft]**. Ein strenger „Privater DNS“ unter Android oder ein DNS-over-HTTPS-Anbieter ohne Rückfall würde offline scheitern **[ungeprüft]**.
+
+## C. Gemeinsames Wildcard-Zertifikat
+
+Ein Zertifikat für `*.local-ip.sh` mit öffentlich verteiltem Schlüssel. Jeder kann damit jeden Server dieser Domain vortäuschen **[belegt]** ([local-ip.sh](https://github.com/m5r/local-ip.sh)). Eine CA muss ein Zertifikat mit bekanntem privatem Schlüssel widerrufen **[Einschätzung, Kenntnisstand Baseline Requirements]**. Nicht tragfähig, wie schon in ADR 0007 festgehalten.
+
+## D. Eigene Zertifizierungsstelle
+
+**iOS.** Profil in Safari laden, unter Einstellungen installieren (Code eingeben), dann unter *Allgemein → Info → Zertifikatsvertrauenseinstellungen* „Volles Vertrauen“ einschalten. Profile aus dem Netz sind für TLS erst nach diesem letzten Schritt vertrauenswürdig **[belegt]** ([Apple Support 102390](https://support.apple.com/102390)). Probleme damit unter iOS 18 sind berichtet **[belegt]** ([Apple Developer Forum](https://developer.apple.com/forums/thread/764673)).
+
+**Android.** Seit Android 11 können weder Browser noch Apps die Installation einer CA anstoßen; es bleibt der Weg über *Einstellungen → Sicherheit → Verschlüsselung und Anmeldedaten → Zertifikat installieren → CA-Zertifikat* **[belegt]** ([HTTP Toolkit: Android 11 trust CA certificates](https://httptoolkit.com/blog/android-11-trust-ca-certificates/)). Chrome vertraut so installierten CAs **[belegt, Test einer Uni-Anleitung]** ([MIT KB](https://kb.mit.edu/confluence/display/istcontrib/Installing+Certificates+on+Android)). Menüs unterscheiden sich je Hersteller.
+
+**Regeln für Zertifikate.** Die 398-Tage-Grenze von Apple gilt nicht für Zertifikate aus selbst hinzugefügten Wurzeln **[belegt]** ([Apple Support 102028](https://support.apple.com/102028)). Die Anforderungen aus iOS 13 (Name im SAN, EKU serverAuth, höchstens 825 Tage, RSA ab 2048 Bit, SHA-2) gelten laut Apple für „alle TLS-Serverzertifikate“; ob ausdrücklich auch für private CAs, sagt die Seite nicht **[belegt mit Lücke]** ([Apple Support 103769](https://support.apple.com/103769)). Ein Zertifikat von 825 Tagen würde mehrere Laufjahre abdecken **[Einschätzung]**.
+
+**Bewertung [Einschätzung].** Funktioniert offline und ohne Projektdienst. Für fremde Helfer-Handys zu aufwendig, und eine fremde Wurzel-CA auf dem Privathandy ist ein Sicherheitsrisiko, auch weil viele sie nach dem Lauf nicht entfernen. Eine Namensbeschränkung (X.509 Name Constraints) auf eine Domain würde das Risiko senken; ob iOS und Android sie bei Nutzer-CAs durchsetzen, ist **[ungeprüft]**. Passt, wie in ADR 0007 vorgesehen, nur für vereinseigene Geräte.
+
+## E. Selbst signiertes Zertifikat mit „trotzdem fortfahren“
+
+- Safari auf iOS erlaubt, eine Zertifikatswarnung zu übergehen („Details einblenden → Diese Website besuchen“) **[ungeprüft, Kenntnisstand]**.
+- Service Worker scheitern bei Zertifikatsfehlern mit „An SSL certificate error occurred when fetching the script“; das ist für Chrome in Entwicklerberichten dokumentiert **[belegt über Sekundärquelle]** ([Mock Service Worker: Using local HTTPS](https://v1.mswjs.io/docs/recipes/using-local-https)). Chromium empfiehlt dafür nur Startparameter wie `--ignore-certificate-errors` **[belegt]** ([Chromium Service Worker FAQ](https://www.chromium.org/blink/serviceworker/service-worker-faq/)). Für Safari habe ich keine Primärquelle gefunden **[ungeprüft]**.
+- Ob `window.isSecureContext` nach der Ausnahme wahr ist und Wake Lock dann geht, ist **[ungeprüft]**. Nach der Spezifikation hängt der sichere Kontext am Schema `https`, nicht an der Gültigkeit des Zertifikats **[Einschätzung, nicht nachgelesen]**. Wenn das stimmt, bekäme das iPhone Wake Lock, aber keinen Offline-Start.
+- Nachteil: Helfer lernen, Sicherheitswarnungen wegzuklicken; die Warnung kommt auf jedem Gerät und vermutlich nach jedem Neustart von Safari wieder **[Einschätzung]**.
+
+## F. mDNS-Namen (`.local`)
+
+Seit 11.11.2015 dürfen öffentliche CAs keine Zertifikate für interne Namen wie `.local` oder für reservierte (private) IP-Adressen ausstellen **[belegt]** ([CA/B Forum: Internal Names](https://cabforum.org/working-groups/server/internal-names/)). Let's Encrypt stellt inzwischen Zertifikate für IP-Adressen aus, nur mit dem 6-Tage-Profil und nur per HTTP-01 oder TLS-ALPN-01, also für öffentlich erreichbare Adressen **[belegt]** ([Let's Encrypt: 6-day and IP general availability](https://letsencrypt.org/2026/01/15/6day-and-ip-general-availability.html)). Ein `.local`-Name hilft deshalb nur zusammen mit einer eigenen CA (Weg D). Ob Chrome auf Android `.local` auflöst, ist **[ungeprüft]**.
+
+## G. Captive Portal und Laptop als Hotspot
+
+Ein Captive Portal kann den Helfer automatisch auf die Seite führen. Einen sicheren Kontext schafft es nicht; das Mini-Fenster von iOS für Captive Portals ist eine eingeschränkte Ansicht, in der Service Worker vermutlich nicht laufen **[ungeprüft]**. Interessant ist der Laptop als Hotspot nur als DNS-Quelle für B′ (siehe dort).
+
+## H. Native iOS-App
+
+- Apple-Entwicklerprogramm 99 USD im Jahr. Gebührenbefreiung gibt es nur für juristische Personen (gemeinnützige Organisationen, Bildungseinrichtungen, Behörden), nicht für Einzelpersonen **[belegt]** ([Apple: Fee waivers](https://developer.apple.com/help/account/membership/fee-waivers/)).
+- Verteilung außerhalb des Stores nur über TestFlight, Ad-hoc oder in der EU über Webvertrieb mit Notarisierung (tech-analyse 3.2, mit Quellen).
+- Build braucht macOS; Prüfung durch Apple; die iOS-Fassung bräuchte die Ausnahmen für lokale Netze (`NSAllowsLocalNetworking`, Berechtigungsabfrage) wie in tech-analyse 3.2 beschrieben.
+- Andere Browser auf iOS nutzen außerhalb der EU die Engine von Safari; Ausnahmen innerhalb der EU sind seit iOS 17.4 erlaubt, ob ein großer Browser sie ausliefert, ist **[ungeprüft]**. Für die Frage hier verhalten sich iOS-Browser deshalb wie Safari **[Einschätzung]**.
+- Bewertung **[Einschätzung]**: Löst das Problem für Helfer, die die App vorher installieren. Für den spontanen Helfer am Lauftag hilft es nicht, und es bindet dauerhaft Geld und Pflege.
+
+## iOS im Einzelnen
+
+| Punkt | Stand | Beleg |
+|---|---|---|
+| Wake Lock im Safari-Tab | ab Safari 16.4 (27.03.2023) | **[belegt]** [WebKit: Safari 16.4](https://webkit.org/blog/13966/webkit-features-in-safari-16-4/), [web-features](https://web-platform-dx.github.io/web-features-explorer/features/screen-wake-lock) |
+| Wake Lock in Home-Bildschirm-Web-Apps | erst ab iOS 18.4 (31.03.2025); web-features führt deshalb „Safari on iOS 18.4“ | **[belegt]** [WebKit Bug 254545](https://bugs.webkit.org/show_bug.cgi?id=254545), [web-features](https://web-platform-dx.github.io/web-features-explorer/features/screen-wake-lock) |
+| Storage API (`persist()`, `estimate()`) | vollständig ab Safari 17.0 / iOS 17 | **[belegt]** [WebKit: Updates to Storage Policy](https://webkit.org/blog/14403/updates-to-storage-policy/) |
+| Wann `persist()` gewährt wird | nach Heuristik, z. B. ob die Seite als Home-Bildschirm-Web-App läuft | **[belegt]** gleiche Quelle |
+| 7-Tage-Regel | löscht skriptbeschreibbaren Speicher nach 7 Tagen Safari-Nutzung ohne Interaktion; Home-Bildschirm-Web-Apps haben eigenen Zähler | **[belegt]** [WebKit: Full Third-Party Cookie Blocking](https://webkit.org/blog/10218/full-third-party-cookie-blocking-and-more/) |
+| Lesezeichen auf dem Home-Bildschirm | ab iOS 26 öffnet jede so abgelegte Seite standardmäßig als Web-App (Schalter „Als Web-App öffnen“) | **[belegt]** [WebKit: Safari 26.0](https://webkit.org/blog/17333/webkit-features-in-safari-26-0/) |
+| Speichergrenzen | Browser bis 60 % des Speichers je Ursprung; Web-Apps gleich | **[belegt]** [WebKit: Updates to Storage Policy](https://webkit.org/blog/14403/updates-to-storage-policy/) |
+
+Die tech-analyse schreibt in 3.2 „Unterstützung in Safari ab iOS 16.4 [ungeprüft]“. Das stimmt für den Safari-Tab; für Home-Bildschirm-Web-Apps gilt iOS 18.4. Die Angabe sollte entsprechend ergänzt werden **[Einschätzung]**.
+
+Folge für RunnersDesk **[Einschätzung]**: Mit HTTPS sollte die Zeitnahme auf iOS als Web-App vom Home-Bildschirm laufen. Dort sind Wake Lock (ab 18.4), Offline-Start und dauerhafter Speicher am wahrscheinlichsten. Ab iOS 26 reicht dafür „Zum Home-Bildschirm“ ohne weitere Einstellung.
+
+## Vergleichbare Produkte
+
+| Produkt | Vorgehen | Beleg |
+|---|---|---|
+| Plex | `*.<hash>.plex.direct`, Wildcard von DigiCert je Nutzer/Server, DNS mit IP im Namen; Probleme mit DNS-Rebind-Schutz | **[belegt]** [Filippo Valsorda](https://words.filippo.io/how-plex-is-doing-https-for-all-its-users/), [Plex Forum](https://forums.plex.tv/t/adding-plex-direct-to-dns-rebinding-protection-whitelist/754355) |
+| Tailscale | `<gerät>.<tailnet>.ts.net`, Let's Encrypt per DNS-01, Schlüssel bleiben auf dem Gerät, Namen im CT-Log | **[belegt]** [Tailscale](https://tailscale.com/docs/how-to/set-up-https-certificates) |
+| Home Assistant | Fernzugriff über bezahlten Dienst Nabu Casa oder eigene Domain mit Let's Encrypt; zum lokalen HTTPS sagt die Seite nichts | **[belegt]** [Home Assistant: Remote access](https://www.home-assistant.io/docs/configuration/remote/) |
+| Jellyfin | HTTPS standardmäßig aus; empfohlen ist ein Reverse Proxy mit vertrauenswürdigem Zertifikat; selbst signiert „strongly discouraged“ | **[belegt]** [Jellyfin: Networking](https://jellyfin.org/docs/general/post-install/networking/) |
+| Syncthing | erzeugt für die Oberfläche ein selbst signiertes Zertifikat; Browser warnen | **[belegt über Forum/Manpage]** [syncthing-config(5)](https://man.archlinux.org/man/syncthing-config.5.en.txt) |
+| UniFi, Omada | selbst signiertes Zertifikat lokal, Warnung im Browser; Abhilfe eigenes Zertifikat | **[belegt über Hersteller (Omada) und Anleitungen]** [Omada](https://support.omadanetworks.com/co/document/135604/), [Scott Helme zu UniFi](https://scotthelme.co.uk/setting-up-https-on-the-udm-pro/) |
+| Nextcloud | eigene Domain und Zertifikat des Betreibers | **[ungeprüft]** |
+| Webscorer, RaceSplitter | native Apps, kein Browser im lokalen Netz | **[belegt]** tech-analyse 3.6 |
+
+Folgerung **[Einschätzung]**: Nur Plex und Tailscale lösen „HTTPS im lokalen Netz ohne Zutun des Nutzers“, beide mit einem zentralen Dienst und mit DNS aus dem Internet. Alle anderen nehmen Warnungen in Kauf oder verlangen eine eigene Domain.
+
+## Empfehlung
+
+**[Einschätzung]**
+
+1. HTTP bleibt die Basis, die Android-App bleibt der Weg für Android (ADR 0007, ADR 0018).
+2. Für iPhones ist das Plex-Modell der einzige Weg, der ohne Handgriffe am Handy einen vollen sicheren Kontext liefert. Die Schwachstelle ist nicht das Zertifikat, sondern DNS ohne Internet. ADR 0007 nennt „Handys brauchen Internet für DNS“ bereits als Konsequenz; mit B′ (lokaler DNS am Vereinsrouter) lässt sich das umgehen.
+3. Weg D (eigene CA) und Weg E (Warnung wegklicken) nur als Notbehelf für vereinseigene Geräte bzw. als Zwischenlösung für Wake Lock, falls der Spike das bestätigt.
+4. Die Ablaufzeiten sprechen dafür, dass die Software vor jedem Lauf deutlich anzeigt, wie lange das Zertifikat noch gilt, und rechtzeitig zum Online-Gehen auffordert.
+
+**Vorgeschlagener kleiner Spike (ohne eigenen DNS-Dienst):**
+
+- Eine Testdomain bei einem DNS-Anbieter mit API. Von Hand ein Let's-Encrypt-Zertifikat per DNS-01 für `*.test1.<domain>` holen (Staging zuerst, dann einmal Produktion).
+- Statische A-Einträge, z. B. `192-168-8-10.test1.<domain>` → `192.168.8.10`, dazu ein Eintrag für die IP des Laptops im Testnetz.
+- Kestrel mit diesem Zertifikat starten. Auf dem iPhone (Safari-Tab und Home-Bildschirm-Web-App) und auf Android (Chrome, Edge ohne Flag) messen: `isSecureContext`, Service Worker, Offline-Start, `navigator.storage.persist()`, Wake Lock.
+- Netzvarianten: (1) WLAN mit Internet, (2) WLAN ohne Internet, mobile Daten an, (3) WLAN ohne Internet, mobile Daten aus, Router mit lokalem DNS-Eintrag (dnsmasq), (4) FRITZ!Box mit Rebind-Schutz, mit und ohne Ausnahme.
+- Nebenbei, fünf Minuten: selbst signiertes Zertifikat, auf dem iPhone „Diese Website besuchen“, dann `isSecureContext`, Wake Lock und Service Worker prüfen.
+- Ergebnis: Tabelle wie in tech-analyse 3.5. Erst danach lohnt es sich, den DNS-Dienst des Projekts zu bauen.
+
+## Offene Fragen
+
+- Lösen iPhone und Android-Handy einen Namen über mobile Daten auf, wenn das WLAN kein Internet hat, und erreichen sie den Laptop dann über das WLAN?
+- Liefern die DNS-Server der Mobilfunkanbieter Antworten mit privaten Adressen aus, oder filtern sie sie?
+- Ist `isSecureContext` in Safari nach einer übergangenen Zertifikatswarnung wahr, und geht dann Wake Lock?
+- Fragt Chrome mit Local Network Access nach, wenn eine Seite von einer privaten IP unter öffentlichem Namen an denselben Ursprung sendet?
+- Welchen Router bringen Vereine mit, und kann er einen lokalen DNS-Eintrag für eine fremde Domain? Kann die FRITZ!Box eine ganze Domain vom Rebind-Schutz ausnehmen?
+- Beantwortet der Windows-Hotspot offline Namen aus der `hosts`-Datei?
+- Lizenz und Eignung eines vorhandenen DNS-Servers für Namen mit eingebetteter IP (sslip.io o. ä.); OSI-Lizenz ist Bedingung.
+- Wer akzeptiert die Nutzungsbedingungen von Let's Encrypt, wenn jede Installation ein eigenes Konto hat?
+- Setzen iOS und Android Namensbeschränkungen bei selbst installierten CAs durch?
+
+## Quellen
+
+- MDN: Features restricted to secure contexts, https://developer.mozilla.org/en-US/docs/Web/Security/Secure_Contexts/features_restricted_to_secure_contexts
+- WebKit: Updates to Storage Policy (10.08.2023), https://webkit.org/blog/14403/updates-to-storage-policy/
+- WebKit: Full Third-Party Cookie Blocking and More (2020), https://webkit.org/blog/10218/full-third-party-cookie-blocking-and-more/
+- WebKit: Features in Safari 16.4, https://webkit.org/blog/13966/webkit-features-in-safari-16-4/
+- WebKit: Features in Safari 26.0, https://webkit.org/blog/17333/webkit-features-in-safari-26-0/
+- WebKit Bug 254545 (Wake Lock in Home-Screen-Web-Apps), https://bugs.webkit.org/show_bug.cgi?id=254545
+- Web Features Explorer: Screen Wake Lock, https://web-platform-dx.github.io/web-features-explorer/features/screen-wake-lock
+- Chromium: Service Worker FAQ, https://www.chromium.org/blink/serviceworker/service-worker-faq/
+- Mock Service Worker: Using local HTTPS, https://v1.mswjs.io/docs/recipes/using-local-https
+- Chrome: Local Network Access, https://developer.chrome.com/blog/local-network-access
+- Let's Encrypt: Rate Limits, https://letsencrypt.org/docs/rate-limits/
+- Let's Encrypt: From 90 to 45 (02.12.2025), https://letsencrypt.org/2025/12/02/from-90-to-45.html
+- Let's Encrypt: OCSP Service Has Reached End of Life (06.08.2025), https://letsencrypt.org/2025/08/06/ocsp-service-has-reached-end-of-life.html
+- Let's Encrypt: 6-day and IP general availability (15.01.2026), https://letsencrypt.org/2026/01/15/6day-and-ip-general-availability.html
+- CA/B Forum: Ballot SC-081v3, https://cabforum.org/2025/04/11/ballot-sc081v3-introduce-schedule-of-reducing-validity-and-data-reuse-periods/
+- DigiCert: TLS certificate validity FAQ, https://www.digicert.com/faq/tls-ssl-certificate-validity
+- CA/B Forum: Internal Names, https://cabforum.org/working-groups/server/internal-names/
+- Filippo Valsorda: How Plex is doing HTTPS for all its users, https://words.filippo.io/how-plex-is-doing-https-for-all-its-users/
+- Plex Support: Secure Connections (Abruf blockiert), https://support.plex.tv/articles/206225077-how-to-use-secure-server-connections/
+- Plex Forum: plex.direct und DNS-Rebind-Schutz, https://forums.plex.tv/t/adding-plex-direct-to-dns-rebinding-protection-whitelist/754355
+- FRITZ! Wissensdatenbank 3565 (Abruf 404, Inhalt über Suchauszug), https://en.fritz.com/service/knowledge-base/dok/FRITZ-Box-7590/3565_The-FRITZ-Box-reports-Your-DNS-rebind-protection-rejected-your-query-for-reasons-of-security
+- Tailscale: Enabling HTTPS, https://tailscale.com/docs/how-to/set-up-https-certificates
+- local-ip.sh, https://github.com/m5r/local-ip.sh
+- Apple Support 102390 (Vertrauen für Wurzelzertifikate), https://support.apple.com/102390
+- Apple Support 102028 (398 Tage), https://support.apple.com/102028
+- Apple Support 103769 (Anforderungen iOS 13), https://support.apple.com/103769
+- Apple Developer Forum (Zertifikatsvertrauen iOS 18), https://developer.apple.com/forums/thread/764673
+- Apple: Fee waivers, https://developer.apple.com/help/account/membership/fee-waivers/
+- HTTP Toolkit: Android 11 CA certificates, https://httptoolkit.com/blog/android-11-trust-ca-certificates/
+- MIT KB: Installing Certificates on Android, https://kb.mit.edu/confluence/display/istcontrib/Installing+Certificates+on+Android
+- Home Assistant: Remote access, https://www.home-assistant.io/docs/configuration/remote/
+- Jellyfin: Networking, https://jellyfin.org/docs/general/post-install/networking/
+- syncthing-config(5), https://man.archlinux.org/man/syncthing-config.5.en.txt
+- Omada: HTTPS-Zertifikatswarnungen, https://support.omadanetworks.com/co/document/135604/
+- Scott Helme: HTTPS on the UDM Pro, https://scotthelme.co.uk/setting-up-https-on-the-udm-pro/
+- Projekt: docs/tech-analyse.md (3.1–3.6), docs/adrs/0007-https-im-lokalen-netz.md, docs/adrs/0018-android-paket-als-zusatz.md, docs/specs/2026-12-18-gesamtdesign-design.md (6.5)
