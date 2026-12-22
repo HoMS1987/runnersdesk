@@ -3,9 +3,12 @@
     <TargetFramework>net10.0</TargetFramework>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
-    <LangVersion>latest</LangVersion>
+    <!-- Only .NET LTS releases are used. global.json accepts any SDK from 10.0.100 up, so language version and
+         analyzer rules are pinned to .NET 10: a newer SDK then builds the same code with the same warnings.
+         Raise all three together when moving to the next LTS release. -->
+    <LangVersion>14</LangVersion>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
-    <AnalysisLevel>latest-recommended</AnalysisLevel>
+    <AnalysisLevel>10.0-recommended</AnalysisLevel>
     <!-- The one version of every part of RunnersDesk: server, web pages and Android app (ADR 0023).
          Semantic Versioning with two-digit pre-releases; the Android app reads it from here. -->
     <VersionPrefix>0.1.0</VersionPrefix>
