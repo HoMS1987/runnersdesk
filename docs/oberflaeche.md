@@ -74,6 +74,12 @@ Auf dem Notebook klappen Details unter der angeklickten Zeile auf, statt die Lis
 - Jede Oberfläche, also Laptop, Server und Zeitnahme am Handy, hat einen Dialog „Über RunnersDesk“ mit Version, Lizenz
   und einem Link zum Quellcode **[E]**, 21.12.2026. Die AGPL verlangt den Link für Nutzer, die die Software über das
   Netz verwenden (`LICENSING.md`, ADR 0033). Er muss vor der ersten öffentlichen Version da sein.
+  Inhalt **[E]**, 22.12.2026: Logo und Name, Version, in der Zeitnahme zusätzlich die Version des Servers;
+  „© 2026 The RunnersDesk authors“ wie in `LICENSING.md`; „Freie Software unter der Lizenz AGPL-3.0-or-later. Ohne
+  jede Gewährleistung, siehe Lizenz.“; der Hinweis, dass Name und Logo nicht unter der Lizenz stehen; Knöpfe
+  „Quellcode ansehen“ (Seite zur Version), „Lizenztext“ (mitgeliefert, auch offline) und „Verwendete Bibliotheken“
+  (Liste mit Lizenzen, beim Bauen erzeugt). Er öffnet sich in der Zeitnahme über „ⓘ“ in der Kopfzeile, in der
+  Verwaltung neben den Einstellungen, und nie von selbst **[V]**. Skizze im Artifact „RunnersDesk Oberfläche Skizzen“.
 
 ## Verhalten
 
