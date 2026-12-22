@@ -26,9 +26,18 @@ selbst signierte Zertifikat (E), weil jede Warnung weggeklickt werden muss. Was 
 |---|---|---|---|
 | A. HTTP wie heute | QR-Code | keine | funktioniert, aber auf dem iPhone ohne Offline-Start, dauerhaften Speicher und Wake Lock |
 | B. Plex-Modell, Namensauflösung über mobile Daten | QR-Code, optional Home-Bildschirm | Handys mit mobilen Daten | **[ungeprüft]**, wichtigste Frage für den Spike |
-| B′. Plex-Modell, Namensauflösung am Router des Vereins | QR-Code, optional Home-Bildschirm | eigener Router mit lokalem DNS-Eintrag, einmal eingerichtet | Router-Fähigkeiten **[ungeprüft]** |
+| B′. Plex-Modell, Namensauflösung am Router des Vereins | QR-Code, optional Home-Bildschirm | eigener Router mit lokalem DNS-Eintrag, einmal eingerichtet | scheidet aus, Router-Einrichtung zu kompliziert **[E]** |
 | B″. Plex-Modell, Laptop als Hotspot und DNS | QR-Code, optional Home-Bildschirm | Hotspot startet ohne Internet | **[ungeprüft]** |
 | H′. App Clip für iOS (Mini-App, die ein QR-Code ohne Installation öffnet) | QR-Code | keine | Idee, nicht recherchiert; braucht eine vollständige App im App Store, macOS zum Bauen und 99 USD im Jahr **[ungeprüft]** |
+
+Weitere Festlegungen des Eigentümers vom 22.12.2026 **[E]**:
+
+- **Keine eigene Router-Einrichtung:** Bringt der Verein einen Router mit, reicht es, alle Geräte ins selbe WLAN zu
+  bringen. Ein lokaler DNS-Eintrag am Router (B′) ist zu kompliziert und scheidet damit aus.
+- **Laptop als Hotspot prüfen (B″):** Ob der Windows-Hotspot ohne Internet startet und den Namen des Laptops
+  beantwortet, wird mit dem Surface des Eigentümers geprüft, eventuell auch mit seinem PC mit WLAN.
+- **iOS-App nur als Option:** Eine App für iOS (H, H′) kommt erst in Frage, wenn genug Spenden dafür zusammenkommen
+  oder Apple ein günstigeres Angebot für Open-Source-Projekte macht.
 
 Die Android-App (ADR 0018) erfüllt die Vorgabe nur, wenn die Installation aus dem QR-Code heraus einfach genug ist;
 das ist eigens zu prüfen.
