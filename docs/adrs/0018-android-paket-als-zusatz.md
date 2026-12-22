@@ -71,4 +71,12 @@ Paketname und Name der App **[E]**, 2026-12-21: Die App heißt `com.runnersdesk`
 `com.runnersdesk.timing` und „RunnersDesk Zeitnahme“. Später können Funktionen über die Zeitnahme hinaus dazukommen.
 Der Paketname lässt sich nach der Registrierung bei Google nicht mehr ändern, der angezeigte Name jederzeit.
 
+Entwicklerprüfung bei Google, Stand 2026-12-22: Der Eigentümer ist als Privatperson für die vollständige Verteilung
+verifiziert, `com.runnersdesk` ist mit dem Fingerabdruck des dauerhaften Schlüssels registriert. Einen Nachweis per
+hochgeladenem APK verlangte die Console nicht. Jedes mit diesem Schlüssel signierte APK gilt damit als App eines
+verifizierten Entwicklers.
+
+Bildschirm wach halten ist in der App erledigt (seit 2026-12-21, Handtest bestanden): Er bleibt an, solange die App im
+Vordergrund ist. Kamera und Auslieferung über den Laptop sind weiter offen.
+
 Siehe auch: [Gesamtdesign](../specs/2026-12-18-gesamtdesign-design.md)

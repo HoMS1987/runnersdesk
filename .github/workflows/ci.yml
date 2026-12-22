@@ -117,6 +117,15 @@ jobs:
           npm ci
           npm run android:sync
 
+      - name: Check licences of Android packages
+        # Everything in the APK must have an OSI-approved licence (ADR 0012); prints the offenders on failure.
+        working-directory: src/RunnersDesk.Timing/android
+        run: |
+          ./gradlew :app:checkLicense || {
+            cat app/build/reports/dependency-license/dependencies-without-allowed-license.json 2>/dev/null
+            exit 1
+          }
+
       - name: Build APK
         working-directory: src/RunnersDesk.Timing/android
         env:
