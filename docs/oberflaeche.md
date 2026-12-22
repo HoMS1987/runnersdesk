@@ -162,8 +162,20 @@ Tablet. Sie zeigt keine Namen, nur Startnummern und Zeiten.
   vollen Runde eintippen, das Handy springt zur nächsten Zeile ohne Eintrag. Mehr als eine Runde wird abgelehnt **[V]**.
 - Eine Markierung „aufgehört“ gibt es nicht: Wer vor Ablauf der Stunde aufhört, behält seine bisher gelaufenen Runden
   **[E]**. Eine nicht eingetragene Reststrecke zählt als 0 m **[V]**.
-- Wie die Nummern auf die Handys verteilt werden, ist offen **[O]**. Naheliegend: der Server teilt sie beim Verbinden in
-  gleich große Blöcke **[V]**.
+- Die Nummerngruppen legt der Verein zentral am Laptop fest, und jedes Handy bekommt seine Gruppe zugewiesen, nicht auf
+  Zuruf zwischen den Helfern **[E]**, 22.12.2026. Wie der Laptop die Gruppen vorschlägt, z. B. in gleich großen Blöcken
+  beim Verbinden, ist offen **[O]**.
+- Ergebnis einer Recherche vom 22.12.2026, als Vorschlag bis zur Rückmeldung des Vereins **[V]**:
+  - Feste Gruppen je Zähler sind üblich. Das Formular zur Rundenkontrolle von Swiss Athletics hat eine Spalte je
+    Startnummer, ein Zähler ist für feste Nummern zuständig
+    ([Swiss Athletics](https://www.swiss-athletics.ch/fileadmin/user_upload/www.swiss-athletics.ch/wettkaempfe/Wettkampfsupport/Reglemente_und_Unterlagen/Datenblaetter/DB_Stadion_Protokolle/Rundenkontrolle_Stadion__08.01.2026_.pdf)).
+  - „Andere Nummer“ bleibt auf jedem Handy möglich. Erfassen zwei Handys dieselbe Nummer kurz hintereinander, zählt das
+    als eine Runde. RaceSplitter zählt im Rundenmodus jede Erfassung als neue Runde und warnt selbst, dass eine doppelte
+    Erfassung so eine falsche Runde erzeugt ([RaceSplitter](https://support.racesplitter.com/?p=226)). Die Zeitspanne
+    könnte aus der kürzesten möglichen Rundenzeit folgen **[Einschätzung]**.
+  - Eine Strichliste auf Papier als Rückfall empfiehlt auch Webscorer für Rundenformate
+    ([Webscorer](https://www.webscorer.com/blog/post/how-to-time-a-backyard-ultra-race)).
+  - Ein fertiges Verfahren genau für einen Stundenlauf mit mehreren Zählern hat die Recherche nicht gefunden.
 
 ## Start am Laptop
 
