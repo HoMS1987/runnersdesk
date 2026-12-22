@@ -1,15 +1,24 @@
 # Datenschutz: Speicherung und Veröffentlichung von Läuferdaten
 
-Stand: 2026-12-19. Recherche als Grundlage für Anforderungen und Design, **keine Rechtsberatung**.
+Stand: 19.12.2026. Recherche als Grundlage für Anforderungen und Design, **keine Rechtsberatung**.
 Vor dem ersten Einsatz mit echten Daten sollte der Verein das Konzept prüfen lassen, z. B. über den
 Landessportbund oder die Aufsichtsbehörde. Eine Aussage der Landesbeauftragten für den Datenschutz
 in Brandenburg (zuständig für den LTSV) zu Ergebnislisten wurde nicht gefunden.
 
-## Kurzfassung
+## Auf einen Blick
 
-Daten dürfen länger als für einen Lauf gespeichert werden, aber nicht pauschal. Jede Datenart braucht
-einen Zweck, eine Rechtsgrundlage und eine Löschfrist. Verschlüsselung schützt die Daten, ersetzt
-aber das Löschen nicht.
+- Läuferdaten dürfen länger als für einen Lauf gespeichert werden, aber nicht pauschal: Jede Datenart braucht einen
+  Zweck, eine Rechtsgrundlage und eine Löschfrist.
+- Verschlüsselung schützt die Daten, ersetzt aber das Löschen nicht.
+- Ergebnislisten im Internet brauchen nach Aussage von Aufsichtsbehörden in der Regel eine Einwilligung, ausnahmsweise
+  kurzzeitig auch ohne (Abschnitt „Was Aufsichtsbehörden und Verbände sagen“).
+- Die Software kennt nur wenige Regeln mit Voreinstellung: Häkchen „Daten merken“, Löschen der Kontaktdaten nach 3
+  Monaten, Löschvorschlag nach 3 Jahren ohne Teilnahme, Auskunft und Löschen auf Knopfdruck (ADR 0019).
+- Veröffentlichung auf der Vereinswebseite, Verzeichnis der Verarbeitungen und Meldung von Datenpannen bleiben Aufgabe
+  des Vereins.
+- Offen sind ewige Bestenlisten, die Verantwortung im Cup und die Einordnung des Körpergewichts beim Gewichtslauf.
+- Das Dokument ist eine Recherche, keine Rechtsberatung; vor dem ersten Einsatz mit echten Daten sollte der Verein das
+  Konzept prüfen lassen.
 
 ## Rechtliche Grundlagen
 

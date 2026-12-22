@@ -1,6 +1,6 @@
 # Technische Analyse: RunnersDesk
 
-Stand: 18.12.2026. Reine Recherche, kein Code, keine Prototypen.
+Stand: 18.12.2026, ergänzt um die Handtests vom 21.12.2026 und die Rückmeldung beim Tippen vom 22.12.2026. Ursprünglich reine Recherche.
 
 Kennzeichnung im Text:
 
@@ -10,6 +10,24 @@ Kennzeichnung im Text:
 
 Grundlage sind `docs/anforderungen.md`, `docs/marktanalyse.md` und `docs/feature-ideen.md` im Repository.
 
+
+## Auf einen Blick
+
+- Empfohlen wurde .NET 10 mit ASP.NET Core, SQLite und einer Vite-Oberfläche im selben Prozess; Go war die zweite Wahl
+  (Abschnitt 1, Tabelle in Abschnitt 0).
+- Statt einer Desktop-Hülle startet ein lokaler Server mit dem normalen Browser; Windows zuerst, macOS nur notarisiert,
+  Linux als Archiv oder Docker (Abschnitt 2).
+- Über einfaches HTTP im WLAN gibt es im Browser keinen Offline-Start, keinen dauerhaften Speicher und kein Wach-Halten
+  des Bildschirms; das haben die Handtests vom 21.12.2026 bestätigt (Abschnitt 3).
+- Die Zeiten liegen als unveränderliche Ereignisse auf dem Handy, der Server speichert sie genau einmal, und der
+  Uhrabgleich rechnet sie geräteübergreifend richtig um (Abschnitte 3.4 und 3.5).
+- Die Android-App schließt die Lücke für Android: Offline-Start ohne Flag und Zertifikat, Bildschirm bleibt an,
+  Rückmeldung per Vibration.
+- Offen bleibt die wichtigste Frage für die Zeitnahme: wie iPhones und Handys ohne App eine sichere Verbindung zum
+  Laptop bekommen.
+- Altersklassen werden als konfigurierbare Standards mit DLO 2026 als Vorlage geplant, Urkunden als Hintergrund mit
+  platzierten Feldern (Abschnitte 4 und 5).
+- Risiken und die Fragen, die inzwischen als ADR entschieden sind, stehen in Abschnitt 7.
 
 ## 0. Kurzfassung der Empfehlungen
 
@@ -136,7 +154,7 @@ Folgen für die Zeitnahme über `http://<LAN-IP>`:
 |---|---|---|
 | Daten lokal puffern | ✅ IndexedDB/localStorage | – |
 | Seite neu laden ohne Server | ❌ (kein Service Worker) | Seite nie neu laden müssen; Hinweis „Tab offen lassen“ |
-| Bildschirm wach halten | ❌ (kein Wake Lock) | Helfer stellen Display-Timeout hoch. Der Trick mit stumm laufendem Video hilft nicht **[getestet 2026-12-21: Edge auf Android, Safari auf iOS; Wake Lock und Video, Bildschirm ging jeweils aus]** |
+| Bildschirm wach halten | ❌ (kein Wake Lock) | Helfer stellen Display-Timeout hoch. Der Trick mit stumm laufendem Video hilft nicht **[getestet 21.12.2026: Edge auf Android, Safari auf iOS; Wake Lock und Video, Bildschirm ging jeweils aus]** |
 | Startnummer per Kamera scannen | ❌ | Ziffernblock; Kamera nur in nativer App oder über HTTPS |
 | Speicher als „persistent“ markieren | ❌ | Daten früh synchronisieren; iOS kann Websitedaten löschen **[ungeprüft]** |
 | Installation als PWA | ❌ | Lesezeichen/„Zum Home-Bildschirm“ als einfache Verknüpfung |
@@ -159,23 +177,23 @@ Folgen für die Zeitnahme über `http://<LAN-IP>`:
 3. **Weg F (Capacitor)** erst, wenn Praxistests zeigen, dass Wake Lock oder Kamera fehlen. Gleicher Web-Code, daher kein Verlust.
 4. **Weg C** nur, wenn das Projekt ohnehin einen zentralen Dienst betreibt (Cup-Server in Stufe 2). Dann ist es ein Zusatzmerkmal, kein Fundament.
 
-**Bildschirm wach halten: Auswege nach dem Test vom 2026-12-21.** Zertifikate im lokalen Netz regelt
+**Bildschirm wach halten: Auswege nach dem Test vom 21.12.2026.** Zertifikate im lokalen Netz regelt
 [ADR 0007](adrs/0007-https-im-lokalen-netz.md). Über HTTP im WLAN hielt weder Wake Lock noch stummes
-Video den Bildschirm an (Edge auf Android, Safari auf iOS). Recherche zu Auswegen, Stand 2026-12-21:
+Video den Bildschirm an (Edge auf Android, Safari auf iOS). Recherche zu Auswegen, Stand 21.12.2026:
 
 | Ausweg | Android | iOS | Bewertung |
 |---|---|---|---|
-| Automatische Sperre von Hand auf „Nie“ bzw. längste Zeit | teils | geht | Ein Handgriff, funktioniert überall; Helfer müssen es danach zurückstellen **[Einschätzung]**. Android bietet nicht immer „Nie“: auf dem Handy des Eigentümers höchstens 1 Stunde **[getestet 2026-12-21]**, bei anderen Herstellern teils weniger **[ungeprüft]**. iOS bietet bis 5 Minuten und „Nie“; im Stromsparmodus fest 30 Sekunden **[ungeprüft, Kenntnisstand]**. Verwaltete Diensthandys sind oft auf wenige Minuten begrenzt, der CIS-Benchmark empfiehlt höchstens 2 Minuten **[belegt]** ([Tenable/CIS](https://tenable.com/audits/items/CIS_Apple_iOS_14_and_iPadOS_14_Institutionally_Owned_L1_v1.0.0-AirWatch.audit:37b03124f16bf85755019b823e9c0258), [Apple: Geräteverwaltung](https://support.apple.com/guide/deployment/dep4d6a472a)). Jeder Tipp startet die Zeit neu |
+| Automatische Sperre von Hand auf „Nie“ bzw. längste Zeit | teils | geht | Ein Handgriff, funktioniert überall; Helfer müssen es danach zurückstellen **[Einschätzung]**. Android bietet nicht immer „Nie“: auf dem Handy des Eigentümers höchstens 1 Stunde **[getestet 21.12.2026]**, bei anderen Herstellern teils weniger **[ungeprüft]**. iOS bietet bis 5 Minuten und „Nie“; im Stromsparmodus fest 30 Sekunden **[ungeprüft, Kenntnisstand]**. Verwaltete Diensthandys sind oft auf wenige Minuten begrenzt, der CIS-Benchmark empfiehlt höchstens 2 Minuten **[belegt]** ([Tenable/CIS](https://tenable.com/audits/items/CIS_Apple_iOS_14_and_iPadOS_14_Institutionally_Owned_L1_v1.0.0-AirWatch.audit:37b03124f16bf85755019b823e9c0258), [Apple: Geräteverwaltung](https://support.apple.com/guide/deployment/dep4d6a472a)). Jeder Tipp startet die Zeit neu |
 | Android-Entwickleroption „Aktiv lassen“ (Bildschirm bleibt beim Laden an) | geht | – | Mit Powerbank am Handy bleibt der Bildschirm an; Entwickleroptionen müssen erst freigeschaltet werden **[ungeprüft]** |
-| Browser-Einstellung `…://flags/#unsafely-treat-insecure-origin-as-secure` mit der Adresse des Laptops | geht | gibt es nicht | Die Einstellung existiert in Chromium **[belegt]** ([Chromium](https://www.chromium.org/Home/chromium-security/deprecating-powerful-features-on-insecure-origins/)). Mit Edge auf Android hält Wake Lock damit den Bildschirm an **[getestet 2026-12-21]**. Eine Webseite kann die Einstellung nicht selbst setzen; die App kann nur anleiten und die Adresse zum Kopieren anbieten **[Einschätzung]**. Pro Gerät einzurichten und an die Adresse gebunden, für Ehrenamtliche kaum zumutbar |
-| Geführter Zugriff (iOS) mit eigener Einstellung „Automatische Sperre“ | – | geht | Dort lässt sich die automatische Sperre auf „Nie“ stellen **[getestet 2026-12-21]**; hält zugleich Safari im Vordergrund. Ob die normale Sperrzeit nach dem Beenden wieder gilt, ist **[ungeprüft]** ([Apple Community](https://discussions.apple.com/thread/8565372)) |
-| Eigene Android-App als APK ohne Store (Weg F) | geht | – | Beschlossen als Zusatz nach dem ersten Feldtest ([ADR 0018](adrs/0018-android-paket-als-zusatz.md)), als Prototyp vorgezogen. **Gelöst für Android:** Die App hält den Bildschirm an, solange sie im Vordergrund ist **[getestet 2026-12-21]**. Der Eigentümer ist seit 2026-12-22 bei Google verifiziert, `com.runnersdesk` ist registriert. Installation braucht „unbekannte Quellen“; seit 2026-09-30 verlangen zertifizierte Geräte in vier Ländern verifizierte Entwickler, weltweit folgt das; für nicht verifizierte Apps gibt es einen einmaligen „erweiterten Ablauf“ mit 24 Stunden Wartezeit **[belegt durch Fachpresse]** ([9to5Google](https://9to5google.com/2026/08/18/google-gradually-rolling-out-androids-advanced-sideloading-ahead-of-developer-verification/), [Android Authority](https://www.androidauthority.com/google-android-advanced-flow-sideloading-rollout-begins-3700073/)) |
+| Browser-Einstellung `…://flags/#unsafely-treat-insecure-origin-as-secure` mit der Adresse des Laptops | geht | gibt es nicht | Die Einstellung existiert in Chromium **[belegt]** ([Chromium](https://www.chromium.org/Home/chromium-security/deprecating-powerful-features-on-insecure-origins/)). Mit Edge auf Android hält Wake Lock damit den Bildschirm an **[getestet 21.12.2026]**. Eine Webseite kann die Einstellung nicht selbst setzen; die App kann nur anleiten und die Adresse zum Kopieren anbieten **[Einschätzung]**. Pro Gerät einzurichten und an die Adresse gebunden, für Ehrenamtliche kaum zumutbar |
+| Geführter Zugriff (iOS) mit eigener Einstellung „Automatische Sperre“ | – | geht | Dort lässt sich die automatische Sperre auf „Nie“ stellen **[getestet 21.12.2026]**; hält zugleich Safari im Vordergrund. Ob die normale Sperrzeit nach dem Beenden wieder gilt, ist **[ungeprüft]** ([Apple Community](https://discussions.apple.com/thread/8565372)) |
+| Eigene Android-App als APK ohne Store (Weg F) | geht | – | Beschlossen als Zusatz nach dem ersten Feldtest ([ADR 0018](adrs/0018-android-paket-als-zusatz.md)), als Prototyp vorgezogen. **Gelöst für Android:** Die App hält den Bildschirm an, solange sie im Vordergrund ist **[getestet 21.12.2026]**. Der Eigentümer ist seit 22.12.2026 bei Google verifiziert, `com.runnersdesk` ist registriert. Installation braucht „unbekannte Quellen“; seit 30.09.2026 verlangen zertifizierte Geräte in vier Ländern verifizierte Entwickler, weltweit folgt das; für nicht verifizierte Apps gibt es einen einmaligen „erweiterten Ablauf“ mit 24 Stunden Wartezeit **[belegt durch Fachpresse]** ([9to5Google](https://9to5google.com/2026/08/18/google-gradually-rolling-out-androids-advanced-sideloading-ahead-of-developer-verification/), [Android Authority](https://www.androidauthority.com/google-android-advanced-flow-sideloading-rollout-begins-3700073/)) |
 | iOS-App ohne App Store | – | kaum | Außerhalb des Stores nur TestFlight, Ad-hoc (registrierte Geräte) oder in der EU Webvertrieb für zugelassene Entwickler mit Notarisierung; alles mit Apple-Entwicklerkonto **[belegt]** ([Apple: Apps in der EU](https://developer.apple.com/support/apps-in-the-eu/), [Apple Support](https://support.apple.com/en-us/117767)). Für fremde Helfer-Handys nicht praktikabel **[Einschätzung]** |
 | HTTPS im Server-Betrieb | geht | geht | Wake Lock im sicheren Kontext, braucht Internet am Ziel; Unterstützung in Safari ab iOS 16.4 **[ungeprüft]** |
 
 ### 3.3 Netzwerk am Zielstrich und Discovery
 
-- Optionen: Laptop als Hotspot, Handy-Hotspot eines Helfers oder vorhandenes Vereins-WLAN. Ergänzt am 2026-12-19: ein eigener kleiner Router ist die empfohlene Lösung. Der Windows-Hotspot teilt eine bestehende Verbindung ([Microsoft](https://support.microsoft.com/en-us/windows/use-your-windows-pc-as-a-mobile-hotspot-c89b0fad-72d5-41e8-f7ea-406ad9036b85)) und startet ohne sie oft nicht ([uGetFix](https://ugetfix.com/fix/how-to-fix-we-cant-setup-mobile-hotspot-error-in-windows/)). Eine Alternative ist Wi-Fi Direct im Legacy Mode ([Microsoft](https://learn.microsoft.com/en-us/uwp/api/windows.devices.wifidirect.wifidirectlegacysettings)), **[ungetestet]**. Ob Handy-Hotspots die Kommunikation zwischen Clients erlauben (Client-Isolation), ist **[ungeprüft]** und sollte früh auf echter Hardware getestet werden.
+- Optionen: Laptop als Hotspot, Handy-Hotspot eines Helfers oder vorhandenes Vereins-WLAN. Ergänzt am 19.12.2026: ein eigener kleiner Router ist die empfohlene Lösung. Der Windows-Hotspot teilt eine bestehende Verbindung ([Microsoft](https://support.microsoft.com/en-us/windows/use-your-windows-pc-as-a-mobile-hotspot-c89b0fad-72d5-41e8-f7ea-406ad9036b85)) und startet ohne sie oft nicht ([uGetFix](https://ugetfix.com/fix/how-to-fix-we-cant-setup-mobile-hotspot-error-in-windows/)). Eine Alternative ist Wi-Fi Direct im Legacy Mode ([Microsoft](https://learn.microsoft.com/en-us/uwp/api/windows.devices.wifidirect.wifidirectlegacysettings)), **[ungetestet]**. Ob Handy-Hotspots die Kommunikation zwischen Clients erlauben (Client-Isolation), ist **[ungeprüft]** und sollte früh auf echter Hardware getestet werden.
 - **QR-Code-Beitritt:** Laptop zeigt QR mit `http://<IP>:<Port>/t/<Einladungstoken>`. Die Kamera-App des Handys liest den Code (kein Secure Context nötig, weil die System-Kamera scannt). Token bindet Gerät an Veranstaltung und Rolle (Zeit tippen, Startnummern erfassen, Runden zählen).
 - Mehrere Netzwerkschnittstellen am Laptop: alle IPv4-Adressen anzeigen und die wahrscheinlich richtige vorauswählen **[Einschätzung]**.
 
@@ -194,7 +212,7 @@ Vorschlag **[Einschätzung]**:
 4. Erwartbare Genauigkeit im WLAN: deutlich unter 100 ms **[Einschätzung, ungeprüft]**; bei Handzeitnahme ist die Reaktionszeit des Menschen ohnehin der größere Fehler. Anzeige auf ganze Sekunden; die genaue Rundungsregel (Straßenlauf: Aufrunden auf volle Sekunde) gegen die aktuelle IWR prüfen **[ungeprüft]**.
 5. Risiko: `performance.now()` kann bei Gerätesleep stehen bleiben (nicht spezifikationsgarantiert, dass es weiterläuft) **[ungeprüft]** → nach jedem `visibilitychange` neu abgleichen und Zeitsprünge zwischen monotoner und Wanduhr erkennen.
 
-**Handtest am 2026-12-21** (Durchstich, siehe [Spec](specs/2026-12-21-zeitnahme-durchstich-design.md)):
+**Handtest am 21.12.2026** (Durchstich, siehe [Spec](specs/2026-12-21-zeitnahme-durchstich-design.md)):
 
 - Ein Android-Handy mit Edge und ein iPhone mit Safari, Bildschirm eine Minute gesperrt, danach getippt. Beide
   Zeiten kamen stimmig an.
@@ -227,7 +245,7 @@ TimingEvent {
 - **Zwei-Personen-Verfahren** (Zeiten-Tipper + Startnummern-Erfasser): Zuordnung über Reihenfolge, mit Werkzeug zum Einfügen/Entfernen von Lücken. Webscorer macht es genauso („Bib sync“, auf zwei Geräte begrenzt, Anzahl Zeitstempel muss gleich der Anzahl Startnummern sein) **[belegt]** ([Webscorer Bib Sync](https://www.webscorer.com/blog/post/how-to-setup-timing-mode-bib-sync)).
 - **Stundenlauf:** Rundentaps je Startnummer (`LapTap`), Ende der Stunde als Ereignis, Reststrecke der letzten Runde manuell erfassen (Markierung durch Streckenposten) **[Einschätzung]**.
 
-**Handtest am 2026-12-21** (Durchstich, Server als fertiges Paket auf dem Laptop, Handys im selben WLAN):
+**Handtest am 21.12.2026** (Durchstich, Server als fertiges Paket auf dem Laptop, Handys im selben WLAN):
 
 | Gerät | Offline-Start | Speicher dauerhaft | Ohne WLAN tippen, danach senden |
 |---|---|---|---|
@@ -253,13 +271,13 @@ Folgerungen **[Einschätzung]**:
 - Die Zeitnahme sollte anzeigen, wenn der Speicher nicht dauerhaft ist, und dazu raten, die Seite als Lesezeichen
   zu speichern.
 - Der Knopf „Zeit“ braucht eine deutliche Rückmeldung (z. B. Aufleuchten oder Vibration), damit ein nicht erkannter
-  Druck auffällt. Umgesetzt am 2026-12-22: Nach dem Speichern vibriert das Handy kurz und der Knopf leuchtet grün
+  Druck auffällt. Umgesetzt am 22.12.2026: Nach dem Speichern vibriert das Handy kurz und der Knopf leuchtet grün
   auf, eine nicht gespeicherte Zeit vibriert zweimal lang. In der App über `@capacitor/haptics`, im Browser über
   `navigator.vibrate`; Safari auf dem iPhone vibriert nicht, dort bleibt das Aufleuchten.
 - Wie iPhones und Handys ohne Flag eine sichere Verbindung zum Laptop bekommen, ist die wichtigste offene Frage für
   die Zeitnahme.
 
-**Handtest der Android-App am 2026-12-21** (Prototyp mit Capacitor, APK mit Testsignatur aus der CI, Server als
+**Handtest der Android-App am 21.12.2026** (Prototyp mit Capacitor, APK mit Testsignatur aus der CI, Server als
 fertiges Paket auf dem Laptop, siehe [Spec](specs/2026-12-21-android-prototyp-design.md)):
 
 | Gerät | Offline-Start | Speicher dauerhaft | Ohne WLAN tippen, danach senden |
@@ -271,9 +289,9 @@ fertiges Paket auf dem Laptop, siehe [Spec](specs/2026-12-21-android-prototyp-de
   Einschalten des WLANs kamen alle zwischengespeicherten Zeiten an.
 - Das WebView der App lehnt die Anfrage nach dauerhaftem Speicher immer ab (laut einer älteren Chromium-Diskussion
   unterstützt es sie nicht **[nicht für heute bestätigt]**). Die Daten liegen im Speicher der App, den nur
-  „Speicher löschen“ oder eine Deinstallation entfernt **[Einschätzung]**. Die App zeigt deshalb seit 2026-12-21
+  „Speicher löschen“ oder eine Deinstallation entfernt **[Einschätzung]**. Die App zeigt deshalb seit 21.12.2026
   „Speicher in der App“.
-- Das Handy sperrte den Bildschirm nach 15 s. Die App hält ihn seit 2026-12-21 an, solange sie im Vordergrund ist.
+- Das Handy sperrte den Bildschirm nach 15 s. Die App hält ihn seit 21.12.2026 an, solange sie im Vordergrund ist.
 
 Folgerungen **[Einschätzung]**:
 
@@ -400,7 +418,7 @@ Wichtige Entscheidungen im Modell:
 | # | Risiko | Wirkung | Gegenmaßnahme |
 |---|---|---|---|
 | R1 | Handy-Browser lädt die Zeitnahme-Seite neu, während der Server nicht erreichbar ist (kein Service Worker über HTTP) | Gerät fällt am Ziel aus | Daten in IndexedDB; Laptop als Rückfallstation; Zwei-Personen-Verfahren mit Redundanz; später Capacitor |
-| R2 | Display geht aus, Browser friert Tab ein (kein Wake Lock über HTTP) | Verpasste Tipps | Hinweis in der App, die automatische Sperre auszuschalten; im Server-Betrieb Wake Lock. Test vom 2026-12-21: über HTTP hält weder Wake Lock noch der Video-Trick den Bildschirm an |
+| R2 | Display geht aus, Browser friert Tab ein (kein Wake Lock über HTTP) | Verpasste Tipps | Hinweis in der App, die automatische Sperre auszuschalten; im Server-Betrieb Wake Lock. Test vom 21.12.2026: über HTTP hält weder Wake Lock noch der Video-Trick den Bildschirm an |
 | R3 | WLAN am Ziel: Hotspot ohne Internet, Client-Isolation, Funkabdeckung | Kein Sync | Offline-Puffer; früher Feldtest bei einem echten Lauf |
 | R4 | Code-Signing-Kosten/Verfügbarkeit (Azure nicht für Einzelpersonen in der EU, Apple 99 $/Jahr) | SmartScreen-/Gatekeeper-Hürden | Verein als Organisation; SignPath bei OSS; Docker/Server-Modus als Alternative |
 | R5 | Lizenzkonflikte (QuestPDF nicht OSI; GPL bei Übernahme aus Ready2Race) | Eingeschränkte OSS-Optionen | Lizenzentscheidung vor Wahl der PDF-Bibliothek; Abhängigkeits-Lizenzprüfung in CI |

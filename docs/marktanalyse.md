@@ -3,6 +3,18 @@
 Stand: 18.12.2026, Abschnitt zu Tria ergänzt am 19.12.2026, Run-Desk am 21.12.2026. Grundlage ist eine Websuche. Die meisten Angaben stammen von Herstellerseiten
 oder App-Store-Einträgen und sind nicht durch eigene Tests geprüft.
 
+## Auf einen Blick
+
+- Für die Kernfunktionen ist der Markt gut besetzt; RACE RESULT ist im deutschsprachigen Raum der De-facto-Standard.
+- Kostenlos sind die Lösungen für kleine Vereine meist nur mit Einschränkung: mit eigener Hardware, mit eigenem Server
+  oder für sehr wenige Läufer.
+- Tria ist beim ersten Verein sehr wahrscheinlich im Einsatz und die Messlatte für die Auswertung (Abschnitt „Tria und
+  TriaZeit“).
+- Mögliche Lücken sind Einfachheit ohne Hardware, Daten lokal beim Verein, Cupwertung über mehrere Läufe und einfache
+  Urkunden; sie sind noch nicht gegen die Produkte geprüft.
+- Die meisten Angaben stammen von Herstellerseiten und App-Store-Einträgen, nicht aus eigenen Tests.
+- Offen ist die Befragung von Vereinen und Serien, womit sie heute arbeiten und was ihnen fehlt.
+
 ## Zielgruppe
 
 Kleinere Vereine, die Volks- und Stadtläufe ausrichten: einige Dutzend bis wenige Hundert
