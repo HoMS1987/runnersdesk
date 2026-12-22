@@ -1,17 +1,17 @@
 # Sicherer Kontext für Helfer-Handys im lokalen Netz
 
-Stand: 22.12.2026, Recherche, keine Entscheidung
+Stand: 22.12.2026, Recherche und Ergebnisse des Spikes, keine Entscheidung
 
 ## Auf einen Blick
 
+- **Ergebnis des Spikes:** Mit echtem Zertifikat hält die Zeitnahme auf Android und iPhone den Bildschirm an, und die Prüfseite lud ohne Verbindung neu; als Web-App bekommt das iPhone auch dauerhaften Speicher **[getestet]** (Abschnitt „Ergebnisse des Spikes“).
+- **WLAN ohne Internet:** Das iPhone erreicht den Laptop über HTTPS nur mit eingeschalteten mobilen Daten. Das Android-Testhandy erreicht ihn mit eingeschalteten mobilen Daten gar nicht, auch nicht über HTTP **[getestet]**.
 - Einen sicheren Kontext ohne Zutun des Helfers gibt es auf dem iPhone nur mit einem öffentlich vertrauenswürdigen Zertifikat für einen echten Domainnamen; das ist das Plex-Modell aus ADR 0007 (Abschnitt „Plex-Modell“) **[Einschätzung]**.
-- Das Plex-Modell braucht am Ziel keine Internetverbindung für das Zertifikat, wohl aber eine **Namensauflösung (DNS)** für den Namen des Laptops; ohne DNS findet das Handy den Laptop nicht, auch wenn der Service Worker die Seite offline startet **[Einschätzung]**. Ohne Internet am Ziel geht das nur über den Router des Vereins oder den Laptop als DNS-Server; ob mobile Daten am Handy die Auflösung übernehmen, ist **[ungeprüft]**.
+- Das Plex-Modell braucht am Ziel keine Internetverbindung für das Zertifikat, wohl aber eine **Namensauflösung (DNS)** für den Namen des Laptops; ohne DNS findet das Handy den Laptop nicht, auch wenn der Service Worker die Seite offline startet **[Einschätzung]**. Ohne Internet am Ziel geht das nur über den Router des Vereins oder den Laptop als DNS-Server; auf dem iPhone übernehmen mobile Daten die Auflösung, auf dem Android-Testhandy nicht **[getestet]**.
 - Öffentliche Zertifikate laufen immer kürzer: höchstens 200 Tage seit 15.03.2026, 100 Tage ab 15.03.2027, 47 Tage ab 15.03.2029; Let's Encrypt stellt ab 10.02.2027 nur noch 64 Tage aus. Der Laptop muss also wenige Wochen vor jedem Lauf online gewesen sein **[belegt]**.
-- Eine eigene Zertifizierungsstelle (CA) funktioniert offline, verlangt auf dem iPhone aber drei Schritte in den Einstellungen und auf Android einen Umweg über die Sicherheitseinstellungen; für fremde Helfer-Handys bleibt das unzumutbar **[Einschätzung]**.
 - Wake Lock gibt es in Safari seit 16.4, in Web-Apps vom Home-Bildschirm erst seit iOS 18.4; dauerhafter Speicher wird auf iOS vor allem Home-Bildschirm-Web-Apps gewährt, und seit iOS 26 öffnet jedes Lesezeichen auf dem Home-Bildschirm standardmäßig als Web-App **[belegt]**.
-- **Empfehlung [Einschätzung]:** Das Plex-Modell in einem kleinen Spike mit statischen DNS-Einträgen und einem einzigen Let's-Encrypt-Zertifikat prüfen, dabei vor allem die Namensauflösung ohne Internet; parallel in fünf Minuten testen, ob Safari nach „Diese Website besuchen“ bei einem selbst signierten Zertifikat Wake Lock erlaubt (Abschnitt „Empfehlung“).
+- **Empfehlung [Einschätzung]:** HTTP bleibt die Basis. Als Nächstes prüfen, ob die Android-App bei eingeschalteten mobilen Daten den Laptop erreicht und ob der Laptop den Namen selbst beantworten kann (Abschnitt „Offene Fragen“).
 - Vorgabe des Eigentümers: Am Handy soll das Scannen des QR-Codes reichen; die Seite als Lesezeichen oder Web-App abzulegen ist gerade noch zumutbar, mehr nicht **[E]** (Abschnitt „Vorgabe: am Handy nur der QR-Code“).
-- Offen bleiben vor allem: DNS über mobile Daten bei WLAN ohne Internet, Verhalten von Safari bei Zertifikatsausnahmen, und ob der Verein einen eigenen Router mit lokalem DNS mitbringt (Abschnitt „Offene Fragen“).
 
 ## Vorgabe: am Handy nur der QR-Code
 
@@ -25,9 +25,9 @@ selbst signierte Zertifikat (E), weil jede Warnung weggeklickt werden muss. Was 
 | Weg | Am Handy | Voraussetzung am Ziel | Stand |
 |---|---|---|---|
 | A. HTTP wie heute | QR-Code | keine | funktioniert, aber auf dem iPhone ohne Offline-Start, dauerhaften Speicher und Wake Lock |
-| B. Plex-Modell, Namensauflösung über mobile Daten | QR-Code, optional Home-Bildschirm | Handys mit mobilen Daten | **[ungeprüft]**, wichtigste Frage für den Spike |
+| B. Plex-Modell, Namensauflösung über mobile Daten | QR-Code, optional Home-Bildschirm | Handys mit mobilen Daten | iPhone: geht; Android-Testhandy: geht nicht **[getestet]** |
 | B′. Plex-Modell, Namensauflösung am Router des Vereins | QR-Code, optional Home-Bildschirm | eigener Router mit lokalem DNS-Eintrag, einmal eingerichtet | scheidet aus, Router-Einrichtung zu kompliziert **[E]** |
-| B″. Plex-Modell, Laptop als Hotspot und DNS | QR-Code, optional Home-Bildschirm | Hotspot startet ohne Internet | **[ungeprüft]** |
+| B″. Plex-Modell, Laptop als Hotspot und DNS | QR-Code, optional Home-Bildschirm | Hotspot läuft ohne Internet | Hotspot nur mit Umweg **[getestet]**, Laptop als DNS **[ungeprüft]** |
 | H′. App Clip für iOS (Mini-App, die ein QR-Code ohne Installation öffnet) | QR-Code | keine | Idee, nicht recherchiert; braucht eine vollständige App im App Store, macOS zum Bauen und 99 USD im Jahr **[ungeprüft]** |
 
 Weitere Festlegungen des Eigentümers vom 22.12.2026 **[E]**:
@@ -41,6 +41,72 @@ Weitere Festlegungen des Eigentümers vom 22.12.2026 **[E]**:
 
 Die Android-App (ADR 0018) erfüllt die Vorgabe nur, wenn die Installation aus dem QR-Code heraus einfach genug ist;
 das ist eigens zu prüfen.
+
+## Ergebnisse des Spikes vom 22.12.2026
+
+**Aufbau.** Ein Wildcard-Zertifikat von Let's Encrypt für eine Testdomain (DNS-01, von Hand), A-Einträge auf private
+Adressen, Kestrel auf dem PC des Eigentümers. Gemessen mit einer Prüfseite und der Zeitnahme selbst auf einem iPhone 13
+(iOS 27.2.1, Safari) und einem Honor Magic5 Pro (Android 16, Edge 159). Es ist je ein Gerät; andere Hersteller und
+Browser können sich anders verhalten.
+
+### Was der Browser über HTTPS erlaubt
+
+Alle Angaben **[getestet]**. Zum Vergleich: Über HTTP gab es am 21.12.2026 weder Wake Lock noch Offline-Start.
+
+| Prüfung | Android, Edge | iPhone, Safari-Tab | iPhone, Web-App |
+|---|---|---|---|
+| Zertifikatswarnung | keine | keine gemeldet | keine gemeldet |
+| Sicherer Kontext, Service Worker | ja | ja | nicht eigens abgelesen |
+| Bildschirm bleibt an, Zeitnahme | ja, auch nach App-Wechsel | ja, auch nach App-Wechsel | ja |
+| Neu laden ohne Verbindung, Prüfseite | ja, als Web-App | ja; ob Tab oder Web-App, ist nicht festgehalten | siehe links |
+| Dauerhafter Speicher | abgelehnt, auch als Web-App | abgelehnt | **ja** |
+| Installieren | ja | – | über „Teilen“ → „Zum Home-Bildschirm“ |
+
+- **Getrennte Speicher auf dem iPhone:** Die Web-App startete mit leerer Liste, obwohl im Safari-Tab schon Zeiten
+  erfasst waren **[getestet]**. Wer umsteigt, sollte das vor der ersten Zeit tun.
+- **Die Adresse gehört zum Netz des Laptops:** Wechselt er das WLAN, ist die Zeitnahme für das Handy eine neue Seite mit
+  leerem Speicher **[getestet]**. Nicht übertragene Zeiten bleiben unter der alten Adresse, bis diese wieder erreichbar
+  und die Seite offen ist **[Einschätzung]**.
+
+### WLAN ohne Internet
+
+Der PC war der Hotspot, sein LAN-Adapter abgeschaltet. Damit das Handy keine gespeicherte DNS-Antwort nutzt, bekam jeder
+Versuch mit HTTPS einen neuen Namen. Alle Angaben **[getestet]**.
+
+| Handy | Mobile Daten | HTTPS mit Namen | HTTP mit IP-Adresse |
+|---|---|---|---|
+| iPhone | an | **geht** | nicht gemessen |
+| iPhone | aus | geht nicht | nicht gemessen |
+| Android | an | geht nicht | **geht nicht** |
+| Android | aus | geht nicht | geht |
+
+- **iPhone:** Es löst den Namen über mobile Daten auf und erreicht den Laptop über das WLAN. Der Mobilfunkanbieter
+  liefert die private Adresse aus.
+- **iPhone ohne mobile Daten:** In einem früheren Durchgang kamen 3 von 3 Zeiten an, solange die DNS-Antwort vermutlich
+  noch gespeichert war. Mit einem neuen Namen ging es nicht.
+- **Android mit mobilen Daten:** Auch die IP-Adresse ohne Namen war nicht erreichbar, obwohl das Handy mit dem WLAN
+  verbunden war. Der Browser schickt die Anfragen also offenbar über das Mobilfunknetz **[Einschätzung]**. **Das trifft
+  auch die Zeitnahme über einfaches HTTP.**
+- **Android ohne mobile Daten:** HTTP geht, für HTTPS fehlt nur die Namensauflösung **[Einschätzung]**.
+
+### Hotspot und Router
+
+- **Windows-Hotspot:** Über die LAN-Verbindung gestartet, ging er mit ihr aus. Über einen anderen aktiven Adapter ohne
+  Internet gestartet (per Skript über die Windows-Schnittstelle, hier ein Xbox-Funkadapter), lief er ohne Internet weiter
+  **[getestet]**. Ein normaler Laptop hat so einen Adapter meist nicht.
+- **FRITZ!Box:** Der Rebind-Schutz blockierte den Namen, bis eine Ausnahme eingetragen war **[getestet]**.
+
+### Folgerungen
+
+**[Einschätzung]**
+
+1. HTTPS lohnt sich auf dem iPhone und braucht dort im WLAN ohne Internet eingeschaltete mobile Daten.
+2. HTTPS allein deckt den Lauf ohne Internet nicht ab. HTTP bleibt die Basis (ADR 0007), für Android zusätzlich die App.
+3. Der Hinweis für Helfer ist je Handy verschieden: im WLAN ohne Internet auf Android mobile Daten **aus**, auf dem
+   iPhone mit HTTPS mobile Daten **an**.
+4. Zuerst zu klären ist, ob die Android-App dasselbe Problem mit mobilen Daten hat. Eine App kann sich nach Kenntnisstand
+   fest an das WLAN binden **[ungeprüft]**, eine Webseite nicht.
+5. Beantwortet der Laptop den Namen selbst (B″), entfiele die Abhängigkeit von mobilen Daten für die Namensauflösung.
 
 ## Vergleich
 
@@ -115,7 +181,7 @@ Die tech-analyse empfiehlt seit 19.12.2026 einen eigenen kleinen Router am Ziel 
 - Aufwand: einmalige Einrichtung des Routers durch eine technisch versierte Person im Verein, nach einer Anleitung des Projekts. Für Helfer bleibt es beim QR-Code.
 - Der Laptop als Windows-Hotspot wäre ein eigener DNS-Server über die Internetverbindungsfreigabe. Ob dieser ohne Internet Einträge aus der `hosts`-Datei beantwortet, ist **[ungeprüft]**. Der Hotspot startet ohne bestehende Verbindung oft nicht (tech-analyse 3.3).
 
-**Mobile Daten statt lokalem DNS.** Hat das Handy mobile Daten und das WLAN kein Internet, könnte das Handy den Namen über das Mobilfunknetz auflösen und den Laptop dann über das WLAN erreichen. Ob iOS und Android das tun und ob Mobilfunk-DNS private Adressen ausliefert, ist **[ungeprüft]**. Ein strenger „Privater DNS“ unter Android oder ein DNS-over-HTTPS-Anbieter ohne Rückfall würde offline scheitern **[ungeprüft]**.
+**Mobile Daten statt lokalem DNS.** Hat das Handy mobile Daten und das WLAN kein Internet, könnte das Handy den Namen über das Mobilfunknetz auflösen und den Laptop dann über das WLAN erreichen. Das iPhone tut das, das Android-Testhandy nicht **[getestet]** (Abschnitt „Ergebnisse des Spikes“). Ein strenger „Privater DNS“ unter Android oder ein DNS-over-HTTPS-Anbieter ohne Rückfall würde offline scheitern **[ungeprüft]**.
 
 ## C. Gemeinsames Wildcard-Zertifikat
 
@@ -190,11 +256,12 @@ Folgerung **[Einschätzung]**: Nur Plex und Tailscale lösen „HTTPS im lokalen
 **[Einschätzung]**
 
 1. HTTP bleibt die Basis, die Android-App bleibt der Weg für Android (ADR 0007, ADR 0018).
-2. Für iPhones ist das Plex-Modell der einzige Weg, der ohne Handgriffe am Handy einen vollen sicheren Kontext liefert. Die Schwachstelle ist nicht das Zertifikat, sondern DNS ohne Internet. ADR 0007 nennt „Handys brauchen Internet für DNS“ bereits als Konsequenz; mit B′ (lokaler DNS am Vereinsrouter) lässt sich das umgehen.
+2. Für iPhones ist das Plex-Modell der einzige Weg, der ohne Handgriffe am Handy einen vollen sicheren Kontext liefert. Die Schwachstelle ist nicht das Zertifikat, sondern DNS ohne Internet. ADR 0007 nennt „Handys brauchen Internet für DNS“ bereits als Konsequenz; B′ (lokaler DNS am Vereinsrouter) würde das umgehen, scheidet aber aus **[E]**.
 3. Weg D (eigene CA) und Weg E (Warnung wegklicken) nur als Notbehelf für vereinseigene Geräte bzw. als Zwischenlösung für Wake Lock, falls der Spike das bestätigt.
 4. Die Ablaufzeiten sprechen dafür, dass die Software vor jedem Lauf deutlich anzeigt, wie lange das Zertifikat noch gilt, und rechtzeitig zum Online-Gehen auffordert.
 
-**Vorgeschlagener kleiner Spike (ohne eigenen DNS-Dienst):**
+**Vorschlag für den Spike (ohne eigenen DNS-Dienst), durchgeführt am 22.12.2026.** Nicht gemessen wurden Chrome, ein
+Router mit eigenem DNS-Eintrag und das selbst signierte Zertifikat.
 
 - Eine Testdomain bei einem DNS-Anbieter mit API. Von Hand ein Let's-Encrypt-Zertifikat per DNS-01 für `*.test1.<domain>` holen (Staging zuerst, dann einmal Produktion).
 - Statische A-Einträge, z. B. `192-168-8-10.test1.<domain>` → `192.168.8.10`, dazu ein Eintrag für die IP des Laptops im Testnetz.
@@ -205,8 +272,9 @@ Folgerung **[Einschätzung]**: Nur Plex und Tailscale lösen „HTTPS im lokalen
 
 ## Offene Fragen
 
-- Lösen iPhone und Android-Handy einen Namen über mobile Daten auf, wenn das WLAN kein Internet hat, und erreichen sie den Laptop dann über das WLAN?
-- Liefern die DNS-Server der Mobilfunkanbieter Antworten mit privaten Adressen aus, oder filtern sie sie?
+- Erreicht die **Android-App** den Laptop im WLAN ohne Internet, wenn mobile Daten an sind? Falls nicht: Lässt sie sich an das WLAN binden?
+- Verhalten sich andere Android-Handys wie das Testhandy? Hilft es, bei „kein Internet“ dauerhaft „trotzdem verbinden“ zu wählen?
+- Liefern alle Mobilfunkanbieter Antworten mit privaten Adressen aus? Beim Anbieter des Test-iPhones ging es.
 - Ist `isSecureContext` in Safari nach einer übergangenen Zertifikatswarnung wahr, und geht dann Wake Lock?
 - Fragt Chrome mit Local Network Access nach, wenn eine Seite von einer privaten IP unter öffentlichem Namen an denselben Ursprung sendet?
 - Welchen Router bringen Vereine mit, und kann er einen lokalen DNS-Eintrag für eine fremde Domain? Kann die FRITZ!Box eine ganze Domain vom Rebind-Schutz ausnehmen?
