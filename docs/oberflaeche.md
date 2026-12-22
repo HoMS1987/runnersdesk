@@ -132,9 +132,10 @@ Tablet. Sie zeigt keine Namen, nur Startnummern und Zeiten.
 - Ein Stoppuhr-Knopf in der Kopfzeile klappt die Zeile ein und aus **[E]**; das Gerät merkt sich die Wahl **[V]**.
 - Einträge zeigen die gelaufene Zeit, nicht die Uhrzeit **[E]**. Ist der Wettbewerb noch unbekannt, etwa bei „Nummer
   fehlt“ und mehreren laufenden Wettbewerben, steht dort die Uhrzeit mit dem Zusatz „Uhr“ **[V]**.
-- Der Bildschirm darf sich während der Zeitnahme nicht sperren. Über einfaches HTTP im WLAN kann der Browser das nicht
-  verhindern (Test vom 2026-12-21 mit Edge auf Android und Safari auf iOS: weder Wake Lock noch stummes Video). Am Laptop
-  ohne Internet erscheint deshalb vor Beginn ein Hinweis, die automatische Sperre so lang wie möglich zu stellen **[V]**.
+- Der Bildschirm darf sich während der Zeitnahme nicht sperren. In der Android-App bleibt er an, solange sie im
+  Vordergrund ist (Handtest 2026-12-21). Über einfaches HTTP im WLAN kann der Browser das nicht
+  verhindern (Test vom 2026-12-21 mit Edge auf Android und Safari auf iOS: weder Wake Lock noch stummes Video). Für
+  Handys ohne App, also vor allem iPhones, erscheint am Laptop ohne Internet deshalb vor Beginn ein Hinweis, die automatische Sperre so lang wie möglich zu stellen **[V]**.
   Manche Android-Handys erlauben kein „Nie“, sondern z. B. höchstens 1 Stunde. Weil jeder Tipp die Zeit neu startet,
   zählen nur ruhige Phasen. Der Hinweis nennt auch den Stromsparmodus, der die Sperrzeit verkürzt, und für iPhones den
   Geführten Zugriff als Ausweg bei Diensthandys mit fester Sperrzeit **[V]**. War der Bildschirm doch aus, sagt das Handy danach Bescheid und erinnert an die Einstellung
