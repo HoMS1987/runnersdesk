@@ -328,7 +328,8 @@ Reichweite, Zahl der Handys und ob sie ohne Internet im WLAN bleiben oder zu Mob
 **Erster Befund vom 22.12.2026** (je ein Gerät): Das Android-Handy erreichte den Laptop dauerhaft nur mit
 ausgeschalteten mobilen Daten, im Browser und in der App, auch über HTTP. Die App bindet sich deshalb an das WLAN, solange
 der Server darin liegt; damit hielt die
-Verbindung auf dem Testhandy auch mit mobilen Daten (23.12.2026). Das iPhone erreichte ihn über HTTPS mit eingeschalteten mobilen Daten.
+Verbindung auf dem Testhandy auch mit mobilen Daten (23.12.2026). Das iPhone erreichte ihn über HTTP immer, über HTTPS mit
+eingeschalteten mobilen Daten oder mit dem Laptop als Hotspot, der den Namen selbst beantwortet (23.12.2026).
 Details in [https-im-lokalen-netz.md](../https-im-lokalen-netz.md).
 Quellen: [tech-analyse.md](../tech-analyse.md), Abschnitt 3.3.
 
