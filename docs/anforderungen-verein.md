@@ -183,7 +183,7 @@ Am Ende stehen Fragen an den Verein. Die Antworten fließen direkt in die nächs
 |---|---|---|
 | A-80 | Persönliche Daten (Namen, Geburtsdatum, Kontaktdaten) werden verschlüsselt gespeichert. Ohne Vereinspasswort sind die gespeicherten Daten nicht lesbar, auch nicht für den Betreiber eines Servers. | 1 |
 | A-81 | Ohne Anmeldung zeigt die Software nur Startnummern, keine Namen. | 1 |
-| A-82 | Jede Person, die mit der Software arbeitet, hat eine eigene Anmeldung mit passender Rolle: Vereinsverwaltung, Meldestelle, Zeitnahme, Auswertung. | 1 |
+| A-82 | Jede Person kann eine eigene Anmeldung mit passender Rolle bekommen: Vereinsverwaltung, Meldestelle, Zeitnahme, Auswertung. Läuft die Software nur auf dem Laptop, entscheidet der Verein, ob ihm eine gemeinsame Anmeldung reicht. Auf einem Server im Internet hat jede Person ihre eigene. | 1 |
 | A-83 | Die Zeitnahme-Handys sehen keine Namen, nur Startnummern und Zeiten. | 1 |
 | A-84 | Bei der Einrichtung entsteht ein Wiederherstellungsschlüssel zum Ausdrucken. Er wird bei den Vereinsunterlagen aufbewahrt, für den Fall, dass ein Passwort verloren geht. | 1 |
 | A-85 | Für die Cupwertung gibt der Verein nur die Daten frei, die dafür nötig sind. | 2 |
