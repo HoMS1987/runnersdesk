@@ -1,6 +1,5 @@
 using System.Text.Json.Serialization;
 using Microsoft.AspNetCore.SignalR;
-using Microsoft.EntityFrameworkCore;
 
 namespace RunnersDesk.Server.Timing;
 
@@ -68,19 +67,15 @@ public static class TimingEndpoints
     private static double UnixMilliseconds(TimeProvider time) =>
         (time.GetUtcNow() - DateTimeOffset.UnixEpoch).TotalMilliseconds;
 
-    /// <summary>Registers the clock, the database, the event store and SignalR.</summary>
+    /// <summary>Registers the clock, the event store and SignalR. The database comes from DatabaseSetup.</summary>
     /// <param name="builder">The application builder.</param>
-    /// <param name="dataDirectory">Folder of the database file <c>runnersdesk.db</c>.</param>
-    public static void AddTiming(this WebApplicationBuilder builder, string dataDirectory)
+    public static void AddTiming(this WebApplicationBuilder builder)
     {
         ArgumentNullException.ThrowIfNull(builder);
         // One shared clock; tests replace it with a fake to get fixed times.
         builder.Services.AddSingleton(TimeProvider.System);
         // The enum is sent as its name ("Exact") so the web pages do not depend on enum numbers.
         builder.Services.ConfigureHttpJsonOptions(o => o.SerializerOptions.Converters.Add(new JsonStringEnumConverter()));
-        // Pooling off: a pooled connection would keep the file locked after the host has stopped.
-        builder.Services.AddDbContext<TimingDbContext>(o =>
-            o.UseSqlite($"Data Source={Path.Combine(dataDirectory, "runnersdesk.db")};Pooling=False"));
         // Scoped because it uses the scoped DbContext; one instance per request.
         builder.Services.AddScoped<EventStore>();
         // SignalR only pushes news to the admin interface (ADR 0029); it never carries times or events.
@@ -91,17 +86,6 @@ public static class TimingEndpoints
             .WithOrigins(AppOrigin)
             .WithMethods(HttpMethods.Post)
             .WithHeaders("Content-Type")));
-    }
-
-    /// <summary>Creates the database or brings it to the current schema (EF Core migrations, Spec 6.3).</summary>
-    /// <param name="app">The built application.</param>
-    public static async Task MigrateTimingAsync(this WebApplication app)
-    {
-        ArgumentNullException.ThrowIfNull(app);
-        // A scope of its own: the context is scoped and no request exists yet at startup.
-        using var scope = app.Services.CreateScope();
-        var db = scope.ServiceProvider.GetRequiredService<TimingDbContext>();
-        await db.Database.MigrateAsync().ConfigureAwait(false);
     }
 
     /// <summary>Maps the upload, the live list, the clock endpoints and the notification hub (Spec 6.3, 6.4, 6.5).</summary>

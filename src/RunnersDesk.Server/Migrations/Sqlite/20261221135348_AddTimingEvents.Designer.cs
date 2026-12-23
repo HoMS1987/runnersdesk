@@ -4,13 +4,13 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Migrations;
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
-using RunnersDesk.Server.Timing;
+using RunnersDesk.Server.Data;
 
 #nullable disable
 
-namespace RunnersDesk.Server.Migrations
+namespace RunnersDesk.Server.Migrations.Sqlite
 {
-    [DbContext(typeof(TimingDbContext))]
+    [DbContext(typeof(RunnersDeskDbContext))]
     [Migration("20261221135348_AddTimingEvents")]
     partial class AddTimingEvents
     {

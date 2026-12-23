@@ -1,5 +1,6 @@
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
+using RunnersDesk.Server.Data;
 
 namespace RunnersDesk.Server.Timing;
 
@@ -43,10 +44,10 @@ public sealed record UploadResult(IReadOnlyList<string> Stored, IReadOnlyList<Re
 
 /// <summary>Append-only event storage. Uploading the same event again is harmless.</summary>
 /// <remarks>Spec 6.3. There is deliberately no method that changes or deletes an event.</remarks>
-/// <param name="db">The timing database.</param>
+/// <param name="db">The database.</param>
 /// <param name="time">Clock used for <see cref="TimingEvent.ReceivedAt"/>.</param>
 /// <param name="logger">Receives a warning for every rejected event.</param>
-internal sealed class EventStore(TimingDbContext db, TimeProvider time, ILogger<EventStore> logger)
+internal sealed class EventStore(RunnersDeskDbContext db, TimeProvider time, ILogger<EventStore> logger)
 {
     /// <summary>Reason for an event that is malformed (missing field, unknown type, seq below 1, ...).</summary>
     public const string Invalid = "invalid";

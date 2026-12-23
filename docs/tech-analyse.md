@@ -209,7 +209,7 @@ Vorschlag **[Einschätzung]**:
 1. Jeder Tipp speichert `deviceId`, laufende `seq`, `performance.timeOrigin + performance.now()` (monotone Gerätezeit) und `Date.now()` (nur zur Information).
 2. Das Gerät misst regelmäßig (z. B. alle 10 s und nach `visibilitychange`) den Offset zum Server: Probe mit kleinster Laufzeit aus den letzten N Messungen. Jede Messung wird **als Ereignis mitgespeichert**, damit der Server Zeitstempel auch nachträglich umrechnen kann, wenn das Gerät eine Zeit lang offline war (Drift lineare Interpolation zwischen zwei Messungen).
 3. Der Server ist die Referenzuhr; der **Startschuss** ist ebenfalls nur ein Ereignis (vom Laptop oder einem Handy). Netto-/Bruttozeit = Zielzeit − Startereignis der Distanz/Welle.
-4. Erwartbare Genauigkeit im WLAN: deutlich unter 100 ms **[Einschätzung, ungeprüft]**; bei Handzeitnahme ist die Reaktionszeit des Menschen ohnehin der größere Fehler. Anzeige auf ganze Sekunden; die genaue Rundungsregel (Straßenlauf: Aufrunden auf volle Sekunde) gegen die aktuelle IWR prüfen **[ungeprüft]**.
+4. Erwartbare Genauigkeit im WLAN: deutlich unter 100 ms **[Einschätzung, ungeprüft]**; bei Handzeitnahme ist die Reaktionszeit des Menschen ohnehin der größere Fehler. Anzeige auf ganze Sekunden; Straßenlauf: Aufrunden auf die volle Sekunde, geprüft in [handzeitnahme.md](handzeitnahme.md).
 5. Risiko: `performance.now()` kann bei Gerätesleep stehen bleiben (nicht spezifikationsgarantiert, dass es weiterläuft) **[ungeprüft]** → nach jedem `visibilitychange` neu abgleichen und Zeitsprünge zwischen monotoner und Wanduhr erkennen.
 
 **Handtest am 21.12.2026** (Durchstich, siehe [Spec](specs/2026-12-21-zeitnahme-durchstich-design.md)):
@@ -446,7 +446,7 @@ Wichtige Entscheidungen im Modell:
 
 - Hotspot-Test mit 3–4 typischen Handys (iOS Safari, Android Chrome, Samsung Internet): Erreichbarkeit, Tab-Verhalten bei Displaysperre, IndexedDB-Erhalt.
 - ÖLV-Sportprogramm 2026 und Swiss-Athletics-Kategorienmatrix beschaffen.
-- Rundungsregel Handzeitnahme Straßenlauf in IWR/DLO nachlesen.
+- Rundungsregel Handzeitnahme Straßenlauf: erledigt am 23.12.2026, siehe [handzeitnahme.md](handzeitnahme.md).
 - Signierweg klären: Verein als Organisation für Azure Artifact Signing? SignPath-Voraussetzungen?
 
 

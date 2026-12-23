@@ -2,15 +2,21 @@ using System.Net.Http.Json;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Time.Testing;
+using RunnersDesk.Server.Data;
+using RunnersDesk.Server.Tests.Data;
 
 namespace RunnersDesk.Server.Tests.Timing;
 
 /// <summary>
 /// Proves POST /api/timing/events of Spec 6.3: storing, idempotent resend, conflicts, per-event rejection,
-/// persistence across restarts and the server-set receive time.
+/// persistence across restarts and the server-set receive time. The two derived classes run every test on SQLite and
+/// on PostgreSQL (ADR 0003).
 /// </summary>
-public sealed class UploadEndpointTests
+public abstract class UploadEndpointTests
 {
+    /// <summary>A server with an empty database of the kind under test.</summary>
+    protected abstract Task<ServerFactory> CreateServerAsync();
+
     private static readonly Guid DeviceA = Guid.CreateVersion7();
     private static readonly Guid DeviceB = Guid.CreateVersion7();
     private static readonly Guid TimeBase = Guid.CreateVersion7();
@@ -54,7 +60,7 @@ public sealed class UploadEndpointTests
     [Fact]
     public async Task Upload_NewEvents_StoresThemAndReportsTheirIds()
     {
-        using var factory = new ServerFactory();
+        using var factory = await CreateServerAsync();
         using var client = factory.CreateClient();
         var first = Tap(seq: 1);
         var second = Tap(seq: 2);
@@ -70,7 +76,7 @@ public sealed class UploadEndpointTests
     [Fact]
     public async Task Upload_SameBatchTwice_StoresEachEventOnce()
     {
-        using var factory = new ServerFactory();
+        using var factory = await CreateServerAsync();
         using var client = factory.CreateClient();
         var batch = new[] { Tap(seq: 1), Tap(seq: 2) };
 
@@ -86,7 +92,7 @@ public sealed class UploadEndpointTests
     [Fact]
     public async Task Upload_SameIdWithOtherContent_RejectsAsConflict()
     {
-        using var factory = new ServerFactory();
+        using var factory = await CreateServerAsync();
         using var client = factory.CreateClient();
         var id = Guid.CreateVersion7();
         var original = Tap(id, seq: 1, monoTs: 1000);
@@ -103,7 +109,7 @@ public sealed class UploadEndpointTests
     [Fact]
     public async Task Upload_SameDeviceAndSeqWithOtherId_RejectsAsConflict()
     {
-        using var factory = new ServerFactory();
+        using var factory = await CreateServerAsync();
         using var client = factory.CreateClient();
         var original = Tap(seq: 1, monoTs: 1000);
         await UploadAsync(client, original);
@@ -122,7 +128,7 @@ public sealed class UploadEndpointTests
     [Fact]
     public async Task Upload_InvalidEvent_RejectsOnlyThatEvent()
     {
-        using var factory = new ServerFactory();
+        using var factory = await CreateServerAsync();
         using var client = factory.CreateClient();
         var zeroSeq = Tap(seq: 0);
         var unknownType = new
@@ -150,7 +156,7 @@ public sealed class UploadEndpointTests
     [Fact]
     public async Task Upload_TwoDevicesWithSameSeq_StoresBoth()
     {
-        using var factory = new ServerFactory();
+        using var factory = await CreateServerAsync();
         using var client = factory.CreateClient();
 
         var result = await UploadAsync(client, Tap(deviceId: DeviceA, seq: 1), Tap(deviceId: DeviceB, seq: 1));
@@ -160,28 +166,21 @@ public sealed class UploadEndpointTests
         (await GetOverviewAsync(client)).Taps.Should().HaveCount(2);
     }
 
-    // Durability: a second server on the same data directory still sees the events (ADR 0003).
+    // Durability: a second server on the same database still sees the events (ADR 0003).
     [Fact]
     public async Task Upload_ThenRestart_EventsSurvive()
     {
-        var directory = Directory.CreateTempSubdirectory("runnersdesk-tests-").FullName;
-        try
+        using var first = await CreateServerAsync();
+        using (var running = first.WithWebHostBuilder(_ => { }))
+        using (var client = running.CreateClient())
         {
-            using (var first = new ServerFactory(directory))
-            using (var client = first.CreateClient())
-            {
-                await UploadAsync(client, Tap(seq: 1), Tap(seq: 2));
-            }
-
-            using var second = new ServerFactory(directory);
-            using var restarted = second.CreateClient();
-
-            (await GetOverviewAsync(restarted)).Taps.Should().HaveCount(2);
+            await UploadAsync(client, Tap(seq: 1), Tap(seq: 2));
         }
-        finally
-        {
-            DeleteWithRetry(directory);
-        }
+
+        using var second = new ServerFactory(first.DataDirectory, first.Settings);
+        using var restarted = second.CreateClient();
+
+        (await GetOverviewAsync(restarted)).Taps.Should().HaveCount(2);
     }
 
     // ReceivedAt comes from the server clock, not from the phone.
@@ -189,7 +188,7 @@ public sealed class UploadEndpointTests
     public async Task Upload_SetsReceivedAtFromServerClock()
     {
         var clock = new FakeTimeProvider(new DateTimeOffset(2026, 5, 1, 10, 0, 0, TimeSpan.Zero));
-        using var factory = new ServerFactory();
+        using var factory = await CreateServerAsync();
         using var client = factory
             .WithWebHostBuilder(b => b.ConfigureTestServices(s => s.AddSingleton<TimeProvider>(clock)))
             .CreateClient();
@@ -224,7 +223,7 @@ public sealed class UploadEndpointTests
     [InlineData("\"monoTs\": 1, \"wallTs\": 1")]
     public async Task Upload_MalformedNumbers_RejectsOnlyThatEvent(string numberFields)
     {
-        using var factory = new ServerFactory();
+        using var factory = await CreateServerAsync();
         using var client = factory.CreateClient();
         var badId = Guid.CreateVersion7();
         var valid = Tap(seq: 7);
@@ -245,21 +244,32 @@ public sealed class UploadEndpointTests
 
     /// <summary>Reads the id of an anonymous event object built by <c>Tap</c>.</summary>
     private static Guid IdOf(object tap) => (Guid)tap.GetType().GetProperty("id")!.GetValue(tap)!;
+}
 
-    // The server closes its files a moment after the factory is disposed, so deleting is retried for a few seconds.
-    private static void DeleteWithRetry(string directory)
+/// <summary>The upload tests on SQLite, the database of a local installation.</summary>
+public sealed class UploadEndpointSqliteTests : UploadEndpointTests
+{
+    /// <inheritdoc />
+    protected override Task<ServerFactory> CreateServerAsync() => Task.FromResult(new ServerFactory());
+}
+
+/// <summary>The upload tests on PostgreSQL, the database recommended for a server.</summary>
+public sealed class UploadEndpointPostgresTests(PostgresServer postgres) : UploadEndpointTests
+{
+    /// <inheritdoc />
+    protected override async Task<ServerFactory> CreateServerAsync() => new(settings: new Dictionary<string, string>
     {
-        var deadline = DateTime.UtcNow + TimeSpan.FromSeconds(5);
-        while (Directory.Exists(directory))
-        {
-            try
-            {
-                Directory.Delete(directory, recursive: true);
-            }
-            catch (IOException) when (DateTime.UtcNow < deadline)
-            {
-                Thread.Sleep(20);
-            }
-        }
+        [DatabaseSetup.TypeKey] = DatabaseSetup.Postgres,
+        [DatabaseSetup.ConnectionKey] = await postgres.CreateDatabaseAsync(),
+    });
+
+    // Without this the class would still pass if the settings were ignored and SQLite was used.
+    [Fact]
+    public async Task Server_UsesPostgresAndNoFile()
+    {
+        using var factory = await CreateServerAsync();
+        using var client = factory.CreateClient();
+
+        File.Exists(Path.Combine(factory.DataDirectory, "runnersdesk.db")).Should().BeFalse();
     }
 }
