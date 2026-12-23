@@ -58,6 +58,12 @@ Zeiten aus der Datei zurück und sendet sie erneut. Keine erfasste Zeit darf ver
   geprüft, dass alle Zeiten wieder da sind und am Laptop genau einmal ankommen. Die Oberfläche bekommt dafür keinen
   versteckten Knopf.
 
+## Ergebnis des Handtests
+
+Bestanden am 23.12.2026 auf einem Honor Magic5 Pro (Android 16). Vor dem Löschen der Datenbank waren 2 Zeiten übertragen und 3 nur auf dem Handy gespeichert. Nach dem Neustart standen alle 5 wieder in der Liste. Die 3 offenen Zeiten kamen mit ihrer ursprünglichen Uhrzeit an, am Server liegt jede Zeit genau einmal. Gerätekennung und Nummerierung liefen ohne Lücke weiter.
+
+Hinweise für eine Wiederholung: Die offene App blockiert das Löschen. Deshalb zuerst in der Konsole `location = '/icon-192.png'` ausführen, dann `indexedDB.deleteDatabase('runnersdesk-timing')`. In Edge ging das Fenster nur über „inspect fallback“ auf.
+
 ## Für den Umsetzenden offen
 
 - Wortlaut und Ort des Hinweises in der Oberfläche.
