@@ -1,6 +1,6 @@
 # Moderne Funktionen: lokal und auf dem Server
 
-Stand: 23.12.2026. Recherche und Vorschläge, nichts davon ist beschlossen. Keine Rechtsberatung.
+Stand: 23.12.2026. Recherche und Vorschläge. Beschlossen ist bisher nur, dass am Laptop der Verein über die Zahl der Konten entscheidet (Abschnitt 6). Keine Rechtsberatung.
 
 ## Auf einen Blick
 
@@ -10,7 +10,7 @@ Stand: 23.12.2026. Recherche und Vorschläge, nichts davon ist beschlossen. Kein
 - Viel Nutzen bei überschaubarem Aufwand bringen Sicherung, Einladung, Änderungsprotokoll, „Sperren“ und Barrierefreiheit von Anfang an (Abschnitt 3).
 - Nicht sinnvoll sind Social Login, Wallet-Pass, Push-Nachrichten, SMS und eine eigene App für Teilnehmende (Abschnitt 4).
 - Ein Preis oder Abo kann Pflichten aus dem Cyber Resilience Act auslösen und sollte vorher rechtlich geprüft werden (Abschnitt 5).
-- Offen sind sechs Entscheidungen des Eigentümers (Abschnitt 6).
+- Offen sind fünf Entscheidungen des Eigentümers (Abschnitt 6).
 
 ## 1. Was lokal und auf dem Server nötig ist
 
@@ -18,7 +18,7 @@ Die Spalten sind Vorschläge, Belege stehen dabei.
 
 | Thema | Lokal am Laptop | Auf dem Server |
 |---|---|---|
-| Konten | Beginn mit einer Person, weitere nach Bedarf | Eigenes Konto für jede Person |
+| Konten | Der Verein entscheidet: ein gemeinsames Konto oder mehrere (entschieden am 23.12.2026) | Eigenes Konto für jede Person |
 | Passwort | Mindestens 15 Zeichen, keine Zeichenregeln, Abgleich mit einer mitgelieferten Liste häufiger Passwörter ([NIST][nist]) | Gleich, denn beim Ausleihen geht dasselbe Passwort mit |
 | Fehlversuche | Keine Kontosperre | Wachsende Wartezeit und Grenze je Adresse; eine harte Sperre ließe Fremde Konten blockieren ([OWASP][owasp-auth]) |
 | Sitzung | Kein Zeitlimit bei laufender Veranstaltung | Sperre nach längerer Ruhe, Ende nach einem Tag |
@@ -88,11 +88,11 @@ Zum Vergleich: [RunSignup RaceDay][runsignup] wirbt mit Check-in per QR-Code und
 - **Cyber Resilience Act:** Die Meldepflichten gelten seit dem 11.09.2026, der Rest ab dem 11.12.2027 ([EU-Kommission][cra]). Nicht monetarisierte freie Software gilt nicht als kommerziell ([EU-Kommission][cra-os]). Ein Preis für Software oder Wartung kann das ändern; dazu liegen nur Sekundärquellen vor.
 - **Barrierefreiheitsstärkungsgesetz:** Es betrifft Online-Dienste, die auf einen Vertrag mit Verbrauchern zielen, mit Ausnahme für Kleinstunternehmen ([BFSG][bfsg]). Für Stufe 1 ist kein Auslöser erkennbar. Eine bezahlte Online-Anmeldung könnte darunterfallen; ob Vereine als Kleinstunternehmen zählen, ist ungeprüft.
 
-## 6. Offene Entscheidungen
+## 6. Entscheidungen
 
 1. Mindestlänge für Passwörter: Vorschlag 15 Zeichen.
 2. Passkeys: Vorschlag, sie jetzt nur technisch zu ermöglichen und später zu bauen.
-3. Darf ein Verein am Laptop mit einem einzigen Konto arbeiten? A-82 verlangt eines je Person. Vorschlag: erlauben, mit Hinweis.
+3. Entschieden am 23.12.2026: Am Laptop entscheidet der Verein, ob ein einziges Konto reicht (A-82). Die Software weist auf die Nachteile hin: Im Änderungsprotokoll steht dann nicht, wer etwas geändert hat, und bei vergessenem Passwort hilft nur der Wiederherstellungsschlüssel. Auf dem Server hat jede Person ihr eigenes Konto.
 4. Öffentliche Live-Seite: Vorschlag, nur Startnummern zu zeigen.
 5. Neue Anforderungen für Sicherung, Einladung, Protokoll, Sperren und Barrierefreiheit: Vorschlag, sie nach der Rückmeldung des ersten Vereins aufzunehmen.
 6. Vor einem Preis oder Abo den Cyber Resilience Act rechtlich prüfen lassen.
