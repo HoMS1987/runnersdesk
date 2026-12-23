@@ -1,0 +1,61 @@
+{
+  "pageTitle": "RunnersDesk Zeitnahme",
+  "heading": "RunnersDesk Zeitnahme (Test)",
+  "header": {
+    "connected": "Verbunden",
+    "disconnected": "Keine Verbindung",
+    "open": "{count} offen",
+    "rejected": "{count} Zeit vom Server abgelehnt | {count} Zeiten vom Server abgelehnt",
+    "clock": "Uhr: {offset} s (Laufzeit {roundTrip} ms)",
+    "clockUnsynced": "Uhr nicht abgeglichen",
+    "offlineReady": "Offline-Start bereit",
+    "offlineUnavailable": "Offline-Start nicht verfügbar",
+    "newVersion": "Neue Version beim nächsten Öffnen"
+  },
+  "backup": {
+    "write": "Sicherungsdatei nicht geschrieben",
+    "read": "Sicherungsdatei nicht lesbar"
+  },
+  "screen": {
+    "held": "Bildschirm bleibt an",
+    "waiting": "Tippen, damit der Bildschirm an bleibt",
+    "unavailable": "Bildschirm kann ausgehen: am Handy die automatische Sperre so lang wie möglich stellen"
+  },
+  "storage": {
+    "app": "Speicher in der App",
+    "persistent": "Speicher dauerhaft",
+    "temporary": "Speicher nicht dauerhaft"
+  },
+  "server": {
+    "label": "Adresse des Servers",
+    "save": "Speichern",
+    "invalid": "Keine gültige Adresse, zum Beispiel {example}",
+    "current": "Server: {address}",
+    "change": "Server ändern"
+  },
+  "tap": {
+    "button": "Zeit",
+    "failed": "Zeit konnte nicht gespeichert werden"
+  },
+  "eventStatus": {
+    "saved": "gespeichert",
+    "confirmed": "übertragen",
+    "rejected": "abgelehnt"
+  },
+  "localAccess": {
+    "askTitle": "Eine Erlaubnis fehlt noch:",
+    "askText": "Damit deine Zeiten beim Laptop ankommen, braucht die App Zugriff auf Geräte im WLAN. Das Handy fragt gleich danach, bitte dort zustimmen.",
+    "continue": "Weiter",
+    "refusedTitle": "Die App darf den Laptop nicht erreichen.",
+    "refusedText": "Deine Zeiten bleiben auf dem Handy gespeichert, bis du den Zugriff auf Geräte im WLAN erlaubst.",
+    "askAgain": "Noch einmal fragen",
+    "settingsText": "In den Einstellungen der App unter „Berechtigungen“ den Zugriff erlauben, dann hierher zurückkehren.",
+    "openSettings": "Einstellungen öffnen"
+  },
+  "homeScreen": {
+    "title": "Am besten jetzt auf den Home-Bildschirm legen:",
+    "text": "im Safari-Menü auf „Teilen“ tippen, dann auf „Zum Home-Bildschirm“. Dort bleiben die Zeiten dauerhaft gespeichert.",
+    "afterwards": "Danach nur noch das Symbol „Zeitnahme“ benutzen. Zeiten aus Safari sind dort nicht zu sehen.",
+    "close": "Hinweis schließen"
+  }
+}

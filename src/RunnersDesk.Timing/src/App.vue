@@ -1,12 +1,14 @@
 <script setup lang="ts">
 /**
- * Raw timing screen of the phone (Spec 6.8): one large "Zeit" button, a list of the recorded times
+ * Raw timing screen of the phone (Spec 6.8): one large button to take a time, a list of the recorded times
  * with their stored status, and a header with connection, backlog, clock and storage information.
  *
  * Lifecycle (Spec 6.2, 6.5, 6.6): this component owns the event store, time base, sender and clock
- * sampler. It never shows "übertragen" before the store says `confirmed`, and it never reloads the page.
+ * sampler. It never shows a time as sent before the store says `confirmed`, and it never reloads the page.
  */
 import { computed, onMounted, onUnmounted, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
+import { offsetSeconds } from './i18n'
 import { createClockSampler, createTimeBase, monoNow, type ClockOffset, type ClockSampler, type TimeBase } from './timing/clock'
 import { openEventStore, type EventStatus, type EventStore } from './timing/eventStore'
 import { createNativeEventBackup, type EventBackup, type EventBackupPlugin } from './timing/eventBackup'
@@ -35,26 +37,22 @@ const props = withDefaults(defineProps<{
   loadLocalAccess?: LocalNetworkAccessEnvironment['loadPlugin']
 }>(), { dbName: 'runnersdesk-timing', backup: undefined, feedback: undefined, networkBinding: undefined, loadLocalAccess: undefined })
 
+const { t, d, n } = useI18n()
+
 /** One row of the list. */
 interface Row {
   /** Event id (UUID); the list key. */
   id: string
   /** Per-phone sequence number shown as "#n". */
   seq: number
-  /** Phone wall time, already formatted for display. */
-  time: string
-  /** Status word taken from the stored status only, never guessed. */
-  status: string
-}
-
-const statusWord: Record<EventStatus, string> = {
-  saved: 'gespeichert',
-  confirmed: 'übertragen',
-  rejected: 'abgelehnt',
+  /** Phone wall time in Unix ms. */
+  wallTs: number
+  /** The stored status, never guessed. */
+  status: EventStatus
 }
 
 const rows = ref<Row[]>([])
-/** Taps (not clock samples) that wait for the server; the "offen" number in the header. */
+/** Taps (not clock samples) that wait for the server; the number in the header. */
 const openTaps = ref(0)
 /** Taps the server refused for good. */
 const rejectedTaps = ref(0)
@@ -87,7 +85,7 @@ let sampler: ClockSampler | undefined
 const nativeApp = isNativeApp()
 
 /** Set when the backup file could not be read or written; the times themselves are in IndexedDB. */
-const backupProblem = ref<'' | 'Sicherungsdatei nicht geschrieben' | 'Sicherungsdatei nicht lesbar'>('')
+const backupProblem = ref<'' | 'write' | 'read'>('')
 
 /** Whether the screen stays on. The Android app does that natively (MainActivity), so it never asks the WebView. */
 const screenState = ref<WakeLockState>(nativeApp ? 'held' : 'waiting')
@@ -101,9 +99,9 @@ function updateScreenState(): void {
 }
 
 const screenLine = computed(() => {
-  if (screenState.value === 'held') return 'Bildschirm bleibt an'
-  if (screenState.value === 'waiting') return 'Tippen, damit der Bildschirm an bleibt'
-  return 'Bildschirm kann ausgehen: am Handy die automatische Sperre so lang wie möglich stellen'
+  if (screenState.value === 'held') return t('screen.held')
+  if (screenState.value === 'waiting') return t('screen.waiting')
+  return t('screen.unavailable')
 })
 
 /** True once the stored times are known; before that nobody can say whether a time was already taken. */
@@ -160,8 +158,10 @@ function flashSaved(): void {
  * saved address, or `null` until the helper has entered one.
  */
 const serverBase = ref<string | null>(nativeApp ? loadServerAddress() : '')
-/** True while the Android app shows the address form: on first start and after "Server ändern". */
+/** True while the Android app shows the address form: on first start and when the helper changes the server. */
 const editingAddress = ref(nativeApp && serverBase.value === null)
+/** Shown in the empty address field and in the error message. */
+const exampleAddress = '192.168.1.20:5080'
 /** Text in the address field. */
 const addressInput = ref('')
 /** True after the helper entered something that is not an address. */
@@ -171,26 +171,13 @@ const shownAddress = computed(() => serverBase.value?.replace(/^https?:\/\//, ''
 /** Set on unmount so work that finishes later does not touch a closed store. */
 let disposed = false
 
-/** Formats a Unix time in ms as local HH:MM:SS,s with one decimal (tenths are cut, not rounded, so 59.96 s never shows 60,0). */
-function formatWallTime(wallTs: number): string {
-  const d = new Date(wallTs)
-  const two = (n: number) => String(n).padStart(2, '0')
-  const tenth = Math.floor(d.getMilliseconds() / 100)
-  return `${two(d.getHours())}:${two(d.getMinutes())}:${two(d.getSeconds())},${tenth}`
-}
-
-/** Formats the clock offset in seconds with sign and German comma, e.g. "+0,03". */
-function formatOffset(offsetMs: number): string {
-  const text = (offsetMs / 1000).toFixed(2)
-  // A value that rounds to zero is shown as "+0,00" rather than "-0,00".
-  const signed = Number(text) === 0 ? '+0.00' : offsetMs < 0 ? text : `+${text}`
-  return signed.replace('.', ',')
-}
-
 const clockLine = computed(() =>
   clockOffset.value
-    ? `Uhr: ${formatOffset(clockOffset.value.offsetMs)} s (Laufzeit ${Math.round(clockOffset.value.rttMs)} ms)`
-    : 'Uhr nicht abgeglichen',
+    ? t('header.clock', {
+        offset: n(offsetSeconds(clockOffset.value.offsetMs), 'offset'),
+        roundTrip: Math.round(clockOffset.value.rttMs),
+      })
+    : t('header.clockUnsynced'),
 )
 
 /**
@@ -216,7 +203,7 @@ async function refresh(): Promise<void> {
     if (disposed || generation !== refreshGeneration) return
     // Only taps are listed and counted; clock samples are internal events the runner does not need to see.
     const taps = events.filter((e) => e.type === 'Tap')
-    rows.value = taps.map((e) => ({ id: e.id, seq: e.seq, time: formatWallTime(e.wallTs), status: statusWord[e.status] }))
+    rows.value = taps.map((e) => ({ id: e.id, seq: e.seq, wallTs: e.wallTs, status: e.status }))
     listLoaded.value = true
     openTaps.value = taps.filter((e) => e.status === 'saved').length
     rejectedTaps.value = taps.filter((e) => e.status === 'rejected').length
@@ -325,7 +312,7 @@ async function requestPersistence(): Promise<void> {
       persistent.value = await navigator.storage.persist()
     }
   } catch {
-    // Not granted counts as "nicht dauerhaft"; the times are still saved.
+    // Not granted counts as not permanent; the times are still saved.
   }
 }
 
@@ -352,7 +339,7 @@ onMounted(async () => {
       backup,
       // Reading happens once at opening, writing with every event; the message says which one failed.
       onBackupError: () => {
-        backupProblem.value = store ? 'Sicherungsdatei nicht geschrieben' : 'Sicherungsdatei nicht lesbar'
+        backupProblem.value = store ? 'write' : 'read'
       },
     })
   } catch (error) {
@@ -388,23 +375,23 @@ onUnmounted(() => {
 
 <template>
   <main>
-    <h1>RunnersDesk Zeitnahme (Test)</h1>
+    <h1>{{ t('heading') }}</h1>
 
     <header>
-      <p>{{ connected === true ? 'Verbunden' : 'Keine Verbindung' }} · {{ openTaps }} offen</p>
-      <p v-if="rejectedTaps > 0" role="alert">{{ rejectedTaps }} Zeiten vom Server abgelehnt</p>
+      <p>{{ connected === true ? t('header.connected') : t('header.disconnected') }} · {{ t('header.open', { count: openTaps }) }}</p>
+      <p v-if="rejectedTaps > 0" role="alert">{{ t('header.rejected', rejectedTaps) }}</p>
       <!-- Android app only: the time is saved, but its second copy outside the WebView is missing. -->
-      <p v-if="backupProblem" role="alert">{{ backupProblem }}</p>
+      <p v-if="backupProblem" role="alert">{{ t(`backup.${backupProblem}`) }}</p>
       <p>{{ clockLine }}</p>
       <p>{{ screenLine }}</p>
-      <p>{{ nativeApp ? 'Speicher in der App' : persistent ? 'Speicher dauerhaft' : 'Speicher nicht dauerhaft' }}</p>
-      <p>{{ pwaState.offlineReady ? 'Offline-Start bereit' : 'Offline-Start nicht verfügbar' }}</p>
-      <p v-if="pwaState.needRefresh">Neue Version beim nächsten Öffnen</p>
+      <p>{{ nativeApp ? t('storage.app') : persistent ? t('storage.persistent') : t('storage.temporary') }}</p>
+      <p>{{ pwaState.offlineReady ? t('header.offlineReady') : t('header.offlineUnavailable') }}</p>
+      <p v-if="pwaState.needRefresh">{{ t('header.newVersion') }}</p>
     </header>
 
     <!-- Android app only: the page is not served by the server, so the helper names it once (ADR 0018). -->
     <form v-if="editingAddress" class="server" @submit.prevent="saveAddress">
-      <label for="server-address">Adresse des Servers</label>
+      <label for="server-address">{{ t('server.label') }}</label>
       <input
         id="server-address"
         v-model="addressInput"
@@ -413,54 +400,51 @@ onUnmounted(() => {
         autocomplete="off"
         autocapitalize="off"
         spellcheck="false"
-        placeholder="192.168.1.20:5080"
+        :placeholder="exampleAddress"
       />
-      <button type="submit">Speichern</button>
-      <p v-if="addressError" role="alert">Keine gültige Adresse, zum Beispiel 192.168.1.20:5080</p>
+      <button type="submit">{{ t('server.save') }}</button>
+      <p v-if="addressError" role="alert">{{ t('server.invalid', { example: exampleAddress }) }}</p>
     </form>
     <p v-else-if="nativeApp" class="server">
-      Server: {{ shownAddress }}
-      <button type="button" class="change-server" @click="editAddress">Server ändern</button>
+      {{ t('server.current', { address: shownAddress }) }}
+      <button type="button" class="change-server" @click="editAddress">{{ t('server.change') }}</button>
     </p>
 
     <!-- Never disabled: fast repeated taps must all be stored. -->
-    <button type="button" class="tap" :class="{ saved: savedFlash }" @click="tap">Zeit</button>
-    <p v-if="tapError" role="alert">Zeit konnte nicht gespeichert werden</p>
+    <button type="button" class="tap" :class="{ saved: savedFlash }" @click="tap">{{ t('tap.button') }}</button>
+    <p v-if="tapError" role="alert">{{ t('tap.failed') }}</p>
 
     <!-- Android app only. Below the button like the hint after it; times are stored with or without the permission. -->
     <aside v-if="localAccessState === 'ask'" class="hint">
       <p>
-        <strong>Eine Erlaubnis fehlt noch:</strong> Damit deine Zeiten beim Laptop ankommen, braucht die App Zugriff auf
-        Geräte im WLAN. Das Handy fragt gleich danach, bitte dort zustimmen.
+        <strong>{{ t('localAccess.askTitle') }}</strong> {{ t('localAccess.askText') }}
       </p>
-      <button type="button" class="allow-local" @click="localAccess.request()">Weiter</button>
+      <button type="button" class="allow-local" @click="localAccess.request()">{{ t('localAccess.continue') }}</button>
     </aside>
     <aside v-else-if="localAccessState !== 'ok'" class="hint">
       <p>
-        <strong>Die App darf den Laptop nicht erreichen.</strong> Deine Zeiten bleiben auf dem Handy gespeichert, bis du
-        den Zugriff auf Geräte im WLAN erlaubst.
+        <strong>{{ t('localAccess.refusedTitle') }}</strong> {{ t('localAccess.refusedText') }}
       </p>
       <button v-if="localAccessState === 'refused'" type="button" class="allow-local" @click="localAccess.request()">
-        Noch einmal fragen
+        {{ t('localAccess.askAgain') }}
       </button>
       <template v-else>
-        <p>In den Einstellungen der App unter „Berechtigungen“ den Zugriff erlauben, dann hierher zurückkehren.</p>
-        <button type="button" class="open-settings" @click="localAccess.openSettings()">Einstellungen öffnen</button>
+        <p>{{ t('localAccess.settingsText') }}</p>
+        <button type="button" class="open-settings" @click="localAccess.openSettings()">{{ t('localAccess.openSettings') }}</button>
       </template>
     </aside>
 
     <!-- Below the button, so that its disappearing never moves the button under a finger. -->
     <aside v-if="showHomeScreenHint" class="hint">
       <p>
-        <strong>Am besten jetzt auf den Home-Bildschirm legen:</strong> im Safari-Menü auf „Teilen“ tippen, dann auf
-        „Zum Home-Bildschirm“. Dort bleiben die Zeiten dauerhaft gespeichert.
+        <strong>{{ t('homeScreen.title') }}</strong> {{ t('homeScreen.text') }}
       </p>
-      <p>Danach nur noch das Symbol „Zeitnahme“ benutzen. Zeiten aus Safari sind dort nicht zu sehen.</p>
-      <button type="button" @click="closeHomeScreenHint">Hinweis schließen</button>
+      <p>{{ t('homeScreen.afterwards') }}</p>
+      <button type="button" @click="closeHomeScreenHint">{{ t('homeScreen.close') }}</button>
     </aside>
 
     <ul>
-      <li v-for="row in rows" :key="row.id">#{{ row.seq }} {{ row.time }} {{ row.status }}</li>
+      <li v-for="row in rows" :key="row.id">#{{ row.seq }} {{ d(row.wallTs, 'clock') }} {{ t(`eventStatus.${row.status}`) }}</li>
     </ul>
   </main>
 </template>

@@ -59,6 +59,9 @@ public sealed partial class TimingBrowserTests(BrowserFixture browser) : IClassF
     /// <summary>A fresh browser context, that is a phone with empty storage and no service worker.</summary>
     private async Task<IBrowserContext> NewContextAsync(BrowserNewContextOptions? options = null)
     {
+        options ??= new();
+        // The page follows the language of the browser (ADR 0038); the tests look for the German texts.
+        options.Locale ??= "de-DE";
         var context = await browser.Browser.NewContextAsync(options);
         _cleanup.Add(new AsyncAction(() => context.CloseAsync()));
         return context;

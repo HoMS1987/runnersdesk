@@ -1,0 +1,26 @@
+{
+  "pageTitle": "RunnersDesk",
+  "status": {
+    "version": "Version {version}",
+    "connecting": "Connecting to the server …",
+    "retrying": "No connection to the server. Trying again …",
+    "settingsError": "Error in the settings: {message}"
+  },
+  "live": {
+    "heading": "Timing (test)",
+    "loadFailed": "The list could not be loaded",
+    "empty": "No times yet",
+    "device": "Device {device}: {taps}, {clock}",
+    "taps": "{count} time | {count} times",
+    "clock": "clock {offset} s (round trip {roundTrip} ms)",
+    "clockUnsynced": "clock not synchronised",
+    "approximate": "{time} (less precise)",
+    "columns": {
+      "device": "Device",
+      "number": "No.",
+      "time": "Time",
+      "phoneClock": "Phone clock",
+      "received": "Received"
+    }
+  }
+}

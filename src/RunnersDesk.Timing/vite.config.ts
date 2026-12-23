@@ -74,7 +74,7 @@ export default defineConfig(({ mode }) => ({
     // Components need a DOM; jsdom provides one without a browser
     environment: 'jsdom',
     include: ['src/**/*.spec.ts'],
-    // IndexedDB for the event store tests
+    // IndexedDB for the event store tests and translations for every mounted component
     setupFiles: ['src/test/setup.ts'],
     // The virtual module only exists inside the plugin's build; tests get a small stub instead.
     alias: {

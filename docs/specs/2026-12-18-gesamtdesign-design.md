@@ -147,9 +147,9 @@ Details und Quellen: [tech-analyse.md](../tech-analyse.md), Abschnitt 1 und 2.
 - **Mandanten:** Jeder Verein ist ein eigener Bereich, auch lokal **[V]**. Ein Server kann
   mehrere Vereine getrennt verwalten. Alle Tabellen mit Vereinsbezug tragen eine Vereins-ID,
   durchgesetzt über einen globalen Abfragefilter in EF Core **[V]**.
-- **Sprachen:** Oberfläche Deutsch und Englisch von Anfang an (i18n), weitere Sprachen später,
+- **Sprachen:** Oberfläche Deutsch und Englisch von Anfang an (i18n mit `vue-i18n`, [ADR 0038](../adrs/0038-uebersetzungen-mit-vue-i18n.md)), weitere Sprachen später,
   z. B. Polnisch **[V]**. Texte stehen nur in Übersetzungsdateien. Der übrige Code liefert Kürzel und Werte, keine
-  fertigen Texte **[V]**. Die Testoberflächen aus dem Durchstich haben noch feste deutsche Texte.
+  fertigen Texte **[V]**.
 
 ### 6.2 Betriebsarten
 

@@ -1,6 +1,7 @@
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from './App.vue'
+import { i18n } from './i18n'
 import { pwaState } from './pwa'
 import { openEventStore } from './timing/eventStore'
 import type { EventBackup } from './timing/eventBackup'
@@ -81,6 +82,22 @@ describe('App', () => {
     expect(a.text()).toContain('0 offen')
   })
 
+  it('speaks English when the language is English, down to times and numbers', async () => {
+    stubServer({ clock: true })
+    i18n.global.locale.value = 'en'
+    try {
+      const a = await open()
+      await tapButton(a)
+      await vi.waitFor(() => expect(a.get('li').text()).toMatch(/^#\d+ \d\d:\d\d:\d\d\.\d sent$/))
+      expect(a.get('button.tap').text()).toBe('Time')
+      expect(a.text()).toContain('Connected · 0 waiting')
+      expect(a.text()).toMatch(/Clock: [+-]\d+\.\d\d s/)
+      expect(a.text()).not.toMatch(/[äöüß]/)
+    } finally {
+      i18n.global.locale.value = 'de'
+    }
+  })
+
   // Anti-goal: never claim "übertragen" before the server stored it.
   it('shows gespeichert and 1 offen while the server is unreachable', async () => {
     stubServer({ offline: true })
@@ -125,7 +142,7 @@ describe('App', () => {
     stubServer({ upload: (ids) => json({ stored: [], rejected: ids.map((id) => ({ id, reason: 'invalid' })) }) })
     const a = await open()
     await tapButton(a)
-    await vi.waitFor(() => expect(a.text()).toContain('1 Zeiten vom Server abgelehnt'))
+    await vi.waitFor(() => expect(a.text()).toContain('1 Zeit vom Server abgelehnt'))
     expect(a.text()).toContain('abgelehnt')
   })
 

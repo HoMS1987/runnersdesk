@@ -113,8 +113,8 @@ describe('TimingLive', () => {
 
     const labels = wrapper.findAll('tbody tr').map((row) => row.find('td').text())
     expect(new Set(labels).size).toBe(2)
-    expect(wrapper.text()).toContain('Gerät aaaaaaaa: 1 Zeiten')
-    expect(wrapper.text()).toContain('Gerät bbbbbbbb: 1 Zeiten')
+    expect(wrapper.text()).toContain('Gerät aaaaaaaa: 1 Zeit,')
+    expect(wrapper.text()).toContain('Gerät bbbbbbbb: 1 Zeit,')
   })
 
   it('shows an empty state', async () => {
