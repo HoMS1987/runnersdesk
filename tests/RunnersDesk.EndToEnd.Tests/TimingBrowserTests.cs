@@ -138,6 +138,30 @@ public sealed partial class TimingBrowserTests(BrowserFixture browser) : IClassF
         overview.Taps.Select(t => t.Seq).Should().OnlyHaveUniqueItems();
     }
 
+    // Design 6.13: page and server agree on the format, and the lines reach the server without anyone asking for them.
+    [Fact]
+    public async Task PhoneLog_ReachesServer()
+    {
+        var (server, directory) = await StartServerAsync();
+        var page = await (await NewContextAsync()).NewPageAsync();
+        // The page sends its log every 30 s; its own clock lets the test skip that wait.
+        await page.Clock.InstallAsync();
+        await page.GotoAsync(new Uri(server.BaseAddress, "t/").ToString());
+        await TapButton(page).ClickAsync();
+        await Expect(Entries(page, "übertragen")).ToHaveCountAsync(1);
+
+        var answer = await page.RunAndWaitForResponseAsync(
+            () => page.Clock.RunForAsync(31_000), r => r.Url.EndsWith("/api/timing/log", StringComparison.Ordinal));
+
+        answer.Status.Should().Be(204);
+        var file = Directory.GetFiles(directory, "runnersdesk-*.log", SearchOption.AllDirectories).Should().ContainSingle().Subject;
+        // The server still has the file open for writing.
+        await using var stream = new FileStream(file, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
+        using var reader = new StreamReader(stream);
+        var log = await reader.ReadToEndAsync(TestContext.Current.CancellationToken);
+        log.Should().MatchRegex(@"Phone \W?[0-9a-f-]{36}\W? #\d+ \S+ \S+ \S+ app\.started").And.MatchRegex(@"upload\.done #\d+");
+    }
+
     // Case 2: the server stores the event but the answer is lost; the phone resends and must not create a second tap.
     [Fact]
     public async Task LostResponse_DoesNotDuplicate()

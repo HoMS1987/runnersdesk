@@ -17,6 +17,7 @@ import { isHomeScreenHintClosed, rememberHomeScreenHintClosed, shouldOfferHomeSc
 import { createLocalNetworkAccess, isLocalServer, type LocalAccessState, type LocalNetworkAccessEnvironment } from './timing/localNetworkAccess'
 import { createNetworkBinding, type NetworkBinding } from './timing/networkBinding'
 import { createPhoneLog, describeError, type PhoneLog } from './timing/phoneLog'
+import { createLogSender, type LogSender } from './timing/logSender'
 import { createSender, type BatchResult, type Sender } from './timing/sender'
 import { isNativeApp, loadServerAddress, normalizeServerAddress, saveServerAddress } from './timing/serverAddress'
 import { createScreenWakeLock, type WakeLockState } from './timing/wakeLock'
@@ -93,6 +94,7 @@ storeReady.catch(() => {})
 let refreshGeneration = 0
 let sender: Sender | undefined
 let sampler: ClockSampler | undefined
+let logSender: LogSender | undefined
 
 /** True inside the Android app; there the page does not come from the server (ADR 0018). */
 const nativeApp = isNativeApp()
@@ -348,6 +350,8 @@ async function tap(): Promise<void> {
 function startNetwork(): void {
   sender?.stop()
   sampler?.stop()
+  logSender?.stop()
+  logSender = undefined
   sender = undefined
   sampler = undefined
   // Before the first request, so that it already takes the right way.
@@ -361,6 +365,10 @@ function startNetwork(): void {
   log.add('server.set', serverForLog())
   sender = createSender({ store, baseUrl, onChange: onNetworkChange, onBatch: noteBatch })
   sampler = createClockSampler({ store, timeBase, sender, baseUrl, onChange: onNetworkChange })
+  // The log goes last: only while the server answers and no time is waiting.
+  const { deviceId } = store
+  const maySend = async () => currentConnection() === true && (await store!.counts()).saved === 0
+  logSender = createLogSender({ log, deviceId, maySend, baseUrl })
   // Events left 'saved' by an earlier session or tapped before the address was known go out now, even if
   // nothing is tapped and the clock endpoint fails.
   sender.trigger()
@@ -479,6 +487,7 @@ onUnmounted(() => {
   clearTimeout(flashTimer)
   sender?.stop()
   sampler?.stop()
+  logSender?.stop()
   window.removeEventListener('online', onOnline)
   document.removeEventListener('visibilitychange', onVisibility)
   window.removeEventListener('error', onUncaught)

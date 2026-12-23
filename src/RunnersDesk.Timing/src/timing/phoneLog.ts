@@ -39,6 +39,12 @@ export interface LogEntry {
   lastAt: number
 }
 
+/** A stored line with its running number, as it goes to the laptop. */
+export interface UnsentEntry extends LogEntry {
+  /** Grows with every line of this phone and is never used again. */
+  number: number
+}
+
 /**
  * Log on the phone (design 6.13): what happened around the times, for finding faults afterwards.
  *
@@ -49,6 +55,15 @@ export interface PhoneLog {
   add(code: LogCode, detail?: string): void
   /** The whole log as text, oldest line first. Never rejects: without storage it holds what this run noted. */
   text(): Promise<string>
+  /**
+   * The oldest lines the laptop does not have yet. Never rejects; without storage there are none.
+   *
+   * @remarks A line that may already be on its way must not change any more, so the same thing happening again
+   * starts a new line from here on.
+   */
+  unsent(limit: number): Promise<UnsentEntry[]>
+  /** Remembers that the laptop has every line up to this number. Never rejects. */
+  markSent(number: number): Promise<void>
   /** Closes the database after the writes that are already queued. */
   close(): void
 }
@@ -68,6 +83,8 @@ export interface PhoneLogOptions {
 /** Schema of the log database; the key grows with every line. */
 export interface LogDb extends DBSchema {
   entries: { key: number; value: LogEntry }
+  /** Holds the number of the last line the laptop has, under {@link SENT_KEY}. */
+  state: { key: string; value: number }
 }
 
 /**
@@ -75,6 +92,9 @@ export interface LogDb extends DBSchema {
  * together with the days of trying out before it.
  */
 const MAX_ENTRIES = 2000
+
+/** Key of the only record in `state`. */
+const SENT_KEY = 'sent'
 
 /** Longest detail; a longer text would be a stack trace or page content nobody asked for. */
 const MAX_DETAIL = 300
@@ -84,9 +104,10 @@ const READ_TIMEOUT_MS = 3000
 
 /** Opens the log database and creates it on first use. */
 function openLogDb(name: string): Promise<IDBPDatabase<LogDb>> {
-  return openDB<LogDb>(name, 1, {
-    upgrade(db) {
-      db.createObjectStore('entries', { autoIncrement: true })
+  return openDB<LogDb>(name, 2, {
+    upgrade(db, oldVersion) {
+      if (oldVersion < 1) db.createObjectStore('entries', { autoIncrement: true })
+      db.createObjectStore('state')
     },
   })
 }
@@ -174,6 +195,32 @@ export function createPhoneLog(options: PhoneLogOptions = {}): PhoneLog {
       const stored = await Promise.race([readStored().catch(() => []), timeout])
       clearTimeout(timer)
       return [...stored, ...unwritten].map(formatEntry).join('\n')
+    },
+
+    async unsent(limit) {
+      latest = undefined
+      try {
+        await queue
+        const tx = (await db).transaction(['entries', 'state'])
+        const sent = (await tx.objectStore('state').get(SENT_KEY)) ?? 0
+        const lines: UnsentEntry[] = []
+        let cursor = await tx.objectStore('entries').openCursor(IDBKeyRange.lowerBound(sent, true))
+        while (cursor && lines.length < limit) {
+          lines.push({ number: cursor.key, ...cursor.value })
+          cursor = await cursor.continue()
+        }
+        return lines
+      } catch {
+        return []
+      }
+    },
+
+    async markSent(number) {
+      try {
+        await (await db).put('state', number, SENT_KEY)
+      } catch {
+        // The lines go out once more; the laptop sees it by their numbers.
+      }
     },
 
     close() {
