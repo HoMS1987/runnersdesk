@@ -1,0 +1,61 @@
+{
+  "pageTitle": "RunnersDesk timing",
+  "heading": "RunnersDesk timing (test)",
+  "header": {
+    "connected": "Connected",
+    "disconnected": "No connection",
+    "open": "{count} waiting",
+    "rejected": "{count} time refused by the server | {count} times refused by the server",
+    "clock": "Clock: {offset} s (round trip {roundTrip} ms)",
+    "clockUnsynced": "Clock not synchronised",
+    "offlineReady": "Ready to start offline",
+    "offlineUnavailable": "Cannot start offline",
+    "newVersion": "New version the next time you open this"
+  },
+  "backup": {
+    "write": "Backup file not written",
+    "read": "Backup file not readable"
+  },
+  "screen": {
+    "held": "Screen stays on",
+    "waiting": "Tap to keep the screen on",
+    "unavailable": "The screen may turn off: set the automatic lock of the phone as long as possible"
+  },
+  "storage": {
+    "app": "Stored in the app",
+    "persistent": "Storage is permanent",
+    "temporary": "Storage is not permanent"
+  },
+  "server": {
+    "label": "Address of the server",
+    "save": "Save",
+    "invalid": "Not a valid address, for example {example}",
+    "current": "Server: {address}",
+    "change": "Change server"
+  },
+  "tap": {
+    "button": "Time",
+    "failed": "The time could not be saved"
+  },
+  "eventStatus": {
+    "saved": "saved",
+    "confirmed": "sent",
+    "rejected": "refused"
+  },
+  "localAccess": {
+    "askTitle": "One permission is missing:",
+    "askText": "To send your times to the laptop, the app needs access to devices on the Wi-Fi. The phone will ask in a moment, please agree there.",
+    "continue": "Continue",
+    "refusedTitle": "The app is not allowed to reach the laptop.",
+    "refusedText": "Your times stay saved on the phone until you allow access to devices on the Wi-Fi.",
+    "askAgain": "Ask again",
+    "settingsText": "Allow access under “Permissions” in the settings of the app, then come back here.",
+    "openSettings": "Open settings"
+  },
+  "homeScreen": {
+    "title": "Best put this on the home screen now:",
+    "text": "tap “Share” in the Safari menu, then “Add to Home Screen”. Times are stored permanently there.",
+    "afterwards": "After that, use only the icon “Zeitnahme”. Times from Safari do not appear there.",
+    "close": "Close hint"
+  }
+}

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { onMounted, onUnmounted, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
 import TimingLive from './TimingLive.vue'
 
 /** Answer of GET /api/status (see Program.cs on the server). */
@@ -10,6 +11,8 @@ interface Status {
   /** Message when runnersdesk.toml is invalid while the server runs on the last valid values (ADR 0024); else null. */
   settingsError: string | null
 }
+
+const { t } = useI18n()
 
 // The browser often opens before the server is ready, and the server can be away for a moment;
 // keep asking until it answers.
@@ -44,10 +47,10 @@ onUnmounted(() => clearTimeout(retry))
 <template>
   <main>
     <h1>RunnersDesk</h1>
-    <p v-if="status">Version {{ status.version }}</p>
-    <p v-else-if="failed">Keine Verbindung zum Server. Neuer Versuch läuft …</p>
-    <p v-else>Verbinde mit dem Server …</p>
-    <p v-if="status?.settingsError" role="alert">Fehler in den Einstellungen: {{ status.settingsError }}</p>
+    <p v-if="status">{{ t('status.version', { version: status.version }) }}</p>
+    <p v-else-if="failed">{{ t('status.retrying') }}</p>
+    <p v-else>{{ t('status.connecting') }}</p>
+    <p v-if="status?.settingsError" role="alert">{{ t('status.settingsError', { message: status.settingsError }) }}</p>
   </main>
   <!-- Raw live list of timing events below the status page (Spec 6.4) -->
   <TimingLive />

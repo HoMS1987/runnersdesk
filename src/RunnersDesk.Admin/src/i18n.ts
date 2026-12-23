@@ -1,0 +1,60 @@
+import { createI18n } from 'vue-i18n'
+import de from './locales/de.json'
+import en from './locales/en.json'
+
+/** Languages with a translation file (A-95). A new one needs its file, an entry in `messages` and one here. */
+export const languages = ['de', 'en'] as const
+
+/** A language of the interface. */
+export type Language = (typeof languages)[number]
+
+/**
+ * Picks the first language the person prefers and we have. English is the fallback, because someone whose browser
+ * uses neither is more likely to read English than German.
+ * @param preferred Language tags in order of preference, as in `navigator.languages`, e.g. `de-AT`.
+ */
+export function pickLanguage(preferred: readonly string[]): Language {
+  for (const tag of preferred) {
+    const language = languages.find((l) => l === tag.toLowerCase().split('-')[0])
+    if (language) return language
+  }
+  return 'en'
+}
+
+/** Clock time with tenths. Intl cuts them instead of rounding, so 59.96 s never shows as 60.0. */
+const clock = {
+  hour: '2-digit',
+  minute: '2-digit',
+  second: '2-digit',
+  fractionalSecondDigits: 1,
+  hourCycle: 'h23',
+} as const
+
+/** Difference between two clocks in seconds, always with a sign. */
+const offset = { minimumFractionDigits: 2, maximumFractionDigits: 2, signDisplay: 'always' } as const
+
+/** Translations and formats for the whole page. Components get them with `useI18n()`. */
+export const i18n = createI18n({
+  legacy: false,
+  locale: pickLanguage(navigator.languages) as Language,
+  fallbackLocale: 'en',
+  // The type makes the build fail when English misses a text; the test compares both directions.
+  messages: { de, en } satisfies Record<Language, typeof de>,
+  datetimeFormats: { de: { clock }, en: { clock } },
+  numberFormats: { de: { offset }, en: { offset } },
+})
+
+/** Sets title and language of the document; screen readers choose their voice by the language. */
+export function applyToDocument(): void {
+  document.documentElement.lang = i18n.global.locale.value
+  document.title = i18n.global.t('pageTitle')
+}
+
+/**
+ * Seconds for the format `offset`.
+ * @param offsetMs Clock difference in ms.
+ * @returns The value rounded to hundredths. A tiny negative one becomes 0, so it shows as "+0.00" and not "-0.00".
+ */
+export function offsetSeconds(offsetMs: number): number {
+  return Number((offsetMs / 1000).toFixed(2)) || 0
+}

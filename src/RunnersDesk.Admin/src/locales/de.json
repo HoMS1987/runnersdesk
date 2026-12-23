@@ -1,0 +1,26 @@
+{
+  "pageTitle": "RunnersDesk",
+  "status": {
+    "version": "Version {version}",
+    "connecting": "Verbinde mit dem Server …",
+    "retrying": "Keine Verbindung zum Server. Neuer Versuch läuft …",
+    "settingsError": "Fehler in den Einstellungen: {message}"
+  },
+  "live": {
+    "heading": "Zeitnahme (Test)",
+    "loadFailed": "Liste konnte nicht geladen werden",
+    "empty": "Noch keine Zeiten",
+    "device": "Gerät {device}: {taps}, {clock}",
+    "taps": "{count} Zeit | {count} Zeiten",
+    "clock": "Uhr {offset} s (Laufzeit {roundTrip} ms)",
+    "clockUnsynced": "Uhr nicht abgeglichen",
+    "approximate": "{time} (ungenauer)",
+    "columns": {
+      "device": "Gerät",
+      "number": "Nr.",
+      "time": "Zeit",
+      "phoneClock": "Handyuhr",
+      "received": "Empfangen"
+    }
+  }
+}

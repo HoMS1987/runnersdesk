@@ -61,6 +61,8 @@ newer one has changed.
 
 There is no transfer of existing data from one database to the other yet.
 
+Texts of the interface live only in `src/locales/de.json` and `src/locales/en.json` of each interface (ADR 0038). Add a text to both files; a test fails if one is missing or if a template contains fixed text.
+
 Each database has its own migrations. After a change to the model, create both, from `src/RunnersDesk.Server`:
 
 ```

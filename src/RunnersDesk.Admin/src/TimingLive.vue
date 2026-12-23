@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { HubConnectionBuilder } from '@microsoft/signalr'
 import { computed, onMounted, onUnmounted, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
+import { offsetSeconds } from './i18n'
 
 /** Precision of a server time (Spec 6.4): Exact = measured clock, Approximate = estimated, Unsynced = no clock sample. */
 type Precision = 'Exact' | 'Approximate' | 'Unsynced'
@@ -65,6 +67,8 @@ const props = defineProps<{
   /** Creates the hub connection; defaults to the real one. Tests inject a fake. */
   connect?: () => HubLike
 }>()
+
+const { t, d, n } = useI18n()
 
 /** Minimum distance between two loads (Spec 6.4): many taps in a burst must not flood the server. */
 const reloadIntervalMs = 1000
@@ -182,34 +186,23 @@ function shortDevice(deviceId: string): string {
   return deviceId.slice(-8)
 }
 
-/** Formats a Unix time in ms as local HH:MM:SS,s with one decimal (tenths are cut, not rounded, so 59.96 s never shows 60,0). */
-function formatTime(ms: number): string {
-  const d = new Date(ms)
-  const two = (n: number) => String(n).padStart(2, '0')
-  return `${two(d.getHours())}:${two(d.getMinutes())}:${two(d.getSeconds())},${Math.floor(d.getMilliseconds() / 100)}`
-}
-
 /** Server time column: the time, a hint when it is only estimated, or the reason it is missing. */
 function formatServerTime(tap: TapView): string {
-  if (tap.serverTime === null) return 'Uhr nicht abgeglichen'
-  return tap.precision === 'Approximate' ? `${formatTime(tap.serverTime)} (ungenauer)` : formatTime(tap.serverTime)
-}
-
-/** Formats the clock offset in seconds with sign and German comma, as the phone does, e.g. "+0,03". */
-function formatOffset(offsetMs: number): string {
-  const text = (offsetMs / 1000).toFixed(2)
-  // A value that rounds to zero is shown as "+0,00" rather than "-0,00".
-  const signed = Number(text) === 0 ? '+0.00' : offsetMs < 0 ? text : `+${text}`
-  return signed.replace('.', ',')
+  if (tap.serverTime === null) return t('live.clockUnsynced')
+  const time = d(tap.serverTime, 'clock')
+  return tap.precision === 'Approximate' ? t('live.approximate', { time }) : time
 }
 
 /** Summary line of one device. */
 function deviceLine(device: DeviceView): string {
   const clock =
     device.lastOffsetMs === null || device.lastRttMs === null
-      ? 'Uhr nicht abgeglichen'
-      : `Uhr ${formatOffset(device.lastOffsetMs)} s (Laufzeit ${Math.round(device.lastRttMs)} ms)`
-  return `Gerät ${shortDevice(device.deviceId)}: ${device.tapCount} Zeiten, ${clock}`
+      ? t('live.clockUnsynced')
+      : t('live.clock', {
+          offset: n(offsetSeconds(device.lastOffsetMs), 'offset'),
+          roundTrip: Math.round(device.lastRttMs),
+        })
+  return t('live.device', { device: shortDevice(device.deviceId), taps: t('live.taps', device.tapCount), clock })
 }
 
 const hasTaps = computed(() => (overview.value?.taps.length ?? 0) > 0)
@@ -217,19 +210,19 @@ const hasTaps = computed(() => (overview.value?.taps.length ?? 0) > 0)
 
 <template>
   <section>
-    <h2>Zeitnahme (Test)</h2>
-    <p v-if="loadFailed" role="alert">Liste konnte nicht geladen werden</p>
+    <h2>{{ t('live.heading') }}</h2>
+    <p v-if="loadFailed" role="alert">{{ t('live.loadFailed') }}</p>
     <ul v-if="overview?.devices.length">
       <li v-for="device in overview.devices" :key="device.deviceId">{{ deviceLine(device) }}</li>
     </ul>
     <table v-if="hasTaps">
       <thead>
         <tr>
-          <th>Gerät</th>
-          <th>Nr.</th>
-          <th>Zeit</th>
-          <th>Handyuhr</th>
-          <th>Empfangen</th>
+          <th>{{ t('live.columns.device') }}</th>
+          <th>{{ t('live.columns.number') }}</th>
+          <th>{{ t('live.columns.time') }}</th>
+          <th>{{ t('live.columns.phoneClock') }}</th>
+          <th>{{ t('live.columns.received') }}</th>
         </tr>
       </thead>
       <tbody>
@@ -237,12 +230,12 @@ const hasTaps = computed(() => (overview.value?.taps.length ?? 0) > 0)
           <td>{{ shortDevice(tap.deviceId) }}</td>
           <td>{{ tap.seq }}</td>
           <td>{{ formatServerTime(tap) }}</td>
-          <td>{{ formatTime(tap.wallTs) }}</td>
-          <td>{{ formatTime(tap.receivedAt) }}</td>
+          <td>{{ d(tap.wallTs, 'clock') }}</td>
+          <td>{{ d(tap.receivedAt, 'clock') }}</td>
         </tr>
       </tbody>
     </table>
-    <p v-else-if="overview">Noch keine Zeiten</p>
+    <p v-else-if="overview">{{ t('live.empty') }}</p>
   </section>
 </template>
 
