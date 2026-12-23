@@ -28,5 +28,6 @@ Hersteller wären aufwendig und müssten dauerhaft gepflegt werden. Grundlage:
 - Live-Übertragung aus fremden Systemen gibt es damit zunächst nicht.
 - Dateien mit Uhrzeiten brauchen die passende Startzeit. Weicht die Uhr des fremden Systems ab, muss sich ein
   Versatz eintragen lassen.
+- Ergänzung vom 2026-12-23: Eine direkte Anbindung oder ein eigenes Zeitmesssystem bleibt für später möglich **[E]**, beschlossen ist nichts davon. Sie wäre eine weitere Quelle im Ereignisprotokoll und bräuchte einen eigenen ADR. Siehe [Feature-Ideen](../feature-ideen.md), Abschnitt H.
 
 Siehe auch: [Gesamtdesign](../specs/2026-12-18-gesamtdesign-design.md)
