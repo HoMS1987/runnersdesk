@@ -125,6 +125,7 @@ Versuch mit HTTPS einen neuen Namen. Alle Angaben **[getestet]**.
    [`bindProcessToNetwork`](https://developer.android.com/reference/android/net/ConnectivityManager) **[belegt]**, und
    auf dem Testhandy hält die Verbindung damit **[getestet]**. Eine Webseite im Browser hat diese Möglichkeit nicht.
 5. Startet RunnersDesk den Hotspot später selbst, bietet sich als Quelle diese Reihenfolge an: Bluetooth-Adapter, gespeichertes WLAN, virtueller Adapter. Der virtuelle Adapter ist die Reserve, weil er Administratorrechte braucht, dauerhaft in Windows bleibt und wie eine Internetverbindung aussieht. Die Abschaltung nach 5 Minuten sollte die Software für die Veranstaltung aussetzen und danach wieder einschalten.
+6. Die Software soll den Hotspot während der Veranstaltung überwachen, weil er auch aus anderen Gründen ausgehen kann, etwa durch Standby oder von Hand **[E]**. Den Zustand liefert dieselbe Windows-Schnittstelle, mit der die Testskripte ihn gelesen haben **[getestet]**. Ein automatischer Neustart nach einem Ausfall ist noch nicht geprüft und gehört in die Generalprobe.
 5. Beantwortet der Laptop den Namen selbst (B″), entfällt die Abhängigkeit von mobilen Daten **[getestet]**. Die `hosts`-Datei zu ändern verlangt Administratorrechte. Die Software müsste das einmalig bei der Installation erledigen.
 
 ## Vergleich
