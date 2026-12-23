@@ -311,6 +311,8 @@ Handys und Laptop brauchen ein gemeinsames WLAN, aber kein Internet. Reihenfolge
    - Der „Mobile Hotspot“ von Windows teilt laut Microsoft eine bestehende Internetverbindung. Ohne eine solche
      Verbindung startet er nach mehreren Quellen oft nicht. Im Test vom 22.12.2026 ging er mit der LAN-Verbindung
      aus; über einen anderen aktiven Adapter gestartet, lief er ohne Internet weiter.
+   - Auf einem Surface Pro 7 startete er am 23.12.2026 per Programm ganz ohne Internet, ohne Zusatzgerät und ohne Administratorrechte. Windows schaltet ihn nach 5 Minuten ohne Handy ab; das lässt sich aussetzen. Offen ist der Betrieb über Stunden mit mehreren Handys **[O]**.
+   - Startet die Software den Hotspot später selbst, überwacht sie auch, dass er an bleibt **[E]**. Geht er aus, startet sie ihn von selbst neu und zeigt am Laptop eine deutliche Meldung, wenn das nicht gelingt **[V]**. Die Handys sammeln die Zeiten währenddessen weiter.
    - Windows bietet Programmen eine eigene Schnittstelle (Wi-Fi Direct im „Legacy Mode“), mit der der Laptop
      als normaler Zugangspunkt auftritt. Damit könnte die Software das WLAN selbst starten. Ob das mit
      üblichen WLAN-Karten und mehreren Handys stabil läuft, zeigt ein Test **[O]**.

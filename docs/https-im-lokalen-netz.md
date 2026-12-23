@@ -10,7 +10,7 @@ Stand: 23.12.2026, Recherche und Ergebnisse des Spikes, keine Entscheidung
 - Das Plex-Modell braucht am Ziel keine Internetverbindung für das Zertifikat, wohl aber eine **Namensauflösung (DNS)** für den Namen des Laptops; ohne DNS findet das Handy den Laptop nicht, auch wenn der Service Worker die Seite offline startet **[Einschätzung]**. Ohne Internet am Ziel geht das nur über den Router des Vereins oder den Laptop als DNS-Server; auf dem iPhone übernehmen mobile Daten die Auflösung, auf dem Android-Testhandy nicht **[getestet]**.
 - Öffentliche Zertifikate laufen immer kürzer: höchstens 200 Tage seit 15.03.2026, 100 Tage ab 15.03.2027, 47 Tage ab 15.03.2029; Let's Encrypt stellt ab 10.02.2027 nur noch 64 Tage aus. Der Laptop muss also wenige Wochen vor jedem Lauf online gewesen sein **[belegt]**.
 - Wake Lock gibt es in Safari seit 16.4, in Web-Apps vom Home-Bildschirm erst seit iOS 18.4; dauerhafter Speicher wird auf iOS vor allem Home-Bildschirm-Web-Apps gewährt, und seit iOS 26 öffnet jedes Lesezeichen auf dem Home-Bildschirm standardmäßig als Web-App **[belegt]**.
-- **Empfehlung [Einschätzung]:** HTTP bleibt die Basis. Ist der Laptop selbst der Hotspot, kann er den Namen beantworten, und HTTPS geht ganz ohne Internet **[getestet]**. Ein Surface Pro 7 startete den Hotspot ohne Internet und ohne Zusatzgerät; offen ist, ob er mit Handys über Stunden stabil bleibt (Abschnitt „Offene Fragen“).
+- **Empfehlung [Einschätzung]:** HTTP bleibt die Basis. Ist der Laptop selbst der Hotspot, kann er den Namen beantworten, und HTTPS geht ganz ohne Internet **[getestet]**. Ein Surface Pro 7 startete den Hotspot ohne Internet und ohne Zusatzgerät und hielt ihn auch 7 Minuten ohne Handy, nachdem die Abschaltung von Windows ausgesetzt war **[getestet]**; offen ist, ob er mit Handys über Stunden stabil bleibt (Abschnitt „Offene Fragen“).
 - Vorgabe des Eigentümers: Am Handy soll das Scannen des QR-Codes reichen; die Seite als Lesezeichen oder Web-App abzulegen ist gerade noch zumutbar, mehr nicht **[E]** (Abschnitt „Vorgabe: am Handy nur der QR-Code“).
 
 ## Vorgabe: am Handy nur der QR-Code
@@ -105,6 +105,10 @@ Versuch mit HTTPS einen neuen Namen. Alle Angaben **[getestet]**.
   Internet gestartet (per Skript über die Windows-Schnittstelle, hier ein Xbox-Funkadapter), lief er ohne Internet weiter
   **[getestet]**.
 - **Hotspot auf einem normalen Laptop (23.12.2026):** Ein Surface Pro 7 mit nur einem WLAN-Adapter bestand beide Fälle **[getestet]**: Mit Internet gestartet, blieb der Hotspot nach dem Trennen des WLANs an. Ganz ohne Internet startete er per Skript über das Profil des Bluetooth-Adapters, der nicht verbunden war. Beobachtet wurden jeweils 40 Sekunden, ohne verbundene Handys.
+- **Quelle für den Start ohne Internet (23.12.2026):** Windows verlangt beim Start ein Verbindungsprofil als Quelle, es muss aber nicht verbunden sein. Auf dem Surface gingen der Bluetooth-Adapter, ein gespeichertes WLAN außer Reichweite und ein virtueller Adapter (Microsoft KM-TEST Loopbackadapter), jeweils 20 Sekunden beobachtet **[getestet]**. Bluetooth und das gespeicherte WLAN brauchen keine Administratorrechte. Ein neu angelegtes, nie verbundenes WLAN-Profil führte Windows auf dem PC nicht als Quelle auf. Eine LAN-Buchse ohne Kabel ist nicht geprüft.
+- **Virtueller Adapter:** Ein Skript mit Administratorrechten legte ihn in einer Sekunde an und entfernte ihn wieder **[getestet]**. Solange er da war und das WLAN getrennt, nannte Windows ihn als Internetverbindung, obwohl es keine gab.
+- **Abschaltung ohne Handy:** Windows schaltete den Hotspot nach 5 Minuten ohne verbundenes Gerät ab **[getestet]**, wie von [Microsoft](https://learn.microsoft.com/en-us/uwp/api/windows.networking.networkoperators.networkoperatortetheringmanager.isnoconnectionstimeoutenabled) beschrieben. Mit [`DisableNoConnectionsTimeout`](https://learn.microsoft.com/en-us/uwp/api/windows.networking.networkoperators.networkoperatortetheringmanager.disablenoconnectionstimeout) (ab Windows 10, Version 2004) blieb er die ganzen beobachteten 7 Minuten an, ohne Administratorrechte **[getestet]**. Ob die Einstellung einen Neustart übersteht, ist nicht geprüft.
+- **WLAN kommt zurück:** Verband sich das Surface bei laufendem Hotspot wieder mit dem WLAN mit Internet, blieb der Hotspot an, 20 Sekunden beobachtet **[getestet]**.
 - **FRITZ!Box:** Der Rebind-Schutz blockierte den Namen, bis eine Ausnahme eingetragen war **[getestet]**.
 
 ### Folgerungen
@@ -120,6 +124,8 @@ Versuch mit HTTPS einen neuen Namen. Alle Angaben **[getestet]**.
    Internet oder hinter einem VPN bleibt der normale Weg des Handys. Android bietet dafür
    [`bindProcessToNetwork`](https://developer.android.com/reference/android/net/ConnectivityManager) **[belegt]**, und
    auf dem Testhandy hält die Verbindung damit **[getestet]**. Eine Webseite im Browser hat diese Möglichkeit nicht.
+5. Startet RunnersDesk den Hotspot später selbst, bietet sich als Quelle diese Reihenfolge an: Bluetooth-Adapter, gespeichertes WLAN, virtueller Adapter. Der virtuelle Adapter ist die Reserve, weil er Administratorrechte braucht, dauerhaft in Windows bleibt und wie eine Internetverbindung aussieht. Die Abschaltung nach 5 Minuten sollte die Software für die Veranstaltung aussetzen und danach wieder einschalten.
+6. Die Software soll den Hotspot während der Veranstaltung überwachen, weil er auch aus anderen Gründen ausgehen kann, etwa durch Standby oder von Hand **[E]**. Den Zustand liefert dieselbe Windows-Schnittstelle, mit der die Testskripte ihn gelesen haben **[getestet]**. Ein automatischer Neustart nach einem Ausfall ist noch nicht geprüft und gehört in die Generalprobe.
 5. Beantwortet der Laptop den Namen selbst (B″), entfällt die Abhängigkeit von mobilen Daten **[getestet]**. Die `hosts`-Datei zu ändern verlangt Administratorrechte. Die Software müsste das einmalig bei der Installation erledigen.
 
 ## Vergleich
@@ -293,7 +299,7 @@ Router mit eigenem DNS-Eintrag und das selbst signierte Zertifikat.
 - Ist `isSecureContext` in Safari nach einer übergangenen Zertifikatswarnung wahr, und geht dann Wake Lock?
 - Fragt Chrome mit Local Network Access nach, wenn eine Seite von einer privaten IP unter öffentlichem Namen an denselben Ursprung sendet?
 - Welchen Router bringen Vereine mit, und kann er einen lokalen DNS-Eintrag für eine fremde Domain? Kann die FRITZ!Box eine ganze Domain vom Rebind-Schutz ausnehmen?
-- Bleibt der Hotspot eines **normalen Laptops** ohne Internet auch über mehrere Stunden und mit mehreren Handys an, auch nach Pausen ohne verbundenes Handy und nach dem Standby? Auf dem Surface Pro 7 startet er **[getestet]**.
+- Bleibt der Hotspot eines **normalen Laptops** ohne Internet auch über mehrere Stunden und mit mehreren Handys an, und übersteht er Zuklappen und Standby? Auf dem Surface Pro 7 startet er und bleibt 7 Minuten ohne Handy an **[getestet]**. Geplant ist eine Generalprobe über etwa eine Stunde, mit Server, Zertifikat und Namenseintrag auf dem Surface.
 - Geht HTTPS mit dem Laptop als DNS auch im Browser auf Android, wenn mobile Daten aus sind?
 - Lizenz und Eignung eines vorhandenen DNS-Servers für Namen mit eingebetteter IP (sslip.io o. ä.); OSI-Lizenz ist Bedingung.
 - Wer akzeptiert die Nutzungsbedingungen von Let's Encrypt, wenn jede Installation ein eigenes Konto hat?
