@@ -10,7 +10,7 @@ Stand: 23.12.2026, Recherche und Ergebnisse des Spikes, keine Entscheidung
 - Das Plex-Modell braucht am Ziel keine Internetverbindung für das Zertifikat, wohl aber eine **Namensauflösung (DNS)** für den Namen des Laptops; ohne DNS findet das Handy den Laptop nicht, auch wenn der Service Worker die Seite offline startet **[Einschätzung]**. Ohne Internet am Ziel geht das nur über den Router des Vereins oder den Laptop als DNS-Server; auf dem iPhone übernehmen mobile Daten die Auflösung, auf dem Android-Testhandy nicht **[getestet]**.
 - Öffentliche Zertifikate laufen immer kürzer: höchstens 200 Tage seit 15.03.2026, 100 Tage ab 15.03.2027, 47 Tage ab 15.03.2029; Let's Encrypt stellt ab 10.02.2027 nur noch 64 Tage aus. Der Laptop muss also wenige Wochen vor jedem Lauf online gewesen sein **[belegt]**.
 - Wake Lock gibt es in Safari seit 16.4, in Web-Apps vom Home-Bildschirm erst seit iOS 18.4; dauerhafter Speicher wird auf iOS vor allem Home-Bildschirm-Web-Apps gewährt, und seit iOS 26 öffnet jedes Lesezeichen auf dem Home-Bildschirm standardmäßig als Web-App **[belegt]**.
-- **Empfehlung [Einschätzung]:** HTTP bleibt die Basis. Ist der Laptop selbst der Hotspot, kann er den Namen beantworten, und HTTPS geht ganz ohne Internet **[getestet]**. Offen ist, ob ein normaler Laptop den Hotspot ohne Internet betreiben kann (Abschnitt „Offene Fragen“).
+- **Empfehlung [Einschätzung]:** HTTP bleibt die Basis. Ist der Laptop selbst der Hotspot, kann er den Namen beantworten, und HTTPS geht ganz ohne Internet **[getestet]**. Ein Surface Pro 7 startete den Hotspot ohne Internet und ohne Zusatzgerät; offen ist, ob er mit Handys über Stunden stabil bleibt (Abschnitt „Offene Fragen“).
 - Vorgabe des Eigentümers: Am Handy soll das Scannen des QR-Codes reichen; die Seite als Lesezeichen oder Web-App abzulegen ist gerade noch zumutbar, mehr nicht **[E]** (Abschnitt „Vorgabe: am Handy nur der QR-Code“).
 
 ## Vorgabe: am Handy nur der QR-Code
@@ -27,7 +27,7 @@ selbst signierte Zertifikat (E), weil jede Warnung weggeklickt werden muss. Was 
 | A. HTTP wie heute | QR-Code | keine | funktioniert, aber auf dem iPhone ohne Offline-Start, dauerhaften Speicher und Wake Lock |
 | B. Plex-Modell, Namensauflösung über mobile Daten | QR-Code, optional Home-Bildschirm | Handys mit mobilen Daten | iPhone: geht; Android-Testhandy: geht nicht **[getestet]** |
 | B′. Plex-Modell, Namensauflösung am Router des Vereins | QR-Code, optional Home-Bildschirm | eigener Router mit lokalem DNS-Eintrag, einmal eingerichtet | scheidet aus, Router-Einrichtung zu kompliziert **[E]** |
-| B″. Plex-Modell, Laptop als Hotspot und DNS | QR-Code, optional Home-Bildschirm | Hotspot läuft ohne Internet | Laptop als DNS: geht; Hotspot ohne Internet nur mit Umweg **[getestet]** |
+| B″. Plex-Modell, Laptop als Hotspot und DNS | QR-Code, optional Home-Bildschirm | Hotspot läuft ohne Internet | Laptop als DNS: geht; Hotspot ohne Internet: startet per Skript **[getestet]** |
 | H′. App Clip für iOS (Mini-App, die ein QR-Code ohne Installation öffnet) | QR-Code | keine | Idee, nicht recherchiert; braucht eine vollständige App im App Store, macOS zum Bauen und 99 USD im Jahr **[ungeprüft]** |
 
 Weitere Festlegungen des Eigentümers vom 22.12.2026 **[E]**:
@@ -103,7 +103,8 @@ Versuch mit HTTPS einen neuen Namen. Alle Angaben **[getestet]**.
 
 - **Windows-Hotspot:** Über die LAN-Verbindung gestartet, ging er mit ihr aus. Über einen anderen aktiven Adapter ohne
   Internet gestartet (per Skript über die Windows-Schnittstelle, hier ein Xbox-Funkadapter), lief er ohne Internet weiter
-  **[getestet]**. Ein normaler Laptop hat so einen Adapter meist nicht.
+  **[getestet]**.
+- **Hotspot auf einem normalen Laptop (23.12.2026):** Ein Surface Pro 7 mit nur einem WLAN-Adapter bestand beide Fälle **[getestet]**: Mit Internet gestartet, blieb der Hotspot nach dem Trennen des WLANs an. Ganz ohne Internet startete er per Skript über das Profil des Bluetooth-Adapters, der nicht verbunden war. Beobachtet wurden jeweils 40 Sekunden, ohne verbundene Handys.
 - **FRITZ!Box:** Der Rebind-Schutz blockierte den Namen, bis eine Ausnahme eingetragen war **[getestet]**.
 
 ### Folgerungen
@@ -292,7 +293,7 @@ Router mit eigenem DNS-Eintrag und das selbst signierte Zertifikat.
 - Ist `isSecureContext` in Safari nach einer übergangenen Zertifikatswarnung wahr, und geht dann Wake Lock?
 - Fragt Chrome mit Local Network Access nach, wenn eine Seite von einer privaten IP unter öffentlichem Namen an denselben Ursprung sendet?
 - Welchen Router bringen Vereine mit, und kann er einen lokalen DNS-Eintrag für eine fremde Domain? Kann die FRITZ!Box eine ganze Domain vom Rebind-Schutz ausnehmen?
-- Startet der Windows-Hotspot auf einem **normalen Laptop** ohne Internet, und bleibt er an? Auf dem PC ging das nur mit einem zweiten Funkadapter. Zu prüfen am Surface des Eigentümers.
+- Bleibt der Hotspot eines **normalen Laptops** ohne Internet auch über mehrere Stunden und mit mehreren Handys an, auch nach Pausen ohne verbundenes Handy und nach dem Standby? Auf dem Surface Pro 7 startet er **[getestet]**.
 - Geht HTTPS mit dem Laptop als DNS auch im Browser auf Android, wenn mobile Daten aus sind?
 - Lizenz und Eignung eines vorhandenen DNS-Servers für Namen mit eingebetteter IP (sslip.io o. ä.); OSI-Lizenz ist Bedingung.
 - Wer akzeptiert die Nutzungsbedingungen von Let's Encrypt, wenn jede Installation ein eigenes Konto hat?
