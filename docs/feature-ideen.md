@@ -1,6 +1,6 @@
 # Feature-Ideen: was es so noch nicht gibt
 
-Stand: 18.12.2026. Die Ideen beruhen auf der [Marktanalyse](marktanalyse.md). „Gibt es noch nicht“
+Stand: 23.12.2026. Die Ideen beruhen auf der [Marktanalyse](marktanalyse.md). „Gibt es noch nicht“
 heißt: in den recherchierten Lösungen nicht gefunden. Ein Nachweis, dass es das nirgends gibt, ist
 das nicht, und ob Vereine dafür Bedarf haben, ist ungeprüft.
 
@@ -14,8 +14,8 @@ das nicht, und ob Vereine dafür Bedarf haben, ist ungeprüft.
   (Abschnitt B).
 - Urkunden, Online-Anmeldung mit Bezahlung, Helferplanung und Chip-Zeitmessung decken andere Lösungen schon gut ab
   (Abschnitt C).
-- Für später notiert sind die Ankündigung von Läufern vor dem Ziel, Streckenposten und eine geparkte Idee für
-  Volleyballturniere (Abschnitte D bis F).
+- Für später notiert sind die Ankündigung von Läufern vor dem Ziel, Streckenposten, die Planung mit KI über MCP und eine
+  geparkte Idee für Volleyballturniere (Abschnitte D bis G).
 - Offen sind die Fragen an Vereine und Serien am Ende des Dokuments.
 
 ## Leitgedanke
@@ -125,6 +125,16 @@ Rolle wie der Vorposten (A-104), nur mit einem Ort. Die Einschätzungen sind tec
   diese Variante nicht.
 - **Aufwand am Lauftag:** ein Helfer mit Handy je Posten. Startnummern in einer Gruppe abzulesen ist schwierig;
   Lücken an einem Posten dürfen deshalb nie allein zur Disqualifikation führen.
+
+### G. Spätere Idee: Wettkampf mit KI planen (MCP)
+
+Idee des Eigentümers vom 23.12.2026: RunnersDesk bekommt einen Zugang über MCP (Model Context Protocol), eine offene Schnittstelle, über die KI-Assistenten andere Programme bedienen. Wer möchte, plant seinen Wettkampf dann im Gespräch mit einer KI. Die Punkte darunter sind Vorschläge.
+
+- **Freiwillig:** Der Zugang ist ausgeschaltet, bis der Verein ihn einschaltet. Ohne KI fehlt keine Funktion.
+- **Mögliche Aufgaben:** Veranstaltung aus dem Vorjahr übernehmen, Wettbewerbe, Startzeiten und Startgelder vorschlagen, Altersklassen prüfen, Ablaufplan und Aushänge entwerfen.
+- **Datenschutz:** Was die KI liest, geht in der Regel an deren Anbieter. Der Zugang sollte deshalb keine Personendaten liefern, nur Planung und Summen, zum Beispiel „42 Meldungen über 10 km“.
+- **Kontrolle:** Änderungen zeigt die Software zuerst als Vorschlag, ein Mensch bestätigt sie. Während des Laufs bleibt der Zugang zu Zeiten und Ergebnissen lesend oder ganz aus.
+- **Voraussetzung:** klar getrennte Schnittstellen für Planung und Zeitnahme. Extra vorbereitet wird dafür jetzt nichts.
 
 ## Mögliche Positionierung
 

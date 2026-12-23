@@ -534,6 +534,14 @@ Lösung **[V]**: Ausleihe pro Veranstaltung (Check-out/Check-in).
 - Eigene Hausschrift hochladen: später (A-108), mit Bestätigung des Vereins, dass er sie einbetten darf **[E]**.
 - Bei mehreren Vereinen auf einem Server sieht jeder Verein sein eigenes Erscheinungsbild **[V]**.
 
+### 6.13 Protokolle und Fehlersuche
+
+- **Gutes Protokoll [E]** (23.12.2026): Treten später Probleme auf, muss sich aus den Protokollen nachvollziehen lassen, was passiert ist.
+- **Server:** Er schreibt Protokolle ohne Personendaten ([ADR 0026](../adrs/0026-protokollierung-mit-serilog.md)).
+- **Handy, Web-App und Android-App:** Hier gibt es noch kein Protokoll. Meldungen landen nur in der Konsole des Browsers und sind danach weg. Vorgesehen ist ein kleines Protokoll auf dem Handy mit fester Höchstgröße **[V]**: Verbindung verloren und wieder da, WLAN-Bindung, Übertragungen und Ablehnungen, Speicherfehler, Uhrabgleich, Version und Gerätetyp. Es darf das Erfassen einer Zeit nie verzögern oder verhindern. Es geht nach den Zeiten an den Laptop und lässt sich auch direkt vom Handy weitergeben.
+- **Datenexport zur Fehlersuche, später [E]:** Aus der Anwendung lässt sich ein Datensatz ausgeben, mit dem sich ein Fehler nachstellen lässt. Inhalt **[V]**: Zeitnahme-Ereignisse, Startnummern, Wettbewerbe, Einstellungen ohne Passwörter, Version und Protokolle. Personendaten sind standardmäßig nicht enthalten, Namen werden durch Platzhalter ersetzt. Vor dem Speichern zeigt die Software, was enthalten ist. Verschickt wird nichts automatisch.
+- Auch ein Export ohne Namen kann personenbezogen sein, weil Startnummer und Zeit zu einer veröffentlichten Ergebnisliste passen (6.8). Er gehört deshalb nicht öffentlich in ein Issue.
+
 ## 7. Entwicklungsablauf
 
 Wie im Projekt workoutcalendar **[E]**:
