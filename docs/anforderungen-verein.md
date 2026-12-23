@@ -279,6 +279,10 @@ Diese Fragen helfen, die Anforderungen an die Praxis des Vereins anzupassen.
 21. Wer gibt den Start, und wie weit ist diese Person vom Laptop entfernt?
 22. Wie messt ihr beim Stundenlauf die Reststrecke, und wie lang ist eine Runde?
 
+### Nachmeldung
+
+23. Würde es euch helfen, wenn Läufer bei der Nachmeldung ihre Daten selbst am eigenen Handy oder an einem Tablet eingeben und die Meldestelle nur noch kassiert und die Startnummer vergibt? Wie viele Nachmeldungen habt ihr ungefähr, und gibt es an der Meldestelle Internet?
+
 ## 12. Nächste Schritte
 
 1. Rückmeldungen und Antworten zu diesem Entwurf sammeln
