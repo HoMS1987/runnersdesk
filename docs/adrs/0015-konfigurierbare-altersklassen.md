@@ -20,6 +20,14 @@ z. B. beim Stichtag und bei der ersten Masters-Klasse ([Technische Analyse](../t
 - Jede Veranstaltung speichert einen Snapshot des verwendeten Standards.
 - Ein Cup legt einen Standard fest; abweichende Cup-Läufe erzeugen eine Warnung.
 
+Umsetzung der DLV-Vorlage (2026-12-23), am Original der DLO vom 25.07.2026 geprüft, **[V]**:
+
+- U 23 ist nicht enthalten, weil sie sich mit „Männer/Frauen ab 20“ überschneidet. Ein Verein kann sie in einer Kopie anlegen und die Hauptklasse dafür auf 23 bis 29 Jahre begrenzen.
+- Die DLO nennt keine letzte Masters-Klasse. Die Vorlage endet mit „100 und älter“.
+- Die Kategorie „nicht-binär“ empfiehlt die DLO ohne Klassennamen. Die Kürzel mit `NB` sind unsere Wahl, ebenso `MHK` und `WHK` für die Hauptklasse.
+- Höchststrecken gibt es bisher nur für U 8, U 10 und U 12 (2, 3 und 5 km Straße, Empfehlung im Anhang der DLO). Die Tabelle für die Jugend war aus dem PDF nicht sicher zu lesen und ist noch zu prüfen. Eine zu lange Strecke führt nur zu einem Hinweis.
+- Zählt der Wettkampftag und ist nur der Jahrgang bekannt, fragt die Software nur dann nach dem Geburtsdatum, wenn es die Klasse ändert.
+
 ## Konsequenzen
 
 - Neue Regeln ohne neue Programmversion.
