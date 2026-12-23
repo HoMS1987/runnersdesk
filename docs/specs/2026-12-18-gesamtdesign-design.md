@@ -297,7 +297,7 @@ Grundlage: [tech-analyse.md](../tech-analyse.md), Abschnitt 3. Vom Eigentümer b
 - **Wie genau Zeiten genommen werden**, klärt der Eigentümer mit dem Verein **[O]**. Die
   Architektur unterstützt mindestens: Einzelgerät mit Startnummer pro Tipp, Zwei-Personen-
   Verfahren, Rundenzählung.
-- **Rundungsregel für Handzeiten** (Straßenlauf) gegen IWR/DLO prüfen **[O]**.
+- **Rundungsregel für Handzeiten**, geprüft am 23.12.2026: Straße auf die volle Sekunde aufrunden, Bahn auf die Zehntelsekunde (IWR TR19.10). Übernahme, Platz bei gleicher Zeit und die Regel für zwei Geräte entscheidet der Eigentümer **[O]**, siehe [handzeitnahme.md](../handzeitnahme.md).
 
 ### 6.4.1 WLAN am Ziel
 
@@ -583,7 +583,7 @@ Wie im Projekt workoutcalendar **[E]**:
 
 8. Feldtest mit 3 bis 4 Handys (iOS Safari, Android Chrome, Samsung Internet): Erreichbarkeit,
    Bildschirmsperre, Erhalt der IndexedDB-Daten.
-9. Rundungsregel Handzeitnahme; ÖLV-Regelwerk.
+9. ÖLV-Regelwerk. Die Rundungsregel ist geprüft ([handzeitnahme.md](../handzeitnahme.md)).
 10. SignPath-Voraussetzungen im Detail.
 11. Datenschutzkonzept vor dem ersten Einsatz mit echten Daten rechtlich prüfen lassen, inkl.
     Verantwortung beim Cup (Art. 26 DSGVO) und Körpergewicht beim Gewichtslauf (Art. 9 DSGVO).
