@@ -38,6 +38,21 @@ Randbedingungen: nur OSI-Lizenzen (ADR 0012), läuft auf einem älteren Laptop o
 - Er hat eine eigene Hülle. Weil er zufällig und lang ist, genügt HKDF-SHA256 statt Argon2id.
 - Wird er benutzt oder neu gedruckt, entsteht ein neuer, und der alte gilt nicht mehr.
 
+### Regeln für Passwörter
+
+Vom Eigentümer entschieden am 2026-12-23:
+
+- Beim Eintippen zeigt die Software, wie gut das Passwort ist, mit dem Tipp „Nimm vier bis fünf Wörter“. Ein schwaches Passwort über der Untergrenze ist erlaubt, mit einem deutlichen Hinweis auf die Läuferdaten.
+- Feste Untergrenze: 8 Zeichen am Laptop, 15 auf dem Server. Sehr häufige Passwörter werden überall abgelehnt.
+- Die Vereinsverwaltung kann die Mindestlänge für den ganzen Verein erhöhen, nicht unter die Untergrenze senken. Vorgaben zu Sonderzeichen gibt es nicht.
+- Ein regelmäßiger Passwortwechsel ist möglich, aber ausgeschaltet. Wer ihn einschaltet, liest dazu: Er führt oft zu einfacheren Passwörtern und wird nicht empfohlen.
+
+Begründung und Umsetzung:
+
+- [NIST SP 800-63B-4](https://pages.nist.gov/800-63-4/sp800-63b.html) verlangt 15 Zeichen, wenn das Passwort der einzige Faktor ist, und den Abgleich mit einer Liste häufiger Passwörter. Vorgaben zur Zusammensetzung und den regelmäßigen Wechsel schließt es aus. Am Laptop weichen wir bei der Länge bewusst ab, weil dort niemand aus dem Internet die Anmeldung versuchen kann. Mit eingeschaltetem Wechsel weicht der Verein ebenfalls ab.
+- Die Anwendung kennt bestehende Passwörter nicht. Eine höhere Mindestlänge prüft sie bei der nächsten Anmeldung und bittet dann um ein neues Passwort. Das gilt auch, wenn ein Verein vom Laptop auf einen Server umzieht.
+- Für den regelmäßigen Wechsel speichert die Hülle, wann das Passwort gesetzt wurde. Während eine Veranstaltung läuft, verlangt die Software kein neues Passwort.
+
 ### Verschlüsselte Felder
 
 - AES-256-GCM aus .NET, je Wert eine neue zufällige Nonce mit 96 Bit und ein Prüfwert mit 128 Bit.
@@ -63,14 +78,11 @@ Gewählt wird BouncyCastle: gepflegt, überall gleich lauffähig, und die Dauer 
 - Wer einen Einladungslink abfängt, bevor er benutzt wird, bekommt Zugang. Der Link gehört deshalb direkt zur Person, und die Vereinsverwaltung kann ihn zurückziehen.
 - Passkeys, Social Login und Single Sign-on öffnen die Personendaten nicht von selbst. Ein Passkey könnte es nur mit der WebAuthn-Erweiterung PRF und nur unter der Adresse des Servers, nicht auf dem ausgeliehenen Laptop. Für Stufe 1 bleibt es beim Passwort.
 - Die Datenbank kann verschlüsselte Felder weder durchsuchen noch sortieren noch auf Dubletten prüfen. Das geschieht im Speicher (Gesamtdesign, 6.8).
+- Wird ein Laptop gestohlen, lassen sich Passwörter ohne Sperre durchprobieren. Mit einem kurzen Passwort schützt die Verschlüsselung dann wenig; darauf weist die Anzeige hin.
 - Die ungefähre Länge eines Namens bleibt am Geheimtext erkennbar.
 - Wer aus dem Verein ausscheidet, verliert seine Hülle. Hat er vorher eine alte Sicherung kopiert, öffnet sein altes Passwort diese weiterhin. Ein Wechsel des Datenschlüssels hilft nur für neue Daten; die Schlüsselnummer macht ihn möglich, gebaut wird er erst bei Bedarf.
 - Jede Anmeldung belegt kurz 64 MiB. Auf dem Server laufen deshalb nur wenige Berechnungen gleichzeitig, weitere warten.
 - Zufällige Nonces sind laut [NIST SP 800-38D](https://nvlpubs.nist.gov/nistpubs/Legacy/SP/nistspecialpublication800-38d.pdf), Abschnitt 8.3, für höchstens 2³² Verschlüsselungen je Schlüssel zugelassen. Ein Verein erreicht das nicht.
 - Auf einem älteren Laptop dauert die Anmeldung länger als gemessen; wie lange, zeigt die Generalprobe auf dem Surface.
-
-## Offen
-
-- Mindestlänge für Passwörter. Vorschlag: 15 Zeichen, ohne Vorgaben zu Sonderzeichen und ohne erzwungenen Wechsel, mit dem Hinweis, vier bis fünf Wörter zu verwenden. NIST SP 800-63B-4 verlangt 15 Zeichen, wenn das Passwort der einzige Faktor ist, dazu den Abgleich mit einer Liste häufiger Passwörter. Ein zweiter Faktor würde die Hülle in einer gestohlenen Datenbank nicht schützen.
 
 Siehe auch: [ADR 0012](0012-lizenzen-und-code-signatur.md), [Gesamtdesign](../specs/2026-12-18-gesamtdesign-design.md)

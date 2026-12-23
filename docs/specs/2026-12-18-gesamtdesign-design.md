@@ -410,8 +410,9 @@ Quellen: [tech-analyse.md](../tech-analyse.md), Abschnitt 3.3.
   Speicher, bis die Veranstaltung abgeschlossen oder das Programm beendet wird. So sperrt sich
   die Nachmeldung nicht, wenn sich jemand abmeldet. Nach einem Neustart muss ein Berechtigter den
   Schlüssel einmal entsperren.
-- **Benutzer und Rollen [V]:** jede Person mit eigener Anmeldung, auch lokal (nötig für die
-  Schlüsselhüllen). Rollen: Vereinsadmin, Meldestelle, Zeitnahme, Auswertung. Zeitnahme-Handys
+- **Passwörter** **[E]**, 23.12.2026: Anzeige der Stärke, Untergrenze 8 Zeichen am Laptop und 15 auf dem Server, Mindestlänge durch die Vereinsverwaltung erhöhbar, regelmäßiger Wechsel nur als Option (A-112, [ADR 0036](../adrs/0036-verfahren-der-verschluesselung.md)).
+- **Benutzer und Rollen [V]:** Auf dem Server hat jede Person eine eigene Anmeldung mit eigener Schlüsselhülle. Am Laptop
+  entscheidet der Verein, ob eine gemeinsame reicht **[E]** (A-82). Rollen: Vereinsadmin, Meldestelle, Zeitnahme, Auswertung. Zeitnahme-Handys
   brauchen keine Anmeldung, nur das Einladungstoken, und sehen keine Personendaten. Auf einem
   gemeinsamen Server legt in der Testphase der Betreiber Vereine an; Selbstregistrierung später.
 - **Wiederherstellungsschlüssel** zum Ausdrucken bei der Einrichtung **[V]**.
