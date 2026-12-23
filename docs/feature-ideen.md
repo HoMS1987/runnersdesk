@@ -169,7 +169,9 @@ Das entspricht dem Ablauf mit Zetteln, nur ohne Abtippen. Wer kein Handy dabeiha
 
 - **Geräte des Vereins als Ergänzung zu Weg 1:** Ein Tablet oder Handy liegt an der Meldestelle, schon mit dem WLAN verbunden. Läufer tippen ihre Daten dort ein. So entfallen WLAN-Beitritt und mobile Daten.
 - **Zeitnahme geht vor:** Viele Läufer im WLAN dürfen die Zeitnahme nicht stören. Zu prüfen ist, ob ein zweites WLAN am Router nötig ist.
-- **Verschlüsselte Übertragung:** Das Formular überträgt Namen und Geburtsdatum. Im WLAN braucht es deshalb HTTPS, siehe [https-im-lokalen-netz.md](https-im-lokalen-netz.md).
+- **Nur über HTTPS** (Vorschlag des Eigentümers vom 23.12.2026): Das Formular überträgt Namen und Geburtsdatum. Ohne HTTPS bietet die Software die Funktion nicht an und sagt an der Meldestelle, warum. Die Zeitnahme läuft weiter auch über HTTP.
+- **Folge für Weg 1:** HTTPS braucht am Laptop ein gültiges Zertifikat und einen Namen, den die Handys auflösen können. Ohne Internet ging das im Test nur mit dem Laptop als Hotspot, also mit höchstens 8 Geräten. Den Namen im Router des Vereins einzutragen, hat der Eigentümer als zu kompliziert ausgeschlossen. Eigene Handys vieler Läufer passen deshalb eher zu Weg 2, für den Laptop bleibt vor allem das Gerät des Vereins. Einzelheiten: [https-im-lokalen-netz.md](https-im-lokalen-netz.md).
+- **QR-Codes bei Weg 1:** WLAN-Zugang und Internetadresse passen nicht zusammen in einen Code, den jede Handykamera versteht. Geplant wären zwei Codes nebeneinander: „1. WLAN verbinden“ und „2. Anmelden“. Eine Anmeldeseite, die sich nach dem WLAN-Beitritt von selbst öffnet wie im Hotel, würde den zweiten Code sparen; ob das zuverlässig klappt, ist ungeprüft. Bei Weg 2 reicht ein Code.
 - **Weg 2 bei ausgeliehener Veranstaltung:** Das Postfach auf dem Server ([ADR 0025](adrs/0025-server-als-weiterleitung-fuer-zeiten.md)) nimmt bisher bewusst keine Personendaten an. Meldungen müssten dort verschlüsselt liegen, das braucht eine Ergänzung des ADR.
 - **Noch zu klären:** Datenschutzhinweis im Formular, Meldung von Kindern durch die Eltern, Schutz vor Scherzmeldungen und wann nicht abgeholte Meldungen gelöscht werden.
 
