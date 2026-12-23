@@ -44,7 +44,7 @@ main {
 }
 
 .mark {
-  width: min(62vw, 46vh, 26rem);
+  width: min(40vw, 28vh, 16rem);
   justify-self: end;
   overflow: visible;
 }
@@ -83,6 +83,10 @@ section { max-width: 34rem; }
 @media (min-width: 48rem) {
   .text { grid-template-columns: 1fr 1fr; column-gap: 4rem; }
   h1 { grid-column: 1 / -1; }
+}
+
+@media (min-width: 72rem) {
+  .text { grid-template-columns: repeat(3, 1fr); column-gap: 3rem; }
 }
 
 /* Status, preview and contact below the first screen */
@@ -205,7 +209,7 @@ footer {
   gap: .3rem;
 }
 
-footer a {
+footer a, section a {
   color: var(--primary);
   text-decoration-color: var(--accent);
   text-decoration-thickness: .12em;
