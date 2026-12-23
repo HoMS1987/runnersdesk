@@ -30,6 +30,7 @@ German.
 | `website/` | Placeholder page for runnersdesk.com. Everything on `dev` goes live (ADR 0022, 0032) |
 | `docs/namensideen.md` | Name ideas with availability checks, including rejected ones |
 | `docs/feature-ideen.md` | Ideas, not decided |
+| `docs/moderne-funktionen.md` | Research: modern features, sign-in and security, local compared with server |
 | `docs/tech-analyse.md`, `docs/marktanalyse.md` | Background research |
 | `docs/anforderungen.md` | Original notes from 2019, kept unchanged |
 
