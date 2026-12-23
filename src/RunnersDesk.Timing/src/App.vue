@@ -14,9 +14,10 @@ import { openEventStore, type EventStatus, type EventStore } from './timing/even
 import { createNativeEventBackup, type EventBackup, type EventBackupPlugin } from './timing/eventBackup'
 import { createTapFeedback, type TapFeedback } from './timing/feedback'
 import { isHomeScreenHintClosed, rememberHomeScreenHintClosed, shouldOfferHomeScreen } from './timing/homeScreenHint'
-import { createLocalNetworkAccess, type LocalAccessState, type LocalNetworkAccessEnvironment } from './timing/localNetworkAccess'
+import { createLocalNetworkAccess, isLocalServer, type LocalAccessState, type LocalNetworkAccessEnvironment } from './timing/localNetworkAccess'
 import { createNetworkBinding, type NetworkBinding } from './timing/networkBinding'
-import { createSender, type Sender } from './timing/sender'
+import { createPhoneLog, describeError, type PhoneLog } from './timing/phoneLog'
+import { createSender, type BatchResult, type Sender } from './timing/sender'
 import { isNativeApp, loadServerAddress, normalizeServerAddress, saveServerAddress } from './timing/serverAddress'
 import { createScreenWakeLock, type WakeLockState } from './timing/wakeLock'
 import { pwaState } from './pwa'
@@ -35,9 +36,21 @@ const props = withDefaults(defineProps<{
   networkBinding?: NetworkBinding
   /** Loads the plugin that knows the local network permission; tests pass a fake. */
   loadLocalAccess?: LocalNetworkAccessEnvironment['loadPlugin']
-}>(), { dbName: 'runnersdesk-timing', backup: undefined, feedback: undefined, networkBinding: undefined, loadLocalAccess: undefined })
+  /** Log on the phone; tests pass a fake, otherwise it gets its own database next to the one with the times. */
+  log?: PhoneLog
+}>(), { dbName: 'runnersdesk-timing', backup: undefined, feedback: undefined, networkBinding: undefined, loadLocalAccess: undefined, log: undefined })
 
 const { t, d, n } = useI18n()
+
+/** What happened around the times, for finding faults later (design 6.13). Never awaited while recording. */
+const log: PhoneLog = props.log ?? createPhoneLog({ name: `${props.dbName}-log` })
+/** Text of the log while it is shown, otherwise null. */
+const logText = ref<string | null>(null)
+/** Result of the last attempt to copy the log. */
+const logCopied = ref<'' | 'copied' | 'copyFailed'>('')
+const logField = ref<HTMLTextAreaElement>()
+/** True where the phone can pass the text on to another app; browsers offer it over HTTPS only. */
+const canShare = typeof navigator.share === 'function'
 
 /** One row of the list. */
 interface Row {
@@ -95,7 +108,9 @@ const screenLock = nativeApp
 
 /** Copies the state of the wake lock to the screen. */
 function updateScreenState(): void {
-  if (screenLock) screenState.value = screenLock.state
+  if (!screenLock) return
+  screenState.value = screenLock.state
+  log.add('screen.state', screenLock.state)
 }
 
 const screenLine = computed(() => {
@@ -129,7 +144,7 @@ function closeHomeScreenHint(): void {
 const feedback: TapFeedback =
   props.feedback ?? createTapFeedback({ nativeApp, vibrate: navigator.vibrate?.bind(navigator) })
 /** Keeps the Android app on the laptop's Wi-Fi (see networkBinding.ts). */
-const networkBinding: NetworkBinding = props.networkBinding ?? createNetworkBinding({ nativeApp })
+const networkBinding: NetworkBinding = props.networkBinding ?? createNetworkBinding({ nativeApp, onError: (error) => log.add('wifi.failed', describeError(error)) })
 /** Whether the helper has to allow access to the local network first (Android 17 and later). */
 const localAccessState = ref<LocalAccessState>('ok')
 const localAccess = createLocalNetworkAccess({
@@ -137,6 +152,7 @@ const localAccess = createLocalNetworkAccess({
   loadPlugin: props.loadLocalAccess,
   onChange: () => {
     localAccessState.value = localAccess.state
+    log.add('localAccess.state', localAccess.state)
     // Just allowed: do not wait for the next attempt, which can be up to 30 s away.
     if (localAccess.state === 'ok') onOnline()
   },
@@ -193,6 +209,90 @@ function currentConnection(): boolean | null {
   return sender?.connected ?? null
 }
 
+/** Last values written to the log, so only changes add a line. */
+let loggedConnection: boolean | null = null
+let loggedError: string | null = null
+let loggedOffset: number | null = null
+let loggedTimeBase = timeBase.id
+/** Smallest change of the clock difference worth a line; normal measurements differ by a few ms. */
+const OFFSET_CHANGE_MS = 100
+
+/**
+ * The server for the log. A public address names the club, so only an address in the local network is written down.
+ */
+function serverForLog(): string {
+  const address = serverBase.value || window.location.origin
+  return isLocalServer(address) ? address : new URL(address).protocol + ' public or this device'
+}
+
+/** An error text for the log; browsers may put the host name into it, which must not name the club. */
+function errorForLog(text: string): string {
+  const { host, hostname } = new URL(serverBase.value || window.location.origin)
+  return text.replaceAll(host, 'server').replaceAll(hostname, 'server')
+}
+
+/** Notes what changed since the last report of outbox or clock sampler. */
+function noteNetwork(): void {
+  if (timeBase.id !== loggedTimeBase) {
+    loggedTimeBase = timeBase.id
+    log.add('clock.jumped')
+  }
+  const now = currentConnection()
+  if (now !== null && now !== loggedConnection) {
+    loggedConnection = now
+    log.add(now ? 'connection.ok' : 'connection.lost')
+  }
+  // The reason tells a server that is out of reach from one that answers with an error.
+  const error = sender?.lastError ?? null
+  if (error !== loggedError && error !== null) log.add('upload.failed', errorForLog(error))
+  loggedError = error
+  const last = sampler?.last
+  if (last && (loggedOffset === null || Math.abs(last.offsetMs - loggedOffset) >= OFFSET_CHANGE_MS)) {
+    loggedOffset = last.offsetMs
+    log.add('clock.synced', `offset ${Math.round(last.offsetMs)} ms, round trip ${Math.round(last.rttMs)} ms`)
+  }
+}
+
+/** Notes uploaded taps and refusals. Clock samples go out every 10 s and would push everything else out. */
+function noteBatch({ storedTaps, rejected }: BatchResult): void {
+  if (storedTaps.length > 0) log.add('upload.done', storedTaps.map((seq) => `#${seq}`).join(' '))
+  for (const r of rejected) log.add('upload.rejected', `${r.type} #${r.seq}: ${r.reason}`)
+}
+
+/** Called by outbox and clock sampler after every attempt. */
+function onNetworkChange(): void {
+  noteNetwork()
+  void refresh()
+}
+
+/** Errors nobody caught; without the log they are gone with the page. */
+function onUncaught(event: ErrorEvent | PromiseRejectionEvent): void {
+  log.add('app.error', errorForLog(describeError('reason' in event ? event.reason : (event.error ?? event.message))))
+}
+
+/** Shows the log as it is now. */
+async function openLog(): Promise<void> {
+  logCopied.value = ''
+  logText.value = await log.text()
+}
+
+/** Copies the log. Over plain HTTP the clipboard is missing, so the older way through the selection follows. */
+async function copyLog(): Promise<void> {
+  try {
+    await navigator.clipboard.writeText(logText.value ?? '')
+    logCopied.value = 'copied'
+  } catch {
+    logField.value?.select()
+    logCopied.value = document.execCommand?.('copy') ? 'copied' : 'copyFailed'
+  }
+}
+
+/** Passes the log on through the share menu of the phone. */
+function shareLog(): void {
+  // Rejects when the helper closes the menu, which is no fault.
+  navigator.share({ title: 'RunnersDesk', text: logText.value ?? '' }).catch(() => {})
+}
+
 /** Reloads list, counts and live values from the store and the helpers. */
 async function refresh(): Promise<void> {
   if (disposed || !store) return
@@ -226,7 +326,8 @@ async function tap(): Promise<void> {
     const target = await storeReady
     await target.record({ type: 'Tap', timeBase: timeBase.id, monoTs, wallTs, payload: null })
     tapError.value = false
-  } catch {
+  } catch (error) {
+    log.add('tap.failed', describeError(error))
     tapError.value = true
     feedback.failed()
     return
@@ -254,8 +355,12 @@ function startNetwork(): void {
   localAccess.useServer(serverBase.value || null)
   if (!store || serverBase.value === null) return
   const baseUrl = serverBase.value
-  sender = createSender({ store, baseUrl, onChange: () => void refresh() })
-  sampler = createClockSampler({ store, timeBase, sender, baseUrl, onChange: () => void refresh() })
+  // Another server: its connection and clock are news again.
+  loggedConnection = null
+  loggedOffset = null
+  log.add('server.set', serverForLog())
+  sender = createSender({ store, baseUrl, onChange: onNetworkChange, onBatch: noteBatch })
+  sampler = createClockSampler({ store, timeBase, sender, baseUrl, onChange: onNetworkChange })
   // Events left 'saved' by an earlier session or tapped before the address was known go out now, even if
   // nothing is tapped and the clock endpoint fails.
   sender.trigger()
@@ -291,6 +396,7 @@ function onOnline(): void {
 
 /** Returning to the page may follow a suspended phone; check the clock base at once, then measure (Spec 6.5). */
 function onVisibility(): void {
+  log.add(document.visibilityState === 'visible' ? 'app.visible' : 'app.hidden')
   if (document.visibilityState !== 'visible') return
   // The helper may come back from the settings.
   localAccess.recheck()
@@ -310,6 +416,7 @@ async function requestPersistence(): Promise<void> {
   try {
     if (window.isSecureContext && navigator.storage?.persist) {
       persistent.value = await navigator.storage.persist()
+      log.add('storage.persistence', persistent.value ? 'granted' : 'refused')
     }
   } catch {
     // Not granted counts as not permanent; the times are still saved.
@@ -329,6 +436,9 @@ async function resolveBackup(): Promise<EventBackup | undefined> {
 }
 
 onMounted(async () => {
+  log.add('app.started', `${__APP_VERSION__}, ${nativeApp ? 'app' : 'browser'}, ${navigator.userAgent}`)
+  window.addEventListener('error', onUncaught)
+  window.addEventListener('unhandledrejection', onUncaught)
   // Before the database opens: the screen must stay on even if that is slow or fails.
   updateScreenState()
   screenLock?.start()
@@ -338,12 +448,14 @@ onMounted(async () => {
     opened = await openEventStore(props.dbName, {
       backup,
       // Reading happens once at opening, writing with every event; the message says which one failed.
-      onBackupError: () => {
+      onBackupError: (error) => {
         backupProblem.value = store ? 'write' : 'read'
+        log.add('backup.failed', `${backupProblem.value}: ${describeError(error)}`)
       },
     })
   } catch (error) {
     // Without a store no time can be saved; every tap now reports the error (Spec 6.2).
+    log.add('storage.failed', describeError(error))
     rejectStore(error)
     return
   }
@@ -369,6 +481,9 @@ onUnmounted(() => {
   sampler?.stop()
   window.removeEventListener('online', onOnline)
   document.removeEventListener('visibilitychange', onVisibility)
+  window.removeEventListener('error', onUncaught)
+  window.removeEventListener('unhandledrejection', onUncaught)
+  log.close()
   store?.close()
 })
 </script>
@@ -446,6 +561,17 @@ onUnmounted(() => {
     <ul>
       <li v-for="row in rows" :key="row.id">#{{ row.seq }} {{ d(row.wallTs, 'clock') }} {{ t(`eventStatus.${row.status}`) }}</li>
     </ul>
+
+    <!-- At the very end, so that it never moves the button and is not hit by accident. -->
+    <button v-if="logText === null" type="button" class="open-log" @click="openLog">{{ t('log.open') }}</button>
+    <section v-else class="hint log">
+      <p>{{ t('log.about') }}</p>
+      <textarea ref="logField" readonly rows="12" :aria-label="t('log.text')" :value="logText"></textarea>
+      <button v-if="canShare" type="button" class="share-log" @click="shareLog">{{ t('log.share') }}</button>
+      <button type="button" class="copy-log" @click="copyLog">{{ t('log.copy') }}</button>
+      <button type="button" class="close-log" @click="logText = null">{{ t('log.close') }}</button>
+      <p v-if="logCopied" role="status">{{ t(`log.${logCopied}`) }}</p>
+    </section>
   </main>
 </template>
 
@@ -491,6 +617,17 @@ header p {
 .hint button {
   min-height: 2.75rem;
   padding: 0 1rem;
+}
+
+/* Long lines wrap; 16px or more keeps the iPhone from zooming in on a tap. */
+.log textarea {
+  box-sizing: border-box;
+  width: 100%;
+  font-size: 1rem;
+}
+
+.log button {
+  margin: 0 0.5rem 0.5rem 0;
 }
 
 ul {

@@ -129,6 +129,9 @@ public sealed partial class TimingBrowserTests(BrowserFixture browser) : IClassF
 
         await Expect(Entries(page, "übertragen")).ToHaveCountAsync(3);
         await TimingApi.WaitForTapsAsync(server, 3);
+        // The log on the phone tells the same story afterwards (design 6.13).
+        await page.Locator("button.open-log").ClickAsync();
+        await Expect(page.Locator(".log textarea")).ToHaveValueAsync(new Regex(@"connection\.lost[\s\S]*connection\.ok[\s\S]*upload\.done #\d+|connection\.lost[\s\S]*upload\.done #\d+[\s\S]*connection\.ok"));
         // Read once more after the UI has settled: a late duplicate would show up as a fourth tap.
         var overview = await TimingApi.GetAsync(server);
         overview.Taps.Should().HaveCount(3);

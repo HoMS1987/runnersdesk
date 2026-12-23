@@ -52,6 +52,16 @@
     "settingsText": "Allow access under “Permissions” in the settings of the app, then come back here.",
     "openSettings": "Open settings"
   },
+  "log": {
+    "open": "Log for finding faults",
+    "about": "Contains connections, errors, phone model, version and the address of the laptop on the Wi-Fi. It holds no names of runners. Nothing is sent by itself.",
+    "text": "Log",
+    "copy": "Copy",
+    "copied": "Copied",
+    "copyFailed": "Copying does not work here. Please tap the text, select all and copy it.",
+    "share": "Share",
+    "close": "Close log"
+  },
   "homeScreen": {
     "title": "Best put this on the home screen now:",
     "text": "tap “Share” in the Safari menu, then “Add to Home Screen”. Times are stored permanently there.",
