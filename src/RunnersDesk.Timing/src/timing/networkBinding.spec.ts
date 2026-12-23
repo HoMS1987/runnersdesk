@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { createNetworkBinding, serverIpv4, type LocalNetworkLike } from './networkBinding'
+import type { LocalNetworkPlugin } from './localNetworkPlugin'
+import { createNetworkBinding, serverIpv4 } from './networkBinding'
 
 describe('serverIpv4', () => {
   it.each([
@@ -27,7 +28,7 @@ describe('createNetworkBinding', () => {
   function fakePlugin() {
     const then = vi.fn()
     const setServer = vi.fn(async (_options: { ip: string | null }) => {})
-    return { plugin: { setServer, then } as LocalNetworkLike, setServer, then }
+    return { plugin: { setServer, then } as Pick<LocalNetworkPlugin, 'setServer'>, setServer, then }
   }
 
   it('reports every server in order and loads the plugin once', async () => {

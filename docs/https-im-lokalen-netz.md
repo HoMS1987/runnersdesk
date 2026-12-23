@@ -283,7 +283,7 @@ Router mit eigenem DNS-Eintrag und das selbst signierte Zertifikat.
 ## Offene Fragen
 
 - Hält die **WLAN-Bindung der Android-App** die Verbindung auch auf Handys anderer Hersteller und über mehrere Stunden? Beim Test mindestens 5 Minuten nach dem Verbinden tippen, weil es kurz danach auch ohne Bindung geht.
-- **Android 17:** Apps, die für Android 17 gebaut sind, brauchen für das lokale Netz die Erlaubnis `ACCESS_LOCAL_NETWORK` und müssen den Nutzer danach fragen, auch für die Seite in der App **[belegt]** ([Android: Local network permission](https://developer.android.com/privacy-and-security/local-network-permission)). Unsere App ist für Android 17 gebaut (`targetSdkVersion = 37`) und fragt noch nicht. Auf Handys mit Android 17 erreicht sie den Laptop deshalb voraussichtlich nicht **[ungeprüft]**.
+- **Android 17:** Apps, die für Android 17 gebaut sind, brauchen für das lokale Netz die Erlaubnis `ACCESS_LOCAL_NETWORK` und müssen den Nutzer danach fragen, auch für die Seite in der App **[belegt]** ([Android: Local network permission](https://developer.android.com/privacy-and-security/local-network-permission)). Unsere App ist für Android 17 gebaut (`targetSdkVersion = 37`) und fragt danach, wenn der Server im lokalen Netz liegt. Zu prüfen auf einem Handy mit Android 17: Kommt ohne Erlaubnis wirklich keine Verbindung zustande, und steht sie nach dem Zustimmen sofort **[ungeprüft]**?
 - Verhalten sich andere Android-Handys wie das Testhandy? Hilft es, bei „kein Internet“ dauerhaft „trotzdem verbinden“ zu wählen?
 - Liefern alle Mobilfunkanbieter Antworten mit privaten Adressen aus? Beim Anbieter des Test-iPhones ging es.
 - Ist `isSecureContext` in Safari nach einer übergangenen Zertifikatswarnung wahr, und geht dann Wake Lock?
