@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using RunnersDesk.Server.Logging;
 
 namespace RunnersDesk.Server.Data;
 
@@ -53,14 +54,50 @@ public static class DatabaseSetup
         }
     }
 
-    /// <summary>Creates the database or brings it to the current schema.</summary>
+    /// <summary>
+    /// Creates the database or brings it to the current schema, forward only (ADR 0035). A SQLite file is copied to the
+    /// folder <c>backups</c> next to it first; for PostgreSQL the operator makes the backup.
+    /// </summary>
     /// <param name="app">The built application.</param>
+    /// <exception cref="InvalidOperationException">A newer version of RunnersDesk has already changed the database.</exception>
     public static async Task MigrateDatabaseAsync(this WebApplication app)
     {
         ArgumentNullException.ThrowIfNull(app);
         // A scope of its own: the context is scoped and no request exists yet at startup.
         using var scope = app.Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<RunnersDeskDbContext>();
+        var applied = (await db.Database.GetAppliedMigrationsAsync().ConfigureAwait(false)).ToList();
+        // EF Core ignores migrations it does not know, so an older program would start and could write wrong data.
+        if (applied.Except(db.Database.GetMigrations()).LastOrDefault() is { } unknown)
+        {
+            throw new InvalidOperationException(
+                $"A newer version of RunnersDesk has already changed the database ({unknown}). Install that version "
+                + "again, or restore the backup from before the update.");
+        }
+
+        // An empty list means a new database, which has nothing to lose.
+        if (applied.Count > 0 && applied.Count < db.Database.GetMigrations().Count() && db.Database.IsSqlite())
+        {
+            var time = scope.ServiceProvider.GetRequiredService<TimeProvider>();
+            var backup = await BackUpAsync(db, time).ConfigureAwait(false);
+            StartupLog.BackedUp(app.Logger, backup);
+        }
+
         await db.Database.MigrateAsync().ConfigureAwait(false);
+    }
+
+    // If the copy fails, for example on a full disk, the exception stops the start and the database stays as it was.
+    private static async Task<string> BackUpAsync(RunnersDeskDbContext db, TimeProvider time)
+    {
+        var directory = Path.Combine(Path.GetDirectoryName(db.Database.GetDbConnection().DataSource)!, "backups");
+        Directory.CreateDirectory(directory);
+        var file = Path.Combine(directory, $"runnersdesk-{time.GetLocalNow():yyyyMMdd-HHmmss}.db");
+        // Under another name until it is complete, so an interrupted copy is not taken for a usable one.
+        var partial = file + ".partial";
+        File.Delete(partial);
+        // Unlike a file copy, this includes what is still in the write-ahead log.
+        await db.Database.ExecuteSqlAsync($"VACUUM INTO {partial}").ConfigureAwait(false);
+        File.Move(partial, file);
+        return file;
     }
 }

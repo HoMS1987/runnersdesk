@@ -55,6 +55,10 @@ type = "postgresql"
 RUNNERSDESK_DATABASE__CONNECTION=Host=db;Database=runnersdesk;Username=runnersdesk;Password=<password>
 ```
 
+The server updates the database when it starts, forward only. Before that it copies a SQLite file to the folder `backups`
+in the data folder; back up PostgreSQL yourself before an update. An older version refuses to start on a database that a
+newer one has changed.
+
 There is no transfer of existing data from one database to the other yet.
 
 Each database has its own migrations. After a change to the model, create both, from `src/RunnersDesk.Server`:
