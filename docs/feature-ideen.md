@@ -14,8 +14,8 @@ das nicht, und ob Vereine dafür Bedarf haben, ist ungeprüft.
   (Abschnitt B).
 - Urkunden, Online-Anmeldung mit Bezahlung, Helferplanung und Chip-Zeitmessung decken andere Lösungen schon gut ab
   (Abschnitt C).
-- Für später notiert sind die Ankündigung von Läufern vor dem Ziel, Streckenposten, die Planung mit KI über MCP und eine
-  geparkte Idee für Volleyballturniere (Abschnitte D bis G).
+- Für später notiert sind die Ankündigung von Läufern vor dem Ziel, Streckenposten, die Planung mit KI über MCP, direkt
+  angebundene Zeitmesssysteme und eine geparkte Idee für Volleyballturniere (Abschnitte D bis H).
 - Offen sind die Fragen an Vereine und Serien am Ende des Dokuments.
 
 ## Leitgedanke
@@ -81,7 +81,7 @@ diesem einen Tag bedienen.
 - Urkunden inklusive Download (RACE RESULT, Ready2Race)
 - Online-Anmeldung mit Bezahlung (RACE RESULT, WeRace, Ready2Race)
 - Helfer- und Schichtplanung (Ready2Race)
-- Chip-Zeitmessung (Hardware-Anbieter und Dienstleister)
+- Chip-Zeitmessung (Hardware-Anbieter und Dienstleister); als Möglichkeit für später siehe Abschnitt H
 
 ### D. Spätere Idee: Läufer vor dem Ziel ankündigen
 
@@ -135,6 +135,17 @@ Idee des Eigentümers vom 23.12.2026: RunnersDesk bekommt einen Zugang über MCP
 - **Datenschutz:** Was die KI liest, geht in der Regel an deren Anbieter. Der Zugang sollte deshalb keine Personendaten liefern, nur Planung und Summen, zum Beispiel „42 Meldungen über 10 km“.
 - **Kontrolle:** Änderungen zeigt die Software zuerst als Vorschlag, ein Mensch bestätigt sie. Während des Laufs bleibt der Zugang zu Zeiten und Ergebnissen lesend oder ganz aus.
 - **Voraussetzung:** klar getrennte Schnittstellen für Planung und Zeitnahme. Extra vorbereitet wird dafür jetzt nichts.
+
+### H. Spätere Idee: Zeitmesssysteme direkt anbinden
+
+Gedanke des Eigentümers vom 23.12.2026: Der Weg zu direkt angebundenen Zeitmesssystemen soll offen bleiben, vielleicht irgendwann auch zu einem eigenen System. Beides ist nicht beschlossen.
+
+- **Der Grundsatz bleibt:** Ein Lauf lässt sich immer ohne zusätzliche Hardware mit Handys zeitnehmen. Hardware ist nur ein Angebot für Vereine, die mehr wollen.
+- **Heute:** Zeiten aus anderen Systemen kommen als Datei (A-54, [ADR 0020](adrs/0020-fremde-zeiten-per-dateiimport.md)).
+- **Möglicher Zwischenschritt:** Der Import von Hand entfällt, wenn RunnersDesk einen Ordner beobachtet und neue Zeiten daraus laufend übernimmt. Ob gängige Systeme laufend in eine Datei schreiben, ist ungeprüft.
+- **Direkte Anbindung:** Ein kleiner Baustein je System liefert Zeiten an dieselbe Stelle wie die Handys. Welche Hersteller ihre Schnittstelle offenlegen, ist ungeprüft.
+- **Eigenes System:** wäre ein eigenes Projekt mit Hardware, Kosten, Zulassung und Haftung. Vorher müsste klar sein, dass Vereine es brauchen.
+- **Was den Weg offen hält:** Zeiten sind Ereignisse mit einer Quelle, und die Auswertung fragt nicht, woher sie kommen (ADR 0006, ADR 0020). Mehr wird dafür jetzt nicht vorbereitet.
 
 ## Mögliche Positionierung
 
