@@ -21,9 +21,9 @@ Die Spalten sind Vorschläge, Belege stehen dabei.
 | Konten | Der Verein entscheidet: ein gemeinsames Konto oder mehrere (entschieden am 23.12.2026) | Eigenes Konto für jede Person |
 | Passwort | Mindestens 8 Zeichen, Anzeige der Stärke, Abgleich mit einer mitgelieferten Liste häufiger Passwörter (entschieden am 23.12.2026) | Mindestens 15 Zeichen ([NIST][nist]), sonst gleich. Beim Ausleihen geht das Passwort vom Server mit |
 | Fehlversuche | Keine Kontosperre | Wachsende Wartezeit und Grenze je Adresse; eine harte Sperre ließe Fremde Konten blockieren ([OWASP][owasp-auth]) |
-| Sitzung | Kein Zeitlimit bei laufender Veranstaltung | Sperre nach längerer Ruhe, Ende nach einem Tag |
-| Sperren | Knopf „Sperren“; danach nur Startnummern (A-81), Start und Zeitnahme laufen weiter | Zusätzlich automatisch |
-| Handys | Zugang per QR-Code, gebunden an Veranstaltung und Aufgabe | Zusätzlich mit Ablauf und Widerruf |
+| Sitzung | Kein Zeitlimit bei laufender Veranstaltung | Sperre nach längerer Ruhe, Ende nach einem Tag; beides nicht bei laufender Veranstaltung (A-113) |
+| Sperren | Knopf „Sperren“; danach nur Startnummern (A-81), Start und Zeitnahme laufen weiter | Zusätzlich automatisch, außer bei laufender Veranstaltung |
+| Handys | Zugang per QR-Code, gebunden an Veranstaltung und Aufgabe | Zusätzlich mit Widerruf und Ablauf, frühestens mit dem Abschluss der Veranstaltung |
 | Änderungsprotokoll | Klein, gleiche Technik | Nötig, je Verein getrennt ([OWASP][owasp-log]) |
 | Sicherung | Automatisch, mit Erinnerung an den USB-Stick | Täglich, Wiederherstellung geprobt |
 | Updates | Hinweis nur mit Internet, nie während einer Veranstaltung, auch per USB-Stick | Durch den Betreiber |

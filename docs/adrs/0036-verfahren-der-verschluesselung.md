@@ -53,6 +53,16 @@ Begründung und Umsetzung:
 - Die Anwendung kennt bestehende Passwörter nicht. Eine höhere Mindestlänge prüft sie bei der nächsten Anmeldung und bittet dann um ein neues Passwort. Das gilt auch, wenn ein Verein vom Laptop auf einen Server umzieht.
 - Für den regelmäßigen Wechsel speichert die Hülle, wann das Passwort gesetzt wurde. Während eine Veranstaltung läuft, verlangt die Software kein neues Passwort.
 
+### Sperre und Zeitnahme
+
+Vom Eigentümer entschieden am 2026-12-23: Eine Sperre darf die Zeitnahme auf keinen Fall beeinträchtigen. Daraus folgt:
+
+- Die Zeitnahme braucht weder eine Anmeldung noch den Datenschlüssel. Startnummern, Zeiten und Plätze sind nicht verschlüsselt.
+- „Sperren“ blendet nur auf diesem Gerät die Namen aus. Start auslösen, Zeiten annehmen und Startnummern erfassen gehen auch im gesperrten Zustand. Die Handys merken davon nichts.
+- Solange eine Veranstaltung läuft, sperrt sich nichts automatisch und keine Sitzung läuft ab, weder am Laptop noch auf dem Server. Sie läuft, sobald jemand sie so markiert oder der erste Start ausgelöst ist, und endet mit dem Abschluss.
+- Der Zugang der Handys läuft frühestens mit dem Abschluss der Veranstaltung ab. Vorher endet er nur, wenn ihn jemand ausdrücklich entzieht.
+- Nach einem Neustart des Laptops nimmt die Software sofort wieder Zeiten an, noch bevor sich jemand anmeldet. Nur Namen erscheinen erst nach der Anmeldung.
+
 ### Verschlüsselte Felder
 
 - AES-256-GCM aus .NET, je Wert eine neue zufällige Nonce mit 96 Bit und ein Prüfwert mit 128 Bit.
@@ -78,6 +88,7 @@ Gewählt wird BouncyCastle: gepflegt, überall gleich lauffähig, und die Dauer 
 - Wer einen Einladungslink abfängt, bevor er benutzt wird, bekommt Zugang. Der Link gehört deshalb direkt zur Person, und die Vereinsverwaltung kann ihn zurückziehen.
 - Passkeys, Social Login und Single Sign-on öffnen die Personendaten nicht von selbst. Ein Passkey könnte es nur mit der WebAuthn-Erweiterung PRF und nur unter der Adresse des Servers, nicht auf dem ausgeliehenen Laptop. Für Stufe 1 bleibt es beim Passwort.
 - Die Datenbank kann verschlüsselte Felder weder durchsuchen noch sortieren noch auf Dubletten prüfen. Das geschieht im Speicher (Gesamtdesign, 6.8).
+- Wer während einer Veranstaltung an einen unbeaufsichtigten Laptop kommt, kann ohne „Sperren“ Namen sehen und auch gesperrt einen Start auslösen. Das nehmen wir in Kauf, weil eine verlorene Zeit schwerer wiegt.
 - Wird ein Laptop gestohlen, lassen sich Passwörter ohne Sperre durchprobieren. Mit einem kurzen Passwort schützt die Verschlüsselung dann wenig; darauf weist die Anzeige hin.
 - Die ungefähre Länge eines Namens bleibt am Geheimtext erkennbar.
 - Wer aus dem Verein ausscheidet, verliert seine Hülle. Hat er vorher eine alte Sicherung kopiert, öffnet sein altes Passwort diese weiterhin. Ein Wechsel des Datenschlüssels hilft nur für neue Daten; die Schlüsselnummer macht ihn möglich, gebaut wird er erst bei Bedarf.

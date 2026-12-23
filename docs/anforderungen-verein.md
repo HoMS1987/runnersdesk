@@ -185,6 +185,7 @@ Am Ende stehen Fragen an den Verein. Die Antworten fließen direkt in die nächs
 | A-81 | Ohne Anmeldung zeigt die Software nur Startnummern, keine Namen. | 1 |
 | A-82 | Jede Person kann eine eigene Anmeldung mit passender Rolle bekommen: Vereinsverwaltung, Meldestelle, Zeitnahme, Auswertung. Läuft die Software nur auf dem Laptop, entscheidet der Verein, ob ihm eine gemeinsame Anmeldung reicht. Auf einem Server im Internet hat jede Person ihre eigene. | 1 |
 | A-112 | Beim Festlegen eines Passworts zeigt die Software, wie gut es ist, und gibt einen Tipp. Ganz kurze und sehr häufige Passwörter lehnt sie ab. Der Verein kann eine größere Mindestlänge vorgeben und auf Wunsch einen regelmäßigen Wechsel einschalten. Empfohlen ist der Wechsel nicht, weil er oft zu einfacheren Passwörtern führt. | 1 |
+| A-113 | Eine Sperre oder Abmeldung stört die Zeitnahme nie. Während einer Veranstaltung meldet die Software niemanden von selbst ab. Auch gesperrt lassen sich Läufe starten, Zeiten nehmen und Startnummern erfassen, nur die Namen sind dann ausgeblendet. | 1 |
 | A-83 | Die Zeitnahme-Handys sehen keine Namen, nur Startnummern und Zeiten. | 1 |
 | A-84 | Bei der Einrichtung entsteht ein Wiederherstellungsschlüssel zum Ausdrucken. Er wird bei den Vereinsunterlagen aufbewahrt, für den Fall, dass ein Passwort verloren geht. | 1 |
 | A-85 | Für die Cupwertung gibt der Verein nur die Daten frei, die dafür nötig sind. | 2 |
