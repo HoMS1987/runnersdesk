@@ -16,6 +16,12 @@ internal static partial class StartupLog
     [LoggerMessage(Level = LogLevel.Information, Message = "Copied the database to {File} before updating it")]
     public static partial void BackedUp(ILogger logger, string file);
 
+    /// <summary>Reports that the database server does not answer yet and the start is delayed.</summary>
+    /// <param name="logger">The logger to write to.</param>
+    /// <param name="reason">Message of the failed attempt.</param>
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Waiting for the database: {Reason}")]
+    public static partial void WaitingForDatabase(ILogger logger, string reason);
+
     /// <summary>Reports why the server does not start: the database could not be opened, copied or updated.</summary>
     /// <param name="logger">The logger to write to.</param>
     /// <param name="exception">The reason.</param>

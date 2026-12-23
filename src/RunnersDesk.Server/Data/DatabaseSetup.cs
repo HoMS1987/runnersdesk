@@ -66,6 +66,13 @@ public static class DatabaseSetup
         // A scope of its own: the context is scoped and no request exists yet at startup.
         using var scope = app.Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<RunnersDeskDbContext>();
+        if (db.Database.IsNpgsql())
+        {
+            await DatabaseWait.ForServerAsync(
+                app.Configuration[ConnectionKey]!, e => StartupLog.WaitingForDatabase(app.Logger, e.Message), DatabaseWait.Attempts, DatabaseWait.Pause)
+                .ConfigureAwait(false);
+        }
+
         var applied = (await db.Database.GetAppliedMigrationsAsync().ConfigureAwait(false)).ToList();
         // EF Core ignores migrations it does not know, so an older program would start and could write wrong data.
         if (applied.Except(db.Database.GetMigrations()).LastOrDefault() is { } unknown)

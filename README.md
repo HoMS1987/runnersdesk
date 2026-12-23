@@ -71,6 +71,30 @@ dotnet ef migrations add <Name> --context RunnersDeskDbContext -o Migrations/Sql
 dotnet ef migrations add <Name> --context PostgresDbContext -o Migrations/Postgres
 ```
 
+### Container
+
+The image for a server is built from `build/container` (ADR 0039). A release will publish it as
+`ghcr.io/homs1987/runnersdesk:<version>`; there is none yet. RunnersDesk has no sign-in so far, so run it only in a network
+you trust, never open to the internet.
+
+```
+docker run -d --name runnersdesk -p 5080:5080 -v runnersdesk:/data ghcr.io/homs1987/runnersdesk:<version>
+```
+
+- Keep `/data` in a volume, also with PostgreSQL. The server runs as user 1654, which must be allowed to write there.
+- For PostgreSQL set `RUNNERSDESK_DATABASE__TYPE=postgresql` and `RUNNERSDESK_DATABASE__CONNECTION` (see above). The server
+  waits about a minute for a database that is still starting.
+- `/health/live` tells whether the server runs, `/health/ready` whether it reaches the database as well.
+- Run one instance only.
+
+To build and test it yourself with Docker, after `npm ci` in both interfaces (Bash with `curl` and `jq`):
+
+```
+bash build/container/make-context.sh <dir>
+docker build -t runnersdesk:test <dir>
+bash build/container/test-image.sh runnersdesk:test <version>
+```
+
 ### Browser tests
 
 The browser tests need Chromium once per machine, about 150 MB in your user profile (no autostart, no service).

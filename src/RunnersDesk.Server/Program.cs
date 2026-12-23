@@ -25,6 +25,7 @@ builder.WebHost.UseUrls($"http://*:{port}");
 builder.AddRunnersDeskLogging(dataDirectory);
 builder.AddDatabase(dataDirectory);
 builder.AddTiming();
+builder.Services.AddHealthChecks().AddCheck<DatabaseHealthCheck>("database");
 
 var app = builder.Build();
 
@@ -47,6 +48,11 @@ catch (Exception e)
     await app.DisposeAsync().ConfigureAwait(false);
     throw;
 }
+
+// For container platforms (ADR 0039): "live" only says that the process answers, because a restart would not cure a
+// database that is out of reach; "ready" also asks the database.
+app.MapHealthChecks("/health/live", new() { Predicate = _ => false });
+app.MapHealthChecks("/health/ready");
 
 // Used by the admin page to show the version and a settings error.
 app.MapGet("/api/status", () => new { Product = "RunnersDesk", Version = version, SettingsError = settings.LastError });
