@@ -29,6 +29,14 @@ außerhalb der Software. Grundlage: [datenschutz.md](../datenschutz.md).
   Übertragung gelöscht. Bekannte Löschungen werden nach dem Einspielen einer Sicherung erneut
   angewendet.
 
+Ergänzung vom 2026-12-23 zu den Daten der Zeitnahme, vom Eigentümer entschieden:
+
+- **Bis zum Abschluss der Veranstaltung** löscht die Software keine Zeitnahme-Ereignisse.
+- **Beim Abschluss** werden die berechneten Zeiten fest zum Ergebnis gespeichert.
+- **Uhrabgleiche** löscht die Software automatisch 3 Monate nach dem Abschluss. Der Verein kann die Frist ändern.
+- **Die Zeiten selbst** bleiben. Sie enthalten nur Startnummern, keine Namen.
+- **Löscht der Verein eine Veranstaltung**, werden auch ihre Zeitnahme-Ereignisse gelöscht. Der Server merkt sich die gelöschte Veranstaltung, damit ein Handy mit alten Kopien sie nicht wieder hochlädt.
+
 ## Konsequenzen
 
 - Verständlich und mit wenigen Klicks bedienbar.
@@ -37,6 +45,8 @@ außerhalb der Software. Grundlage: [datenschutz.md](../datenschutz.md).
   bestimmbar. Solche Listen kann die Software nicht ändern.
 - Wird eine alte Sicherung auf einem neuen Rechner eingespielt, sind spätere Löschungen dort nicht
   bekannt. Die Software prüft dann die Frist erneut.
+- Nach dem Löschen der Uhrabgleiche gelten die gespeicherten Zeiten. Aus den Rohdaten der Handys lassen sie sich dann nicht mehr neu berechnen; Korrekturen von Hand gehen weiter.
+- Größe, gemessen am 2026-12-23 mit SQLite und hochgerechnet auf 500 Zeiten und 5 Handys, die 5 Stunden offen sind: Zeiten etwa 0,1 MB, Uhrabgleiche etwa 3,2 MB. Die Uhrabgleiche machen also fast alles aus.
 - Die Fristen sind Vorschläge und nicht rechtlich geprüft.
 
 Siehe auch: [Gesamtdesign](../specs/2026-12-18-gesamtdesign-design.md)

@@ -274,6 +274,8 @@ Grundlage: [tech-analyse.md](../tech-analyse.md), Abschnitt 3. Vom Eigentümer b
   für TriaZeit, danach ein Bericht über übernommene und abgelehnte Zeilen
   ([ADR 0020](../adrs/0020-fremde-zeiten-per-dateiimport.md)). Beim Import ist anzugeben, ob die Datei
   Uhrzeiten oder Laufzeiten ab Start enthält; ein Uhrversatz ist einstellbar **[V]**.
+- **Aufräumen nach dem Lauf** **[E]**, 23.12.2026: Beim Abschluss der Veranstaltung werden die berechneten Zeiten gespeichert. Die Uhrabgleiche der Handys löscht die Software 3 Monate danach, die Frist ist einstellbar. Die Zeiten bleiben, bis der Verein die Veranstaltung löscht ([ADR 0019](../adrs/0019-einfaches-loeschkonzept.md)).
+- **Nur die aktuelle Veranstaltung lesen** **[V]**: Die Live-Liste lädt im Durchstich noch alle gespeicherten Ereignisse und würde mit jedem Lauf langsamer. Sobald es Veranstaltungen gibt, liest sie nur deren Ereignisse.
 - **Doppelte Erfassung** derselben Startnummer innerhalb weniger Sekunden wird zusammengefasst **[E]**. Die
   Ereignisse bleiben gespeichert, nur die Auswertung zählt sie einmal. Das Zeitfenster ist voreingestellt und
   deutlich kürzer als eine Runde **[V]**.
