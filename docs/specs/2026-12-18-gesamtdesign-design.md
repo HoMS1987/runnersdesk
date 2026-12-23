@@ -157,6 +157,24 @@ Details und Quellen: [tech-analyse.md](../tech-analyse.md), Abschnitt 1 und 2.
 | **Lokal (Laptop am Ziel)** | SQLite-Datei | `http://<LAN-IP>:<Port>` per QR-Code | Optional über Zertifikatsdienst (6.5) |
 | **Server (Docker/Helm)** | PostgreSQL (empfohlen) oder SQLite | `https://<domain>` über Mobilfunk | Ja, über Ingress/cert-manager |
 
+Drei Wege, die Software einzusetzen (Einzelheiten zum WLAN in 6.4.1):
+
+```mermaid
+flowchart TB
+    subgraph W1["1. Nur Laptop und Handys (in Erprobung)"]
+        H1["Handys"] <-->|"WLAN vom Laptop"| L1["Laptop am Ziel, SQLite"]
+    end
+    subgraph W2["2. Mit kleinem Router (empfohlen)"]
+        H2["Handys"] <-->|"WLAN"| R2["Router, kein Internet nötig"]
+        R2 <-->|"WLAN oder Kabel"| L2["Laptop am Ziel, SQLite"]
+    end
+    subgraph W3["3. Server im Internet"]
+        B3["Browser im Büro oder zu Hause"] <-->|"Internet"| S3["Server, PostgreSQL oder SQLite"]
+        H3["Handys"] -.->|"Mobilfunk, später (A-107)"| S3
+        S3 <-->|"ausleihen und zurückgeben (6.10)"| L3["Laptop am Ziel, dort wie 1 oder 2"]
+    end
+```
+
 - **Lokal, Auslieferung:** Installer **und** portable ZIP-Version **[E]**. Werkzeug für Installer
   und Updates: Velopack oder Inno Setup **[O]**, Kriterium OSI-Lizenz und Auto-Update.
   - Installer: Daten im Benutzerprofil, Firewall-Regel, Startmenü-Eintrag.
