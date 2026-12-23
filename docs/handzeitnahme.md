@@ -1,16 +1,16 @@
 # Handzeitnahme: was die Regeln sagen
 
-Stand: 23.12.2026. Recherche und Vorschläge, beschlossen ist davon nichts.
+Stand: 23.12.2026. Recherche und Vergleich mit unserem Entwurf. Was daraus folgt, steht in [ADR 0037](adrs/0037-zeiten-runden-und-plaetze.md).
 
 ## Auf einen Blick
 
 - Handzeitnahme ist in den Leichtathletikregeln ein offiziell anerkanntes Verfahren, mit klaren Vorgaben.
 - Zeiten werden immer aufgerundet: auf der Straße auf die volle Sekunde, auf der Bahn auf die Zehntelsekunde (Abschnitt 2).
 - Der Platz richtet sich nach dem Einlauf, nicht nach der gerundeten Zeit; zwei Läufer mit gleicher Zeit können also Platz 5 und 6 haben.
-- Weichen genau zwei Uhren voneinander ab, gilt nach der Regel die längere Zeit; unsere Anforderung A-55 nimmt bisher die frühere (Abschnitt 4).
+- Weichen genau zwei Uhren voneinander ab, gilt nach der Regel die längere Zeit; A-55 ist jetzt daran angepasst (Abschnitt 4).
 - Wer einen Lauf beim Verband genehmigen lässt, verpflichtet sich auf diese Regeln; für andere Läufe sind sie eine gute Richtschnur.
 - Handys als Stoppuhr sind weder ausdrücklich erlaubt noch verboten.
-- Offen sind drei Entscheidungen des Eigentümers und fünf Fragen an die Vereine (Abschnitte 6 und 7).
+- Der Eigentümer hat die Regeln als Standard übernommen, das Runden bleibt einstellbar (Abschnitt 6). Offen sind fünf Fragen an die Vereine (Abschnitt 7).
 
 ## 1. Für wen die Regeln gelten
 
@@ -41,7 +41,7 @@ Ein Handy mit Zeitanzeige passt dem Wortlaut nach zu TR19.5. Das ist unsere Ausl
 
 Für die Straße nennen die IWR selbst das Beispiel 2:09:44,3 wird 2:09:45. Ausnahme ist die Straßenmeile mit Zehntelsekunden.
 
-Folgen für die Berechnung (Vorschlag):
+Folgen für die Berechnung:
 
 1. Genau speichern und erst die fertige Laufzeit einmal runden, nie Start und Ziel einzeln.
 2. Mit ganzen Millisekunden rechnen, damit 24:31,000 nicht durch Rechenfehler zu 24:32 wird.
@@ -56,6 +56,8 @@ Folgen für die Berechnung (Vorschlag):
 - Bei Ultraläufen der [DUV][duv] dürfen nicht nur volle Runden zählen.
 
 ## 4. Vergleich mit unserem Entwurf
+
+Stand vor der Entscheidung vom 23.12.2026:
 
 | Thema | Stand |
 |---|---|
@@ -80,15 +82,17 @@ Die Zeitnahme auf mehreren Handys ist keine unabhängige Kontrolle: Nach dem ers
 - **Reserve:** eine durchlaufende Stoppuhr und eine Kamera auf die Ziellinie.
 - **Start:** Wer drückt, soll die Startperson sehen. Der Schall braucht für 100 m etwa 0,3 Sekunden.
 
-## 6. Entscheidungen für den Eigentümer
+## 6. Entscheidungen des Eigentümers vom 23.12.2026
 
-1. Aufrunden als fester Standard, mit der Angabe „auf der Bahn“ je Wettbewerb? Vorschlag: ja.
-2. Platz nach dem Einlauf und gleicher Platz nur, wenn der Verein ihn setzt? Vorschlag: ja.
-3. A-55 ändern: am selben Gerät gilt der erste Tipp, bei zwei Geräten die längere Zeit? Vorschlag: ja.
+1. Aufrunden nach der Regel ist der Standard. Der Verein kann es ändern, weil kleine Vereine es vielleicht immer anders gehandhabt haben (A-110).
+2. Der Platz richtet sich nach dem Einlauf, ein gleicher Platz nur, wenn der Verein ihn setzt (A-111).
+3. Am selben Gerät gilt der erste Tipp, bei zwei Geräten die längere Zeit (A-55).
 
-Danach folgen ein ADR und die Anforderungen für die Vereine.
+Einzelheiten stehen in [ADR 0037](adrs/0037-zeiten-runden-und-plaetze.md).
 
 ## 7. Fragen an die Vereine
+
+Sie stehen auch in den [Anforderungen](anforderungen-verein.md), Fragen 18 bis 22.
 
 1. Meldet ihr eure Läufe beim Landesverband an, und ist die Strecke amtlich vermessen?
 2. Wie rundet ihr heute die Zeiten?
