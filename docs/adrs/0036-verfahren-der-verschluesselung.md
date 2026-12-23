@@ -22,6 +22,7 @@ Randbedingungen: nur OSI-Lizenzen (ADR 0012), läuft auf einem älteren Laptop o
 - Passwörter werden vor der Berechnung nach Unicode NFC vereinheitlicht, wie es [NIST SP 800-63B-4](https://pages.nist.gov/800-63-4/sp800-63b.html) empfiehlt. Sonst könnte dasselbe „ü“ von zwei Geräten zwei verschiedene Schlüssel ergeben.
 - Lässt sich die Hülle öffnen, war das Passwort richtig. Einen zweiten Passwort-Hash speichert die Anwendung für diese Benutzer nicht.
 - Jede Hülle trägt ihre Art (Passwort, Wiederherstellung, Einladung), und ein Benutzer kann mehrere haben. So lässt sich später ein Passkey ergänzen, ohne die Daten neu zu verschlüsseln.
+- Verein und Benutzer gehen als Zusatzdaten in den Prüfwert der Hülle ein. Wer nur die Datenbank ändern kann, kann also keine Hülle zu einem anderen Benutzer kopieren und sich als dieser anmelden (ergänzt beim Bauen, 2026-12-23).
 - Das Betreiberkonto eines Servers gehört zu keinem Verein und hat keine Hülle. Sein Passwort wird als eigener Argon2id-Hash gespeichert; Personendaten kann es damit nicht öffnen.
 
 ### Einladung und vergessenes Passwort
@@ -34,7 +35,7 @@ Randbedingungen: nur OSI-Lizenzen (ADR 0012), läuft auf einem älteren Laptop o
 
 ### Wiederherstellungsschlüssel
 
-- Er besteht aus 160 zufälligen Bit und wird als 32 Zeichen in Vierergruppen gedruckt, ohne leicht verwechselbare Zeichen, dazu ein Prüfzeichen gegen Tippfehler.
+- Er besteht aus 160 zufälligen Bit und wird als 32 Zeichen in Vierergruppen gedruckt, ohne leicht verwechselbare Zeichen, dazu ein Prüfzeichen gegen Tippfehler. Es erkennt jedes einzelne falsche Zeichen und jeden Dreher zweier Nachbarn. Beim Eintippen zählen O als 0 sowie I und L als 1.
 - Er hat eine eigene Hülle. Weil er zufällig und lang ist, genügt HKDF-SHA256 statt Argon2id.
 - Wird er benutzt oder neu gedruckt, entsteht ein neuer, und der alte gilt nicht mehr.
 
