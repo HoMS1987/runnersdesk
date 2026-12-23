@@ -120,10 +120,12 @@ Vorschläge **[V]**:
 Idee des Eigentümers vom 23.12.2026, zum Vorstellen der Software. Er kommt später und nutzt dieselben erfundenen Daten wie der Übungsmodus.
 
 - Wer den Server betreibt, schaltet den Demo-Modus ein und legt Benutzer und Passwort für die Besucher fest **[E]**.
-- Der Server setzt sich alle paar Stunden selbst zurück **[E]**. Vorschlag: alle 4 Stunden, einstellbar **[V]**.
+- Das geht nur in der Konfiguration des Servers: in `runnersdesk.toml`, über Umgebungsvariablen oder in den Werten des Helm-Charts. Das gilt für den Schalter und alle zugehörigen Werte. Die Oberfläche und ihre Schnittstellen bieten keinen Weg, sie zu ändern, für keine Rolle **[E]**.
+- Eine Änderung gilt erst nach einem Neustart des Servers. Unter „Betrieb“ steht nur, dass der Demo-Modus an ist **[V]**.
+- Der Server setzt sich alle paar Stunden selbst zurück **[E]**. Vorschlag: alle 4 Stunden, in der Konfiguration änderbar **[V]**.
 - Jede Seite zeigt, dass es eine Demo ist und nichts dauerhaft gespeichert wird **[E]**. Dazu stehen dort die Uhrzeit des nächsten Zurücksetzens und die Bitte, keine echten Namen einzugeben **[V]**. Die Anmeldeseite zeigt Benutzer und Passwort gleich an **[V]**.
 - Beim Zurücksetzen wird alles gelöscht und mit den erfundenen Daten neu angelegt, auch die Zeiten auf den verbundenen Handys. Wer gerade arbeitet, sieht kurz vorher einen Hinweis **[V]**.
-- **Schutz echter Daten [V]:** Der Demo-Modus hat eine eigene Datenbank und startet nicht, wenn darin Daten liegen, die er nicht selbst angelegt hat. Er lässt sich nur in der Konfigurationsdatei einschalten, nicht mit einem Klick in der Oberfläche.
+- **Schutz echter Daten [V]:** Der Demo-Modus hat eine eigene Datenbank und startet nicht, wenn darin Daten liegen, die er nicht selbst angelegt hat.
 - **Gesperrt [V]:** Passwort und Benutzer ändern, Dateien und Logos hochladen, E-Mails verschicken. Sonst sperrt ein Besucher die anderen aus oder hinterlässt unerwünschte Inhalte.
 - **Gemeinsam genutzt [V]:** Alle Besucher sehen dieselben Daten, auch was andere eintippen. Für eine Vorführung reicht das. Ein eigener Bereich je Besucher wäre angenehmer, ist aber deutlich mehr Aufwand und kommt nur bei Bedarf.
 - Weil Besucher trotz des Hinweises echte Namen eintippen können, braucht eine öffentliche Demo eine Datenschutzerklärung. Sicherungen der Demo-Datenbank werden nicht angelegt **[V]**.
