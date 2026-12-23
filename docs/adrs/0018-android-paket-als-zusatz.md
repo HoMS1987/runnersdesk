@@ -84,4 +84,10 @@ sich deshalb an das WLAN, solange die IP-Adresse des Servers darin liegt. Auf de
 die Verbindung damit auch nach 5 Minuten und nach einem WLAN-Wechsel (Abnahme 2026-12-23)
 ([Befund](../https-im-lokalen-netz.md#wlan-ohne-internet)).
 
+Erlaubnis für das lokale Netz **[E]**, 2026-12-23: Ab Android 17 brauchen Apps wie diese `ACCESS_LOCAL_NETWORK`
+([Android-Doku](https://developer.android.com/privacy-and-security/local-network-permission)). Die App erklärt den Grund
+und fragt nur, wenn das Handy Android 17 oder neuer hat, der Server im lokalen Netz liegt und die Erlaubnis fehlt. Die
+Alternative, sich als App für Android 16 auszugeben, käme ohne Nachfrage aus, verschiebt das Problem aber nur. Der Test
+auf einem Handy mit Android 17 steht aus.
+
 Siehe auch: [Gesamtdesign](../specs/2026-12-18-gesamtdesign-design.md)

@@ -11,6 +11,7 @@ import { createClockSampler, createTimeBase, monoNow, type ClockOffset, type Clo
 import { openEventStore, type EventStatus, type EventStore } from './timing/eventStore'
 import { createTapFeedback, type TapFeedback } from './timing/feedback'
 import { isHomeScreenHintClosed, rememberHomeScreenHintClosed, shouldOfferHomeScreen } from './timing/homeScreenHint'
+import { createLocalNetworkAccess, type LocalAccessState, type LocalNetworkAccessEnvironment } from './timing/localNetworkAccess'
 import { createNetworkBinding, type NetworkBinding } from './timing/networkBinding'
 import { createSender, type Sender } from './timing/sender'
 import { isNativeApp, loadServerAddress, normalizeServerAddress, saveServerAddress } from './timing/serverAddress'
@@ -24,7 +25,9 @@ const props = withDefaults(defineProps<{
   feedback?: TapFeedback
   /** Keeps the Android app on the laptop's Wi-Fi; tests pass a fake, otherwise it is built for this device. */
   networkBinding?: NetworkBinding
-}>(), { dbName: 'runnersdesk-timing', feedback: undefined, networkBinding: undefined })
+  /** Loads the plugin that knows the local network permission; tests pass a fake. */
+  loadLocalAccess?: LocalNetworkAccessEnvironment['loadPlugin']
+}>(), { dbName: 'runnersdesk-timing', feedback: undefined, networkBinding: undefined, loadLocalAccess: undefined })
 
 /** One row of the list. */
 interface Row {
@@ -120,6 +123,17 @@ const feedback: TapFeedback =
   props.feedback ?? createTapFeedback({ nativeApp, vibrate: navigator.vibrate?.bind(navigator) })
 /** Keeps the Android app on the laptop's Wi-Fi (see networkBinding.ts). */
 const networkBinding: NetworkBinding = props.networkBinding ?? createNetworkBinding({ nativeApp })
+/** Whether the helper has to allow access to the local network first (Android 17 and later). */
+const localAccessState = ref<LocalAccessState>('ok')
+const localAccess = createLocalNetworkAccess({
+  nativeApp,
+  loadPlugin: props.loadLocalAccess,
+  onChange: () => {
+    localAccessState.value = localAccess.state
+    // Just allowed: do not wait for the next attempt, which can be up to 30 s away.
+    if (localAccess.state === 'ok') onOnline()
+  },
+})
 /** True for a moment after a stored tap; colours the button. */
 const savedFlash = ref(false)
 /** Length of the flash, in ms. */
@@ -241,6 +255,7 @@ function startNetwork(): void {
   sampler = undefined
   // Before the first request, so that it already takes the right way.
   networkBinding.useServer(serverBase.value || null)
+  localAccess.useServer(serverBase.value || null)
   if (!store || serverBase.value === null) return
   const baseUrl = serverBase.value
   sender = createSender({ store, baseUrl, onChange: () => void refresh() })
@@ -281,6 +296,8 @@ function onOnline(): void {
 /** Returning to the page may follow a suspended phone; check the clock base at once, then measure (Spec 6.5). */
 function onVisibility(): void {
   if (document.visibilityState !== 'visible') return
+  // The helper may come back from the settings.
+  localAccess.recheck()
   timeBase.checkJump()
   void sampler?.sampleNow().then(refresh)
   sender?.trigger()
@@ -379,6 +396,28 @@ onUnmounted(() => {
     <!-- Never disabled: fast repeated taps must all be stored. -->
     <button type="button" class="tap" :class="{ saved: savedFlash }" @click="tap">Zeit</button>
     <p v-if="tapError" role="alert">Zeit konnte nicht gespeichert werden</p>
+
+    <!-- Android app only. Below the button like the hint after it; times are stored with or without the permission. -->
+    <aside v-if="localAccessState === 'ask'" class="hint">
+      <p>
+        <strong>Eine Erlaubnis fehlt noch:</strong> Damit deine Zeiten beim Laptop ankommen, braucht die App Zugriff auf
+        Geräte im WLAN. Das Handy fragt gleich danach, bitte dort zustimmen.
+      </p>
+      <button type="button" class="allow-local" @click="localAccess.request()">Weiter</button>
+    </aside>
+    <aside v-else-if="localAccessState !== 'ok'" class="hint">
+      <p>
+        <strong>Die App darf den Laptop nicht erreichen.</strong> Deine Zeiten bleiben auf dem Handy gespeichert, bis du
+        den Zugriff auf Geräte im WLAN erlaubst.
+      </p>
+      <button v-if="localAccessState === 'refused'" type="button" class="allow-local" @click="localAccess.request()">
+        Noch einmal fragen
+      </button>
+      <template v-else>
+        <p>In den Einstellungen der App unter „Berechtigungen“ den Zugriff erlauben, dann hierher zurückkehren.</p>
+        <button type="button" class="open-settings" @click="localAccess.openSettings()">Einstellungen öffnen</button>
+      </template>
+    </aside>
 
     <!-- Below the button, so that its disappearing never moves the button under a finger. -->
     <aside v-if="showHomeScreenHint" class="hint">

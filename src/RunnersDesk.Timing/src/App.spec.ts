@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from './App.vue'
 import { pwaState } from './pwa'
 import { openEventStore } from './timing/eventStore'
+import type { LocalAccessPermission } from './timing/localNetworkPlugin'
 import type { NetworkBinding } from './timing/networkBinding'
 
 /** Each test opens its own IndexedDB so tests never see each other's events. */
@@ -472,8 +473,21 @@ describe('App in the Android app', () => {
     }
   }
 
-  async function open(networkBinding: NetworkBinding = { useServer: () => {} }) {
-    app = mount(App, { props: { dbName: uniqueName(), networkBinding } })
+  /** Fake of the native permission; `state` is what the phone answers now. */
+  function permission(state: LocalAccessPermission) {
+    const plugin = {
+      state,
+      localAccess: vi.fn(async () => ({ state: plugin.state })),
+      requestLocalAccess: vi.fn(async () => ({ state: plugin.state })),
+      openAppSettings: vi.fn(async () => {}),
+    }
+    return plugin
+  }
+
+  async function open(networkBinding: NetworkBinding = { useServer: () => {} }, access = permission('granted')) {
+    app = mount(App, {
+      props: { dbName: uniqueName(), networkBinding, loadLocalAccess: async () => ({ plugin: access }) },
+    })
     await flushPromises()
     return app
   }
@@ -585,5 +599,54 @@ describe('App in the Android app', () => {
     await a.get('button.change-server').trigger('click')
     await enterAddress(a, '10.0.0.5')
     expect(useServer).toHaveBeenLastCalledWith('http://10.0.0.5:5080')
+  })
+
+  // Android 17 blocks the laptop until the helper allows it; the reason must come before Android's own question.
+  it('explains the missing permission, asks on Weiter and then connects at once', async () => {
+    localStorage.setItem('runnersdesk.server', 'http://192.168.1.20:5080')
+    const fetchStub = stubServer({ clock: true })
+    const access = permission('prompt')
+    const a = await open(undefined, access)
+    await vi.waitFor(() => expect(a.text()).toContain('Eine Erlaubnis fehlt noch'))
+    expect(access.requestLocalAccess).not.toHaveBeenCalled()
+
+    await vi.waitFor(() => expect(calledUrls(fetchStub).some((url) => url.endsWith('/api/clock'))).toBe(true))
+    await flushPromises()
+    fetchStub.mockClear()
+    access.state = 'granted'
+    await a.get('button.allow-local').trigger('click')
+
+    await vi.waitFor(() => expect(a.text()).not.toContain('Erlaubnis'))
+    await vi.waitFor(() => expect(calledUrls(fetchStub)).toContain('http://192.168.1.20:5080/api/clock'))
+  })
+
+  it('still stores times after a refusal and offers to ask again', async () => {
+    localStorage.setItem('runnersdesk.server', 'http://192.168.1.20:5080')
+    stubServer({ offline: true })
+    const access = permission('prompt')
+    const a = await open(undefined, access)
+    await vi.waitFor(() => expect(a.find('button.allow-local').exists()).toBe(true))
+    access.state = 'prompt-with-rationale'
+    await a.get('button.allow-local').trigger('click')
+    await vi.waitFor(() => expect(a.text()).toContain('Noch einmal fragen'))
+
+    await a.get('button.tap').trigger('click')
+    // The explanation contains the word as well, so look at the list.
+    await vi.waitFor(() => expect(a.findAll('li').map((li) => li.text())).toEqual([expect.stringContaining('gespeichert')]))
+  })
+
+  // Android no longer asks after repeated refusals; then only its settings help.
+  it('leads to the settings when Android no longer asks, and notices the change on return', async () => {
+    localStorage.setItem('runnersdesk.server', 'http://192.168.1.20:5080')
+    stubServer({ clock: true })
+    const access = permission('denied')
+    const a = await open(undefined, access)
+    await vi.waitFor(() => expect(a.find('button.open-settings').exists()).toBe(true))
+    await a.get('button.open-settings').trigger('click')
+    await vi.waitFor(() => expect(access.openAppSettings).toHaveBeenCalledTimes(1))
+
+    access.state = 'granted'
+    document.dispatchEvent(new Event('visibilitychange'))
+    await vi.waitFor(() => expect(a.find('button.open-settings').exists()).toBe(false))
   })
 })

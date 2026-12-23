@@ -1,16 +1,25 @@
 package com.runnersdesk;
 
+import android.Manifest;
+import android.content.Intent;
 import android.net.ConnectivityManager;
 import android.net.LinkAddress;
 import android.net.LinkProperties;
 import android.net.Network;
 import android.net.NetworkCapabilities;
 import android.net.NetworkRequest;
+import android.net.Uri;
+import android.os.Build;
+import android.provider.Settings;
 import androidx.annotation.NonNull;
+import com.getcapacitor.JSObject;
+import com.getcapacitor.PermissionState;
 import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
 import com.getcapacitor.PluginMethod;
 import com.getcapacitor.annotation.CapacitorPlugin;
+import com.getcapacitor.annotation.Permission;
+import com.getcapacitor.annotation.PermissionCallback;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -19,9 +28,18 @@ import java.util.List;
  * The page tells it the server's address; {@link WifiServerBinding} decides.
  *
  * <p>The binding covers this app only, including its WebView; other apps keep using mobile data.
+ *
+ * <p>It also handles the permission for the local network that Android demands from version 17 on.
  */
-@CapacitorPlugin(name = "LocalNetwork")
+@CapacitorPlugin(
+    name = "LocalNetwork",
+    permissions = @Permission(alias = LocalNetworkPlugin.LOCAL_ACCESS, strings = Manifest.permission.ACCESS_LOCAL_NETWORK)
+)
 public class LocalNetworkPlugin extends Plugin {
+
+    static final String LOCAL_ACCESS = "localAccess";
+    /** Android 17, the first version with the permission. Older ones do not know it and would report it as refused. */
+    private static final int FIRST_SDK_WITH_PERMISSION = 37;
 
     private ConnectivityManager connectivity;
     private WifiServerBinding<Network> binding;
@@ -78,6 +96,43 @@ public class LocalNetworkPlugin extends Plugin {
         };
         connectivity.requestNetwork(wifi, callback);
         wifiCallback = callback;
+    }
+
+    /** Answers whether the app may reach the local network, without asking the helper. */
+    @PluginMethod
+    public void localAccess(PluginCall call) {
+        JSObject result = new JSObject();
+        result.put("state", accessState().toString());
+        call.resolve(result);
+    }
+
+    /** Shows Android's question unless the permission is there already; answers with the state afterwards. */
+    @PluginMethod
+    public void requestLocalAccess(PluginCall call) {
+        if (accessState() == PermissionState.GRANTED) {
+            localAccess(call);
+        } else {
+            requestPermissionForAlias(LOCAL_ACCESS, call, "localAccessAnswered");
+        }
+    }
+
+    @PermissionCallback
+    private void localAccessAnswered(PluginCall call) {
+        localAccess(call);
+    }
+
+    private PermissionState accessState() {
+        return Build.VERSION.SDK_INT < FIRST_SDK_WITH_PERMISSION
+            ? PermissionState.GRANTED
+            : getPermissionState(LOCAL_ACCESS);
+    }
+
+    /** Opens the page of this app in the settings, the only way once Android no longer asks. */
+    @PluginMethod
+    public void openAppSettings(PluginCall call) {
+        Uri app = Uri.fromParts("package", getContext().getPackageName(), null);
+        getActivity().startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, app));
+        call.resolve();
     }
 
     /** The binding belongs to the process, which can outlive the activity, so it is released here. */

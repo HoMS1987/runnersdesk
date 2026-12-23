@@ -5,6 +5,9 @@
  * (measured 2026-12-22, docs/https-im-lokalen-netz.md). The native side ties the app to the Wi-Fi while the server is
  * in it; this module only tells it where the server is. A page in the browser has no such means.
  */
+import { loadLocalNetworkPlugin, type LocalNetworkPlugin } from './localNetworkPlugin'
+
+/** Tells the native side which server the app talks to. */
 export interface NetworkBinding {
   /**
    * Reports the server the app talks to from now on.
@@ -14,29 +17,12 @@ export interface NetworkBinding {
   useServer(address: string | null): void
 }
 
-/** The native side, implemented by `LocalNetworkPlugin.java` in the Android project. */
-export interface LocalNetworkLike {
-  /** Sets the server's IPv4 address; `null` returns the app to the phone's normal route. */
-  setServer(options: { ip: string | null }): Promise<void>
-}
-
 /** Where the binding runs; App passes the real environment, tests fakes. */
 export interface NetworkBindingEnvironment {
   /** True inside the Android app; elsewhere nothing happens. */
   nativeApp: boolean
-  /**
-   * Loads the native plugin; only called inside the app.
-   *
-   * @remarks Resolves to an object that holds the plugin, never to the plugin itself: Capacitor plugins are proxies
-   * that answer `then` as well, so a promise resolved with one calls the missing native method `then`.
-   */
-  loadPlugin?: () => Promise<{ plugin: LocalNetworkLike }>
-}
-
-/** Registers the app's own plugin on first use, so the page in the browser never loads Capacitor. */
-async function loadLocalNetwork(): Promise<{ plugin: LocalNetworkLike }> {
-  const { registerPlugin } = await import('@capacitor/core')
-  return { plugin: registerPlugin<LocalNetworkLike>('LocalNetwork') }
+  /** Loads the native plugin; only called inside the app. */
+  loadPlugin?: () => Promise<{ plugin: Pick<LocalNetworkPlugin, 'setServer'> }>
 }
 
 /**
@@ -53,13 +39,13 @@ export function serverIpv4(address: string | null): string | null {
 
 /** Builds the binding for the given environment. Never throws: without it the app works as it would in a browser. */
 export function createNetworkBinding(env: NetworkBindingEnvironment): NetworkBinding {
-  let loading: Promise<{ plugin: LocalNetworkLike }> | undefined
+  let loading: Promise<{ plugin: Pick<LocalNetworkPlugin, 'setServer'> }> | undefined
 
   return {
     useServer(address) {
       if (!env.nativeApp) return
       const ip = serverIpv4(address)
-      loading ??= (env.loadPlugin ?? loadLocalNetwork)()
+      loading ??= (env.loadPlugin ?? loadLocalNetworkPlugin)()
       loading
         .then(({ plugin }) => plugin.setServer({ ip }))
         // Not shown to the helper: the header already says "Keine Verbindung" if the laptop is out of reach.
