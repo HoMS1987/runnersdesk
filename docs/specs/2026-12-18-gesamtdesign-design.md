@@ -276,8 +276,8 @@ Grundlage: [tech-analyse.md](../tech-analyse.md), Abschnitt 3. Vom Eigentümer b
 - **Doppelte Erfassung** derselben Startnummer innerhalb weniger Sekunden wird zusammengefasst **[E]**. Die
   Ereignisse bleiben gespeichert, nur die Auswertung zählt sie einmal. Das Zeitfenster ist voreingestellt und
   deutlich kürzer als eine Runde **[V]**.
-  - Liegen die Zeiten höchstens 1 Sekunde auseinander, gilt die frühere; ein späterer Tipp ist eher ein Nachtippen.
-    Liegen sie weiter auseinander, kommt der Fall auf die Prüfliste **[E]**.
+  - Am selben Gerät gilt der erste Tipp, bei zwei Geräten die längere Zeit, bei drei die mittlere, wenn nicht zwei übereinstimmen **[E]**, 23.12.2026 ([ADR 0037](../adrs/0037-zeiten-runden-und-plaetze.md)).
+    Liegen die Zeiten mehr als 1 Sekunde auseinander, kommt der Fall auf die Prüfliste **[E]**.
 - **Gemeinsame Warteliste** mehrerer Geräte **[E]** (A-100 bis A-104, Vorposten in Stufe 1): Startnummern, die ein Vorposten oder ein Zeitnehmer vorab eintippt,
   erscheinen auf allen Handys am Ziel als Kacheln. Ein Tipp auf die Kachel nimmt die Zeit, die Kachel verschwindet dann
   auf allen Geräten. Die Liste ist eine Projektion aus dem Ereignisprotokoll; sie verteilt nur Arbeit und erzeugt selbst
@@ -315,7 +315,7 @@ Grundlage: [tech-analyse.md](../tech-analyse.md), Abschnitt 3. Vom Eigentümer b
 - **Wie genau Zeiten genommen werden**, klärt der Eigentümer mit dem Verein **[O]**. Die
   Architektur unterstützt mindestens: Einzelgerät mit Startnummer pro Tipp, Zwei-Personen-
   Verfahren, Rundenzählung.
-- **Rundungsregel für Handzeiten** (Straßenlauf) gegen IWR/DLO prüfen **[O]**.
+- **Rundungsregel für Handzeiten**, geprüft am 23.12.2026: Straße auf die volle Sekunde aufrunden, Bahn auf die Zehntelsekunde (IWR TR19.10). Das ist der Standard, der Verein kann ihn ändern (A-110). Plätze richten sich nach dem Einlauf, nicht nach der gerundeten Zeit (A-111) **[E]** ([ADR 0037](../adrs/0037-zeiten-runden-und-plaetze.md), [handzeitnahme.md](../handzeitnahme.md)).
 
 ### 6.4.1 WLAN am Ziel
 
@@ -609,7 +609,7 @@ Wie im Projekt workoutcalendar **[E]**:
 
 8. Feldtest mit 3 bis 4 Handys (iOS Safari, Android Chrome, Samsung Internet): Erreichbarkeit,
    Bildschirmsperre, Erhalt der IndexedDB-Daten.
-9. Rundungsregel Handzeitnahme; ÖLV-Regelwerk.
+9. ÖLV-Regelwerk. Die Rundungsregel ist geprüft ([handzeitnahme.md](../handzeitnahme.md)).
 10. SignPath-Voraussetzungen im Detail.
 11. Datenschutzkonzept vor dem ersten Einsatz mit echten Daten rechtlich prüfen lassen, inkl.
     Verantwortung beim Cup (Art. 26 DSGVO) und Körpergewicht beim Gewichtslauf (Art. 9 DSGVO).

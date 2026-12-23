@@ -96,6 +96,7 @@ Vorschläge **[V]**:
 - Anzeige-Einstellungen wie Sortierung, Design und Sprache: Der Verein gibt einen Ausgangswert vor, jede Person kann für sich
   abweichen **[E]**. Ändert der Verein den Ausgangswert, bleibt eine eigene Wahl erhalten.
 - Was Ergebnisse oder Daten betrifft, z. B. Altersklassen, Startgebühren und Löschfristen, stellt nur der Verein ein **[E]**.
+- Unter „Wertung“ stellt der Verein ein, wie Zeiten gerundet werden. Voreingestellt ist die Leichtathletikregel, das „?“ daneben erklärt sie **[E]** ([ADR 0037](adrs/0037-zeiten-runden-und-plaetze.md)).
 - Aufbau **[V]**: Die Einstellungen erreicht man oben rechts neben der Läuferdatei, weil beide außerhalb der Veranstaltung
   liegen. Links stehen die Bereiche „Für mich“, „Verein“, „Anzeige für alle“, „Wertung“, „Datenschutz“, „Benutzer“, „Sicherung“ und
   „Betrieb“. Je nach Rolle sind nur die passenden Bereiche zu sehen.

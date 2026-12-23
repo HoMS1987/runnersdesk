@@ -144,6 +144,7 @@ Gedanke des Eigentümers vom 23.12.2026: Der Weg zu direkt angebundenen Zeitmess
 - **Heute:** Zeiten aus anderen Systemen kommen als Datei (A-54, [ADR 0020](adrs/0020-fremde-zeiten-per-dateiimport.md)).
 - **Möglicher Zwischenschritt:** Der Import von Hand entfällt, wenn RunnersDesk einen Ordner beobachtet und neue Zeiten daraus laufend übernimmt. Ob gängige Systeme laufend in eine Datei schreiben, ist ungeprüft.
 - **Direkte Anbindung:** Ein kleiner Baustein je System liefert Zeiten an dieselbe Stelle wie die Handys. Welche Hersteller ihre Schnittstelle offenlegen, ist ungeprüft.
+- **Startzeit je Läufer:** Ein elektronisches System muss für jeden Läufer auch die Startzeit erfassen, etwa mit einer Matte an der Startlinie. Daraus ergeben sich zwei Zeiten: brutto ab dem Startschuss, netto ab dem Überqueren der Startlinie. Offiziell ist nach den IWR die Bruttozeit, die Nettozeit darf zusätzlich genannt werden (TR19.25). RunnersDesk bräuchte dafür zu jeder Zeit den Messpunkt (Start, Ziel, unterwegs) und beide Spalten in der Ergebnisliste. Auch beim Dateiimport (A-54) muss klar sein, welche der beiden Zeiten in der Datei steht.
 - **Eigenes System:** wäre ein eigenes Projekt mit Hardware, Kosten, Zulassung und Haftung. Vorher müsste klar sein, dass Vereine es brauchen.
 - **Was den Weg offen hält:** Zeiten sind Ereignisse mit einer Quelle, und die Auswertung fragt nicht, woher sie kommen (ADR 0006, ADR 0020). Mehr wird dafür jetzt nicht vorbereitet.
 
