@@ -58,6 +58,13 @@ android {
                 signingConfig signingConfigs.release
             }
         }
+        debug {
+            // Same key as the release, so a debug APK for hand tests installs over the normal app and keeps its
+            // data. Only the debug build lets chrome://inspect open the WebView (spec of the backup file).
+            if (releaseKeystore) {
+                signingConfig signingConfigs.release
+            }
+        }
     }
 }
 

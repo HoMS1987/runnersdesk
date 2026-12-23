@@ -3,6 +3,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from './App.vue'
 import { pwaState } from './pwa'
 import { openEventStore } from './timing/eventStore'
+import type { EventBackup } from './timing/eventBackup'
+import type { TimingEventDto } from './timing/contract'
 import type { LocalAccessPermission } from './timing/localNetworkPlugin'
 import type { NetworkBinding } from './timing/networkBinding'
 
@@ -473,6 +475,12 @@ describe('App in the Android app', () => {
     }
   }
 
+  /** Backup in memory instead of the app's file; tests that need a failing one pass their own. */
+  function memoryBackup(): EventBackup & { events: TimingEventDto[] } {
+    const events: TimingEventDto[] = []
+    return { events, append: async (e) => void events.push(e), readAll: async () => [...events] }
+  }
+
   /** Fake of the native permission; `state` is what the phone answers now. */
   function permission(state: LocalAccessPermission) {
     const plugin = {
@@ -484,13 +492,47 @@ describe('App in the Android app', () => {
     return plugin
   }
 
-  async function open(networkBinding: NetworkBinding = { useServer: () => {} }, access = permission('granted')) {
+  /** Opens the app with working fakes; a test replaces only the one it is about. */
+  async function open(
+    options: { backup?: EventBackup; networkBinding?: NetworkBinding; access?: ReturnType<typeof permission> } = {},
+  ) {
+    const { backup = memoryBackup(), networkBinding = { useServer: () => {} }, access = permission('granted') } = options
     app = mount(App, {
-      props: { dbName: uniqueName(), networkBinding, loadLocalAccess: async () => ({ plugin: access }) },
+      props: { dbName: uniqueName(), backup, networkBinding, loadLocalAccess: async () => ({ plugin: access }) },
     })
     await flushPromises()
     return app
   }
+
+  // Every time also goes to the file outside the WebView's storage (spec of the backup file).
+  it('writes each tap to the backup as well', async () => {
+    stubServer()
+    const backup = memoryBackup()
+    const a = await open({ backup })
+    await a.get('button.tap').trigger('click')
+    await flushPromises()
+
+    await vi.waitFor(() => expect(backup.events.map((e) => e.type)).toEqual(['Tap']))
+    expect(a.text()).not.toContain('Sicherungsdatei')
+  })
+
+  // The tap is saved in IndexedDB, but the helper must know that the second copy is missing.
+  it('warns when the backup cannot be written and still keeps the tap', async () => {
+    stubServer()
+    const a = await open({ backup: { append: async () => { throw new Error('disk full') }, readAll: async () => [] } })
+    await a.get('button.tap').trigger('click')
+    await flushPromises()
+
+    await vi.waitFor(() => expect(a.get('[role="alert"]').text()).toBe('Sicherungsdatei nicht geschrieben'))
+    expect(a.text()).toContain('#1')
+  })
+
+  it('warns when the backup cannot be read', async () => {
+    stubServer()
+    const a = await open({ backup: { append: async () => {}, readAll: async () => { throw new Error('unreadable') } } })
+
+    expect(a.text()).toContain('Sicherungsdatei nicht lesbar')
+  })
 
   async function enterAddress(a: VueWrapper, address: string) {
     await a.get('#server-address').setValue(address)
@@ -592,7 +634,7 @@ describe('App in the Android app', () => {
     localStorage.setItem('runnersdesk.server', 'http://192.168.1.20:5080')
     stubServer()
     const useServer = vi.fn()
-    const a = await open({ useServer })
+    const a = await open({ networkBinding: { useServer } })
     // The network starts once the database is open.
     await vi.waitFor(() => expect(useServer.mock.calls).toEqual([['http://192.168.1.20:5080']]))
 
@@ -606,7 +648,7 @@ describe('App in the Android app', () => {
     localStorage.setItem('runnersdesk.server', 'http://192.168.1.20:5080')
     const fetchStub = stubServer({ clock: true })
     const access = permission('prompt')
-    const a = await open(undefined, access)
+    const a = await open({ access })
     await vi.waitFor(() => expect(a.text()).toContain('Eine Erlaubnis fehlt noch'))
     expect(access.requestLocalAccess).not.toHaveBeenCalled()
 
@@ -624,7 +666,7 @@ describe('App in the Android app', () => {
     localStorage.setItem('runnersdesk.server', 'http://192.168.1.20:5080')
     stubServer({ offline: true })
     const access = permission('prompt')
-    const a = await open(undefined, access)
+    const a = await open({ access })
     await vi.waitFor(() => expect(a.find('button.allow-local').exists()).toBe(true))
     access.state = 'prompt-with-rationale'
     await a.get('button.allow-local').trigger('click')
@@ -640,7 +682,7 @@ describe('App in the Android app', () => {
     localStorage.setItem('runnersdesk.server', 'http://192.168.1.20:5080')
     stubServer({ clock: true })
     const access = permission('denied')
-    const a = await open(undefined, access)
+    const a = await open({ access })
     await vi.waitFor(() => expect(a.find('button.open-settings').exists()).toBe(true))
     await a.get('button.open-settings').trigger('click')
     await vi.waitFor(() => expect(access.openAppSettings).toHaveBeenCalledTimes(1))

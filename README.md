@@ -69,7 +69,9 @@ without a secure connection, so the browser flag above is not needed. CI builds 
 artifact `runnersdesk-timing-apk` from the workflow run and install it with `adb install`, or copy it to the phone and
 allow the installation from that source. With the repository secrets `ANDROID_KEYSTORE_BASE64` and
 `ANDROID_KEYSTORE_PASSWORD` the APK is signed with the permanent key (alias `runnersdesk`), so a newer one installs
-over an older one and keeps the stored times; without them it is a debug APK with a new key on every run. On first start the
+over an older one and keeps the stored times; without them it is a debug APK with a new key on every run. With the key, the artifact also holds
+`runnersdesk-timing-debug-handtest.apk`, signed with the same key, for hand tests only: it lets `chrome://inspect` open
+the app's WebView. On first start the
 app asks for the server address, for example `192.168.1.20:5080` (`ipconfig` on the laptop shows the address of the Wi-Fi
 adapter).
 The steps are in `docs/specs/2026-12-21-android-prototyp-design.md`.

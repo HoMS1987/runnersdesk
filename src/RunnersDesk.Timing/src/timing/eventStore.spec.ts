@@ -1,5 +1,7 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { openEventStore } from './eventStore'
+import { parseBackupLines, toBackupLine, type EventBackup } from './eventBackup'
+import type { TimingEventDto } from './contract'
 
 /** Each test opens its own database, so tests never see each other's data. */
 let counter = 0
@@ -110,6 +112,81 @@ describe('eventStore', () => {
     await store.markConfirmed([e.id])
     await store.markRejected([e.id])
     expect(await store.counts()).toEqual({ saved: 0, confirmed: 1, rejected: 0 })
+    store.close()
+  })
+})
+
+/** Backup that keeps its lines in memory instead of a file, in the same line format as the file. */
+function memoryBackup(initial: TimingEventDto[] = []): EventBackup & { events: TimingEventDto[] } {
+  const events = [...initial]
+  return {
+    events,
+    append: async (e) => void events.push(...parseBackupLines(toBackupLine(e))),
+    readAll: async () => [...events],
+  }
+}
+
+/** Strips the upload status, as the backup file stores events without it. */
+const dto = ({ status: _status, ...rest }: { status: unknown } & TimingEventDto): TimingEventDto => rest
+
+describe('eventStore with a backup (Android app)', () => {
+  it('appends every recorded event to the backup without its status', async () => {
+    const backup = memoryBackup()
+    const store = await openEventStore(uniqueName(), { backup })
+    const a = await store.record(tap())
+    const b = await store.record(tap())
+    expect(backup.events).toEqual([dto(a), dto(b)])
+    store.close()
+  })
+
+  // The WebView storage is gone, the file is not: the phone gets its identity and all times back and resends them.
+  it('restores device id, events and seq from the backup when the database is new', async () => {
+    const old = memoryBackup()
+    const first = await openEventStore(uniqueName(), { backup: old })
+    const a = await first.record(tap())
+    const b = await first.record(tap())
+    await first.markConfirmed([a.id])
+    first.close()
+
+    const restored = await openEventStore(uniqueName(), { backup: memoryBackup(old.events) })
+    expect(restored.deviceId).toBe(first.deviceId)
+    expect((await restored.list()).map((e) => [e.id, e.seq, e.status])).toEqual([
+      [b.id, 2, 'saved'],
+      [a.id, 1, 'saved'],
+    ])
+    expect((await restored.record(tap())).seq).toBe(3)
+    restored.close()
+  })
+
+  // An existing database is the truth; reading the file again must not add its events twice.
+  it('does not restore into a database that already exists', async () => {
+    const name = uniqueName()
+    const backup = memoryBackup()
+    const first = await openEventStore(name, { backup })
+    await first.record(tap())
+    first.close()
+    const again = await openEventStore(name, { backup })
+    expect(await again.list()).toHaveLength(1)
+    again.close()
+  })
+
+  // The time is in IndexedDB even if the file fails; the helper is told so the times can be secured another way.
+  it('keeps the event and reports when the backup cannot be written', async () => {
+    const onBackupError = vi.fn()
+    const backup: EventBackup = { append: async () => { throw new Error('disk full') }, readAll: async () => [] }
+    const store = await openEventStore(uniqueName(), { backup, onBackupError })
+    const e = await store.record(tap())
+    expect((await store.list()).map((x) => x.id)).toEqual([e.id])
+    expect(onBackupError).toHaveBeenCalledOnce()
+    store.close()
+  })
+
+  it('still opens and reports when the backup cannot be read', async () => {
+    const onBackupError = vi.fn()
+    const backup: EventBackup = { append: async () => {}, readAll: async () => { throw new Error('unreadable') } }
+    const store = await openEventStore(uniqueName(), { backup, onBackupError })
+    expect(await store.list()).toEqual([])
+    expect(onBackupError).toHaveBeenCalledOnce()
     store.close()
   })
 })

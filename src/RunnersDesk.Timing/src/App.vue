@@ -9,6 +9,7 @@
 import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { createClockSampler, createTimeBase, monoNow, type ClockOffset, type ClockSampler, type TimeBase } from './timing/clock'
 import { openEventStore, type EventStatus, type EventStore } from './timing/eventStore'
+import { createNativeEventBackup, type EventBackup, type EventBackupPlugin } from './timing/eventBackup'
 import { createTapFeedback, type TapFeedback } from './timing/feedback'
 import { isHomeScreenHintClosed, rememberHomeScreenHintClosed, shouldOfferHomeScreen } from './timing/homeScreenHint'
 import { createLocalNetworkAccess, type LocalAccessState, type LocalNetworkAccessEnvironment } from './timing/localNetworkAccess'
@@ -21,13 +22,18 @@ import { pwaState } from './pwa'
 const props = withDefaults(defineProps<{
   /** Name of the IndexedDB database; tests pass a unique one so they do not share events. */
   dbName?: string
+  /**
+   * Second copy of the events outside IndexedDB. Tests pass one; when left out, the Android app uses its own file
+   * plugin and the browser has none (spec of the backup file).
+   */
+  backup?: EventBackup
   /** Vibration for saved and failed taps; tests pass a fake, otherwise it is built for this device. */
   feedback?: TapFeedback
   /** Keeps the Android app on the laptop's Wi-Fi; tests pass a fake, otherwise it is built for this device. */
   networkBinding?: NetworkBinding
   /** Loads the plugin that knows the local network permission; tests pass a fake. */
   loadLocalAccess?: LocalNetworkAccessEnvironment['loadPlugin']
-}>(), { dbName: 'runnersdesk-timing', feedback: undefined, networkBinding: undefined, loadLocalAccess: undefined })
+}>(), { dbName: 'runnersdesk-timing', backup: undefined, feedback: undefined, networkBinding: undefined, loadLocalAccess: undefined })
 
 /** One row of the list. */
 interface Row {
@@ -79,6 +85,9 @@ let sampler: ClockSampler | undefined
 
 /** True inside the Android app; there the page does not come from the server (ADR 0018). */
 const nativeApp = isNativeApp()
+
+/** Set when the backup file could not be read or written; the times themselves are in IndexedDB. */
+const backupProblem = ref<'' | 'Sicherungsdatei nicht geschrieben' | 'Sicherungsdatei nicht lesbar'>('')
 
 /** Whether the screen stays on. The Android app does that natively (MainActivity), so it never asks the WebView. */
 const screenState = ref<WakeLockState>(nativeApp ? 'held' : 'waiting')
@@ -320,13 +329,32 @@ async function requestPersistence(): Promise<void> {
   }
 }
 
+/**
+ * The backup for this run: the one passed in, else the app's file plugin inside the Android app, else none.
+ *
+ * @remarks `@capacitor/core` is imported only inside the app, so the page in the browser does not load it.
+ */
+async function resolveBackup(): Promise<EventBackup | undefined> {
+  if (props.backup) return props.backup
+  if (!nativeApp) return undefined
+  const { registerPlugin } = await import('@capacitor/core')
+  return createNativeEventBackup(registerPlugin<EventBackupPlugin>('EventBackup'))
+}
+
 onMounted(async () => {
   // Before the database opens: the screen must stay on even if that is slow or fails.
   updateScreenState()
   screenLock?.start()
   let opened: EventStore
   try {
-    opened = await openEventStore(props.dbName)
+    const backup = await resolveBackup()
+    opened = await openEventStore(props.dbName, {
+      backup,
+      // Reading happens once at opening, writing with every event; the message says which one failed.
+      onBackupError: () => {
+        backupProblem.value = store ? 'Sicherungsdatei nicht geschrieben' : 'Sicherungsdatei nicht lesbar'
+      },
+    })
   } catch (error) {
     // Without a store no time can be saved; every tap now reports the error (Spec 6.2).
     rejectStore(error)
@@ -365,6 +393,8 @@ onUnmounted(() => {
     <header>
       <p>{{ connected === true ? 'Verbunden' : 'Keine Verbindung' }} · {{ openTaps }} offen</p>
       <p v-if="rejectedTaps > 0" role="alert">{{ rejectedTaps }} Zeiten vom Server abgelehnt</p>
+      <!-- Android app only: the time is saved, but its second copy outside the WebView is missing. -->
+      <p v-if="backupProblem" role="alert">{{ backupProblem }}</p>
       <p>{{ clockLine }}</p>
       <p>{{ screenLine }}</p>
       <p>{{ nativeApp ? 'Speicher in der App' : persistent ? 'Speicher dauerhaft' : 'Speicher nicht dauerhaft' }}</p>
