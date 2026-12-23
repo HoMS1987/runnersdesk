@@ -5,6 +5,8 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <!-- Argon2id only, which .NET 10 does not have; everything else comes from .NET (ADR 0036) -->
+    <PackageReference Include="BouncyCastle.Cryptography" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.Design">
       <PrivateAssets>all</PrivateAssets>
