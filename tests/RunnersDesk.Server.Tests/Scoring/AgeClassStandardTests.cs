@@ -8,11 +8,11 @@ public sealed class AgeClassStandardTests
 {
     /// <summary>The walking classes of a cup: up to 64 and from 65, for everyone.</summary>
     private static readonly AgeClassStandard Walking = new(
-        "Walking", AgeReference.CalendarYear, [new("A", "bis 64", null, 0, 64), new("B", "ab 65", null, 65, null)]);
+        "Walking", AgeReference.CalendarYear, [new("A", null, 0, 64, CustomLabel: "bis 64"), new("B", null, 65, null, CustomLabel: "ab 65")]);
 
     /// <summary>Two masters classes with the age on the day of the event.</summary>
     private static readonly AgeClassStandard ByDay = new(
-        "By day", AgeReference.EventDate, [new("M35", "M 35", Gender.Male, 35, 39), new("M40", "M 40", Gender.Male, 40, 44)]);
+        "By day", AgeReference.EventDate, [new("M35", Gender.Male, 35, 39), new("M40", Gender.Male, 40, 44)]);
 
     private static readonly DateOnly RaceDay = new(2027, 5, 1);
 
@@ -62,12 +62,12 @@ public sealed class AgeClassStandardTests
     public static TheoryData<AgeClass[], string> Contradictions() => new()
     {
         { [], "*at least one*" },
-        { [new(" ", "x", null, 0, 1)], "*no code*" },
-        { [new("A", "a", null, 5, 4)], "*A*valid range*" },
-        { [new("A", "a", null, -1, 4)], "*A*valid range*" },
-        { [new("A", "a", null, 0, 4), new("a", "b", null, 5, 9)], "*used twice*" },
-        { [new("A", "a", Gender.Male, 0, 5), new("B", "b", Gender.Male, 5, 9)], "*A and B overlap*" },
-        { [new("A", "a", Gender.Male, 60, null), new("B", "b", null, 70, 79)], "*A and B overlap*" },
+        { [new(" ", null, 0, 1)], "*no code*" },
+        { [new("A", null, 5, 4)], "*A*valid range*" },
+        { [new("A", null, -1, 4)], "*A*valid range*" },
+        { [new("A", null, 0, 4), new("a", null, 5, 9)], "*used twice*" },
+        { [new("A", Gender.Male, 0, 5), new("B", Gender.Male, 5, 9)], "*A and B overlap*" },
+        { [new("A", Gender.Male, 60, null), new("B", null, 70, 79)], "*A and B overlap*" },
     };
 
     [Theory]
@@ -82,7 +82,7 @@ public sealed class AgeClassStandardTests
     [Fact]
     public void Create_SameAgesForDifferentGenders_IsAllowed() =>
         new AgeClassStandard("Test", AgeReference.CalendarYear,
-            [new("W", "w", Gender.Female, 0, null), new("M", "m", Gender.Male, 0, null)]).Classes.Should().HaveCount(2);
+            [new("W", Gender.Female, 0, null), new("M", Gender.Male, 0, null)]).Classes.Should().HaveCount(2);
 
     // An event keeps a copy of the standard as data; it must come back complete.
     [Theory]
@@ -95,5 +95,13 @@ public sealed class AgeClassStandardTests
         var copy = JsonSerializer.Deserialize<AgeClassStandard>(JsonSerializer.Serialize(original))!;
 
         copy.Should().BeEquivalentTo(original, o => o.WithStrictOrdering());
+    }
+
+    [Fact]
+    public void Json_RoundTrip_KeepsLabelsOfTheClub()
+    {
+        var copy = JsonSerializer.Deserialize<AgeClassStandard>(JsonSerializer.Serialize(Walking))!;
+
+        copy.Classes.Select(c => c.CustomLabel).Should().Equal("bis 64", "ab 65");
     }
 }

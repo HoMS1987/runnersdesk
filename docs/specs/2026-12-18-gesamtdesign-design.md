@@ -148,7 +148,8 @@ Details und Quellen: [tech-analyse.md](../tech-analyse.md), Abschnitt 1 und 2.
   mehrere Vereine getrennt verwalten. Alle Tabellen mit Vereinsbezug tragen eine Vereins-ID,
   durchgesetzt über einen globalen Abfragefilter in EF Core **[V]**.
 - **Sprachen:** Oberfläche Deutsch und Englisch von Anfang an (i18n), weitere Sprachen später,
-  z. B. Polnisch **[V]**.
+  z. B. Polnisch **[V]**. Texte stehen nur in Übersetzungsdateien. Der übrige Code liefert Kürzel und Werte, keine
+  fertigen Texte **[V]**. Die Testoberflächen aus dem Durchstich haben noch feste deutsche Texte.
 
 ### 6.2 Betriebsarten
 

@@ -69,4 +69,9 @@ public sealed class DlvAgeClassesTests
     public void IsTooFar_FollowsRecommendationForChildren(int age, int meters, bool expected) =>
         DlvAgeClasses.Standard.Assign(Gender.Female, RaceDay.Year - age, RaceDay)
             .AgeClass!.IsTooFar(meters).Should().Be(expected);
+
+    // The interface is German and English (A-95): a text here would show up untranslated.
+    [Fact]
+    public void Classes_CarryNoTextInOneLanguage() =>
+        DlvAgeClasses.Standard.Classes.Should().OnlyContain(c => c.CustomLabel == null);
 }

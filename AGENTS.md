@@ -12,7 +12,7 @@ or the domain data model until the first club has reviewed the requirements and 
 
 All changes, whether code, documents or website, go through a branch and a pull request against `dev`. `main` holds
 releases only, and the website goes live from `dev` (ADR 0032). Identifiers, code comments and commit messages are English; texts in the user interface are
-German.
+German and English (A-95) and belong in translation files, so other code returns codes and values, never display texts.
 
 ## Where to find what
 

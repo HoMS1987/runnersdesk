@@ -14,14 +14,15 @@ public enum Gender
 }
 
 /// <summary>One age class of a standard, for example M 35. Plain data, so clubs can define their own (ADR 0015).</summary>
-/// <param name="Code">Short name in lists, unique within the standard, for example <c>M35</c>.</param>
-/// <param name="Label">Full name, for example "Masters M 35".</param>
+/// <param name="Code">Short name in lists, unique within the standard, for example <c>M35</c>. The same in every language.</param>
 /// <param name="Gender">Who the class is for; null for everyone, as in the walking classes of the cups.</param>
 /// <param name="MinAge">Youngest age, inclusive.</param>
 /// <param name="MaxAge">Oldest age, inclusive; null for "and older".</param>
 /// <param name="MaxDistanceMeters">Longest road distance for the class; null when there is no known limit.</param>
+/// <param name="CustomLabel">Full name as typed by a club for its own class, shown unchanged in every language. Null for
+/// delivered classes: whoever displays them translates the <paramref name="Code"/> (A-95).</param>
 public sealed record AgeClass(
-    string Code, string Label, Gender? Gender, int MinAge, int? MaxAge, int? MaxDistanceMeters = null)
+    string Code, Gender? Gender, int MinAge, int? MaxAge, int? MaxDistanceMeters = null, string? CustomLabel = null)
 {
     /// <summary>
     /// Whether a distance is longer than the class should run. Meant for a warning at registration, not for refusing
