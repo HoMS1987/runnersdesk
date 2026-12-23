@@ -1,16 +1,16 @@
 # Sicherer Kontext für Helfer-Handys im lokalen Netz
 
-Stand: 22.12.2026, Recherche und Ergebnisse des Spikes, keine Entscheidung
+Stand: 23.12.2026, Recherche und Ergebnisse des Spikes, keine Entscheidung
 
 ## Auf einen Blick
 
 - **Ergebnis des Spikes:** Mit echtem Zertifikat hält die Zeitnahme auf Android und iPhone den Bildschirm an, und die Prüfseite lud ohne Verbindung neu; als Web-App bekommt das iPhone auch dauerhaften Speicher **[getestet]** (Abschnitt „Ergebnisse des Spikes“).
-- **WLAN ohne Internet:** Das iPhone erreicht den Laptop über HTTPS nur mit eingeschalteten mobilen Daten. Das Android-Testhandy verliert ihn mit eingeschalteten mobilen Daten, im Browser und in der App, auch über HTTP **[getestet]**. Die App bindet sich deshalb jetzt an das WLAN; die Abnahme am Handy steht aus.
+- **WLAN ohne Internet:** Das iPhone erreicht den Laptop über HTTPS nur mit eingeschalteten mobilen Daten. Das Android-Testhandy verliert ihn mit eingeschalteten mobilen Daten, im Browser und in der App, auch über HTTP **[getestet]**. Die App bindet sich deshalb jetzt an das WLAN und bleibt damit auf dem Testhandy auch mit mobilen Daten verbunden **[getestet]**.
 - Einen sicheren Kontext ohne Zutun des Helfers gibt es auf dem iPhone nur mit einem öffentlich vertrauenswürdigen Zertifikat für einen echten Domainnamen; das ist das Plex-Modell aus ADR 0007 (Abschnitt „Plex-Modell“) **[Einschätzung]**.
 - Das Plex-Modell braucht am Ziel keine Internetverbindung für das Zertifikat, wohl aber eine **Namensauflösung (DNS)** für den Namen des Laptops; ohne DNS findet das Handy den Laptop nicht, auch wenn der Service Worker die Seite offline startet **[Einschätzung]**. Ohne Internet am Ziel geht das nur über den Router des Vereins oder den Laptop als DNS-Server; auf dem iPhone übernehmen mobile Daten die Auflösung, auf dem Android-Testhandy nicht **[getestet]**.
 - Öffentliche Zertifikate laufen immer kürzer: höchstens 200 Tage seit 15.03.2026, 100 Tage ab 15.03.2027, 47 Tage ab 15.03.2029; Let's Encrypt stellt ab 10.02.2027 nur noch 64 Tage aus. Der Laptop muss also wenige Wochen vor jedem Lauf online gewesen sein **[belegt]**.
 - Wake Lock gibt es in Safari seit 16.4, in Web-Apps vom Home-Bildschirm erst seit iOS 18.4; dauerhafter Speicher wird auf iOS vor allem Home-Bildschirm-Web-Apps gewährt, und seit iOS 26 öffnet jedes Lesezeichen auf dem Home-Bildschirm standardmäßig als Web-App **[belegt]**.
-- **Empfehlung [Einschätzung]:** HTTP bleibt die Basis. Als Nächstes die WLAN-Bindung der Android-App am Handy abnehmen und prüfen, ob der Laptop den Namen selbst beantworten kann (Abschnitt „Offene Fragen“).
+- **Empfehlung [Einschätzung]:** HTTP bleibt die Basis. Als Nächstes prüfen, ob der Laptop den Namen selbst beantworten kann (Abschnitt „Offene Fragen“).
 - Vorgabe des Eigentümers: Am Handy soll das Scannen des QR-Codes reichen; die Seite als Lesezeichen oder Web-App abzulegen ist gerade noch zumutbar, mehr nicht **[E]** (Abschnitt „Vorgabe: am Handy nur der QR-Code“).
 
 ## Vorgabe: am Handy nur der QR-Code
@@ -91,6 +91,9 @@ Versuch mit HTTPS einen neuen Namen. Alle Angaben **[getestet]**.
   kam nichts mehr durch: 3 Zeiten blieben gut 17 Minuten auf dem Handy, obwohl es im Hotspot per Ping erreichbar war.
   Kurz nachdem nur die mobilen Daten aus waren, kamen alle 3 mit ihrer ursprünglichen Uhrzeit an. Android stellt also
   offenbar auch die App auf das Mobilfunknetz um **[Einschätzung]**; ein Test direkt nach dem Verbinden zeigt das nicht.
+- **Android-App mit WLAN-Bindung, mobile Daten an (23.12.2026):** Gut 5 Minuten nach dem Öffnen kamen 3 von 3 Zeiten
+  sofort an, und gut 5 Minuten nach WLAN aus und an 2 von 2. Der Uhrabgleich lief dazwischen alle 10 Sekunden ohne
+  größere Lücke.
 - **Android ohne mobile Daten:** HTTP geht, für HTTPS fehlt nur die Namensauflösung **[Einschätzung]**.
 
 ### Hotspot und Router
@@ -107,11 +110,12 @@ Versuch mit HTTPS einen neuen Namen. Alle Angaben **[getestet]**.
 1. HTTPS lohnt sich auf dem iPhone und braucht dort im WLAN ohne Internet eingeschaltete mobile Daten.
 2. HTTPS allein deckt den Lauf ohne Internet nicht ab. HTTP bleibt die Basis (ADR 0007), für Android zusätzlich die App.
 3. Der Hinweis für Helfer ist je Handy verschieden: im WLAN ohne Internet auf Android mobile Daten **aus**, auf dem
-   iPhone mit HTTPS mobile Daten **an**. Für die Android-App entfällt er, wenn die WLAN-Bindung die Abnahme besteht.
+   iPhone mit HTTPS mobile Daten **an**. Für die Android-App mit WLAN-Bindung
+   entfällt er; geprüft ist das bisher auf einem Gerät.
 4. Die Android-App bindet sich an das WLAN, solange die IP-Adresse des Servers im Netz dieses WLANs liegt. Für Server im
    Internet oder hinter einem VPN bleibt der normale Weg des Handys. Android bietet dafür
-   [`bindProcessToNetwork`](https://developer.android.com/reference/android/net/ConnectivityManager) **[belegt]**; ob
-   es auf dem Testhandy hilft, ist **[ungeprüft]**. Eine Webseite im Browser hat diese Möglichkeit nicht.
+   [`bindProcessToNetwork`](https://developer.android.com/reference/android/net/ConnectivityManager) **[belegt]**, und
+   auf dem Testhandy hält die Verbindung damit **[getestet]**. Eine Webseite im Browser hat diese Möglichkeit nicht.
 5. Beantwortet der Laptop den Namen selbst (B″), entfiele die Abhängigkeit von mobilen Daten für die Namensauflösung.
 
 ## Vergleich
@@ -278,7 +282,7 @@ Router mit eigenem DNS-Eintrag und das selbst signierte Zertifikat.
 
 ## Offene Fragen
 
-- Hält die **WLAN-Bindung der Android-App** die Verbindung im WLAN ohne Internet, wenn mobile Daten an sind? Abnahme: mindestens 5 Minuten nach dem Verbinden tippen, weil es kurz danach auch ohne Bindung geht.
+- Hält die **WLAN-Bindung der Android-App** die Verbindung auch auf Handys anderer Hersteller und über mehrere Stunden? Beim Test mindestens 5 Minuten nach dem Verbinden tippen, weil es kurz danach auch ohne Bindung geht.
 - **Android 17:** Apps, die für Android 17 gebaut sind, brauchen für das lokale Netz die Erlaubnis `ACCESS_LOCAL_NETWORK` und müssen den Nutzer danach fragen, auch für die Seite in der App **[belegt]** ([Android: Local network permission](https://developer.android.com/privacy-and-security/local-network-permission)). Unsere App ist für Android 17 gebaut (`targetSdkVersion = 37`) und fragt noch nicht. Auf Handys mit Android 17 erreicht sie den Laptop deshalb voraussichtlich nicht **[ungeprüft]**.
 - Verhalten sich andere Android-Handys wie das Testhandy? Hilft es, bei „kein Internet“ dauerhaft „trotzdem verbinden“ zu wählen?
 - Liefern alle Mobilfunkanbieter Antworten mit privaten Adressen aus? Beim Anbieter des Test-iPhones ging es.
