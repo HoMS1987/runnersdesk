@@ -7,7 +7,10 @@ namespace RunnersDesk.Server.Tests;
 /// Starts the server in memory. Without an argument it uses its own temporary data directory and deletes it on
 /// dispose; a directory passed in stays untouched, so a second factory can reopen it.
 /// </summary>
-public sealed class ServerFactory(string? dataDirectory = null) : WebApplicationFactory<Program>
+/// <param name="dataDirectory">An existing data directory to reopen; null for a new one.</param>
+/// <param name="settings">Settings beyond the data directory, for example another database.</param>
+public sealed class ServerFactory(
+    string? dataDirectory = null, IReadOnlyDictionary<string, string>? settings = null) : WebApplicationFactory<Program>
 {
     // Only a directory the factory created itself is deleted; a passed-in one belongs to the test.
     private readonly bool _ownsDataDirectory = dataDirectory is null;
@@ -15,8 +18,21 @@ public sealed class ServerFactory(string? dataDirectory = null) : WebApplication
     /// <summary>The data directory the server under test uses.</summary>
     public string DataDirectory { get; } = dataDirectory ?? Directory.CreateTempSubdirectory("runnersdesk-tests-").FullName;
 
-    /// <summary>Points the server at the test data directory through the <c>data</c> setting (see DataDirectory.Resolve).</summary>
-    protected override void ConfigureWebHost(IWebHostBuilder builder) => builder.UseSetting("data", DataDirectory);
+    /// <summary>The settings passed in, so that a test can start a second server on the same database.</summary>
+    public IReadOnlyDictionary<string, string> Settings { get; } = settings ?? new Dictionary<string, string>();
+
+    /// <summary>
+    /// Points the server at the test data directory through the <c>data</c> setting (see DataDirectory.Resolve) and
+    /// passes the other settings on.
+    /// </summary>
+    protected override void ConfigureWebHost(IWebHostBuilder builder)
+    {
+        builder.UseSetting("data", DataDirectory);
+        foreach (var (key, value) in Settings)
+        {
+            builder.UseSetting(key, value);
+        }
+    }
 
     /// <summary>How long deleting the data directory is retried while the server still holds a file.</summary>
     private static readonly TimeSpan ReleaseTimeout = TimeSpan.FromSeconds(5);

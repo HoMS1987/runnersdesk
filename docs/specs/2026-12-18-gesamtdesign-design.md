@@ -148,7 +148,8 @@ Details und Quellen: [tech-analyse.md](../tech-analyse.md), Abschnitt 1 und 2.
   mehrere Vereine getrennt verwalten. Alle Tabellen mit Vereinsbezug tragen eine Vereins-ID,
   durchgesetzt über einen globalen Abfragefilter in EF Core **[V]**.
 - **Sprachen:** Oberfläche Deutsch und Englisch von Anfang an (i18n), weitere Sprachen später,
-  z. B. Polnisch **[V]**.
+  z. B. Polnisch **[V]**. Texte stehen nur in Übersetzungsdateien. Der übrige Code liefert Kürzel und Werte, keine
+  fertigen Texte **[V]**. Die Testoberflächen aus dem Durchstich haben noch feste deutsche Texte.
 
 ### 6.2 Betriebsarten
 
@@ -156,6 +157,24 @@ Details und Quellen: [tech-analyse.md](../tech-analyse.md), Abschnitt 1 und 2.
 |---|---|---|---|
 | **Lokal (Laptop am Ziel)** | SQLite-Datei | `http://<LAN-IP>:<Port>` per QR-Code | Optional über Zertifikatsdienst (6.5) |
 | **Server (Docker/Helm)** | PostgreSQL (empfohlen) oder SQLite | `https://<domain>` über Mobilfunk | Ja, über Ingress/cert-manager |
+
+Drei Wege, die Software einzusetzen (Einzelheiten zum WLAN in 6.4.1):
+
+```mermaid
+flowchart TB
+    subgraph W1["1. Nur Laptop und Handys (in Erprobung)"]
+        H1["Handys"] <-->|"WLAN vom Laptop"| L1["Laptop am Ziel, SQLite"]
+    end
+    subgraph W2["2. Mit kleinem Router (empfohlen)"]
+        H2["Handys"] <-->|"WLAN"| R2["Router, kein Internet nötig"]
+        R2 <-->|"WLAN oder Kabel"| L2["Laptop am Ziel, SQLite"]
+    end
+    subgraph W3["3. Server im Internet"]
+        B3["Browser im Büro oder zu Hause"] <-->|"Internet"| S3["Server, PostgreSQL oder SQLite"]
+        H3["Handys"] -.->|"Mobilfunk, später (A-107)"| S3
+        S3 <-->|"ausleihen und zurückgeben (6.10)"| L3["Laptop am Ziel, dort wie 1 oder 2"]
+    end
+```
 
 - **Lokal, Auslieferung:** Installer **und** portable ZIP-Version **[E]**. Werkzeug für Installer
   und Updates: Velopack oder Inno Setup **[O]**, Kriterium OSI-Lizenz und Auto-Update.
@@ -255,11 +274,13 @@ Grundlage: [tech-analyse.md](../tech-analyse.md), Abschnitt 3. Vom Eigentümer b
   für TriaZeit, danach ein Bericht über übernommene und abgelehnte Zeilen
   ([ADR 0020](../adrs/0020-fremde-zeiten-per-dateiimport.md)). Beim Import ist anzugeben, ob die Datei
   Uhrzeiten oder Laufzeiten ab Start enthält; ein Uhrversatz ist einstellbar **[V]**.
+- **Aufräumen nach dem Lauf** **[E]**, 23.12.2026: Beim Abschluss der Veranstaltung werden die berechneten Zeiten gespeichert. Die Uhrabgleiche der Handys löscht die Software 3 Monate danach, die Frist ist einstellbar. Die Zeiten bleiben, bis der Verein die Veranstaltung löscht ([ADR 0019](../adrs/0019-einfaches-loeschkonzept.md)).
+- **Nur die aktuelle Veranstaltung lesen** **[V]**: Die Live-Liste lädt im Durchstich noch alle gespeicherten Ereignisse und würde mit jedem Lauf langsamer. Sobald es Veranstaltungen gibt, liest sie nur deren Ereignisse.
 - **Doppelte Erfassung** derselben Startnummer innerhalb weniger Sekunden wird zusammengefasst **[E]**. Die
   Ereignisse bleiben gespeichert, nur die Auswertung zählt sie einmal. Das Zeitfenster ist voreingestellt und
   deutlich kürzer als eine Runde **[V]**.
-  - Liegen die Zeiten höchstens 1 Sekunde auseinander, gilt die frühere; ein späterer Tipp ist eher ein Nachtippen.
-    Liegen sie weiter auseinander, kommt der Fall auf die Prüfliste **[E]**.
+  - Am selben Gerät gilt der erste Tipp, bei zwei Geräten die längere Zeit, bei drei die mittlere, wenn nicht zwei übereinstimmen **[E]**, 23.12.2026 ([ADR 0037](../adrs/0037-zeiten-runden-und-plaetze.md)).
+    Liegen die Zeiten mehr als 1 Sekunde auseinander, kommt der Fall auf die Prüfliste **[E]**.
 - **Gemeinsame Warteliste** mehrerer Geräte **[E]** (A-100 bis A-104, Vorposten in Stufe 1): Startnummern, die ein Vorposten oder ein Zeitnehmer vorab eintippt,
   erscheinen auf allen Handys am Ziel als Kacheln. Ein Tipp auf die Kachel nimmt die Zeit, die Kachel verschwindet dann
   auf allen Geräten. Die Liste ist eine Projektion aus dem Ereignisprotokoll; sie verteilt nur Arbeit und erzeugt selbst
@@ -297,7 +318,7 @@ Grundlage: [tech-analyse.md](../tech-analyse.md), Abschnitt 3. Vom Eigentümer b
 - **Wie genau Zeiten genommen werden**, klärt der Eigentümer mit dem Verein **[O]**. Die
   Architektur unterstützt mindestens: Einzelgerät mit Startnummer pro Tipp, Zwei-Personen-
   Verfahren, Rundenzählung.
-- **Rundungsregel für Handzeiten** (Straßenlauf) gegen IWR/DLO prüfen **[O]**.
+- **Rundungsregel für Handzeiten**, geprüft am 23.12.2026: Straße auf die volle Sekunde aufrunden, Bahn auf die Zehntelsekunde (IWR TR19.10). Das ist der Standard, der Verein kann ihn ändern (A-110). Plätze richten sich nach dem Einlauf, nicht nach der gerundeten Zeit (A-111) **[E]** ([ADR 0037](../adrs/0037-zeiten-runden-und-plaetze.md), [handzeitnahme.md](../handzeitnahme.md)).
 
 ### 6.4.1 WLAN am Ziel
 
@@ -534,6 +555,14 @@ Lösung **[V]**: Ausleihe pro Veranstaltung (Check-out/Check-in).
 - Eigene Hausschrift hochladen: später (A-108), mit Bestätigung des Vereins, dass er sie einbetten darf **[E]**.
 - Bei mehreren Vereinen auf einem Server sieht jeder Verein sein eigenes Erscheinungsbild **[V]**.
 
+### 6.13 Protokolle und Fehlersuche
+
+- **Gutes Protokoll [E]** (23.12.2026): Treten später Probleme auf, muss sich aus den Protokollen nachvollziehen lassen, was passiert ist.
+- **Server:** Er schreibt Protokolle ohne Personendaten ([ADR 0026](../adrs/0026-protokollierung-mit-serilog.md)).
+- **Handy, Web-App und Android-App:** Hier gibt es noch kein Protokoll. Meldungen landen nur in der Konsole des Browsers und sind danach weg. Vorgesehen ist ein kleines Protokoll auf dem Handy mit fester Höchstgröße **[V]**: Verbindung verloren und wieder da, WLAN-Bindung, Übertragungen und Ablehnungen, Speicherfehler, Uhrabgleich, Version und Gerätetyp. Es darf das Erfassen einer Zeit nie verzögern oder verhindern. Es geht nach den Zeiten an den Laptop und lässt sich auch direkt vom Handy weitergeben.
+- **Datenexport zur Fehlersuche, später [E]:** Aus der Anwendung lässt sich ein Datensatz ausgeben, mit dem sich ein Fehler nachstellen lässt. Inhalt **[V]**: Zeitnahme-Ereignisse, Startnummern, Wettbewerbe, Einstellungen ohne Passwörter, Version und Protokolle. Personendaten sind standardmäßig nicht enthalten, Namen werden durch Platzhalter ersetzt. Vor dem Speichern zeigt die Software, was enthalten ist. Verschickt wird nichts automatisch.
+- Auch ein Export ohne Namen kann personenbezogen sein, weil Startnummer und Zeit zu einer veröffentlichten Ergebnisliste passen (6.8). Er gehört deshalb nicht öffentlich in ein Issue.
+
 ## 7. Entwicklungsablauf
 
 Wie im Projekt workoutcalendar **[E]**:
@@ -583,7 +612,7 @@ Wie im Projekt workoutcalendar **[E]**:
 
 8. Feldtest mit 3 bis 4 Handys (iOS Safari, Android Chrome, Samsung Internet): Erreichbarkeit,
    Bildschirmsperre, Erhalt der IndexedDB-Daten.
-9. Rundungsregel Handzeitnahme; ÖLV-Regelwerk.
+9. ÖLV-Regelwerk. Die Rundungsregel ist geprüft ([handzeitnahme.md](../handzeitnahme.md)).
 10. SignPath-Voraussetzungen im Detail.
 11. Datenschutzkonzept vor dem ersten Einsatz mit echten Daten rechtlich prüfen lassen, inkl.
     Verantwortung beim Cup (Art. 26 DSGVO) und Körpergewicht beim Gewichtslauf (Art. 9 DSGVO).

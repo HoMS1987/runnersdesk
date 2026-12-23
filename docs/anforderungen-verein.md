@@ -6,7 +6,7 @@
 # RunnersDesk – Software für Laufveranstaltungen: Anforderungen
 
 Entwurf zur Abstimmung mit interessierten Vereinen
-Stand: 22.12.2026
+Stand: 23.12.2026
 
 ## Auf einen Blick
 
@@ -133,7 +133,7 @@ Am Ende stehen Fragen an den Verein. Die Antworten fließen direkt in die nächs
 | A-52 | Werden Zeiten gleichzeitig mit der Stoppuhr und mit Handys genommen, bleiben beide getrennt erhalten. Der Verein legt fest, welche gelten, und kann die Abweichungen je Startnummer vergleichen. | 1 |
 | A-53 | Für Android-Handys gibt es zusätzlich eine App, die sich direkt vom Laptop oder Server installieren lässt. Sie ist freiwillig, die Zeitnahme im Browser bleibt möglich. | Später |
 | A-54 | Zeiten aus anderen Zeitmessprogrammen oder Chip-Systemen können als Text- oder CSV-Datei übernommen werden. Danach zeigt die Software, was übernommen wurde, was nicht und warum. | 1 |
-| A-55 | Wird dieselbe Startnummer innerhalb weniger Sekunden doppelt erfasst, zählt sie nur einmal, mit der früheren Zeit. Liegen die Zeiten mehr als eine Sekunde auseinander, kommt der Fall auf die Prüfliste. | 1 |
+| A-55 | Wird dieselbe Startnummer innerhalb weniger Sekunden doppelt erfasst, zählt sie nur einmal. Bei zweimal Tippen am selben Gerät gilt die erste Zeit, bei zwei Geräten die längere, wie es die Leichtathletikregeln vorsehen. Liegen die Zeiten mehr als eine Sekunde auseinander, kommt der Fall auf die Prüfliste. | 1 |
 | A-56 | Das Handy warnt sofort, wenn eine Startnummer nicht vergeben ist, z. B. bei einem Zahlendreher. | 1 |
 | A-57 | Teilnehmende können als nicht angetreten, aufgegeben oder disqualifiziert (mit Grund) gekennzeichnet werden. | 1 |
 | A-58 | Am Ziel genügt ein eigenes WLAN ohne Internet, z. B. über einen kleinen Router. Die Software erklärt die Einrichtung Schritt für Schritt. | 1 |
@@ -146,6 +146,8 @@ Am Ende stehen Fragen an den Verein. Die Antworten fließen direkt in die nächs
 | A-106 | Statt eines Handys kann auch ein Tablet die Zeiten nehmen. | 1 |
 | A-107 | Läuft die Software auf einem Server, können Handys ihre Zeiten auch über das Mobilfunknetz schicken, z. B. wenn das WLAN nicht bis zum Vorposten reicht. Ohne Internet geht es über das WLAN am Ziel weiter. | Später |
 | A-109 | Die Handys und Tablets zeigen zur Information, wie lange jeder gestartete Wettbewerb schon läuft. Wem das zu viel ist, blendet die Anzeige aus. | 1 |
+| A-110 | Zeiten werden nach den Leichtathletikregeln gerundet: auf der Straße immer auf die nächste volle Sekunde aufwärts, auf der Bahn auf die nächste Zehntelsekunde. Wer es bisher anders macht, kann das einstellen. Ein „?“ erklärt die Regel. | 1 |
+| A-111 | Der Platz richtet sich danach, wer zuerst im Ziel ist, auch wenn zwei Läufer in der Liste dieselbe Zeit haben. Einen gemeinsamen Platz gibt es nur, wenn der Verein das so festlegt. | 1 |
 
 ## 6. Ergebnisse und Urkunden
 
@@ -181,7 +183,7 @@ Am Ende stehen Fragen an den Verein. Die Antworten fließen direkt in die nächs
 |---|---|---|
 | A-80 | Persönliche Daten (Namen, Geburtsdatum, Kontaktdaten) werden verschlüsselt gespeichert. Ohne Vereinspasswort sind die gespeicherten Daten nicht lesbar, auch nicht für den Betreiber eines Servers. | 1 |
 | A-81 | Ohne Anmeldung zeigt die Software nur Startnummern, keine Namen. | 1 |
-| A-82 | Jede Person, die mit der Software arbeitet, hat eine eigene Anmeldung mit passender Rolle: Vereinsverwaltung, Meldestelle, Zeitnahme, Auswertung. | 1 |
+| A-82 | Jede Person kann eine eigene Anmeldung mit passender Rolle bekommen: Vereinsverwaltung, Meldestelle, Zeitnahme, Auswertung. Läuft die Software nur auf dem Laptop, entscheidet der Verein, ob ihm eine gemeinsame Anmeldung reicht. Auf einem Server im Internet hat jede Person ihre eigene. | 1 |
 | A-83 | Die Zeitnahme-Handys sehen keine Namen, nur Startnummern und Zeiten. | 1 |
 | A-84 | Bei der Einrichtung entsteht ein Wiederherstellungsschlüssel zum Ausdrucken. Er wird bei den Vereinsunterlagen aufbewahrt, für den Fall, dass ein Passwort verloren geht. | 1 |
 | A-85 | Für die Cupwertung gibt der Verein nur die Daten frei, die dafür nötig sind. | 2 |
@@ -268,6 +270,14 @@ Diese Fragen helfen, die Anforderungen an die Praxis des Vereins anzupassen.
 
 17. Nutzt ihr fertig gedruckte Startnummern? Werden sie nach dem Lauf eingesammelt und wiederverwendet,
     und hat jede Strecke einen eigenen Nummernbereich? Wäre es hilfreich, eigene Startnummern zu drucken?
+
+### Regeln für die Zeitnahme
+
+18. Meldet ihr eure Läufe beim Landesverband an? Ist die Strecke amtlich vermessen?
+19. Wie rundet ihr heute die Zeiten (A-110): immer auf, immer ab oder zur näheren Sekunde?
+20. Falls mehrere Personen dieselben Läufer stoppen (Frage 3): Welche Zeit gilt, wenn sie voneinander abweichen?
+21. Wer gibt den Start, und wie weit ist diese Person vom Laptop entfernt?
+22. Wie messt ihr beim Stundenlauf die Reststrecke, und wie lang ist eine Runde?
 
 ## 12. Nächste Schritte
 
