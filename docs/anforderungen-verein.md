@@ -277,7 +277,8 @@ Diese Fragen helfen, die Anforderungen an die Praxis des Vereins anzupassen.
 19. Wie rundet ihr heute die Zeiten (A-110): immer auf, immer ab oder zur näheren Sekunde?
 20. Falls mehrere Personen dieselben Läufer stoppen (Frage 3): Welche Zeit gilt, wenn sie voneinander abweichen?
 21. Wer gibt den Start, und wie weit ist diese Person vom Laptop entfernt?
-22. Wie messt ihr beim Stundenlauf die Reststrecke, und wie lang ist eine Runde?
+22. Wie messt ihr beim Stundenlauf die Reststrecke, und wie lang ist eine Runde?
+23. Würde es euch helfen, wenn Läufer bei der Nachmeldung ihre Daten selbst am eigenen Handy oder an einem Tablet eingeben und die Meldestelle nur noch kassiert und die Startnummer vergibt? Wie viele Nachmeldungen habt ihr ungefähr, und gibt es an der Meldestelle Internet?
 
 ## 12. Nächste Schritte
 

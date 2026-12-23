@@ -15,7 +15,7 @@ das nicht, und ob Vereine dafür Bedarf haben, ist ungeprüft.
 - Urkunden, Online-Anmeldung mit Bezahlung, Helferplanung und Chip-Zeitmessung decken andere Lösungen schon gut ab
   (Abschnitt C).
 - Für später notiert sind die Ankündigung von Läufern vor dem Ziel, Streckenposten, die Planung mit KI über MCP, direkt
-  angebundene Zeitmesssysteme und eine geparkte Idee für Volleyballturniere (Abschnitte D bis H).
+  angebundene Zeitmesssysteme, die Nachmeldung am eigenen Handy und eine geparkte Idee für Volleyballturniere (Abschnitte D bis I).
 - Offen sind die Fragen an Vereine und Serien am Ende des Dokuments.
 
 ## Leitgedanke
@@ -61,7 +61,7 @@ diesem einen Tag bedienen.
 
 ### B. Sinnvolle Ergänzungen
 
-4. **Nachmeldung und Kasse am Veranstaltungstag**: Nachmeldung per QR-Code am eigenen Handy,
+4. **Nachmeldung und Kasse am Veranstaltungstag**: Nachmeldung per QR-Code am eigenen Handy (Abschnitt I),
    Barzahlung erfassen, Kassenbericht für die Vereinskasse.
 5. **Lokale Live-Ergebnisse** über QR-Code im WLAN der Veranstaltung, ohne Internet.
 6. **Export für Bestenlisten**: Ergebnisse im Format für LADV oder Landesverbände, damit
@@ -147,6 +147,33 @@ Gedanke des Eigentümers vom 23.12.2026: Der Weg zu direkt angebundenen Zeitmess
 - **Startzeit je Läufer:** Ein elektronisches System muss für jeden Läufer auch die Startzeit erfassen, etwa mit einer Matte an der Startlinie. Daraus ergeben sich zwei Zeiten: brutto ab dem Startschuss, netto ab dem Überqueren der Startlinie. Offiziell ist nach den IWR die Bruttozeit, die Nettozeit darf zusätzlich genannt werden (TR19.25). RunnersDesk bräuchte dafür zu jeder Zeit den Messpunkt (Start, Ziel, unterwegs) und beide Spalten in der Ergebnisliste. Auch beim Dateiimport (A-54) muss klar sein, welche der beiden Zeiten in der Datei steht.
 - **Eigenes System:** wäre ein eigenes Projekt mit Hardware, Kosten, Zulassung und Haftung. Vorher müsste klar sein, dass Vereine es brauchen.
 - **Was den Weg offen hält:** Zeiten sind Ereignisse mit einer Quelle, und die Auswertung fragt nicht, woher sie kommen (ADR 0006, ADR 0020). Mehr wird dafür jetzt nicht vorbereitet.
+
+### I. Idee: Nachmeldung am eigenen Handy
+
+Gedanke des Eigentümers vom 23.12.2026, noch nicht beschlossen: Läufer scannen am Veranstaltungstag einen QR-Code und geben ihre Daten selbst ein. Die Meldestelle weist nur noch die Startnummer zu und kassiert.
+
+**Ablauf (Vorschlag):**
+
+1. Am Aushang steht ein QR-Code. Der Läufer füllt das Formular aus und schickt es ab.
+2. Die Meldung erscheint an der Meldestelle in einer Liste „Angemeldet, noch nicht bezahlt“.
+3. Der Läufer nennt dort seinen Namen. Die Meldestelle prüft die Angaben, kassiert und weist die Startnummer zu. Erst dann zählt die Meldung.
+
+Das entspricht dem Ablauf mit Zetteln, nur ohne Abtippen. Wer kein Handy dabeihat, meldet sich weiter direkt an der Meldestelle.
+
+**Wie die Daten zum Laptop kommen.** Der Eigentümer möchte Weg 1, Weg 2 oder beide. Formular und Liste wären gleich, nur die Adresse im QR-Code unterscheidet sich:
+
+| Weg | Dafür | Zu beachten |
+|---|---|---|
+| **1. WLAN zum Laptop** | Kein Internet nötig, die Daten gehen direkt zum Verein | Läufer müssen erst ins WLAN. Ein Android-Handy erreichte den Laptop im Browser nur mit ausgeschalteten mobilen Daten (Test vom 22.12.2026, ein Gerät). Der Hotspot von Windows erlaubt 8 Geräte (abgefragt am 23.12.2026 auf einem PC), gebraucht wird deshalb ein Router. |
+| **2. Server im Internet** | Für Läufer am einfachsten: scannen und ausfüllen | Der Verein braucht einen Server, Läufer und Laptop brauchen Internet. |
+
+- **Geräte des Vereins als Ergänzung zu Weg 1:** Ein Tablet oder Handy liegt an der Meldestelle, schon mit dem WLAN verbunden. Läufer tippen ihre Daten dort ein. So entfallen WLAN-Beitritt und mobile Daten.
+- **Zeitnahme geht vor:** Viele Läufer im WLAN dürfen die Zeitnahme nicht stören. Zu prüfen ist, ob ein zweites WLAN am Router nötig ist.
+- **Verschlüsselte Übertragung:** Das Formular überträgt Namen und Geburtsdatum. Im WLAN braucht es deshalb HTTPS, siehe [https-im-lokalen-netz.md](https-im-lokalen-netz.md).
+- **Weg 2 bei ausgeliehener Veranstaltung:** Das Postfach auf dem Server ([ADR 0025](adrs/0025-server-als-weiterleitung-fuer-zeiten.md)) nimmt bisher bewusst keine Personendaten an. Meldungen müssten dort verschlüsselt liegen, das braucht eine Ergänzung des ADR.
+- **Noch zu klären:** Datenschutzhinweis im Formular, Meldung von Kindern durch die Eltern, Schutz vor Scherzmeldungen und wann nicht abgeholte Meldungen gelöscht werden.
+
+Verworfen ist ein Weg, bei dem das Handy des Läufers einen QR-Code zeigt und die Meldestelle ihn scannt. Er weicht nach Einschätzung des Eigentümers zu stark vom gewohnten Ablauf ab.
 
 ## Mögliche Positionierung
 
