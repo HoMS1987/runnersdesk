@@ -17,10 +17,20 @@ Randbedingungen: nur OSI-Lizenzen (ADR 0012), läuft auf einem älteren Laptop o
 ### Datenschlüssel und Hüllen
 
 - Je Verein gibt es einen zufälligen Datenschlüssel mit 256 Bit. Er steht nie unverschlüsselt in der Datenbank.
-- Je Benutzer gibt es eine Hülle: den Datenschlüssel, verschlüsselt mit einem Schlüssel aus dem Passwort. Ein Passwortwechsel ersetzt nur die Hülle, nicht die Daten.
+- Je Benutzer eines Vereins gibt es eine Hülle: den Datenschlüssel, verschlüsselt mit einem Schlüssel aus dem Passwort. Ein Passwortwechsel ersetzt nur die Hülle, nicht die Daten.
 - Der Schlüssel aus dem Passwort entsteht mit Argon2id: 64 MiB Speicher, 3 Durchläufe, Parallelität 1, Salz mit 128 Bit je Hülle. Die Werte stehen in der Hülle, damit sie sich später erhöhen lassen. Sie liegen über dem Mindestwert von [OWASP](https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html) (19 MiB, 2 Durchläufe, Parallelität 1). Speicher und Durchläufe entsprechen der zweiten Empfehlung aus [RFC 9106](https://www.rfc-editor.org/rfc/rfc9106.html), die dazu Parallelität 4 nennt.
-- Passwörter werden vor der Berechnung nach Unicode NFKC vereinheitlicht. Sonst könnte dasselbe „ü“ von zwei Geräten zwei verschiedene Schlüssel ergeben.
-- Lässt sich die Hülle öffnen, war das Passwort richtig. Einen zweiten Passwort-Hash speichert die Anwendung nicht.
+- Passwörter werden vor der Berechnung nach Unicode NFC vereinheitlicht, wie es [NIST SP 800-63B-4](https://pages.nist.gov/800-63-4/sp800-63b.html) empfiehlt. Sonst könnte dasselbe „ü“ von zwei Geräten zwei verschiedene Schlüssel ergeben.
+- Lässt sich die Hülle öffnen, war das Passwort richtig. Einen zweiten Passwort-Hash speichert die Anwendung für diese Benutzer nicht.
+- Jede Hülle trägt ihre Art (Passwort, Wiederherstellung, Einladung), und ein Benutzer kann mehrere haben. So lässt sich später ein Passkey ergänzen, ohne die Daten neu zu verschlüsseln.
+- Das Betreiberkonto eines Servers gehört zu keinem Verein und hat keine Hülle. Sein Passwort wird als eigener Argon2id-Hash gespeichert; Personendaten kann es damit nicht öffnen.
+
+### Einladung und vergessenes Passwort
+
+- Ein neuer Benutzer hat noch kein Passwort. Die angemeldete Vereinsverwaltung erzeugt deshalb einen Link oder QR-Code mit einem zufälligen Geheimnis (256 Bit). Eine vorläufige Hülle verpackt den Datenschlüssel damit, abgeleitet mit HKDF-SHA256.
+- Beim Annehmen wählt die Person ihr Passwort, die eigene Hülle entsteht, und die vorläufige wird gelöscht. Der Link gilt einmal und höchstens 7 Tage.
+- Das Geheimnis steht in der Adresse hinter `#`, damit es nicht in den Protokollen des Servers landet. Gespeichert wird es nicht.
+- Ein vergessenes Passwort wird auf demselben Weg ersetzt. Kann sich niemand aus der Vereinsverwaltung mehr anmelden, hilft nur der Wiederherstellungsschlüssel. Die Software rät deshalb zu einer zweiten Person in der Vereinsverwaltung.
+- Ein „Passwort vergessen“ nur per E-Mail gibt es nicht: Es könnte die Personendaten nicht öffnen.
 
 ### Wiederherstellungsschlüssel
 
@@ -50,6 +60,8 @@ Gewählt wird BouncyCastle: gepflegt, überall gleich lauffähig, und die Dauer 
 ## Konsequenzen
 
 - Gehen alle Passwörter und der Wiederherstellungsschlüssel verloren, sind die Personendaten verloren. Die Einrichtung muss deshalb zum Ausdrucken führen.
+- Wer einen Einladungslink abfängt, bevor er benutzt wird, bekommt Zugang. Der Link gehört deshalb direkt zur Person, und die Vereinsverwaltung kann ihn zurückziehen.
+- Passkeys, Social Login und Single Sign-on öffnen die Personendaten nicht von selbst. Ein Passkey könnte es nur mit der WebAuthn-Erweiterung PRF und nur unter der Adresse des Servers, nicht auf dem ausgeliehenen Laptop. Für Stufe 1 bleibt es beim Passwort.
 - Die Datenbank kann verschlüsselte Felder weder durchsuchen noch sortieren noch auf Dubletten prüfen. Das geschieht im Speicher (Gesamtdesign, 6.8).
 - Die ungefähre Länge eines Namens bleibt am Geheimtext erkennbar.
 - Wer aus dem Verein ausscheidet, verliert seine Hülle. Hat er vorher eine alte Sicherung kopiert, öffnet sein altes Passwort diese weiterhin. Ein Wechsel des Datenschlüssels hilft nur für neue Daten; die Schlüsselnummer macht ihn möglich, gebaut wird er erst bei Bedarf.
@@ -59,6 +71,6 @@ Gewählt wird BouncyCastle: gepflegt, überall gleich lauffähig, und die Dauer 
 
 ## Offen
 
-- Mindestlänge für Passwörter. Vorschlag: 12 Zeichen, ohne Vorgaben zu Sonderzeichen, mit dem Hinweis, mehrere Wörter zu verwenden.
+- Mindestlänge für Passwörter. Vorschlag: 15 Zeichen, ohne Vorgaben zu Sonderzeichen und ohne erzwungenen Wechsel, mit dem Hinweis, vier bis fünf Wörter zu verwenden. NIST SP 800-63B-4 verlangt 15 Zeichen, wenn das Passwort der einzige Faktor ist, dazu den Abgleich mit einer Liste häufiger Passwörter. Ein zweiter Faktor würde die Hülle in einer gestohlenen Datenbank nicht schützen.
 
 Siehe auch: [ADR 0012](0012-lizenzen-und-code-signatur.md), [Gesamtdesign](../specs/2026-12-18-gesamtdesign-design.md)
