@@ -89,6 +89,7 @@ Vorschläge **[V]**:
 
 - Änderungen werden sofort gespeichert und lassen sich rückgängig machen. Nachgefragt wird nur, wenn etwas endgültig ist.
 - Fehlermeldungen sagen, was zu tun ist.
+- Barrierefrei von Anfang an, Maßstab [WCAG 2.2](https://www.w3.org/TR/WCAG22/) Stufe AA **[E]**, 23.12.2026 (A-119): ausreichender Kontrast, alles mit der Tastatur erreichbar, Beschriftungen für Bildschirmleser.
 - Für draußen: große Tasten, starker Kontrast, Schnelleingabe am Laptop komplett per Tastatur.
 
 ## Einstellungen

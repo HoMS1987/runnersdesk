@@ -1,6 +1,6 @@
 # Moderne Funktionen: lokal und auf dem Server
 
-Stand: 23.12.2026. Recherche und Vorschläge. Beschlossen sind bisher die Regeln für Passwörter und die Zahl der Konten am Laptop (Abschnitt 6). Keine Rechtsberatung.
+Stand: 23.12.2026. Recherche und Vorschläge; was der Eigentümer daraus entschieden hat, steht in Abschnitt 6. Keine Rechtsberatung.
 
 ## Auf einen Blick
 
@@ -10,7 +10,7 @@ Stand: 23.12.2026. Recherche und Vorschläge. Beschlossen sind bisher die Regeln
 - Viel Nutzen bei überschaubarem Aufwand bringen Sicherung, Einladung, Änderungsprotokoll, „Sperren“ und Barrierefreiheit von Anfang an (Abschnitt 3).
 - Nicht sinnvoll sind Social Login, Wallet-Pass, Push-Nachrichten, SMS und eine eigene App für Teilnehmende (Abschnitt 4).
 - Ein Preis oder Abo kann Pflichten aus dem Cyber Resilience Act auslösen und sollte vorher rechtlich geprüft werden (Abschnitt 5).
-- Offen sind vier Entscheidungen des Eigentümers (Abschnitt 6).
+- Der Eigentümer hat alle sechs Fragen aus der Recherche am 23.12.2026 entschieden (Abschnitt 6).
 
 ## 1. Was lokal und auf dem Server nötig ist
 
@@ -57,11 +57,11 @@ Nutzen, Aufwand und Vorschlag sind Einschätzungen. „Stufe 1“ heißt: als An
 
 | Funktion | Nutzen für den Verein | Wo | Aufwand | Schon geplant? | Vorschlag |
 |---|---|---|---|---|---|
-| Automatische Sicherung mit Erinnerung | Kein Verlust durch Vergessen | beide | klein | teilweise (A-94) | Stufe 1 |
-| Einladung per Link oder QR-Code | Helfer aufnehmen ohne Passwort auf Zetteln | vor allem Server | mittel | Lücke zu A-82 | Stufe 1 |
-| Änderungsprotokoll: wer, wann, was | Klärt Fragen zu Ergebnissen | beide | mittel | teilweise (A-49) | Stufe 1, ohne Namen von Läufern |
-| Barrierefreiheit nach [WCAG 2.2][wcag] AA | Gut lesbar, mit Tastatur bedienbar | beide | klein, wenn von Anfang an | teilweise | Stufe 1 |
-| Knopf „Sperren“ | Laptop kann kurz allein stehen | lokal | klein | Grundlage A-81 | Stufe 1 |
+| Automatische Sicherung mit Erinnerung | Kein Verlust durch Vergessen | beide | klein | ja (A-94, A-118) | Stufe 1 |
+| Einladung per Link oder QR-Code | Helfer aufnehmen ohne Passwort auf Zetteln | vor allem Server | mittel | ja (A-115) | Stufe 1 |
+| Änderungsprotokoll: wer, wann, was | Klärt Fragen zu Ergebnissen | beide | mittel | ja (A-49, A-116) | Stufe 1, ohne Namen von Läufern |
+| Barrierefreiheit nach [WCAG 2.2][wcag] AA | Gut lesbar, mit Tastatur bedienbar | beide | klein, wenn von Anfang an | ja (A-119) | Stufe 1 |
+| Knopf „Sperren“ | Laptop kann kurz allein stehen | lokal | klein | ja (A-117) | Stufe 1 |
 | Öffentliche Live-Seite per QR-Code | Zuschauer sehen den Stand am eigenen Handy | Server | mittel | teilweise (A-50) | später, nur Startnummern |
 | Passkey | Bequem, schützt vor gefälschten Seiten | Server | mittel bis groß | nein | später |
 | Check-in per QR-Code | Schnellere Ausgabe der Nummern | beide | mittel | nein | später, nur mit A-33 |
@@ -91,12 +91,14 @@ Zum Vergleich: [RunSignup RaceDay][runsignup] wirbt mit Check-in per QR-Code und
 
 ## 6. Entscheidungen
 
-1. Entschieden am 23.12.2026: Untergrenze 8 Zeichen am Laptop und 15 auf dem Server, Mindestlänge durch den Verein erhöhbar, regelmäßiger Wechsel und Vorgaben zu Zeichenarten nur als Option mit Hinweis (A-112, [ADR 0036](adrs/0036-verfahren-der-verschluesselung.md)).
-2. Passkeys: Vorschlag, sie jetzt nur technisch zu ermöglichen und später zu bauen.
-3. Entschieden am 23.12.2026: Am Laptop entscheidet der Verein, ob ein einziges Konto reicht (A-82). Die Software weist auf die Nachteile hin: Im Änderungsprotokoll steht dann nicht, wer etwas geändert hat, und bei vergessenem Passwort hilft nur der Wiederherstellungsschlüssel. Auf dem Server hat jede Person ihr eigenes Konto.
-4. Öffentliche Live-Seite: Vorschlag, nur Startnummern zu zeigen.
-5. Neue Anforderungen für Sicherung, Einladung, Protokoll, Sperren und Barrierefreiheit: Vorschlag, sie nach der Rückmeldung des ersten Vereins aufzunehmen.
-6. Vor einem Preis oder Abo den Cyber Resilience Act rechtlich prüfen lassen.
+Alle vom 23.12.2026.
+
+1. Passwörter: Untergrenze 8 Zeichen am Laptop und 15 auf dem Server, Mindestlänge durch den Verein erhöhbar, regelmäßiger Wechsel und Vorgaben zu Zeichenarten nur als Option mit Hinweis (A-112, [ADR 0036](adrs/0036-verfahren-der-verschluesselung.md)).
+2. Passkeys: jetzt nur technisch ermöglichen, später bauen.
+3. Konten: Am Laptop entscheidet der Verein, ob ein einziges Konto reicht (A-82). Die Software weist auf die Nachteile hin: Im Änderungsprotokoll steht dann nicht, wer etwas geändert hat, und bei vergessenem Passwort hilft nur der Wiederherstellungsschlüssel. Auf dem Server hat jede Person ihr eigenes Konto.
+4. Öffentliche Live-Seite: später und nur mit Server. Sie zeigt Startnummern, Zeiten und Plätze, keine Namen.
+5. Neue Anforderungen: Einladung, Änderungsprotokoll, „Sperren“, automatische Sicherung und Barrierefreiheit sind aufgenommen (A-115 bis A-119).
+6. Cyber Resilience Act: Bevor RunnersDesk Geld kostet, wird das rechtlich geprüft.
 
 ## 7. Wie belastbar das ist
 
