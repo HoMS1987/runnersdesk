@@ -37,6 +37,7 @@ function stubServer(b: Behaviour = {}) {
       // Server clock 30 ms ahead of the phone, no processing time.
       return json({ t0, t1: t0 + 30, t2: t0 + 30 })
     }
+    if (String(url).endsWith('/api/timing/log')) return new Response(null, { status: 204 })
     const ids = (JSON.parse(init!.body as string) as { events: { id: string }[] }).events.map((e) => e.id)
     return b.upload ? b.upload(ids) : json({ stored: ids, rejected: [] })
   })
@@ -160,6 +161,41 @@ describe('App', () => {
     const a = await open()
     window.dispatchEvent(new ErrorEvent('error', { error: new Error(`broken at ${window.location.hostname}`) }))
     expect(await logOf(a)).toContain('app.error Error: broken at server')
+  })
+
+  // Times first (design 6.13): the log waits until the server has every time.
+  it('sends the log only after the last time has arrived', async () => {
+    const realTimeout = globalThis.setTimeout
+    /** Lets 35 s pass in small steps; the database needs real time between them. */
+    const passHalfMinute = async () => {
+      for (let i = 0; i < 14; i++) {
+        await vi.advanceTimersByTimeAsync(2500)
+        await new Promise((resolve) => realTimeout(resolve, 10))
+      }
+    }
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    try {
+      const behaviour: Behaviour = { clock: true, upload: () => json({ stored: [], rejected: [] }) }
+      const fetchStub = stubServer(behaviour)
+      const logCalls = () => fetchStub.mock.calls.filter(([url]) => String(url).endsWith('/api/timing/log'))
+      const a = await open()
+      await tapButton(a)
+      await vi.waitFor(() => expect(a.text()).toContain('Verbunden · 1 offen'))
+      await passHalfMinute()
+      expect(a.text()).toContain('Verbunden · 1 offen')
+      expect(logCalls()).toHaveLength(0)
+
+      behaviour.upload = undefined
+      await passHalfMinute()
+      expect(a.text()).toContain('0 offen')
+      await passHalfMinute()
+      expect(logCalls().length).toBeGreaterThan(0)
+      const body = JSON.parse(logCalls()[0][1]!.body as string) as { deviceId: string; entries: { code: string }[] }
+      expect(body.deviceId).toMatch(/^[0-9a-f-]{36}$/)
+      expect(body.entries.map((e) => e.code)).toContain('app.started')
+    } finally {
+      vi.useRealTimers()
+    }
   })
 
   // The log must never delay or prevent a time (design 6.13).

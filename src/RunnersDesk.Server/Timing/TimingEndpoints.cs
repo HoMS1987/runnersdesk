@@ -146,6 +146,19 @@ public static class TimingEndpoints
             return Results.Ok(new ClockResponse(t0, t1, UnixMilliseconds(time)));
         }).RequireCors(AppCorsPolicy);
 
+        // Design 6.13: the log of a phone goes into the log of the server. Always 204 once the phone is known, so it
+        // never sends lines again that the server cannot use.
+        app.MapPost("/api/timing/log", (PhoneLogRequest request, ILoggerFactory loggers, TimeProvider time) =>
+        {
+            if (request.DeviceId is not { } deviceId)
+            {
+                return Results.BadRequest();
+            }
+
+            PhoneLog.Write(loggers, time, deviceId, request.Entries ?? []);
+            return Results.NoContent();
+        }).RequireCors(AppCorsPolicy);
+
         // Spec 6.4: server to client news only; the hub has no methods a client could call.
         app.MapHub<TimingHub>("/hubs/timing");
     }

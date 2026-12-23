@@ -1,3 +1,4 @@
+import { openDB } from 'idb'
 import { describe, expect, it, vi } from 'vitest'
 import { createPhoneLog, type PhoneLogOptions } from './phoneLog'
 
@@ -49,6 +50,42 @@ describe('phoneLog', () => {
     expect((await log.text()).split('\n').map((l) => l.split(' ').at(-1))).toEqual(['3', '4', '5'])
   })
 
+  it('hands out unsent lines once they are marked, also after a restart', async () => {
+    const name = uniqueName()
+    const first = createLog({ name })
+    for (const detail of ['a', 'b', 'c']) first.add('app.error', detail)
+    const batch = await first.unsent(2)
+    expect(batch.map((e) => e.detail)).toEqual(['a', 'b'])
+    expect((await first.unsent(2)).map((e) => e.detail)).toEqual(['a', 'b'])
+    await first.markSent(batch[1].number)
+    first.close()
+
+    const second = createLog({ name })
+    second.add('app.error', 'd')
+    const rest = await second.unsent(10)
+    expect(rest.map((e) => e.detail)).toEqual(['c', 'd'])
+    expect(rest[0].number).toBeGreaterThan(batch[1].number)
+    expect(await second.text()).toContain('app.error a')
+  })
+
+  // Otherwise the higher count of a line that is already on the laptop would never get there.
+  it('starts a new line for a repetition after handing the line out', async () => {
+    const log = createLog()
+    log.add('tap.failed', 'quota')
+    const [line] = await log.unsent(10)
+    await log.markSent(line.number)
+    log.add('tap.failed', 'quota')
+    expect(await log.unsent(10)).toMatchObject([{ detail: 'quota', count: 1 }])
+  })
+
+  it('opens a log from before lines were sent', async () => {
+    const name = uniqueName()
+    const old = await openDB(name, 1, { upgrade: (db) => void db.createObjectStore('entries', { autoIncrement: true }) })
+    await old.add('entries', { at: 1, code: 'app.started', detail: 'old', count: 1, lastAt: 1 })
+    old.close()
+    expect(await createLog({ name }).unsent(10)).toMatchObject([{ detail: 'old' }])
+  })
+
   it('cuts long details', async () => {
     const log = createLog()
     log.add('app.error', 'x'.repeat(5000))
@@ -61,6 +98,8 @@ describe('phoneLog', () => {
     log.add('storage.failed', 'b')
     log.add('storage.failed', 'c')
     expect((await log.text()).split('\n').map((l) => l.split(' ').at(-1))).toEqual(['b', 'c'])
+    expect(await log.unsent(5)).toEqual([])
+    await log.markSent(1)
     expect(() => log.close()).not.toThrow()
   })
 

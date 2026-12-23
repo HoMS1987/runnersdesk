@@ -4,7 +4,7 @@ namespace RunnersDesk.Server.Tests.Timing;
 
 /// <summary>
 /// Proves the CORS rule for the Android app (spec of the Android prototype): the app runs under http://localhost
-/// on the phone, so its calls to the server are cross-origin and need its consent, but only for the two
+/// on the phone, so its calls to the server are cross-origin and need its consent, but only for the three
 /// calls the phone makes and only for that origin.
 /// </summary>
 public sealed class AppCorsTests
@@ -12,10 +12,11 @@ public sealed class AppCorsTests
     /// <summary>Origin of the Capacitor app on Android (androidScheme http).</summary>
     private const string AppOrigin = "http://localhost";
 
-    // The browser asks first (preflight) because the phone posts JSON; both phone calls must say yes.
+    // The browser asks first (preflight) because the phone posts JSON; all phone calls must say yes.
     [Theory]
     [InlineData("/api/clock")]
     [InlineData("/api/timing/events")]
+    [InlineData("/api/timing/log")]
     public async Task Preflight_FromApp_IsAllowed(string path)
     {
         using var factory = new ServerFactory();

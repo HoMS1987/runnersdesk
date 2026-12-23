@@ -54,7 +54,7 @@
   },
   "log": {
     "open": "Protokoll zur Fehlersuche",
-    "about": "Enthält Verbindungen, Fehler, Handymodell, Version und die Adresse des Laptops im WLAN. Namen von Läufern stehen nicht darin. Verschickt wird nichts von selbst.",
+    "about": "Enthält Verbindungen, Fehler, Handymodell, Version und die Adresse des Laptops im WLAN. Namen von Läufern stehen nicht darin. Es geht nach den Zeiten automatisch an den Laptop oder Server des Vereins.",
     "text": "Protokoll",
     "copy": "Kopieren",
     "copied": "Kopiert",

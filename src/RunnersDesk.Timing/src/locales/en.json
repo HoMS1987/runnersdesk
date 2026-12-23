@@ -54,7 +54,7 @@
   },
   "log": {
     "open": "Log for finding faults",
-    "about": "Contains connections, errors, phone model, version and the address of the laptop on the Wi-Fi. It holds no names of runners. Nothing is sent by itself.",
+    "about": "Contains connections, errors, phone model, version and the address of the laptop on the Wi-Fi. It holds no names of runners. It is sent to the laptop or server of the club automatically, after the times.",
     "text": "Log",
     "copy": "Copy",
     "copied": "Copied",
