@@ -38,6 +38,35 @@ npm test --prefix src/RunnersDesk.Timing
 dotnet run --project src/RunnersDesk.Server
 ```
 
+The tests against PostgreSQL start a container and need Docker. Without Docker they are skipped locally; CI always runs
+them.
+
+### Database
+
+RunnersDesk uses a SQLite file in the data folder by default. For a server, set PostgreSQL in `runnersdesk.toml` and pass
+the connection string, which contains the password, as an environment variable. Both take effect after a restart:
+
+```toml
+[database]
+type = "postgresql"
+```
+
+```
+RUNNERSDESK_DATABASE__CONNECTION=Host=db;Database=runnersdesk;Username=runnersdesk;Password=<password>
+```
+
+There is no transfer of existing data from one database to the other yet.
+
+Each database has its own migrations. After a change to the model, create both, from `src/RunnersDesk.Server`:
+
+```
+dotnet tool restore
+dotnet ef migrations add <Name> --context RunnersDeskDbContext -o Migrations/Sqlite
+dotnet ef migrations add <Name> --context PostgresDbContext -o Migrations/Postgres
+```
+
+### Browser tests
+
 The browser tests need Chromium once per machine, about 150 MB in your user profile (no autostart, no service).
 Build first, then download it:
 

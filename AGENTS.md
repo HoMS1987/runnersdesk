@@ -7,8 +7,10 @@ write it as one word with a capital R and D.
 ## Project status
 
 Requirements phase, with the technical frame started on 2026-12-21. The owner allowed the project frame (solution,
-build, CI) and a timing spike: phones record times offline and hand them to the laptop. Do not build domain features
-or the domain data model until the first club has reviewed the requirements and the owner gives the go-ahead.
+build, CI) and a timing spike: phones record times offline and hand them to the laptop. On 2026-12-23 the owner also allowed three
+foundations that do not depend on the club's answers: the database foundation (SQLite and PostgreSQL, separation of
+clubs), the encryption of personal data and the age classes as pure calculation. Do not build other domain features,
+screens or the domain data model until the first club has reviewed the requirements and the owner gives the go-ahead.
 
 All changes, whether code, documents or website, go through a branch and a pull request against `dev`. `main` holds
 releases only, and the website goes live from `dev` (ADR 0032). Identifiers, code comments and commit messages are English; texts in the user interface are

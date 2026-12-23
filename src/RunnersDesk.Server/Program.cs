@@ -1,5 +1,6 @@
 using RunnersDesk.Server;
 using System.Reflection;
+using RunnersDesk.Server.Data;
 using RunnersDesk.Server.Logging;
 using RunnersDesk.Server.Settings;
 using RunnersDesk.Server.Timing;
@@ -22,7 +23,8 @@ var port = builder.Configuration.GetValue("server:port", 5080);
 builder.WebHost.UseUrls($"http://*:{port}");
 
 builder.AddRunnersDeskLogging(dataDirectory);
-builder.AddTiming(dataDirectory);
+builder.AddDatabase(dataDirectory);
+builder.AddTiming();
 
 var app = builder.Build();
 
@@ -34,7 +36,7 @@ var version = typeof(Program).Assembly.GetCustomAttribute<AssemblyInformationalV
 
 StartupLog.Started(app.Logger, version, dataDirectory);
 // The database is brought to the current schema before the first request can arrive (Spec 6.3; ADR 0003 chose EF Core with migrations).
-await app.MigrateTimingAsync().ConfigureAwait(false);
+await app.MigrateDatabaseAsync().ConfigureAwait(false);
 
 // Used by the admin page to show the version and a settings error.
 app.MapGet("/api/status", () => new { Product = "RunnersDesk", Version = version, SettingsError = settings.LastError });

@@ -1,0 +1,130 @@
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.ChangeTracking;
+using RunnersDesk.Server.Timing;
+
+namespace RunnersDesk.Server.Data;
+
+/// <summary>
+/// The database of RunnersDesk. This type is used with SQLite and owns the SQLite migrations;
+/// <see cref="PostgresDbContext"/> is the same model for PostgreSQL with its own migrations (ADR 0003, ADR 0035).
+/// </summary>
+/// <remarks>Everything except the database setup uses this type, so no other code knows which database runs.</remarks>
+public class RunnersDeskDbContext : DbContext
+{
+    /// <summary>Name of the query filter that hides the rows of other clubs.</summary>
+    public const string ClubFilter = "Club";
+
+    private readonly CurrentClub _currentClub;
+
+    /// <summary>Creates the context for SQLite.</summary>
+    /// <param name="options">Provider and connection, set up in <see cref="DatabaseSetup"/>.</param>
+    /// <param name="currentClub">The club whose rows are visible.</param>
+    public RunnersDeskDbContext(DbContextOptions<RunnersDeskDbContext> options, CurrentClub currentClub)
+        : this((DbContextOptions)options, currentClub)
+    {
+    }
+
+    /// <summary>For derived contexts, which bring options of their own type.</summary>
+    /// <param name="options">Provider and connection.</param>
+    /// <param name="currentClub">The club whose rows are visible.</param>
+    protected RunnersDeskDbContext(DbContextOptions options, CurrentClub currentClub)
+        : base(options) => _currentClub = currentClub;
+
+    /// <summary>All clubs of this installation; not filtered, see <see cref="Club"/>.</summary>
+    public DbSet<Club> Clubs => Set<Club>();
+
+    /// <summary>All recorded timing events. The code only adds rows; it offers no update or delete (Spec 6.3).</summary>
+    public DbSet<TimingEvent> Events => Set<TimingEvent>();
+
+    /// <summary>The current club. EF Core reads it for each query, so the filter follows a change.</summary>
+    private Guid? CurrentClubId => _currentClub.ClubId;
+
+    /// <inheritdoc />
+    public override int SaveChanges(bool acceptAllChangesOnSuccess)
+    {
+        GuardClubRows();
+        return base.SaveChanges(acceptAllChangesOnSuccess);
+    }
+
+    /// <inheritdoc />
+    public override Task<int> SaveChangesAsync(bool acceptAllChangesOnSuccess, CancellationToken cancellationToken = default)
+    {
+        GuardClubRows();
+        return base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
+    }
+
+    /// <summary>Describes the tables; changes here need a new migration for each database (see README).</summary>
+    protected override void OnModelCreating(ModelBuilder modelBuilder)
+    {
+        ArgumentNullException.ThrowIfNull(modelBuilder);
+        modelBuilder.Entity<Club>(e =>
+        {
+            e.Property(x => x.Id).HasValueGenerator<UuidV7Generator>();
+            e.Property(x => x.Name).HasMaxLength(Club.NameMaxLength);
+        });
+
+        modelBuilder.Entity<TimingEvent>(e =>
+        {
+            e.ToTable("TimingEvents");
+            e.HasKey(x => x.Id);
+            // The id comes from the phone; the server never creates one.
+            e.Property(x => x.Id).ValueGeneratedNever();
+            // Spec 6.3: sequence numbers are unique per device, so a resent event can be recognised and a
+            // different event with a used number is refused by the database even if the code above misses it.
+            e.HasIndex(x => new { x.DeviceId, x.Seq }).IsUnique();
+            // Stored as text ("Tap") so the table stays readable and new values do not depend on enum numbers.
+            e.Property(x => x.Type).HasConversion<string>();
+        });
+
+        // Last, so that it reaches every entity registered above and in derived contexts.
+        var configure = typeof(RunnersDeskDbContext).GetMethod(
+            nameof(ConfigureClubOwned), System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!;
+        foreach (var type in modelBuilder.Model.GetEntityTypes().Select(t => t.ClrType)
+            .Where(typeof(IClubOwned).IsAssignableFrom).ToList())
+        {
+            configure.MakeGenericMethod(type).Invoke(this, [modelBuilder]);
+        }
+    }
+
+    /// <summary>Gives one club-owned entity its key, the link to the club and the filter.</summary>
+    private void ConfigureClubOwned<TEntity>(ModelBuilder modelBuilder)
+        where TEntity : class, IClubOwned =>
+        modelBuilder.Entity<TEntity>(e =>
+        {
+            e.HasKey(x => x.Id);
+            e.Property(x => x.Id).HasValueGenerator<UuidV7Generator>();
+            // Restrict: deleting a club must be a deliberate step that handles its data, not a side effect.
+            e.HasOne<Club>().WithMany().HasForeignKey(x => x.ClubId).OnDelete(DeleteBehavior.Restrict);
+            // Without a current club the comparison is never true, so forgetting to set it shows nothing.
+            e.HasQueryFilter(ClubFilter, x => x.ClubId == CurrentClubId);
+        });
+
+    /// <summary>
+    /// The query filter covers reading only. This covers writing: new rows get the current club, and rows of another
+    /// club are refused, for example when an object was attached by hand.
+    /// </summary>
+    private void GuardClubRows()
+    {
+        foreach (var entry in ChangeTracker.Entries<IClubOwned>()
+            .Where(e => e.State is EntityState.Added or EntityState.Modified or EntityState.Deleted))
+        {
+            var club = CurrentClubId ?? throw new InvalidOperationException(
+                $"No current club is set, so {entry.Metadata.ClrType.Name} cannot be saved.");
+            if (entry.State == EntityState.Added && entry.Entity.ClubId == Guid.Empty)
+            {
+                entry.Entity.ClubId = club;
+            }
+
+            if (entry.Entity.ClubId != club || OriginalClub(entry) != club)
+            {
+                throw new InvalidOperationException($"{entry.Metadata.ClrType.Name} belongs to another club.");
+            }
+        }
+    }
+
+    // A changed row must have belonged to the club before as well; a new row has no earlier owner.
+    private static Guid OriginalClub(EntityEntry<IClubOwned> entry) =>
+        entry.State == EntityState.Added
+            ? entry.Entity.ClubId
+            : entry.Property(x => x.ClubId).OriginalValue;
+}

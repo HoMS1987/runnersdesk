@@ -3,7 +3,7 @@ using Microsoft.EntityFrameworkCore.Migrations;
 
 #nullable disable
 
-namespace RunnersDesk.Server.Migrations
+namespace RunnersDesk.Server.Migrations.Sqlite
 {
     /// <inheritdoc />
     public partial class AddTimingEvents : Migration

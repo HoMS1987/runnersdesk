@@ -3,24 +3,39 @@ using System;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
-using RunnersDesk.Server.Timing;
+using RunnersDesk.Server.Data;
 
 #nullable disable
 
-namespace RunnersDesk.Server.Migrations
+namespace RunnersDesk.Server.Migrations.Sqlite
 {
-    [DbContext(typeof(TimingDbContext))]
-    partial class TimingDbContextModelSnapshot : ModelSnapshot
+    [DbContext(typeof(RunnersDeskDbContext))]
+    partial class RunnersDeskDbContextModelSnapshot : ModelSnapshot
     {
         protected override void BuildModel(ModelBuilder modelBuilder)
         {
 #pragma warning disable 612, 618
             modelBuilder.HasAnnotation("ProductVersion", "10.0.16");
 
-            modelBuilder.Entity("RunnersDesk.Server.Timing.TimingEvent", b =>
+            modelBuilder.Entity("RunnersDesk.Server.Data.Club", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("Clubs");
+                });
+
+            modelBuilder.Entity("RunnersDesk.Server.Timing.TimingEvent", b =>
+                {
+                    b.Property<Guid>("Id")
                         .HasColumnType("TEXT");
 
                     b.Property<Guid>("DeviceId")
