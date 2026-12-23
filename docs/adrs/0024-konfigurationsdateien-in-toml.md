@@ -26,6 +26,7 @@ Vorschläge zur Umsetzung, bis zum ersten Release änderbar:
   Betrieb. Bei der lokalen Installation lassen sie sich dort ändern; die Oberfläche schreibt dann `runnersdesk.toml` und
   meldet „Neustart nötig“, wo das zutrifft. Auf dem Server sind sie nur zu sehen, mit Herkunft (Datei oder
   Umgebungsvariable), weil die Datei dort meist schreibgeschützt ist und der Betreiber sie pflegt.
+- Ergänzung vom 2026-12-23, vom Eigentümer entschieden: Schalter und Werte des Demo-Modus stehen nur in der Konfiguration (Datei, Umgebungsvariablen, Helm-Werte). Die Oberfläche kann sie nie ändern, auch nicht bei der lokalen Installation. Siehe [Oberfläche](../oberflaeche.md), Abschnitt „Demo-Modus auf dem Server“.
 - Einstellungen des Vereins und der Personen, z. B. Altersklassen, Farben und Sortierung, bleiben in der Datenbank. Dort
   sind sie je Verein getrennt, Teil der Sicherung und über die Oberfläche änderbar.
 - Umgebungsvariablen haben Vorrang vor der Datei. Auf dem Server kommen Passwörter so aus Kubernetes-Secrets und stehen

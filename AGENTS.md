@@ -14,7 +14,7 @@ screens or the domain data model until the first club has reviewed the requireme
 
 All changes, whether code, documents or website, go through a branch and a pull request against `dev`. `main` holds
 releases only, and the website goes live from `dev` (ADR 0032). Identifiers, code comments and commit messages are English; texts in the user interface are
-German.
+German and English (A-95) and belong in translation files, so other code returns codes and values, never display texts.
 
 ## Where to find what
 
@@ -25,6 +25,7 @@ German.
 | `docs/anforderungen-verein.md` | Requirements for the club, with stages |
 | `docs/vereine-und-cups.md` | Clubs, rules of two race series (cup test cases), Poland |
 | `docs/tria-analyse.md` | Analysis of Tria and TriaZeit, the software the first club uses |
+| `docs/handzeitnahme.md` | Research: athletics rules for hand timing, rounding, places, compared with the design |
 | `docs/https-im-lokalen-netz.md` | Research: secure context for phones in the local network, the owner's QR-code-only requirement |
 | `docs/datenschutz.md` | Data protection: legal basis, retention periods |
 | `docs/erscheinungsbild.md` | Icon files and colours for light and dark design |
