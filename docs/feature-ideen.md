@@ -168,6 +168,11 @@ Das entspricht dem Ablauf mit Zetteln, nur ohne Abtippen. Wer kein Handy dabeiha
 | **2. Server im Internet** | Für Läufer am einfachsten: scannen und ausfüllen | Der Verein braucht einen Server, Läufer und Laptop brauchen Internet. |
 
 - **Geräte des Vereins als Ergänzung zu Weg 1:** Ein Tablet oder Handy liegt an der Meldestelle, schon mit dem WLAN verbunden. Läufer tippen ihre Daten dort ein. So entfallen WLAN-Beitritt und mobile Daten.
+- **RunnersDesk-App auf dem Gerät des Vereins** (Gedanke des Eigentümers vom 23.12.2026): Auf einem Android-Tablet kann der Verein die App installieren, die es für die Zeitnahme schon gibt. Sie bekäme dafür eine eigene Aufgabe „Anmeldung“.
+  - Die App bindet sich schon heute an das WLAN, auch bei eingeschalteten mobilen Daten (getestet auf einem Handy).
+  - Der QR-Code der Meldestelle könnte der App einen Fingerabdruck des Laptop-Zertifikats mitgeben. Dann ginge HTTPS auch mit einem selbst erzeugten Zertifikat, ohne Domain und ohne vorher online zu sein. Das ist ungeprüft.
+  - Nach dem Absenden leert sich das Formular, damit der Nächste keine fremden Daten sieht. Das Tablet sollte sich auf die App beschränken lassen, Android bietet dafür das Anheften von Apps.
+  - Für das iPad gibt es keine App. Dort bliebe der Browser.
 - **Zeitnahme geht vor:** Viele Läufer im WLAN dürfen die Zeitnahme nicht stören. Zu prüfen ist, ob ein zweites WLAN am Router nötig ist.
 - **Nur über HTTPS** (Vorschlag des Eigentümers vom 23.12.2026): Das Formular überträgt Namen und Geburtsdatum. Ohne HTTPS bietet die Software die Funktion nicht an und sagt an der Meldestelle, warum. Die Zeitnahme läuft weiter auch über HTTP.
 - **Folge für Weg 1:** HTTPS braucht am Laptop ein gültiges Zertifikat und einen Namen, den die Handys auflösen können. Ohne Internet ging das im Test nur mit dem Laptop als Hotspot, also mit höchstens 8 Geräten. Den Namen im Router des Vereins einzutragen, hat der Eigentümer als zu kompliziert ausgeschlossen. Eigene Handys vieler Läufer passen deshalb eher zu Weg 2, für den Laptop bleibt vor allem das Gerät des Vereins. Einzelheiten: [https-im-lokalen-netz.md](https-im-lokalen-netz.md).
