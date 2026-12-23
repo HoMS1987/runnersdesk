@@ -4,13 +4,13 @@ Stand: 23.12.2026, Recherche und Ergebnisse des Spikes, keine Entscheidung
 
 ## Auf einen Blick
 
-- **Ergebnis des Spikes:** Mit echtem Zertifikat hält die Zeitnahme auf Android und iPhone den Bildschirm an, und die Prüfseite lud ohne Verbindung neu; als Web-App bekommt das iPhone auch dauerhaften Speicher **[getestet]** (Abschnitt „Ergebnisse des Spikes“).
-- **WLAN ohne Internet:** Das iPhone erreicht den Laptop über HTTPS nur mit eingeschalteten mobilen Daten. Das Android-Testhandy verliert ihn mit eingeschalteten mobilen Daten, im Browser und in der App, auch über HTTP **[getestet]**. Die App bindet sich deshalb jetzt an das WLAN und bleibt damit auf dem Testhandy auch mit mobilen Daten verbunden **[getestet]**.
+- **Ergebnis des Spikes:** Mit echtem Zertifikat hält die Zeitnahme auf Android und iPhone den Bildschirm an, und als Web-App startet sie auf dem iPhone ohne Verbindung und bekommt dauerhaften Speicher **[getestet]** (Abschnitt „Ergebnisse des Spikes“).
+- **WLAN ohne Internet:** Das iPhone erreicht den Laptop über einfaches HTTP immer, über HTTPS mit mobilen Daten oder wenn der Laptop als Hotspot den Namen selbst beantwortet. Das Android-Testhandy verliert ihn mit eingeschalteten mobilen Daten, im Browser und in der App, auch über HTTP **[getestet]**. Die App bindet sich deshalb jetzt an das WLAN und bleibt damit auf dem Testhandy auch mit mobilen Daten verbunden **[getestet]**.
 - Einen sicheren Kontext ohne Zutun des Helfers gibt es auf dem iPhone nur mit einem öffentlich vertrauenswürdigen Zertifikat für einen echten Domainnamen; das ist das Plex-Modell aus ADR 0007 (Abschnitt „Plex-Modell“) **[Einschätzung]**.
 - Das Plex-Modell braucht am Ziel keine Internetverbindung für das Zertifikat, wohl aber eine **Namensauflösung (DNS)** für den Namen des Laptops; ohne DNS findet das Handy den Laptop nicht, auch wenn der Service Worker die Seite offline startet **[Einschätzung]**. Ohne Internet am Ziel geht das nur über den Router des Vereins oder den Laptop als DNS-Server; auf dem iPhone übernehmen mobile Daten die Auflösung, auf dem Android-Testhandy nicht **[getestet]**.
 - Öffentliche Zertifikate laufen immer kürzer: höchstens 200 Tage seit 15.03.2026, 100 Tage ab 15.03.2027, 47 Tage ab 15.03.2029; Let's Encrypt stellt ab 10.02.2027 nur noch 64 Tage aus. Der Laptop muss also wenige Wochen vor jedem Lauf online gewesen sein **[belegt]**.
 - Wake Lock gibt es in Safari seit 16.4, in Web-Apps vom Home-Bildschirm erst seit iOS 18.4; dauerhafter Speicher wird auf iOS vor allem Home-Bildschirm-Web-Apps gewährt, und seit iOS 26 öffnet jedes Lesezeichen auf dem Home-Bildschirm standardmäßig als Web-App **[belegt]**.
-- **Empfehlung [Einschätzung]:** HTTP bleibt die Basis. Als Nächstes prüfen, ob der Laptop den Namen selbst beantworten kann (Abschnitt „Offene Fragen“).
+- **Empfehlung [Einschätzung]:** HTTP bleibt die Basis. Ist der Laptop selbst der Hotspot, kann er den Namen beantworten, und HTTPS geht ganz ohne Internet **[getestet]**. Offen ist, ob ein normaler Laptop den Hotspot ohne Internet betreiben kann (Abschnitt „Offene Fragen“).
 - Vorgabe des Eigentümers: Am Handy soll das Scannen des QR-Codes reichen; die Seite als Lesezeichen oder Web-App abzulegen ist gerade noch zumutbar, mehr nicht **[E]** (Abschnitt „Vorgabe: am Handy nur der QR-Code“).
 
 ## Vorgabe: am Handy nur der QR-Code
@@ -27,7 +27,7 @@ selbst signierte Zertifikat (E), weil jede Warnung weggeklickt werden muss. Was 
 | A. HTTP wie heute | QR-Code | keine | funktioniert, aber auf dem iPhone ohne Offline-Start, dauerhaften Speicher und Wake Lock |
 | B. Plex-Modell, Namensauflösung über mobile Daten | QR-Code, optional Home-Bildschirm | Handys mit mobilen Daten | iPhone: geht; Android-Testhandy: geht nicht **[getestet]** |
 | B′. Plex-Modell, Namensauflösung am Router des Vereins | QR-Code, optional Home-Bildschirm | eigener Router mit lokalem DNS-Eintrag, einmal eingerichtet | scheidet aus, Router-Einrichtung zu kompliziert **[E]** |
-| B″. Plex-Modell, Laptop als Hotspot und DNS | QR-Code, optional Home-Bildschirm | Hotspot läuft ohne Internet | Hotspot nur mit Umweg **[getestet]**, Laptop als DNS **[ungeprüft]** |
+| B″. Plex-Modell, Laptop als Hotspot und DNS | QR-Code, optional Home-Bildschirm | Hotspot läuft ohne Internet | Laptop als DNS: geht; Hotspot ohne Internet nur mit Umweg **[getestet]** |
 | H′. App Clip für iOS (Mini-App, die ein QR-Code ohne Installation öffnet) | QR-Code | keine | Idee, nicht recherchiert; braucht eine vollständige App im App Store, macOS zum Bauen und 99 USD im Jahr **[ungeprüft]** |
 
 Weitere Festlegungen des Eigentümers vom 22.12.2026 **[E]**:
@@ -75,13 +75,16 @@ Versuch mit HTTPS einen neuen Namen. Alle Angaben **[getestet]**.
 
 | Handy | Mobile Daten | HTTPS mit Namen | HTTP mit IP-Adresse |
 |---|---|---|---|
-| iPhone | an | **geht** | nicht gemessen |
-| iPhone | aus | geht nicht | nicht gemessen |
+| iPhone | an | **geht** | geht |
+| iPhone | aus | geht nicht, außer der Laptop beantwortet den Namen | geht |
 | Android | an | geht nicht | **geht nicht** |
 | Android | aus | geht nicht | geht |
 
 - **iPhone:** Es löst den Namen über mobile Daten auf und erreicht den Laptop über das WLAN. Der Mobilfunkanbieter
   liefert die private Adresse aus.
+- **iPhone mit HTTP (23.12.2026):** Mit und ohne mobile Daten kamen nach jeweils rund 5 Minuten alle Zeiten sofort an, zusammen 5 von 5. Auch das Neuladen ging. Anders als Android wechselt das iPhone also nicht zum Mobilfunk.
+- **Laptop beantwortet den Namen selbst (23.12.2026):** Mit einem Eintrag in der `hosts`-Datei des PCs, der selbst der Hotspot war, ging HTTPS auf dem iPhone ohne mobile Daten und ohne Internet. Ein Name ohne Eintrag ging zur Gegenprobe nicht auf.
+- **Web-App ohne Verbindung (23.12.2026):** Unter diesem Namen vom Home-Bildschirm gestartet, nahm die Zeitnahme bei ausgeschaltetem WLAN 3 Zeiten auf. Nach dem Schließen startete sie ohne Verbindung und zeigte alle 5 Zeiten. Mit WLAN kamen die 3 offenen mit ihrer ursprünglichen Uhrzeit an.
 - **iPhone ohne mobile Daten:** In einem früheren Durchgang kamen 3 von 3 Zeiten an, solange die DNS-Antwort vermutlich
   noch gespeichert war. Mit einem neuen Namen ging es nicht.
 - **Android mit mobilen Daten:** Auch die IP-Adresse ohne Namen war nicht erreichbar, obwohl das Handy mit dem WLAN
@@ -107,16 +110,16 @@ Versuch mit HTTPS einen neuen Namen. Alle Angaben **[getestet]**.
 
 **[Einschätzung]**
 
-1. HTTPS lohnt sich auf dem iPhone und braucht dort im WLAN ohne Internet eingeschaltete mobile Daten.
-2. HTTPS allein deckt den Lauf ohne Internet nicht ab. HTTP bleibt die Basis (ADR 0007), für Android zusätzlich die App.
+1. HTTPS lohnt sich auf dem iPhone. Im WLAN ohne Internet braucht es dort eingeschaltete mobile Daten oder den Laptop als Hotspot mit eigenem Namenseintrag.
+2. HTTPS allein deckt den Lauf ohne Internet nur mit dem Laptop als Hotspot ab, nicht am Router des Vereins. HTTP bleibt die Basis (ADR 0007), für Android zusätzlich die App.
 3. Der Hinweis für Helfer ist je Handy verschieden: im WLAN ohne Internet auf Android mobile Daten **aus**, auf dem
-   iPhone mit HTTPS mobile Daten **an**. Für die Android-App mit WLAN-Bindung
+   iPhone mit HTTPS mobile Daten **an**. Mit HTTP ist es auf dem iPhone egal **[getestet]**. Für die Android-App mit WLAN-Bindung
    entfällt er; geprüft ist das bisher auf einem Gerät.
 4. Die Android-App bindet sich an das WLAN, solange die IP-Adresse des Servers im Netz dieses WLANs liegt. Für Server im
    Internet oder hinter einem VPN bleibt der normale Weg des Handys. Android bietet dafür
    [`bindProcessToNetwork`](https://developer.android.com/reference/android/net/ConnectivityManager) **[belegt]**, und
    auf dem Testhandy hält die Verbindung damit **[getestet]**. Eine Webseite im Browser hat diese Möglichkeit nicht.
-5. Beantwortet der Laptop den Namen selbst (B″), entfiele die Abhängigkeit von mobilen Daten für die Namensauflösung.
+5. Beantwortet der Laptop den Namen selbst (B″), entfällt die Abhängigkeit von mobilen Daten **[getestet]**. Die `hosts`-Datei zu ändern verlangt Administratorrechte. Die Software müsste das einmalig bei der Installation erledigen.
 
 ## Vergleich
 
@@ -189,7 +192,7 @@ Die tech-analyse empfiehlt seit 19.12.2026 einen eigenen kleinen Router am Ziel 
 - OpenWrt hat einen Rebind-Schutz für Antworten von außen; lokale Einträge betrifft er nach meinem Kenntnisstand nicht **[ungeprüft]**.
 - Ob die FRITZ!Box eigene DNS-Einträge für fremde Domains erlaubt, ist **[ungeprüft]**; nach meinem Kenntnisstand nur für Gerätenamen unter `fritz.box`.
 - Aufwand: einmalige Einrichtung des Routers durch eine technisch versierte Person im Verein, nach einer Anleitung des Projekts. Für Helfer bleibt es beim QR-Code.
-- Der Laptop als Windows-Hotspot wäre ein eigener DNS-Server über die Internetverbindungsfreigabe. Ob dieser ohne Internet Einträge aus der `hosts`-Datei beantwortet, ist **[ungeprüft]**. Der Hotspot startet ohne bestehende Verbindung oft nicht (tech-analyse 3.3).
+- Der Laptop als Windows-Hotspot wäre ein eigener DNS-Server über die Internetverbindungsfreigabe. Er beantwortet auch ohne Internet Einträge aus der `hosts`-Datei **[getestet]** (Abschnitt „Ergebnisse des Spikes“). Der Hotspot startet ohne bestehende Verbindung oft nicht (tech-analyse 3.3).
 
 **Mobile Daten statt lokalem DNS.** Hat das Handy mobile Daten und das WLAN kein Internet, könnte das Handy den Namen über das Mobilfunknetz auflösen und den Laptop dann über das WLAN erreichen. Das iPhone tut das, das Android-Testhandy nicht **[getestet]** (Abschnitt „Ergebnisse des Spikes“). Ein strenger „Privater DNS“ unter Android oder ein DNS-over-HTTPS-Anbieter ohne Rückfall würde offline scheitern **[ungeprüft]**.
 
@@ -289,7 +292,8 @@ Router mit eigenem DNS-Eintrag und das selbst signierte Zertifikat.
 - Ist `isSecureContext` in Safari nach einer übergangenen Zertifikatswarnung wahr, und geht dann Wake Lock?
 - Fragt Chrome mit Local Network Access nach, wenn eine Seite von einer privaten IP unter öffentlichem Namen an denselben Ursprung sendet?
 - Welchen Router bringen Vereine mit, und kann er einen lokalen DNS-Eintrag für eine fremde Domain? Kann die FRITZ!Box eine ganze Domain vom Rebind-Schutz ausnehmen?
-- Beantwortet der Windows-Hotspot offline Namen aus der `hosts`-Datei?
+- Startet der Windows-Hotspot auf einem **normalen Laptop** ohne Internet, und bleibt er an? Auf dem PC ging das nur mit einem zweiten Funkadapter. Zu prüfen am Surface des Eigentümers.
+- Geht HTTPS mit dem Laptop als DNS auch im Browser auf Android, wenn mobile Daten aus sind?
 - Lizenz und Eignung eines vorhandenen DNS-Servers für Namen mit eingebetteter IP (sslip.io o. ä.); OSI-Lizenz ist Bedingung.
 - Wer akzeptiert die Nutzungsbedingungen von Let's Encrypt, wenn jede Installation ein eigenes Konto hat?
 - Setzen iOS und Android Namensbeschränkungen bei selbst installierten CAs durch?
