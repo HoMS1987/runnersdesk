@@ -1,0 +1,58 @@
+{
+  $schema: 'https://docs.renovatebot.com/renovate-schema.json',
+  extends: ['config:recommended'],
+  // All work goes through dev; main only receives releases (ADR 0032).
+  baseBranchPatterns: ['dev'],
+  dependencyDashboard: {
+    enabled: true,
+  },
+  // One batch a week keeps the number of full CI runs small.
+  schedule: ['before 6am on monday'],
+  timezone: 'Europe/Berlin',
+  // Commit and PR titles follow the project convention "[CHORE] ..." instead of semantic commits.
+  semanticCommits: 'disabled',
+  commitMessagePrefix: '[CHORE]',
+  // Merged only after the owner's approval, never automatically.
+  automerge: false,
+  labels: ['dependencies'],
+  packageRules: [
+    {
+      // Only .NET LTS releases are used, and they have even major versions. The runtime packages and the SDK in CI
+      // follow the .NET version, so odd majors (11, 13, ...) are never proposed.
+      description: 'Stay on .NET LTS releases (even major versions)',
+      matchPackageNames: [
+        '/^Microsoft\\.(AspNetCore|EntityFrameworkCore|Extensions)\\./',
+        '@microsoft/signalr',
+        'dotnet-ef',
+        'Serilog.Extensions.Logging',
+      ],
+      allowedVersions: '!/^\\d*[13579]\\./',
+    },
+    {
+      description: 'The .NET SDK installed in CI follows the same rule',
+      matchManagers: ['github-actions'],
+      matchDepNames: ['dotnet-sdk'],
+      allowedVersions: '!/^\\d*[13579]\\./',
+    },
+    {
+      description: 'Group minor and patch updates per ecosystem into one pull request each',
+      matchUpdateTypes: ['minor', 'patch'],
+      matchManagers: ['npm'],
+      groupName: 'npm packages (minor and patch)',
+    },
+    {
+      matchUpdateTypes: ['minor', 'patch'],
+      matchManagers: ['nuget'],
+      groupName: 'NuGet packages (minor and patch)',
+    },
+    {
+      matchUpdateTypes: ['minor', 'patch'],
+      matchManagers: ['gradle', 'gradle-wrapper'],
+      groupName: 'Gradle packages (minor and patch)',
+    },
+    {
+      matchManagers: ['github-actions'],
+      groupName: 'GitHub Actions',
+    },
+  ],
+}

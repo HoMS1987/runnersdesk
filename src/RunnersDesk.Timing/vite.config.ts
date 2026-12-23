@@ -21,8 +21,26 @@ export default defineConfig(({ mode }) => ({
       registerType: 'prompt',
       // Registration lives in src/pwa.ts so it can report its state to the screen.
       injectRegister: false,
-      // No web app manifest in the spike; the page is used from the browser, not installed.
-      manifest: false,
+      // Lets helpers install the page where it comes over HTTPS. Optional: everything also works in a browser tab.
+      manifest: {
+        // Fixed identity, so a later change of start_url does not turn into a second installed app.
+        id: '/t/',
+        name: 'RunnersDesk Zeitnahme',
+        // Shown under the icon; "RunnersDesk" alone is the name of the Android app.
+        short_name: 'Zeitnahme',
+        lang: 'de',
+        start_url: '/t/',
+        scope: '/t/',
+        display: 'standalone',
+        theme_color: '#14206B',
+        background_color: '#14206B',
+        icons: [
+          { src: 'icon-192.png', sizes: '192x192', type: 'image/png' },
+          { src: 'icon-512.png', sizes: '512x512', type: 'image/png' },
+          // Android cuts this one to the launcher's shape, so the mark keeps a wide margin.
+          { src: 'icon-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+        ],
+      },
       scope: '/t/',
       base: '/t/',
       strategies: 'generateSW',

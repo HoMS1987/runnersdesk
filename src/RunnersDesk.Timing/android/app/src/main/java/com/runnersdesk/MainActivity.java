@@ -12,6 +12,7 @@ public class MainActivity extends BridgeActivity {
     protected void onCreate(Bundle savedInstanceState) {
         // The app's own plugins must be registered before the bridge starts in super.onCreate.
         registerPlugin(EventBackupPlugin.class);
+        registerPlugin(LocalNetworkPlugin.class);
         super.onCreate(savedInstanceState);
         EdgeToEdge.enable(this);
         // Keeps the screen on while the app is in front: a phone that locks after a few seconds would make the

@@ -46,6 +46,9 @@ Der Eigentümer hat den Ablauf am 22.12.2026 so festgelegt **[E]**:
   `changelog-release-notes`: Pre-Release mit dem Abschnitt aus `CHANGELOG.md`, finale Version mit dem Abschnitt aus
   `RELEASE_NOTES.md` und Link auf den CHANGELOG. Fehlt der Abschnitt, entsteht kein Release. Eine finale Version ohne
   CHANGELOG wird abgelehnt.
+- **Start-Test vor dem Release:** Bevor das Release entsteht, startet die CI das Linux-Paket und prüft, ob Status mit
+  dieser Version und beide Seiten antworten. Schlägt das fehl, entsteht kein Release. Der Test läuft nur vor einem
+  Release, nicht bei jedem PR **[E]**, 22.12.2026. Das Windows-Paket prüft der Eigentümer von Hand.
 - **Kontrolle danach:** Die CI liest das Release zurück und prüft Tag, Pre-Release-Markierung und die drei Dateien.
 
 Umsetzung: Jobs `reuse`, `package`, `verified` und `release` in `.github/workflows/ci.yml`, Skripte unter `build/package/` und

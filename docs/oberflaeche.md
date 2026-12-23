@@ -15,7 +15,7 @@ Stand: 22.12.2026. Anforderungen an Aufbau und Verhalten der Verwaltungsoberflä
 - Die Zeitnahme am Handy zeigt nur Startnummern und Zeiten: Nummern werden zu Kacheln, ein Tipp nimmt die Zeit, mehrere
   Geräte teilen sich eine Warteliste **[E]**.
 - Der Aufbau des Zeitnahme-Bildschirms bleibt fest, damit kein Knopf unter dem Finger wandert **[E]**; in der
-  Android-App bleibt der Bildschirm an.
+  Android-App bleibt der Bildschirm an, über HTTPS soll er es auch im Browser.
 - Beim Stundenlauf zählt jedes Handy eine feste Nummerngruppe, die der Verein am Laptop zuweist **[E]**; die Details
   warten auf die Rückmeldung des Vereins.
 - Der Start erfolgt am Laptop ohne Rückfrage, mit „Rückgängig“ und „Startzeit korrigieren“ **[V]**.
@@ -74,6 +74,12 @@ Auf dem Notebook klappen Details unter der angeklickten Zeile auf, statt die Lis
 - Jede Oberfläche, also Laptop, Server und Zeitnahme am Handy, hat einen Dialog „Über RunnersDesk“ mit Version, Lizenz
   und einem Link zum Quellcode **[E]**, 21.12.2026. Die AGPL verlangt den Link für Nutzer, die die Software über das
   Netz verwenden (`LICENSING.md`, ADR 0033). Er muss vor der ersten öffentlichen Version da sein.
+  Inhalt **[E]**, 22.12.2026: Logo und Name, Version, in der Zeitnahme zusätzlich die Version des Servers;
+  „© 2026 The RunnersDesk authors“ wie in `LICENSING.md`; „Freie Software unter der Lizenz AGPL-3.0-or-later. Ohne
+  jede Gewährleistung, siehe Lizenz.“; der Hinweis, dass Name und Logo nicht unter der Lizenz stehen; Knöpfe
+  „Quellcode ansehen“ (Seite zur Version), „Lizenztext“ (mitgeliefert, auch offline) und „Verwendete Bibliotheken“
+  (Liste mit Lizenzen, beim Bauen erzeugt). Er öffnet sich in der Zeitnahme über „ⓘ“ in der Kopfzeile, in der
+  Verwaltung neben den Einstellungen, und nie von selbst **[V]**. Skizze im Artifact „RunnersDesk Oberfläche Skizzen“.
 
 ## Verhalten
 
@@ -156,8 +162,21 @@ Tablet. Sie zeigt keine Namen, nur Startnummern und Zeiten.
   Manche Android-Handys erlauben kein „Nie“, sondern z. B. höchstens 1 Stunde. Weil jeder Tipp die Zeit neu startet,
   zählen nur ruhige Phasen. Der Hinweis nennt auch den Stromsparmodus, der die Sperrzeit verkürzt, und für iPhones den
   Geführten Zugriff als Ausweg bei Diensthandys mit fester Sperrzeit **[V]**. War der Bildschirm doch aus, sagt das Handy danach Bescheid und erinnert an die Einstellung
-  **[V]**. Im
-  Server-Betrieb mit HTTPS soll die App den Bildschirm selbst anhalten; das ist noch nicht getestet **[V]**.
+  **[V]**.
+- Kommt die Seite über HTTPS, hält sie den Bildschirm selbst an, auch im normalen Browser-Tab. Der Browser
+  hebt das beim Wechsel in eine andere App auf, deshalb fordert die Seite es bei der Rückkehr und beim nächsten Tippen
+  neu an. Die Statuszeile sagt, ob der Bildschirm an bleibt; sonst nennt sie die automatische Sperre **[V]**. Auf einer Prüfseite
+  blieb der Bildschirm so an (Edge auf Android, 22.12.2026), in der Zeitnahme selbst und auf dem iPhone ist es noch
+  nicht getestet **[O]**.
+- Über HTTPS lässt sich die Zeitnahme als Web-App installieren („Zeitnahme“ auf dem Startbildschirm). Das ist
+  freiwillig, der QR-Code genügt **[V]**.
+- In Safari auf iPhone und iPad schlägt ein Hinweis unter dem Knopf vor, die Seite auf den Home-Bildschirm zu legen
+  **[E]**. Nur dort speichert das iPhone die Zeiten dauerhaft, und nur mit eigenem Speicher: Zeiten aus Safari sind in
+  der Web-App nicht zu sehen (Handtest 22.12.2026). Der Hinweis erscheint deshalb nur vor der ersten Zeit, nur über
+  HTTPS, lässt sich schließen und hält niemanden auf.
+- Die Android-App braucht ab Android 17 die Erlaubnis für Geräte im WLAN. Fehlt sie und liegt der Server im lokalen Netz,
+  erklärt ein Hinweis unter dem Knopf den Grund; erst nach „Weiter“ fragt das Handy **[E]**. Nach einer Ablehnung bietet
+  der Hinweis „Noch einmal fragen“ oder „Einstellungen öffnen“ an **[V]**. Zeiten nehmen geht immer, auch ohne Erlaubnis.
 - Die Rundenzählung beim Stundenlauf hat einen eigenen Abschnitt, siehe unten.
 
 ## Runden zählen beim Stundenlauf

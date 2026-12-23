@@ -102,6 +102,12 @@ a GitHub release with the portable server packages for Windows and Linux and the
 `runnersdesk-packages`), so a broken package shows up before the release. To build them locally, run
 `bash build/package/make-packages.sh <out-dir>` after `npm ci` in both web apps.
 
+## Dependency updates
+
+Renovate opens pull requests against `dev` once a week (`.github/renovate.json5`): one per ecosystem for minor and
+patch updates of npm, NuGet and Gradle packages, one for GitHub Actions, and one each for major updates. The dashboard
+issue lists what is pending. Nothing is merged automatically.
+
 ## Licence
 
 The code is licensed under the GNU Affero General Public License, version 3 or later, with an additional permission
@@ -116,6 +122,7 @@ contribute.
 - [Market analysis](docs/marktanalyse.md)
 - [Clubs, race series and Poland](docs/vereine-und-cups.md)
 - [Analysis of Tria and TriaZeit](docs/tria-analyse.md)
+- [Secure context for phones in the local network](docs/https-im-lokalen-netz.md)
 - [Data protection research](docs/datenschutz.md)
 - [Visual identity](docs/erscheinungsbild.md)
 - [User interface](docs/oberflaeche.md)

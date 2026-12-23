@@ -11,8 +11,12 @@ import { createClockSampler, createTimeBase, monoNow, type ClockOffset, type Clo
 import { openEventStore, type EventStatus, type EventStore } from './timing/eventStore'
 import { createNativeEventBackup, type EventBackup, type EventBackupPlugin } from './timing/eventBackup'
 import { createTapFeedback, type TapFeedback } from './timing/feedback'
+import { isHomeScreenHintClosed, rememberHomeScreenHintClosed, shouldOfferHomeScreen } from './timing/homeScreenHint'
+import { createLocalNetworkAccess, type LocalAccessState, type LocalNetworkAccessEnvironment } from './timing/localNetworkAccess'
+import { createNetworkBinding, type NetworkBinding } from './timing/networkBinding'
 import { createSender, type Sender } from './timing/sender'
 import { isNativeApp, loadServerAddress, normalizeServerAddress, saveServerAddress } from './timing/serverAddress'
+import { createScreenWakeLock, type WakeLockState } from './timing/wakeLock'
 import { pwaState } from './pwa'
 
 const props = withDefaults(defineProps<{
@@ -25,7 +29,11 @@ const props = withDefaults(defineProps<{
   backup?: EventBackup
   /** Vibration for saved and failed taps; tests pass a fake, otherwise it is built for this device. */
   feedback?: TapFeedback
-}>(), { dbName: 'runnersdesk-timing', backup: undefined, feedback: undefined })
+  /** Keeps the Android app on the laptop's Wi-Fi; tests pass a fake, otherwise it is built for this device. */
+  networkBinding?: NetworkBinding
+  /** Loads the plugin that knows the local network permission; tests pass a fake. */
+  loadLocalAccess?: LocalNetworkAccessEnvironment['loadPlugin']
+}>(), { dbName: 'runnersdesk-timing', backup: undefined, feedback: undefined, networkBinding: undefined, loadLocalAccess: undefined })
 
 /** One row of the list. */
 interface Row {
@@ -80,9 +88,61 @@ const nativeApp = isNativeApp()
 
 /** Set when the backup file could not be read or written; the times themselves are in IndexedDB. */
 const backupProblem = ref<'' | 'Sicherungsdatei nicht geschrieben' | 'Sicherungsdatei nicht lesbar'>('')
+
+/** Whether the screen stays on. The Android app does that natively (MainActivity), so it never asks the WebView. */
+const screenState = ref<WakeLockState>(nativeApp ? 'held' : 'waiting')
+const screenLock = nativeApp
+  ? undefined
+  : createScreenWakeLock({ wakeLock: navigator.wakeLock, onChange: updateScreenState })
+
+/** Copies the state of the wake lock to the screen. */
+function updateScreenState(): void {
+  if (screenLock) screenState.value = screenLock.state
+}
+
+const screenLine = computed(() => {
+  if (screenState.value === 'held') return 'Bildschirm bleibt an'
+  if (screenState.value === 'waiting') return 'Tippen, damit der Bildschirm an bleibt'
+  return 'Bildschirm kann ausgehen: am Handy die automatische Sperre so lang wie möglich stellen'
+})
+
+/** True once the stored times are known; before that nobody can say whether a time was already taken. */
+const listLoaded = ref(false)
+/** True when this browser gets the home screen hint and the helper has not closed it. */
+const homeScreenOffer = ref(
+  shouldOfferHomeScreen({
+    nativeApp,
+    secureContext: window.isSecureContext,
+    standalone: (navigator as Navigator & { standalone?: boolean }).standalone,
+    userAgent: navigator.userAgent,
+    maxTouchPoints: navigator.maxTouchPoints,
+  }) && !isHomeScreenHintClosed(),
+)
+/** Only before the first time: the web app would not show times that were taken in this tab. */
+const showHomeScreenHint = computed(() => homeScreenOffer.value && listLoaded.value && rows.value.length === 0)
+
+/** Closes the hint for good on this phone. */
+function closeHomeScreenHint(): void {
+  homeScreenOffer.value = false
+  rememberHomeScreenHintClosed()
+}
+
 /** Vibration for saved and failed taps (see feedback.ts). */
 const feedback: TapFeedback =
   props.feedback ?? createTapFeedback({ nativeApp, vibrate: navigator.vibrate?.bind(navigator) })
+/** Keeps the Android app on the laptop's Wi-Fi (see networkBinding.ts). */
+const networkBinding: NetworkBinding = props.networkBinding ?? createNetworkBinding({ nativeApp })
+/** Whether the helper has to allow access to the local network first (Android 17 and later). */
+const localAccessState = ref<LocalAccessState>('ok')
+const localAccess = createLocalNetworkAccess({
+  nativeApp,
+  loadPlugin: props.loadLocalAccess,
+  onChange: () => {
+    localAccessState.value = localAccess.state
+    // Just allowed: do not wait for the next attempt, which can be up to 30 s away.
+    if (localAccess.state === 'ok') onOnline()
+  },
+})
 /** True for a moment after a stored tap; colours the button. */
 const savedFlash = ref(false)
 /** Length of the flash, in ms. */
@@ -157,6 +217,7 @@ async function refresh(): Promise<void> {
     // Only taps are listed and counted; clock samples are internal events the runner does not need to see.
     const taps = events.filter((e) => e.type === 'Tap')
     rows.value = taps.map((e) => ({ id: e.id, seq: e.seq, time: formatWallTime(e.wallTs), status: statusWord[e.status] }))
+    listLoaded.value = true
     openTaps.value = taps.filter((e) => e.status === 'saved').length
     rejectedTaps.value = taps.filter((e) => e.status === 'rejected').length
     connected.value = currentConnection()
@@ -201,6 +262,9 @@ function startNetwork(): void {
   sampler?.stop()
   sender = undefined
   sampler = undefined
+  // Before the first request, so that it already takes the right way.
+  networkBinding.useServer(serverBase.value || null)
+  localAccess.useServer(serverBase.value || null)
   if (!store || serverBase.value === null) return
   const baseUrl = serverBase.value
   sender = createSender({ store, baseUrl, onChange: () => void refresh() })
@@ -241,6 +305,8 @@ function onOnline(): void {
 /** Returning to the page may follow a suspended phone; check the clock base at once, then measure (Spec 6.5). */
 function onVisibility(): void {
   if (document.visibilityState !== 'visible') return
+  // The helper may come back from the settings.
+  localAccess.recheck()
   timeBase.checkJump()
   void sampler?.sampleNow().then(refresh)
   sender?.trigger()
@@ -276,6 +342,9 @@ async function resolveBackup(): Promise<EventBackup | undefined> {
 }
 
 onMounted(async () => {
+  // Before the database opens: the screen must stay on even if that is slow or fails.
+  updateScreenState()
+  screenLock?.start()
   let opened: EventStore
   try {
     const backup = await resolveBackup()
@@ -307,6 +376,7 @@ onMounted(async () => {
 
 onUnmounted(() => {
   disposed = true
+  screenLock?.stop()
   clearTimeout(flashTimer)
   sender?.stop()
   sampler?.stop()
@@ -326,6 +396,7 @@ onUnmounted(() => {
       <!-- Android app only: the time is saved, but its second copy outside the WebView is missing. -->
       <p v-if="backupProblem" role="alert">{{ backupProblem }}</p>
       <p>{{ clockLine }}</p>
+      <p>{{ screenLine }}</p>
       <p>{{ nativeApp ? 'Speicher in der App' : persistent ? 'Speicher dauerhaft' : 'Speicher nicht dauerhaft' }}</p>
       <p>{{ pwaState.offlineReady ? 'Offline-Start bereit' : 'Offline-Start nicht verfügbar' }}</p>
       <p v-if="pwaState.needRefresh">Neue Version beim nächsten Öffnen</p>
@@ -355,6 +426,38 @@ onUnmounted(() => {
     <!-- Never disabled: fast repeated taps must all be stored. -->
     <button type="button" class="tap" :class="{ saved: savedFlash }" @click="tap">Zeit</button>
     <p v-if="tapError" role="alert">Zeit konnte nicht gespeichert werden</p>
+
+    <!-- Android app only. Below the button like the hint after it; times are stored with or without the permission. -->
+    <aside v-if="localAccessState === 'ask'" class="hint">
+      <p>
+        <strong>Eine Erlaubnis fehlt noch:</strong> Damit deine Zeiten beim Laptop ankommen, braucht die App Zugriff auf
+        Geräte im WLAN. Das Handy fragt gleich danach, bitte dort zustimmen.
+      </p>
+      <button type="button" class="allow-local" @click="localAccess.request()">Weiter</button>
+    </aside>
+    <aside v-else-if="localAccessState !== 'ok'" class="hint">
+      <p>
+        <strong>Die App darf den Laptop nicht erreichen.</strong> Deine Zeiten bleiben auf dem Handy gespeichert, bis du
+        den Zugriff auf Geräte im WLAN erlaubst.
+      </p>
+      <button v-if="localAccessState === 'refused'" type="button" class="allow-local" @click="localAccess.request()">
+        Noch einmal fragen
+      </button>
+      <template v-else>
+        <p>In den Einstellungen der App unter „Berechtigungen“ den Zugriff erlauben, dann hierher zurückkehren.</p>
+        <button type="button" class="open-settings" @click="localAccess.openSettings()">Einstellungen öffnen</button>
+      </template>
+    </aside>
+
+    <!-- Below the button, so that its disappearing never moves the button under a finger. -->
+    <aside v-if="showHomeScreenHint" class="hint">
+      <p>
+        <strong>Am besten jetzt auf den Home-Bildschirm legen:</strong> im Safari-Menü auf „Teilen“ tippen, dann auf
+        „Zum Home-Bildschirm“. Dort bleiben die Zeiten dauerhaft gespeichert.
+      </p>
+      <p>Danach nur noch das Symbol „Zeitnahme“ benutzen. Zeiten aus Safari sind dort nicht zu sehen.</p>
+      <button type="button" @click="closeHomeScreenHint">Hinweis schließen</button>
+    </aside>
 
     <ul>
       <li v-for="row in rows" :key="row.id">#{{ row.seq }} {{ row.time }} {{ row.status }}</li>
@@ -389,6 +492,21 @@ header p {
 .tap.saved {
   background: #1b7f3b;
   color: #fff;
+}
+
+.hint {
+  padding: 0.75rem 1rem;
+  border: 1px solid currentColor;
+  border-radius: 0.5rem;
+}
+
+.hint p {
+  margin: 0 0 0.5rem;
+}
+
+.hint button {
+  min-height: 2.75rem;
+  padding: 0 1rem;
 }
 
 ul {

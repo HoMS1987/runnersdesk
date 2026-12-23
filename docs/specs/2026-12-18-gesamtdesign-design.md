@@ -309,7 +309,8 @@ Handys und Laptop brauchen ein gemeinsames WLAN, aber kein Internet. Reihenfolge
    **[V]**.
 3. **WLAN vom Laptop** **[V]**, ohne weiteres Gerät:
    - Der „Mobile Hotspot“ von Windows teilt laut Microsoft eine bestehende Internetverbindung. Ohne eine solche
-     Verbindung startet er nach mehreren Quellen oft nicht.
+     Verbindung startet er nach mehreren Quellen oft nicht. Im Test vom 22.12.2026 ging er mit der LAN-Verbindung
+     aus; über einen anderen aktiven Adapter gestartet, lief er ohne Internet weiter.
    - Windows bietet Programmen eine eigene Schnittstelle (Wi-Fi Direct im „Legacy Mode“), mit der der Laptop
      als normaler Zugangspunkt auftritt. Damit könnte die Software das WLAN selbst starten. Ob das mit
      üblichen WLAN-Karten und mehreren Handys stabil läuft, zeigt ein Test **[O]**.
@@ -324,6 +325,11 @@ Zeitnahme-Ereignissen.
 
 Ein zweiter QR-Code kann die Handys direkt mit dem WLAN verbinden **[V]**. Im Feldtest zu prüfen **[O]**:
 Reichweite, Zahl der Handys und ob sie ohne Internet im WLAN bleiben oder zu Mobilfunk wechseln.
+**Erster Befund vom 22.12.2026** (je ein Gerät): Das Android-Handy erreichte den Laptop dauerhaft nur mit
+ausgeschalteten mobilen Daten, im Browser und in der App, auch über HTTP. Die App bindet sich deshalb an das WLAN, solange
+der Server darin liegt; damit hielt die
+Verbindung auf dem Testhandy auch mit mobilen Daten (23.12.2026). Das iPhone erreichte ihn über HTTPS mit eingeschalteten mobilen Daten.
+Details in [https-im-lokalen-netz.md](../https-im-lokalen-netz.md).
 Quellen: [tech-analyse.md](../tech-analyse.md), Abschnitt 3.3.
 
 ### 6.5 HTTPS im lokalen Netz

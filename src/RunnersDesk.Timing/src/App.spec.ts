@@ -5,6 +5,8 @@ import { pwaState } from './pwa'
 import { openEventStore } from './timing/eventStore'
 import type { EventBackup } from './timing/eventBackup'
 import type { TimingEventDto } from './timing/contract'
+import type { LocalAccessPermission } from './timing/localNetworkPlugin'
+import type { NetworkBinding } from './timing/networkBinding'
 
 /** Each test opens its own IndexedDB so tests never see each other's events. */
 let counter = 0
@@ -54,6 +56,7 @@ describe('App', () => {
     vi.unstubAllGlobals()
     vi.restoreAllMocks()
     Reflect.deleteProperty(navigator, 'storage')
+    Reflect.deleteProperty(navigator, 'wakeLock')
   })
 
   async function open(dbName = uniqueName()) {
@@ -167,6 +170,33 @@ describe('App', () => {
     stubServer({ offline: true })
     const a = await open()
     expect(a.text()).toContain('Speicher nicht dauerhaft')
+  })
+
+  // Spike 2026-12-22: over HTTPS the browser can keep the screen on, but the page never asked for it.
+  it('says that the screen stays on once the browser holds it', async () => {
+    stubServer({ offline: true })
+    const sentinel = { release: async () => {}, addEventListener: () => {} }
+    Object.defineProperty(navigator, 'wakeLock', { value: { request: async () => sentinel }, configurable: true })
+    const a = await open()
+    expect(a.text()).toContain('Bildschirm bleibt an')
+    expect(a.text()).not.toContain('automatische Sperre')
+  })
+
+  it('asks for a tap when the browser refuses the screen lock before one', async () => {
+    stubServer({ offline: true })
+    const request = async () => { throw new DOMException('refused', 'NotAllowedError') }
+    Object.defineProperty(navigator, 'wakeLock', { value: { request }, configurable: true })
+    const a = await open()
+    expect(a.text()).toContain('Tippen, damit der Bildschirm an bleibt')
+  })
+
+  // Plain HTTP: only the phone's own setting helps.
+  it('points to the phone setting where the browser cannot keep the screen on', async () => {
+    stubServer({ offline: true })
+    const a = await open()
+    expect(a.text()).toContain('Bildschirm kann ausgehen')
+    expect(a.text()).toContain('automatische Sperre')
+    expect(a.text()).not.toContain('Bildschirm bleibt an')
   })
 
   it('shows the offline-start and update hints from the pwa state', async () => {
@@ -322,13 +352,101 @@ describe('App', () => {
     const removed = vi.spyOn(document, 'removeEventListener')
     const removedWindow = vi.spyOn(window, 'removeEventListener')
     const a = await open()
-    // The listeners are added once the database is open, which takes real I/O time.
-    await vi.waitFor(() => expect(added.mock.calls.some(([t]) => t === 'visibilitychange')).toBe(true))
+    // These listeners are added once the database is open, which takes real I/O time.
+    await vi.waitFor(() => expect(addedWindow.mock.calls.some(([t]) => t === 'online')).toBe(true))
     a.unmount()
     app = undefined
-    const handlerOf = (spy: typeof added, type: string) => spy.mock.calls.find(([t]) => t === type)![1]
-    expect(removed).toHaveBeenCalledWith('visibilitychange', handlerOf(added, 'visibilitychange'))
-    expect(removedWindow).toHaveBeenCalledWith('online', handlerOf(addedWindow, 'online'))
+    const handlersOf = (spy: typeof added, type: string) => spy.mock.calls.filter(([t]) => t === type).map(([, h]) => h)
+    // Two on the document: one of the page itself, one of the screen wake lock.
+    expect(handlersOf(added, 'visibilitychange')).toHaveLength(2)
+    for (const handler of handlersOf(added, 'visibilitychange')) {
+      expect(removed).toHaveBeenCalledWith('visibilitychange', handler)
+    }
+    expect(removedWindow).toHaveBeenCalledWith('online', handlersOf(addedWindow, 'online')[0])
+  })
+})
+
+// Hand test 2026-12-22: only the web app on the home screen gets lasting storage on the iPhone, and it does not see
+// times taken in the Safari tab. So the hint must come before the first time and never after it.
+describe('App in a Safari tab on the iPhone', () => {
+  const hint = 'Zum Home-Bildschirm'
+  let app: VueWrapper | undefined
+  let items: Map<string, string>
+
+  beforeEach(() => {
+    items = new Map()
+    vi.stubGlobal('localStorage', {
+      getItem: (key: string) => items.get(key) ?? null,
+      setItem: (key: string, value: string) => void items.set(key, value),
+    })
+    vi.stubGlobal('isSecureContext', true)
+    vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue('Mozilla/5.0 (iPhone) Version/27.2 Mobile Safari/604.1')
+    Object.defineProperty(navigator, 'standalone', { value: false, configurable: true })
+    Object.defineProperty(navigator, 'maxTouchPoints', { value: 5, configurable: true })
+    stubServer({ offline: true })
+  })
+
+  afterEach(() => {
+    app?.unmount()
+    app = undefined
+    vi.unstubAllGlobals()
+    vi.restoreAllMocks()
+    Reflect.deleteProperty(navigator, 'standalone')
+    Reflect.deleteProperty(navigator, 'maxTouchPoints')
+  })
+
+  function open(dbName = uniqueName()) {
+    app = mount(App, { props: { dbName } })
+    return app
+  }
+
+  it('suggests the home screen before the first time, below the button, and drops it with the first tap', async () => {
+    const a = open()
+    await vi.waitFor(() => expect(a.text()).toContain(hint))
+    // Above the button, the disappearing hint would move the button under the finger.
+    expect(a.html().indexOf('class="tap"')).toBeLessThan(a.html().indexOf('class="hint"'))
+
+    await a.get('button.tap').trigger('click')
+    await vi.waitFor(() => expect(a.text()).toContain('1 offen'))
+    expect(a.text()).not.toContain(hint)
+  })
+
+  it('stays silent when times were already taken in this tab', async () => {
+    const name = uniqueName()
+    const earlier = await openEventStore(name)
+    await earlier.record({ type: 'Tap', timeBase: '00000000-0000-7000-8000-000000000001', monoTs: 1, wallTs: 2, payload: null })
+    earlier.close()
+    const a = open(name)
+    // Never visible, not even for a moment while the database is still opening.
+    expect(a.text()).not.toContain(hint)
+    await vi.waitFor(() => expect(a.text()).toContain('1 offen'))
+    expect(a.text()).not.toContain(hint)
+  })
+
+  it('stays away after it was closed, also on the next visit', async () => {
+    const a = open()
+    await vi.waitFor(() => expect(a.text()).toContain(hint))
+    await a.get('.hint button').trigger('click')
+    expect(a.text()).not.toContain(hint)
+    a.unmount()
+
+    const next = open()
+    // Long enough for the database to open; the first visit above shows the hint by then.
+    await flushPromises()
+    await new Promise((resolve) => setTimeout(resolve, 50))
+    expect(next.text()).not.toContain(hint)
+  })
+
+  // Private windows can refuse localStorage; the hint must still close.
+  it('closes even when the choice cannot be saved', async () => {
+    vi.stubGlobal('localStorage', {
+      getItem: () => { throw new Error('blocked') },
+      setItem: () => { throw new Error('blocked') },
+    })
+    const a = open()
+    await vi.waitFor(() => expect(a.text()).toContain(hint))
+    await a.get('.hint button').trigger('click')
+    expect(a.text()).not.toContain(hint)
   })
 })
 
@@ -363,8 +481,25 @@ describe('App in the Android app', () => {
     return { events, append: async (e) => void events.push(e), readAll: async () => [...events] }
   }
 
-  async function open(backup: EventBackup = memoryBackup()) {
-    app = mount(App, { props: { dbName: uniqueName(), backup } })
+  /** Fake of the native permission; `state` is what the phone answers now. */
+  function permission(state: LocalAccessPermission) {
+    const plugin = {
+      state,
+      localAccess: vi.fn(async () => ({ state: plugin.state })),
+      requestLocalAccess: vi.fn(async () => ({ state: plugin.state })),
+      openAppSettings: vi.fn(async () => {}),
+    }
+    return plugin
+  }
+
+  /** Opens the app with working fakes; a test replaces only the one it is about. */
+  async function open(
+    options: { backup?: EventBackup; networkBinding?: NetworkBinding; access?: ReturnType<typeof permission> } = {},
+  ) {
+    const { backup = memoryBackup(), networkBinding = { useServer: () => {} }, access = permission('granted') } = options
+    app = mount(App, {
+      props: { dbName: uniqueName(), backup, networkBinding, loadLocalAccess: async () => ({ plugin: access }) },
+    })
     await flushPromises()
     return app
   }
@@ -373,7 +508,7 @@ describe('App in the Android app', () => {
   it('writes each tap to the backup as well', async () => {
     stubServer()
     const backup = memoryBackup()
-    const a = await open(backup)
+    const a = await open({ backup })
     await a.get('button.tap').trigger('click')
     await flushPromises()
 
@@ -384,7 +519,7 @@ describe('App in the Android app', () => {
   // The tap is saved in IndexedDB, but the helper must know that the second copy is missing.
   it('warns when the backup cannot be written and still keeps the tap', async () => {
     stubServer()
-    const a = await open({ append: async () => { throw new Error('disk full') }, readAll: async () => [] })
+    const a = await open({ backup: { append: async () => { throw new Error('disk full') }, readAll: async () => [] } })
     await a.get('button.tap').trigger('click')
     await flushPromises()
 
@@ -394,7 +529,7 @@ describe('App in the Android app', () => {
 
   it('warns when the backup cannot be read', async () => {
     stubServer()
-    const a = await open({ append: async () => {}, readAll: async () => { throw new Error('unreadable') } })
+    const a = await open({ backup: { append: async () => {}, readAll: async () => { throw new Error('unreadable') } } })
 
     expect(a.text()).toContain('Sicherungsdatei nicht lesbar')
   })
@@ -420,6 +555,18 @@ describe('App in the Android app', () => {
     expect(a.text()).not.toContain('dauerhaft')
     expect(persist).not.toHaveBeenCalled()
     Reflect.deleteProperty(navigator, 'storage')
+  })
+
+  // The app keeps the screen on natively (MainActivity), so it neither asks the WebView nor warns.
+  it('says that the screen stays on without asking the WebView', async () => {
+    stubServer()
+    const request = vi.fn()
+    Object.defineProperty(navigator, 'wakeLock', { value: { request }, configurable: true })
+    const a = await open()
+
+    expect(a.text()).toContain('Bildschirm bleibt an')
+    expect(request).not.toHaveBeenCalled()
+    Reflect.deleteProperty(navigator, 'wakeLock')
   })
 
   // The page is not served by the server, so without an address there is nobody to talk to yet.
@@ -480,5 +627,68 @@ describe('App in the Android app', () => {
     await vi.waitFor(() => expect(calledUrls(fetchStub)).toContain('http://10.0.0.5:5080/api/timing/events'))
     expect(calledUrls(fetchStub).some((url) => url.startsWith('http://192.168.1.20'))).toBe(false)
     expect(localStorage.getItem('runnersdesk.server')).toBe('http://10.0.0.5:5080')
+  })
+
+  // Android would otherwise move the app to mobile data in a Wi-Fi without internet (measured 2026-12-22).
+  it('names the server to the network binding on start and after Server ändern', async () => {
+    localStorage.setItem('runnersdesk.server', 'http://192.168.1.20:5080')
+    stubServer()
+    const useServer = vi.fn()
+    const a = await open({ networkBinding: { useServer } })
+    // The network starts once the database is open.
+    await vi.waitFor(() => expect(useServer.mock.calls).toEqual([['http://192.168.1.20:5080']]))
+
+    await a.get('button.change-server').trigger('click')
+    await enterAddress(a, '10.0.0.5')
+    expect(useServer).toHaveBeenLastCalledWith('http://10.0.0.5:5080')
+  })
+
+  // Android 17 blocks the laptop until the helper allows it; the reason must come before Android's own question.
+  it('explains the missing permission, asks on Weiter and then connects at once', async () => {
+    localStorage.setItem('runnersdesk.server', 'http://192.168.1.20:5080')
+    const fetchStub = stubServer({ clock: true })
+    const access = permission('prompt')
+    const a = await open({ access })
+    await vi.waitFor(() => expect(a.text()).toContain('Eine Erlaubnis fehlt noch'))
+    expect(access.requestLocalAccess).not.toHaveBeenCalled()
+
+    await vi.waitFor(() => expect(calledUrls(fetchStub).some((url) => url.endsWith('/api/clock'))).toBe(true))
+    await flushPromises()
+    fetchStub.mockClear()
+    access.state = 'granted'
+    await a.get('button.allow-local').trigger('click')
+
+    await vi.waitFor(() => expect(a.text()).not.toContain('Erlaubnis'))
+    await vi.waitFor(() => expect(calledUrls(fetchStub)).toContain('http://192.168.1.20:5080/api/clock'))
+  })
+
+  it('still stores times after a refusal and offers to ask again', async () => {
+    localStorage.setItem('runnersdesk.server', 'http://192.168.1.20:5080')
+    stubServer({ offline: true })
+    const access = permission('prompt')
+    const a = await open({ access })
+    await vi.waitFor(() => expect(a.find('button.allow-local').exists()).toBe(true))
+    access.state = 'prompt-with-rationale'
+    await a.get('button.allow-local').trigger('click')
+    await vi.waitFor(() => expect(a.text()).toContain('Noch einmal fragen'))
+
+    await a.get('button.tap').trigger('click')
+    // The explanation contains the word as well, so look at the list.
+    await vi.waitFor(() => expect(a.findAll('li').map((li) => li.text())).toEqual([expect.stringContaining('gespeichert')]))
+  })
+
+  // Android no longer asks after repeated refusals; then only its settings help.
+  it('leads to the settings when Android no longer asks, and notices the change on return', async () => {
+    localStorage.setItem('runnersdesk.server', 'http://192.168.1.20:5080')
+    stubServer({ clock: true })
+    const access = permission('denied')
+    const a = await open({ access })
+    await vi.waitFor(() => expect(a.find('button.open-settings').exists()).toBe(true))
+    await a.get('button.open-settings').trigger('click')
+    await vi.waitFor(() => expect(access.openAppSettings).toHaveBeenCalledTimes(1))
+
+    access.state = 'granted'
+    document.dispatchEvent(new Event('visibilitychange'))
+    await vi.waitFor(() => expect(a.find('button.open-settings').exists()).toBe(false))
   })
 })

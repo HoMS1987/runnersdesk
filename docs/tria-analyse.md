@@ -119,9 +119,7 @@ Wir entwickeln eine eigenständige Lösung unter eigenem Namen und führen Tria 
 
 ## Lizenz
 
-Tria steht unter GPL-3.0. Ideen und das Dateiformat `.trz` können wir nutzen. Code zu übernehmen würde unsere
-Software an die GPL binden (Einschätzung, keine Rechtsberatung). Solange unsere Lizenz offen ist, wird kein
-Code aus Tria übernommen.
+Tria steht unter GPL-3.0. Ideen und das Dateiformat `.trz` können wir nutzen.
 
 ## Quellen
 
