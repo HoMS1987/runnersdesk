@@ -4,6 +4,7 @@ import App from './App.vue'
 import { i18n } from './i18n'
 import { pwaState } from './pwa'
 import { openEventStore } from './timing/eventStore'
+import { createPhoneLog } from './timing/phoneLog'
 import type { EventBackup } from './timing/eventBackup'
 import type { TimingEventDto } from './timing/contract'
 import type { LocalAccessPermission } from './timing/localNetworkPlugin'
@@ -107,6 +108,86 @@ describe('App', () => {
     expect(a.text()).toContain('Keine Verbindung')
     expect(a.text()).toContain('gespeichert')
     expect(a.text()).not.toContain('übertragen')
+  })
+
+  /** Opens the log on the page and returns its text. */
+  async function logOf(a: VueWrapper): Promise<string> {
+    await a.get('button.open-log').trigger('click')
+    await vi.waitFor(() => expect(a.find('.log textarea').exists()).toBe(true))
+    const text = (a.get('.log textarea').element as HTMLTextAreaElement).value
+    await a.get('button.close-log').trigger('click')
+    return text
+  }
+
+  it('logs start, connection, clock and uploaded times', async () => {
+    stubServer({ clock: true })
+    const a = await open()
+    await tapButton(a)
+    await vi.waitFor(() => expect(a.text()).toContain('übertragen'))
+    const text = await logOf(a)
+    expect(text).toMatch(/app\.started \d+\.\d+\.\d+\S*, browser, /)
+    expect(text).toContain('connection.ok')
+    expect(text).toMatch(/clock\.synced offset \d+ ms/)
+    expect(text).toMatch(/upload\.done #\d+/)
+  })
+
+  it('logs a lost connection once, with the reason, and when it is back', async () => {
+    const behaviour: Behaviour = { offline: true, clock: true }
+    stubServer(behaviour)
+    const a = await open()
+    await tapButton(a)
+    await vi.waitFor(() => expect(a.text()).toContain('1 offen'))
+    window.dispatchEvent(new Event('online'))
+    await vi.waitFor(async () => expect(await logOf(a)).toContain('upload.failed Failed to fetch'))
+    expect(await logOf(a)).toContain('connection.lost')
+    behaviour.offline = false
+    window.dispatchEvent(new Event('online'))
+    await vi.waitFor(() => expect(a.text()).toContain('übertragen'))
+    const codes = (await logOf(a)).split('\n').map((line) => line.split(' ')[1]).filter((c) => c.startsWith('connection.'))
+    expect(codes).toEqual(['connection.lost', 'connection.ok'])
+  })
+
+  it('logs why the server refused a time', async () => {
+    stubServer({ upload: (ids) => json({ stored: [], rejected: ids.map((id) => ({ id, reason: 'conflict' })) }) })
+    const a = await open()
+    await tapButton(a)
+    await vi.waitFor(() => expect(a.text()).toContain('abgelehnt'))
+    expect(await logOf(a)).toContain('upload.rejected Tap #1: conflict')
+  })
+
+  it('logs errors nobody caught, without the host name of a server', async () => {
+    stubServer()
+    const a = await open()
+    window.dispatchEvent(new ErrorEvent('error', { error: new Error(`broken at ${window.location.hostname}`) }))
+    expect(await logOf(a)).toContain('app.error Error: broken at server')
+  })
+
+  // The log must never delay or prevent a time (design 6.13).
+  it('stores times although the log never answers', async () => {
+    stubServer()
+    const log = createPhoneLog({ open: () => new Promise(() => {}) })
+    app = mount(App, { props: { dbName: uniqueName(), log } })
+    await flushPromises()
+    await tapButton(app)
+    await vi.waitFor(() => expect(app!.text()).toContain('übertragen'))
+  })
+
+  it('copies the log, and says so when that is not possible', async () => {
+    stubServer()
+    const a = await open()
+    await a.get('button.open-log').trigger('click')
+    await vi.waitFor(() => expect(a.find('button.copy-log').exists()).toBe(true))
+    await a.get('button.copy-log').trigger('click')
+    await vi.waitFor(() => expect(a.get('.log [role="status"]').text()).toContain('Kopieren geht hier nicht'))
+    const writeText = vi.fn(() => Promise.resolve())
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true })
+    try {
+      await a.get('button.copy-log').trigger('click')
+      await vi.waitFor(() => expect(a.get('.log [role="status"]').text()).toBe('Kopiert'))
+      expect(writeText).toHaveBeenCalledWith(expect.stringContaining('app.started'))
+    } finally {
+      Reflect.deleteProperty(navigator, 'clipboard')
+    }
   })
 
   // The outbox says nothing while nothing is pending, so the clock measurement must also feed the header.

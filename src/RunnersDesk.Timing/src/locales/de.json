@@ -52,6 +52,16 @@
     "settingsText": "In den Einstellungen der App unter „Berechtigungen“ den Zugriff erlauben, dann hierher zurückkehren.",
     "openSettings": "Einstellungen öffnen"
   },
+  "log": {
+    "open": "Protokoll zur Fehlersuche",
+    "about": "Enthält Verbindungen, Fehler, Handymodell, Version und die Adresse des Laptops im WLAN. Namen von Läufern stehen nicht darin. Verschickt wird nichts von selbst.",
+    "text": "Protokoll",
+    "copy": "Kopieren",
+    "copied": "Kopiert",
+    "copyFailed": "Kopieren geht hier nicht. Bitte den Text antippen, alles auswählen und kopieren.",
+    "share": "Teilen",
+    "close": "Protokoll schließen"
+  },
   "homeScreen": {
     "title": "Am besten jetzt auf den Home-Bildschirm legen:",
     "text": "im Safari-Menü auf „Teilen“ tippen, dann auf „Zum Home-Bildschirm“. Dort bleiben die Zeiten dauerhaft gespeichert.",

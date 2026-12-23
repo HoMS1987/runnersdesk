@@ -23,6 +23,8 @@ export interface NetworkBindingEnvironment {
   nativeApp: boolean
   /** Loads the native plugin; only called inside the app. */
   loadPlugin?: () => Promise<{ plugin: Pick<LocalNetworkPlugin, 'setServer'> }>
+  /** Called when the app could not be tied to the Wi-Fi. For the log on the phone. */
+  onError?: (error: unknown) => void
 }
 
 /**
@@ -48,8 +50,11 @@ export function createNetworkBinding(env: NetworkBindingEnvironment): NetworkBin
       loading ??= (env.loadPlugin ?? loadLocalNetworkPlugin)()
       loading
         .then(({ plugin }) => plugin.setServer({ ip }))
-        // Not shown to the helper: the header already says "Keine Verbindung" if the laptop is out of reach.
-        .catch((error: unknown) => console.warn('The app could not be tied to the Wi-Fi.', error))
+        // Not shown to the helper: the header already says that there is no connection if the laptop is out of reach.
+        .catch((error: unknown) => {
+          console.warn('The app could not be tied to the Wi-Fi.', error)
+          env.onError?.(error)
+        })
     },
   }
 }

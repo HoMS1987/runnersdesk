@@ -1,4 +1,4 @@
-import type { UploadResponse } from './contract'
+import type { EventType, UploadResponse } from './contract'
 import type { EventStore } from './eventStore'
 import { apiUrl } from './serverAddress'
 
@@ -28,8 +28,18 @@ export interface SenderOptions {
   fetch?: typeof fetch
   /** Called after every attempt and every store change the sender makes, so the UI can refresh. */
   onChange?: () => void
+  /** Called after the server answered a batch, with what became of it. For the log on the phone. */
+  onBatch?: (result: BatchResult) => void
   /** Server address in the Android app; omitted in the browser, where calls stay relative to the page. */
   baseUrl?: string
+}
+
+/** What became of one uploaded batch. */
+export interface BatchResult {
+  /** Seq numbers of the taps the server stored. */
+  storedTaps: number[]
+  /** Events the server refused, with its reason. */
+  rejected: { seq: number; type: EventType; reason: string }[]
 }
 
 /** The outbox of the phone: uploads saved events until the server confirms them (Spec 6.2). */
@@ -162,6 +172,18 @@ export function createSender(options: SenderOptions): Sender {
     const rejected = result.rejected.map((r) => r.id).filter((id) => inBatch.has(id))
     await store.markConfirmed(stored)
     await store.markRejected(rejected)
+    try {
+      const byId = new Map(batch.map((e) => [e.id, e]))
+      options.onBatch?.({
+        storedTaps: stored.flatMap((id) => (byId.get(id)!.type === 'Tap' ? [byId.get(id)!.seq] : [])),
+        rejected: result.rejected.flatMap(({ id, reason }) => {
+          const e = byId.get(id)
+          return e ? [{ seq: e.seq, type: e.type, reason: String(reason) }] : []
+        }),
+      })
+    } catch {
+      // Intentionally ignored: a failing listener must not turn a stored batch into a failed one.
+    }
     return { sent: true, progress: stored.length + rejected.length > 0 }
   }
 
