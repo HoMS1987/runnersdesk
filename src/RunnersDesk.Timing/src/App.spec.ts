@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from './App.vue'
 import { pwaState } from './pwa'
 import { openEventStore } from './timing/eventStore'
+import type { NetworkBinding } from './timing/networkBinding'
 
 /** Each test opens its own IndexedDB so tests never see each other's events. */
 let counter = 0
@@ -471,8 +472,8 @@ describe('App in the Android app', () => {
     }
   }
 
-  async function open() {
-    app = mount(App, { props: { dbName: uniqueName() } })
+  async function open(networkBinding: NetworkBinding = { useServer: () => {} }) {
+    app = mount(App, { props: { dbName: uniqueName(), networkBinding } })
     await flushPromises()
     return app
   }
@@ -570,5 +571,19 @@ describe('App in the Android app', () => {
     await vi.waitFor(() => expect(calledUrls(fetchStub)).toContain('http://10.0.0.5:5080/api/timing/events'))
     expect(calledUrls(fetchStub).some((url) => url.startsWith('http://192.168.1.20'))).toBe(false)
     expect(localStorage.getItem('runnersdesk.server')).toBe('http://10.0.0.5:5080')
+  })
+
+  // Android would otherwise move the app to mobile data in a Wi-Fi without internet (measured 2026-12-22).
+  it('names the server to the network binding on start and after Server ändern', async () => {
+    localStorage.setItem('runnersdesk.server', 'http://192.168.1.20:5080')
+    stubServer()
+    const useServer = vi.fn()
+    const a = await open({ useServer })
+    // The network starts once the database is open.
+    await vi.waitFor(() => expect(useServer.mock.calls).toEqual([['http://192.168.1.20:5080']]))
+
+    await a.get('button.change-server').trigger('click')
+    await enterAddress(a, '10.0.0.5')
+    expect(useServer).toHaveBeenLastCalledWith('http://10.0.0.5:5080')
   })
 })
