@@ -1,5 +1,6 @@
 using System.Globalization;
 using Serilog;
+using Serilog.Extensions.Logging;
 
 namespace RunnersDesk.Server.Logging;
 
@@ -43,8 +44,10 @@ public static class LoggingSetup
         // Default without a [logging] section; settings in runnersdesk.toml such as
         // [logging.loglevel] default = "Debug" take precedence.
         builder.Logging.SetMinimumLevel(LogLevel.Information);
-        // dispose: true flushes and closes the log file when the host stops.
-        builder.Logging.AddSerilog(configuration.CreateLogger(), dispose: true);
+        // Not AddSerilog: it also adds a filter that lets every level through for Serilog, and a filter for one provider
+        // beats both the default above and the [logging] section.
+        // Created by the container, which therefore disposes it; dispose: true then flushes and closes the log file.
+        builder.Services.AddSingleton<ILoggerProvider>(_ => new SerilogLoggerProvider(configuration.CreateLogger(), dispose: true));
     }
 
     // The official .NET container images set this variable; there the platform collects the console output.
