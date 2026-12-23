@@ -9,4 +9,16 @@ internal static partial class StartupLog
     /// <param name="dataDirectory">The resolved data directory.</param>
     [LoggerMessage(Level = LogLevel.Information, Message = "RunnersDesk {Version} uses data directory {DataDirectory}")]
     public static partial void Started(ILogger logger, string version, string dataDirectory);
+
+    /// <summary>Reports the copy made before the database is updated, so it can be found when someone wants to go back.</summary>
+    /// <param name="logger">The logger to write to.</param>
+    /// <param name="file">Full path of the copy.</param>
+    [LoggerMessage(Level = LogLevel.Information, Message = "Copied the database to {File} before updating it")]
+    public static partial void BackedUp(ILogger logger, string file);
+
+    /// <summary>Reports why the server does not start: the database could not be opened, copied or updated.</summary>
+    /// <param name="logger">The logger to write to.</param>
+    /// <param name="exception">The reason.</param>
+    [LoggerMessage(Level = LogLevel.Critical, Message = "RunnersDesk cannot use the database and stops")]
+    public static partial void DatabaseFailed(ILogger logger, Exception exception);
 }
