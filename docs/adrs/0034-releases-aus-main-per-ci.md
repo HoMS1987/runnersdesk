@@ -49,7 +49,7 @@ Der Eigentümer hat den Ablauf am 22.12.2026 so festgelegt **[E]**:
 - **Start-Test vor dem Release:** Bevor das Release entsteht, startet die CI das Linux-Paket und prüft, ob Status mit
   dieser Version und beide Seiten antworten. Schlägt das fehl, entsteht kein Release. Der Test läuft nur vor einem
   Release, nicht bei jedem PR **[E]**, 22.12.2026. Das Windows-Paket prüft der Eigentümer von Hand.
-- **Container-Image**, ergänzt am 2026-12-24: Mit dem Release lädt die CI auch das Image für den Server hoch
+- **Container-Image**, ergänzt am 24.12.2026: Mit dem Release lädt die CI auch das Image für den Server hoch
   ([ADR 0039](0039-container-image-fuer-den-server.md)).
 - **Kontrolle danach:** Die CI liest das Release zurück und prüft Tag, Pre-Release-Markierung und die drei Dateien.
 

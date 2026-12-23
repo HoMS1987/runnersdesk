@@ -8,7 +8,7 @@ Proposed
 
 ## Kontext
 
-Auf einem Server soll RunnersDesk als Container laufen ([ADR 0014](0014-server-betrieb-docker-helm.md)). Offen war, wie das Image entsteht, wo es liegt und was der Server dafür können muss. Der Eigentümer hat die Arbeit am Image am 2026-12-24 freigegeben.
+Auf einem Server soll RunnersDesk als Container laufen ([ADR 0014](0014-server-betrieb-docker-helm.md)). Offen war, wie das Image entsteht, wo es liegt und was der Server dafür können muss. Der Eigentümer hat die Arbeit am Image am 24.12.2026 freigegeben.
 
 ## Entscheidung
 
