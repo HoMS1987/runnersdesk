@@ -82,7 +82,7 @@ Zum Vergleich: [RunSignup RaceDay][runsignup] wirbt mit Check-in per QR-Code und
 | Wallet-Pass | Eine Startnummer aus Papier reicht |
 | Papierlisten per Foto einlesen | Cloud-KI bekäme Namen; die Schnelleingabe (A-51) genügt |
 | GPS-Verfolgung, Fotogalerie, App für Teilnehmende | Großer Aufwand und neue Fragen zum Datenschutz |
-| Frei einstellbare Rechte und Vorgaben zu Sonderzeichen | Vier Rollen reichen; beim Passwort zählt die Länge |
+| Frei einstellbare Rechte | Vier Rollen reichen |
 
 ## 5. Rechtliches
 
@@ -91,7 +91,7 @@ Zum Vergleich: [RunSignup RaceDay][runsignup] wirbt mit Check-in per QR-Code und
 
 ## 6. Entscheidungen
 
-1. Entschieden am 23.12.2026: Untergrenze 8 Zeichen am Laptop und 15 auf dem Server, Mindestlänge durch den Verein erhöhbar, regelmäßiger Wechsel nur als Option mit Hinweis (A-112, [ADR 0036](adrs/0036-verfahren-der-verschluesselung.md)).
+1. Entschieden am 23.12.2026: Untergrenze 8 Zeichen am Laptop und 15 auf dem Server, Mindestlänge durch den Verein erhöhbar, regelmäßiger Wechsel und Vorgaben zu Zeichenarten nur als Option mit Hinweis (A-112, [ADR 0036](adrs/0036-verfahren-der-verschluesselung.md)).
 2. Passkeys: Vorschlag, sie jetzt nur technisch zu ermöglichen und später zu bauen.
 3. Entschieden am 23.12.2026: Am Laptop entscheidet der Verein, ob ein einziges Konto reicht (A-82). Die Software weist auf die Nachteile hin: Im Änderungsprotokoll steht dann nicht, wer etwas geändert hat, und bei vergessenem Passwort hilft nur der Wiederherstellungsschlüssel. Auf dem Server hat jede Person ihr eigenes Konto.
 4. Öffentliche Live-Seite: Vorschlag, nur Startnummern zu zeigen.

@@ -102,7 +102,7 @@ Vorschläge **[V]**:
   „Betrieb“. Je nach Rolle sind nur die passenden Bereiche zu sehen.
 - „Für mich“ bietet je Wert „Wie Verein (…)“ und die eigenen Möglichkeiten an. Unter „Anzeige für alle“ steht bei jedem
   Ausgangswert, wie viele Personen eine eigene Wahl haben **[V]**.
-- „Benutzer“: Hier erhöht die Vereinsverwaltung die Mindestlänge für Passwörter und kann einen regelmäßigen Wechsel einschalten. Daneben steht, warum er nicht empfohlen ist **[E]** (A-112).
+- „Benutzer“: Hier erhöht die Vereinsverwaltung die Mindestlänge für Passwörter und kann Vorgaben zu Groß- und Kleinbuchstaben, Zahlen und Sonderzeichen sowie einen regelmäßigen Wechsel einschalten. Daneben steht, warum beides nicht empfohlen ist **[E]** (A-112).
 - „Verein“: Name und Logo, Hauptfarbe und optional eine Zweitfarbe, je mit Farbwähler und genauem Farbwert, dazu „Aus Logo
   übernehmen“. Daneben eine Vorschau der Ergebnisliste **[E]**. Die Schrift auf der Vereinsfarbe wählt die Software
   selbst (Weiß oder Dunkel), eine freie Textfarbe gibt es nicht **[E]**.

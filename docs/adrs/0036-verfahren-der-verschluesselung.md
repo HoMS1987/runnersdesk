@@ -44,13 +44,15 @@ Vom Eigentümer entschieden am 2026-12-23:
 
 - Beim Eintippen zeigt die Software, wie gut das Passwort ist, mit dem Tipp „Nimm vier bis fünf Wörter“. Ein schwaches Passwort über der Untergrenze ist erlaubt, mit einem deutlichen Hinweis auf die Läuferdaten.
 - Feste Untergrenze: 8 Zeichen am Laptop, 15 auf dem Server. Sehr häufige Passwörter werden überall abgelehnt.
-- Die Vereinsverwaltung kann die Mindestlänge für den ganzen Verein erhöhen, nicht unter die Untergrenze senken. Vorgaben zu Sonderzeichen gibt es nicht.
+- Die Vereinsverwaltung kann die Mindestlänge für den ganzen Verein erhöhen, nicht unter die Untergrenze senken.
+- Die Vereinsverwaltung kann zusätzlich Großbuchstaben, Kleinbuchstaben, Zahlen und Sonderzeichen verlangen, jedes einzeln. Alle vier sind ausgeschaltet. Beim Einschalten steht dabei: Länge schützt besser, solche Vorgaben führen oft zu vorhersehbaren Passwörtern wie „Passwort1!“.
 - Ein regelmäßiger Passwortwechsel ist möglich, aber ausgeschaltet. Wer ihn einschaltet, liest dazu: Er führt oft zu einfacheren Passwörtern und wird nicht empfohlen.
 
 Begründung und Umsetzung:
 
-- [NIST SP 800-63B-4](https://pages.nist.gov/800-63-4/sp800-63b.html) verlangt 15 Zeichen, wenn das Passwort der einzige Faktor ist, und den Abgleich mit einer Liste häufiger Passwörter. Vorgaben zur Zusammensetzung und den regelmäßigen Wechsel schließt es aus. Am Laptop weichen wir bei der Länge bewusst ab, weil dort niemand aus dem Internet die Anmeldung versuchen kann. Mit eingeschaltetem Wechsel weicht der Verein ebenfalls ab.
-- Die Anwendung kennt bestehende Passwörter nicht. Eine höhere Mindestlänge prüft sie bei der nächsten Anmeldung und bittet dann um ein neues Passwort. Das gilt auch, wenn ein Verein vom Laptop auf einen Server umzieht.
+- [NIST SP 800-63B-4](https://pages.nist.gov/800-63-4/sp800-63b.html) verlangt 15 Zeichen, wenn das Passwort der einzige Faktor ist, und den Abgleich mit einer Liste häufiger Passwörter. Vorgaben zur Zusammensetzung und den regelmäßigen Wechsel schließt es aus. Am Laptop weichen wir bei der Länge bewusst ab, weil dort niemand aus dem Internet die Anmeldung versuchen kann. Schaltet der Verein den Wechsel oder Vorgaben zu Zeichen ein, weicht er ebenfalls ab.
+- Leerzeichen zählen als Sonderzeichen, damit mehrere Wörter mit Leerzeichen erlaubt bleiben und die Vorgabe erfüllen. Beim Eintippen zeigt die Software, welche Vorgaben schon erfüllt sind.
+- Die Anwendung kennt bestehende Passwörter nicht. Eine höhere Mindestlänge und neue Vorgaben zu Zeichen prüft sie bei der nächsten Anmeldung und bittet dann um ein neues Passwort. Das gilt auch, wenn ein Verein vom Laptop auf einen Server umzieht.
 - Für den regelmäßigen Wechsel speichert die Hülle, wann das Passwort gesetzt wurde. Während eine Veranstaltung läuft, verlangt die Software kein neues Passwort.
 
 ### Zweiter Faktor auf dem Server
