@@ -53,6 +53,17 @@ Begründung und Umsetzung:
 - Die Anwendung kennt bestehende Passwörter nicht. Eine höhere Mindestlänge prüft sie bei der nächsten Anmeldung und bittet dann um ein neues Passwort. Das gilt auch, wenn ein Verein vom Laptop auf einen Server umzieht.
 - Für den regelmäßigen Wechsel speichert die Hülle, wann das Passwort gesetzt wurde. Während eine Veranstaltung läuft, verlangt die Software kein neues Passwort.
 
+### Zweiter Faktor auf dem Server
+
+Vom Eigentümer am 2026-12-23 für den Server gutgeheißen, am Laptop gibt es ihn nicht. Die Ausgestaltung ist ein Vorschlag:
+
+- Freiwillig je Person. Die Vereinsverwaltung kann ihn für den ganzen Verein verlangen.
+- Einmalcodes aus einer Authenticator-App (TOTP, [RFC 6238](https://www.rfc-editor.org/rfc/rfc6238.html)), keine SMS. Das Handy braucht dafür kein Netz.
+- Abgefragt wird er nach dem Passwort und nur bei der Anmeldung. Die Zeitnahme braucht keine Anmeldung und ist nicht betroffen.
+- Bei der Einrichtung gibt es Ersatzcodes zum Ausdrucken. Ist das Handy weg, kann auch die Vereinsverwaltung den zweiten Faktor zurücksetzen.
+- Er schützt die Anmeldung, nicht die Hülle: Wer die Datenbank stiehlt, braucht ihn nicht. Deshalb bleibt es auf dem Server auch mit zweitem Faktor bei mindestens 15 Zeichen.
+- Auf einem Laptop, der eine Veranstaltung ausgeliehen hat, reicht das Passwort.
+
 ### Sperre und Zeitnahme
 
 Vom Eigentümer entschieden am 2026-12-23: Eine Sperre darf die Zeitnahme auf keinen Fall beeinträchtigen. Daraus folgt:
