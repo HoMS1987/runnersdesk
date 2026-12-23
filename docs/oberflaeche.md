@@ -89,6 +89,7 @@ Vorschläge **[V]**:
 
 - Änderungen werden sofort gespeichert und lassen sich rückgängig machen. Nachgefragt wird nur, wenn etwas endgültig ist.
 - Fehlermeldungen sagen, was zu tun ist.
+- Barrierefrei von Anfang an, Maßstab [WCAG 2.2](https://www.w3.org/TR/WCAG22/) Stufe AA **[E]**, 23.12.2026 (A-119): ausreichender Kontrast, alles mit der Tastatur erreichbar, Beschriftungen für Bildschirmleser.
 - Für draußen: große Tasten, starker Kontrast, Schnelleingabe am Laptop komplett per Tastatur.
 
 ## Einstellungen
@@ -102,6 +103,7 @@ Vorschläge **[V]**:
   „Betrieb“. Je nach Rolle sind nur die passenden Bereiche zu sehen.
 - „Für mich“ bietet je Wert „Wie Verein (…)“ und die eigenen Möglichkeiten an. Unter „Anzeige für alle“ steht bei jedem
   Ausgangswert, wie viele Personen eine eigene Wahl haben **[V]**.
+- „Benutzer“: Hier erhöht die Vereinsverwaltung die Mindestlänge für Passwörter und kann Vorgaben zu Groß- und Kleinbuchstaben, Zahlen und Sonderzeichen sowie einen regelmäßigen Wechsel einschalten. Daneben steht, warum beides nicht empfohlen ist **[E]** (A-112).
 - „Verein“: Name und Logo, Hauptfarbe und optional eine Zweitfarbe, je mit Farbwähler und genauem Farbwert, dazu „Aus Logo
   übernehmen“. Daneben eine Vorschau der Ergebnisliste **[E]**. Die Schrift auf der Vereinsfarbe wählt die Software
   selbst (Weiß oder Dunkel), eine freie Textfarbe gibt es nicht **[E]**.

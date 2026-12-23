@@ -410,8 +410,12 @@ Quellen: [tech-analyse.md](../tech-analyse.md), Abschnitt 3.3.
   Speicher, bis die Veranstaltung abgeschlossen oder das Programm beendet wird. So sperrt sich
   die Nachmeldung nicht, wenn sich jemand abmeldet. Nach einem Neustart muss ein Berechtigter den
   Schlüssel einmal entsperren.
-- **Benutzer und Rollen [V]:** jede Person mit eigener Anmeldung, auch lokal (nötig für die
-  Schlüsselhüllen). Rollen: Vereinsadmin, Meldestelle, Zeitnahme, Auswertung. Zeitnahme-Handys
+- **Passwörter** **[E]**, 23.12.2026: Anzeige der Stärke, Untergrenze 8 Zeichen am Laptop und 15 auf dem Server, Mindestlänge durch die Vereinsverwaltung erhöhbar, regelmäßiger Wechsel und Vorgaben zu Groß- und Kleinbuchstaben, Zahlen und Sonderzeichen nur als Option (A-112, [ADR 0036](../adrs/0036-verfahren-der-verschluesselung.md)).
+- **Zweiter Faktor** nur auf dem Server **[E]**, 23.12.2026. Freiwillig, Code aus einer Authenticator-App, vom Verein für alle verlangbar **[V]** (A-114, [ADR 0036](../adrs/0036-verfahren-der-verschluesselung.md)).
+- **Einladung, Änderungsprotokoll und Knopf „Sperren“** in Stufe 1 **[E]**, 23.12.2026 (A-115 bis A-117). Das Protokoll enthält keine Namen von Läufern.
+- **Sperre und Zeitnahme** **[E]**, 23.12.2026: Eine Sperre beeinträchtigt die Zeitnahme nie. Start, Zeiten und Startnummern gehen ohne Anmeldung weiter, auch nach einem Neustart; bei laufender Veranstaltung sperrt sich nichts von selbst (A-113, [ADR 0036](../adrs/0036-verfahren-der-verschluesselung.md)).
+- **Benutzer und Rollen [V]:** Auf dem Server hat jede Person eine eigene Anmeldung mit eigener Schlüsselhülle. Am Laptop
+  entscheidet der Verein, ob eine gemeinsame reicht **[E]** (A-82). Rollen: Vereinsadmin, Meldestelle, Zeitnahme, Auswertung. Zeitnahme-Handys
   brauchen keine Anmeldung, nur das Einladungstoken, und sehen keine Personendaten. Auf einem
   gemeinsamen Server legt in der Testphase der Betreiber Vereine an; Selbstregistrierung später.
 - **Wiederherstellungsschlüssel** zum Ausdrucken bei der Einrichtung **[V]**.
@@ -453,6 +457,7 @@ Quellen: [tech-analyse.md](../tech-analyse.md), Abschnitt 3.3.
 ### 6.9 Datensicherung
 
 - Eingebaute Funktion „Sicherung erstellen“ und „Wiederherstellen“ **[E]**.
+- Automatische Sicherung mit Erinnerung an die Kopie auf einen USB-Stick **[E]**, 23.12.2026 (A-118). Zeitpunkt und Zahl der aufgehobenen Kopien sind offen **[O]**.
 - Sicherungsformat unabhängig von der Datenbank (Archiv mit Daten und Vorlagen), Personendaten
   bleiben darin verschlüsselt **[V]**. Dient auch dem Umzug Laptop → Server.
 - Nach dem Wiederherstellen werden bekannte Löschungen erneut angewendet **[V]**.

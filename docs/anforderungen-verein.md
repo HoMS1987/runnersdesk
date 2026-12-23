@@ -184,6 +184,12 @@ Am Ende stehen Fragen an den Verein. Die Antworten fließen direkt in die nächs
 | A-80 | Persönliche Daten (Namen, Geburtsdatum, Kontaktdaten) werden verschlüsselt gespeichert. Ohne Vereinspasswort sind die gespeicherten Daten nicht lesbar, auch nicht für den Betreiber eines Servers. | 1 |
 | A-81 | Ohne Anmeldung zeigt die Software nur Startnummern, keine Namen. | 1 |
 | A-82 | Jede Person kann eine eigene Anmeldung mit passender Rolle bekommen: Vereinsverwaltung, Meldestelle, Zeitnahme, Auswertung. Läuft die Software nur auf dem Laptop, entscheidet der Verein, ob ihm eine gemeinsame Anmeldung reicht. Auf einem Server im Internet hat jede Person ihre eigene. | 1 |
+| A-112 | Beim Festlegen eines Passworts zeigt die Software, wie gut es ist, und gibt einen Tipp. Ganz kurze und sehr häufige Passwörter lehnt sie ab. Der Verein kann eine größere Mindestlänge vorgeben. Auf Wunsch verlangt die Software auch Groß- und Kleinbuchstaben, Zahlen oder Sonderzeichen und einen regelmäßigen Wechsel. Empfohlen ist beides nicht, weil es oft zu einfacheren Passwörtern führt; ein langes Passwort schützt besser. | 1 |
+| A-113 | Eine Sperre oder Abmeldung stört die Zeitnahme nie. Während einer Veranstaltung meldet die Software niemanden von selbst ab. Auch gesperrt lassen sich Läufe starten, Zeiten nehmen und Startnummern erfassen, nur die Namen sind dann ausgeblendet. | 1 |
+| A-114 | Läuft die Software auf einem Server im Internet, kann die Anmeldung zusätzlich mit einem Code aus einer App auf dem Handy geschützt werden. Das ist freiwillig, der Verein kann es für alle verlangen. Am Laptop gibt es das nicht. | 2 |
+| A-115 | Neue Helfer werden per Link oder QR-Code eingeladen und wählen ihr Passwort selbst. | 1 |
+| A-116 | Ein Änderungsprotokoll zeigt, wer wann was geändert hat, z. B. bei Ergebnissen. Namen von Läufern stehen nicht darin. | 1 |
+| A-117 | Ein Knopf „Sperren“ blendet die Namen aus, wenn der Laptop kurz allein steht. Die Zeitnahme läuft weiter (A-113). | 1 |
 | A-83 | Die Zeitnahme-Handys sehen keine Namen, nur Startnummern und Zeiten. | 1 |
 | A-84 | Bei der Einrichtung entsteht ein Wiederherstellungsschlüssel zum Ausdrucken. Er wird bei den Vereinsunterlagen aufbewahrt, für den Fall, dass ein Passwort verloren geht. | 1 |
 | A-85 | Für die Cupwertung gibt der Verein nur die Daten frei, die dafür nötig sind. | 2 |
@@ -212,6 +218,8 @@ Die Vorschläge beruhen auf einer eigenen Recherche und sind nicht rechtlich gep
 | A-92 | Alternativ läuft sie auf einem Server im Internet. Dann ist sie von überall erreichbar, z. B. für die Vorbereitung im Büro. | 1 |
 | A-93 | Arbeitet der Verein mit einem Server, kann ein Laptop eine Veranstaltung „ausleihen“: Er nimmt sie mit ans Ziel, arbeitet dort ohne Internet und spielt die Ergebnisse danach zurück. Gleichzeitig stattfindende Veranstaltungen können von verschiedenen Laptops ausgeliehen werden. | 1 |
 | A-94 | Eine Datensicherung lässt sich mit einem Klick erstellen, z. B. auf einen USB-Stick, und wiederherstellen. | 1 |
+| A-118 | Zusätzlich sichert die Software die Daten automatisch und erinnert daran, eine Kopie auf einen USB-Stick zu legen. | 1 |
+| A-119 | Die Software ist gut lesbar und lässt sich vollständig mit der Tastatur bedienen, auch für Menschen mit Einschränkungen beim Sehen oder in der Beweglichkeit. | 1 |
 | A-95 | Die Oberfläche ist auf Deutsch und Englisch verfügbar. Weitere Sprachen, z. B. Polnisch, können später ergänzt werden. | 1 |
 | A-96 | Es gibt eine Hilfe zu den wichtigsten Funktionen und eine Kurzanleitung für den Lauftag. | 1 |
 | A-97 | Namen mit polnischen und anderen Sonderzeichen (z. B. ł, ś, ż) werden überall richtig angezeigt, gefunden, sortiert und gedruckt. | 1 |
