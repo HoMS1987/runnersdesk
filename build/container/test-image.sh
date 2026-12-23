@@ -61,7 +61,8 @@ sleep 5
 [ "$(docker inspect -f '{{.State.Running}}' "$id")" = true ] || fail "the server did not wait for the database"
 docker run -d --name "$id-db" --network "$id" -e POSTGRES_PASSWORD=test "$postgres" > /dev/null
 wait_for /health/ready 200 50
-docker logs "$id" 2>&1 | grep -q 'Waiting for the database' || fail "the log does not mention the wait"
+# Not grep -q: it stops reading at the first match, docker then fails on the closed pipe, and pipefail reports that.
+docker logs "$id" 2>&1 | grep 'Waiting for the database' > /dev/null || fail "the log does not mention the wait"
 docker stop "$id-db" > /dev/null
 wait_for /health/ready 503 20
 [ "$(code /health/live)" = 200 ] || fail "the server does not count as alive without its database"
