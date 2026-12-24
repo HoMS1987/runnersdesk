@@ -70,5 +70,6 @@ club requirements contradict the design, ask the owner.
 - The project's own settings and configuration files are TOML. Changes apply at runtime where possible (ADR 0024).
 - Only dependencies with an OSI-approved licence. The project's code is AGPL-3.0-or-later with an app store
   permission, texts are CC BY-SA 4.0, and name and logo are not licensed (`LICENSING.md`, ADR 0033).
+- New tables with data of a club implement `IClubOwned`, so that several clubs on one server stay possible (ADR 0010, design 6.2.1).
 - Personal data is encrypted with the club key. Never put real runner data, result lists or
   personal contact details into the repository, tests or examples.
