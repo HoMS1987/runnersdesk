@@ -59,22 +59,7 @@ namespace RunnersDesk.Server.Migrations.Postgres
                     b.ToTable("Devices");
                 });
 
-            modelBuilder.Entity("RunnersDesk.Server.Timing.JoinCode", b =>
-                {
-                    b.Property<int>("Id")
-                        .HasColumnType("integer");
-
-                    b.Property<string>("Code")
-                        .IsRequired()
-                        .HasMaxLength(10)
-                        .HasColumnType("character varying(10)");
-
-                    b.HasKey("Id");
-
-                    b.ToTable("JoinCodes");
-                });
-
-            modelBuilder.Entity("RunnersDesk.Server.Timing.PhoneAccess", b =>
+            modelBuilder.Entity("RunnersDesk.Server.Timing.DeviceAccess", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
@@ -98,7 +83,22 @@ namespace RunnersDesk.Server.Migrations.Postgres
                     b.HasIndex("KeyHash")
                         .IsUnique();
 
-                    b.ToTable("PhoneAccesses");
+                    b.ToTable("DeviceAccesses");
+                });
+
+            modelBuilder.Entity("RunnersDesk.Server.Timing.JoinCode", b =>
+                {
+                    b.Property<int>("Id")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("JoinCodes");
                 });
 
             modelBuilder.Entity("RunnersDesk.Server.Timing.TimingEvent", b =>

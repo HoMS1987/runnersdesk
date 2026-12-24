@@ -17,7 +17,7 @@ import { createTapFeedback, type TapFeedback } from './timing/feedback'
 import { isHomeScreenHintClosed, rememberHomeScreenHintClosed, shouldOfferHomeScreen } from './timing/homeScreenHint'
 import { createLocalNetworkAccess, isLocalServer, type LocalAccessState, type LocalNetworkAccessEnvironment } from './timing/localNetworkAccess'
 import { createNetworkBinding, type NetworkBinding } from './timing/networkBinding'
-import { createPhoneLog, describeError, type PhoneLog } from './timing/phoneLog'
+import { createDeviceLog, describeError, type DeviceLog } from './timing/deviceLog'
 import { createLogSender, type LogSender } from './timing/logSender'
 import { detectDeviceKind, loadDeviceLabel, saveDeviceLabel, type DeviceLabel } from './timing/deviceLabel'
 import { createSender, type BatchResult, type Sender } from './timing/sender'
@@ -40,13 +40,13 @@ const props = withDefaults(defineProps<{
   /** Loads the plugin that knows the local network permission; tests pass a fake. */
   loadLocalAccess?: LocalNetworkAccessEnvironment['loadPlugin']
   /** Log on the phone; tests pass a fake, otherwise it gets its own database next to the one with the times. */
-  log?: PhoneLog
+  log?: DeviceLog
 }>(), { dbName: 'runnersdesk-timing', backup: undefined, feedback: undefined, networkBinding: undefined, loadLocalAccess: undefined, log: undefined })
 
 const { t, d, n } = useI18n()
 
 /** What happened around the times, for finding faults later (design 6.13). Never awaited while recording. */
-const log: PhoneLog = props.log ?? createPhoneLog({ name: `${props.dbName}-log` })
+const log: DeviceLog = props.log ?? createDeviceLog({ name: `${props.dbName}-log` })
 /** Text of the log while it is shown, otherwise null. */
 const logText = ref<string | null>(null)
 /** Result of the last attempt to copy the log. */

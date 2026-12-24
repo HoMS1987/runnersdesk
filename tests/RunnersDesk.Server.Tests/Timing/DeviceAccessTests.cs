@@ -11,10 +11,10 @@ using RunnersDesk.Server.Timing;
 namespace RunnersDesk.Server.Tests.Timing;
 
 /// <summary>
-/// Proves the design "Handy per QR-Code verbinden": a phone joins with the code, sends events with a key of its own and
+/// Proves the design "Handy per QR-Code verbinden": a device joins with the code, sends events with a key of its own and
 /// can be disconnected without touching the others. The two derived classes run every test on SQLite and on PostgreSQL.
 /// </summary>
-public abstract class PhoneAccessTests
+public abstract class DeviceAccessTests
 {
     private static readonly Guid DeviceA = Guid.CreateVersion7();
     private static readonly Guid DeviceB = Guid.CreateVersion7();
@@ -27,7 +27,7 @@ public abstract class PhoneAccessTests
     private sealed record DeviceAnswer(
         Guid DeviceId, int TapCount, double LastContactAt, bool Connected, int? Number, string? Name, string Kind);
 
-    private sealed record UploadAnswer(PhoneAccessClient.LabelAnswer? Device);
+    private sealed record UploadAnswer(DeviceAccessClient.LabelAnswer? Device);
 
     private sealed record OverviewAnswer(List<DeviceAnswer> Devices, double Now);
 
@@ -39,7 +39,7 @@ public abstract class PhoneAccessTests
     }
 
     /// <summary>Uploads one tap and returns what the server calls the phone.</summary>
-    private static async Task<PhoneAccessClient.LabelAnswer?> SendTapForLabelAsync(HttpClient client, Guid deviceId, long seq = 1)
+    private static async Task<DeviceAccessClient.LabelAnswer?> SendTapForLabelAsync(HttpClient client, Guid deviceId, long seq = 1)
     {
         using var response = await PostTapAsync(client, deviceId, seq);
         return (await response.Content.ReadFromJsonAsync<UploadAnswer>(Token))!.Device;
@@ -150,7 +150,7 @@ public abstract class PhoneAccessTests
         empty.StatusCode.Should().Be(HttpStatusCode.BadRequest);
     }
 
-    // The laptop shows the code in two groups; phones write lower case and add spaces.
+    // The laptop shows the code in two groups; devices write lower case and add spaces.
     [Fact]
     public async Task Join_AcceptsTheCodeAsPeopleTypeIt()
     {
@@ -178,7 +178,7 @@ public abstract class PhoneAccessTests
         var cookie = response.Headers.GetValues("Set-Cookie").Single();
         cookie.Should().Contain("httponly").And.Contain("samesite=strict").And.Contain("max-age=34560000").And.Contain("path=/");
         cookie.Should().NotContain("secure", "a browser drops such a cookie over plain HTTP in the local network");
-        (await response.Content.ReadFromJsonAsync<PhoneAccessClient.JoinAnswer>(Token))!.Key.Should().BeNull();
+        (await response.Content.ReadFromJsonAsync<DeviceAccessClient.JoinAnswer>(Token))!.Key.Should().BeNull();
         (await SendTapAsync(client, DeviceA)).Should().Be(HttpStatusCode.OK);
     }
 
@@ -193,9 +193,9 @@ public abstract class PhoneAccessTests
         response.Headers.GetValues("Set-Cookie").Single().Should().Contain("secure");
     }
 
-    // Decision of the owner: a new code only affects phones that have not joined yet.
+    // Decision of the owner: a new code only affects devices that have not joined yet.
     [Fact]
-    public async Task NewCode_ReplacesTheOldOneAndKeepsConnectedPhones()
+    public async Task NewCode_ReplacesTheOldOneAndKeepsConnectedDevices()
     {
         using var factory = await CreateServerAsync();
         using var phone = factory.CreateClient();
@@ -204,7 +204,7 @@ public abstract class PhoneAccessTests
         await phone.JoinAsync(DeviceA);
 
         using var renewed = await other.PostAsync(new Uri("/api/timing/join-code", UriKind.Relative), null, Token);
-        var code = (await renewed.Content.ReadFromJsonAsync<PhoneAccessClient.JoinCodeAnswer>(Token))!.Code;
+        var code = (await renewed.Content.ReadFromJsonAsync<DeviceAccessClient.JoinCodeAnswer>(Token))!.Code;
 
         code.Should().NotBe(old);
         (await other.GetCodeAsync()).Should().Be(code);
@@ -216,7 +216,7 @@ public abstract class PhoneAccessTests
     }
 
     [Fact]
-    public async Task Disconnect_EndsOnlyThisPhoneAndKeepsItsTimes()
+    public async Task Disconnect_EndsOnlyThisDeviceAndKeepsItsTimes()
     {
         using var factory = await CreateServerAsync();
         using var first = factory.CreateClient();
@@ -237,7 +237,7 @@ public abstract class PhoneAccessTests
     }
 
     [Fact]
-    public async Task JoinAgain_ReplacesTheKeyOfTheSamePhone()
+    public async Task JoinAgain_ReplacesTheKeyOfTheSameDevice()
     {
         using var factory = await CreateServerAsync();
         using var before = factory.CreateClient();
@@ -266,7 +266,7 @@ public abstract class PhoneAccessTests
     }
 
     [Fact]
-    public async Task Overview_ShowsJoinedPhoneBeforeItsFirstTimeAndItsLastContact()
+    public async Task Overview_ShowsJoinedDeviceBeforeItsFirstTimeAndItsLastContact()
     {
         var clock = new FakeTimeProvider(new DateTimeOffset(2026, 5, 1, 10, 0, 0, TimeSpan.Zero));
         using var factory = await CreateServerAsync();
@@ -290,12 +290,12 @@ public abstract class PhoneAccessTests
 
     // Numbers count up and are never used again, or times would appear under the wrong phone.
     [Fact]
-    public async Task Number_StaysWithThePhoneAndIsNeverReused()
+    public async Task Number_StaysWithTheDeviceAndIsNeverReused()
     {
         using var factory = await CreateServerAsync();
         using var client = factory.CreateClient();
 
-        (await client.JoinAsync(DeviceA)).Should().Be(new PhoneAccessClient.LabelAnswer(1, null));
+        (await client.JoinAsync(DeviceA)).Should().Be(new DeviceAccessClient.LabelAnswer(1, null));
         (await client.JoinAsync(DeviceB)).Number.Should().Be(2);
         await DisconnectAsync(client, DeviceB);
         (await client.JoinAsync(Guid.CreateVersion7())).Number.Should().Be(3);
@@ -303,9 +303,9 @@ public abstract class PhoneAccessTests
         (await SendTapForLabelAsync(client, DeviceB))!.Number.Should().Be(2);
     }
 
-    // Everyone scans at the same moment before the race; two phones with one number could not be told apart.
+    // Everyone scans at the same moment before the race; two devices with one number could not be told apart.
     [Fact]
-    public async Task Join_ManyAtOnce_GivesEveryPhoneItsOwnNumber()
+    public async Task Join_ManyAtOnce_GivesEveryDeviceItsOwnNumber()
     {
         using var factory = await CreateServerAsync();
         using var laptop = factory.CreateClient();
@@ -315,14 +315,14 @@ public abstract class PhoneAccessTests
         {
             using var phone = factory.CreateClient();
             using var response = await phone.PostJoinAsync(code, Guid.CreateVersion7());
-            return (await response.Content.ReadFromJsonAsync<PhoneAccessClient.JoinAnswer>(Token))!.Device.Number;
+            return (await response.Content.ReadFromJsonAsync<DeviceAccessClient.JoinAnswer>(Token))!.Device.Number;
         }));
 
         numbers.Should().BeEquivalentTo(Enumerable.Range(1, 8));
     }
 
     [Fact]
-    public async Task Rename_ReachesLaptopAndPhoneAndSurvivesDisconnecting()
+    public async Task Rename_ReachesLaptopAndDeviceAndSurvivesDisconnecting()
     {
         using var factory = await CreateServerAsync();
         using var first = factory.CreateClient();
@@ -333,7 +333,7 @@ public abstract class PhoneAccessTests
 
         (await RenameAsync(second, 1, "  Ziel links ")).Should().Be(HttpStatusCode.NoContent);
 
-        (await SendTapForLabelAsync(first, DeviceA, 2)).Should().Be(new PhoneAccessClient.LabelAnswer(1, "Ziel links"));
+        (await SendTapForLabelAsync(first, DeviceA, 2)).Should().Be(new DeviceAccessClient.LabelAnswer(1, "Ziel links"));
         await DisconnectAsync(second, DeviceA);
         var devices = (await GetOverviewAsync(second)).Devices;
         devices.Select(d => (d.DeviceId, d.Number, d.Name)).Should().Equal((DeviceA, 1, "Ziel links"), (DeviceB, 2, null));
@@ -343,7 +343,7 @@ public abstract class PhoneAccessTests
     }
 
     [Fact]
-    public async Task Rename_RefusesUnknownPhoneAndTooLongName()
+    public async Task Rename_RefusesUnknownDeviceAndTooLongName()
     {
         using var factory = await CreateServerAsync();
         using var client = factory.CreateClient();
@@ -354,7 +354,7 @@ public abstract class PhoneAccessTests
         (await RenameAsync(client, 1, new string('x', 40))).Should().Be(HttpStatusCode.NoContent);
     }
 
-    // The home screen app on the iPhone is the same phone for the people at the finish line.
+    // The home screen app on the iPhone is the same device for the people at the finish line.
     [Fact]
     public async Task ChangedDeviceId_KeepsNumberNameAndKind()
     {
@@ -364,7 +364,7 @@ public abstract class PhoneAccessTests
         await SendTapAsync(phone, DeviceA);
         await RenameAsync(phone, 1, "Ziel links");
 
-        (await SendTapForLabelAsync(phone, DeviceB)).Should().Be(new PhoneAccessClient.LabelAnswer(1, "Ziel links"));
+        (await SendTapForLabelAsync(phone, DeviceB)).Should().Be(new DeviceAccessClient.LabelAnswer(1, "Ziel links"));
 
         await RenameAsync(phone, 1, "Ziel rechts");
         (await GetOverviewAsync(phone)).Devices.Should().HaveCount(2)
@@ -388,7 +388,7 @@ public abstract class PhoneAccessTests
         (await GetOverviewAsync(client)).Devices.Single().Kind.Should().Be(shown);
     }
 
-    // A restart of the laptop during the race must not throw the phones out.
+    // A restart of the laptop during the race must not throw the devices out.
     [Fact]
     public async Task Restart_KeepsCodeAndAccess()
     {
@@ -422,17 +422,17 @@ public abstract class PhoneAccessTests
         var code = await client.GetCodeAsync();
 
         using var scope = factory.Services.CreateScope();
-        var row = await scope.ServiceProvider.GetRequiredService<RunnersDeskDbContext>().PhoneAccesses.SingleAsync(Token);
+        var row = await scope.ServiceProvider.GetRequiredService<RunnersDeskDbContext>().DeviceAccesses.SingleAsync(Token);
 
         key.Length.Should().Be(43, "that is how long 256 bits are in this notation");
         row.KeyHash.Should().HaveLength(64).And.NotContain(key);
         var log = factory.ReadLog();
-        log.Should().MatchRegex($@"Phone \W?{DeviceA}\W? joined").And.NotContain(key).And.NotContain(code);
+        log.Should().MatchRegex($@"Device \W?{DeviceA}\W? joined").And.NotContain(key).And.NotContain(code);
     }
 }
 
 /// <summary>Runs the tests on SQLite, the database for a single computer.</summary>
-public sealed class SqlitePhoneAccessTests : PhoneAccessTests
+public sealed class SqliteDeviceAccessTests : DeviceAccessTests
 {
     /// <inheritdoc />
     protected override Task<ServerFactory> CreateServerAsync() => Task.FromResult(new ServerFactory());
@@ -440,7 +440,7 @@ public sealed class SqlitePhoneAccessTests : PhoneAccessTests
 
 /// <summary>Runs the same tests on PostgreSQL, the database for a server.</summary>
 /// <param name="postgres">The PostgreSQL server of the test run.</param>
-public sealed class PostgresPhoneAccessTests(PostgresServer postgres) : PhoneAccessTests
+public sealed class PostgresDeviceAccessTests(PostgresServer postgres) : DeviceAccessTests
 {
     /// <inheritdoc />
     protected override async Task<ServerFactory> CreateServerAsync() => new(settings: new Dictionary<string, string>

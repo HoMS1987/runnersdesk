@@ -8,21 +8,21 @@ using RunnersDesk.Server.Timing;
 
 namespace RunnersDesk.Server.Tests.Timing;
 
-/// <summary>Proves POST /api/timing/log (design 6.13): lines of a phone end up in the server log and cannot damage it.</summary>
-public sealed class PhoneLogTests
+/// <summary>Proves POST /api/timing/log (design 6.13): lines of a device end up in the server log and cannot damage it.</summary>
+public sealed class DeviceLogTests
 {
     private static readonly Guid Device = Guid.Parse("01a29992-1111-7000-8000-0000aaaaaaaa");
 
     /// <summary>2026-12-21 09:00:00.340 UTC in Unix milliseconds.</summary>
     private static readonly double At = new DateTimeOffset(2026, 12, 21, 9, 0, 0, 340, TimeSpan.Zero).ToUnixTimeMilliseconds();
 
-    /// <summary>Collects the messages of the phone category.</summary>
+    /// <summary>Collects the messages of the device category.</summary>
     private sealed class Collector : ILoggerProvider, ILogger
     {
         public ConcurrentQueue<string> Lines { get; } = new();
 
         public ILogger CreateLogger(string categoryName) =>
-            categoryName == PhoneLog.Category ? this : Microsoft.Extensions.Logging.Abstractions.NullLogger.Instance;
+            categoryName == DeviceLog.Category ? this : Microsoft.Extensions.Logging.Abstractions.NullLogger.Instance;
 
         public IDisposable? BeginScope<TState>(TState state)
             where TState : notnull => null;
@@ -38,7 +38,7 @@ public sealed class PhoneLogTests
         }
     }
 
-    /// <summary>A line as the phone sends it.</summary>
+    /// <summary>A line as the device sends it.</summary>
     private static object Entry(long number, string? code, string? detail = "", int count = 1, double? at = null) =>
         new { number, at = at ?? At, code, detail, count, lastAt = at ?? At };
 
@@ -66,11 +66,11 @@ public sealed class PhoneLogTests
 
         status.Should().Be(HttpStatusCode.NoContent);
         lines.Should().HaveCount(2);
-        lines[0].Should().StartWith($"Phone {Device} #7 2026-12-21 ").And.Contain(":00:00.340 ").And.Contain(" connection.lost");
+        lines[0].Should().StartWith($"Device {Device} #7 2026-12-21 ").And.Contain(":00:00.340 ").And.Contain(" connection.lost");
         lines[1].Should().Contain("#8").And.Contain("upload.failed HTTP 500 (3x until 2026-12-21 ");
     }
 
-    // A line break would let a phone fake lines of the server.
+    // A line break would let a device fake lines of the server.
     [Fact]
     public async Task Detail_StaysOnOneShortLine()
     {
@@ -82,10 +82,10 @@ public sealed class PhoneLogTests
 
         var line = lines.Should().ContainSingle().Subject;
         line.Should().Contain("a  b c").And.NotContainAny("\r", "\n", "\u2028");
-        line.Length.Should().BeLessThan(PhoneLog.MaxDetailLength + 150);
+        line.Length.Should().BeLessThan(DeviceLog.MaxDetailLength + 150);
     }
 
-    // Useless lines are dropped, the good one next to them still counts, and the phone does not send them again.
+    // Useless lines are dropped, the good one next to them still counts, and the device does not send them again.
     [Fact]
     public async Task UnusableLines_AreSkipped()
     {
@@ -108,10 +108,10 @@ public sealed class PhoneLogTests
         var (_, lines) = await PostAsync(new
         {
             deviceId = Device,
-            entries = Enumerable.Range(1, PhoneLog.MaxEntries + 50).Select(i => Entry(i, "app.visible")),
+            entries = Enumerable.Range(1, DeviceLog.MaxEntries + 50).Select(i => Entry(i, "app.visible")),
         });
 
-        lines.Should().HaveCount(PhoneLog.MaxEntries);
+        lines.Should().HaveCount(DeviceLog.MaxEntries);
     }
 
     [Fact]

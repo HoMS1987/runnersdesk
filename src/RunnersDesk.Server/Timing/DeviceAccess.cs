@@ -1,11 +1,11 @@
 namespace RunnersDesk.Server.Timing;
 
 /// <summary>
-/// The access of one phone (design "Handy per QR-Code verbinden"). It is created when the phone joins with the code of
-/// the laptop and ends when somebody disconnects the phone.
+/// The access of one device (design "Handy per QR-Code verbinden"). It is created when the device joins with the code of
+/// the laptop and ends when somebody disconnects the device.
 /// </summary>
 /// <remarks>The recorded events do not depend on it: they stay when the access ends.</remarks>
-public sealed class PhoneAccess
+public sealed class DeviceAccess
 {
     /// <summary>Primary key.</summary>
     public Guid Id { get; set; }
@@ -17,16 +17,16 @@ public sealed class PhoneAccess
     public required string KeyHash { get; set; }
 
     /// <summary>
-    /// The phone that uses the access. It can change: a web app on the iPhone home screen takes over the cookie of
+    /// The device that uses the access. It can change: a web app on the iPhone home screen takes over the cookie of
     /// Safari but has its own storage and therefore its own device id.
     /// </summary>
     public Guid DeviceId { get; set; }
 
-    /// <summary>Server clock as Unix milliseconds when the phone joined.</summary>
+    /// <summary>Server clock as Unix milliseconds when the device joined.</summary>
     public double JoinedAt { get; set; }
 }
 
-/// <summary>The code a phone needs to join. There is at most one row.</summary>
+/// <summary>The code a device needs to join. There is at most one row.</summary>
 public sealed class JoinCode
 {
     /// <summary>The key of the only row; the primary key thus prevents a second code.</summary>

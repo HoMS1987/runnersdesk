@@ -28,7 +28,7 @@ export type LogCode =
 
 /** One stored line. */
 export interface LogEntry {
-  /** Phone wall time of the first occurrence, in Unix ms. */
+  /** Device wall time of the first occurrence, in Unix ms. */
   at: number
   /** What happened. */
   code: LogCode
@@ -36,22 +36,22 @@ export interface LogEntry {
   detail: string
   /** How often the same thing happened in a row. */
   count: number
-  /** Phone wall time of the last occurrence, in Unix ms. */
+  /** Device wall time of the last occurrence, in Unix ms. */
   lastAt: number
 }
 
 /** A stored line with its running number, as it goes to the laptop. */
 export interface UnsentEntry extends LogEntry {
-  /** Grows with every line of this phone and is never used again. */
+  /** Grows with every line of this device and is never used again. */
   number: number
 }
 
 /**
- * Log on the phone (design 6.13): what happened around the times, for finding faults afterwards.
+ * Log on the device (design 6.13): what happened around the times, for finding faults afterwards.
  *
  * @remarks It lives in its own database, so nothing it does can lock or damage the one with the times.
  */
-export interface PhoneLog {
+export interface DeviceLog {
   /** Notes something. Returns at once and never throws; writing happens in the background. */
   add(code: LogCode, detail?: string): void
   /** The whole log as text, oldest line first. Never rejects: without storage it holds what this run noted. */
@@ -69,8 +69,8 @@ export interface PhoneLog {
   close(): void
 }
 
-/** Options of {@link createPhoneLog}. */
-export interface PhoneLogOptions {
+/** Options of {@link createDeviceLog}. */
+export interface DeviceLogOptions {
   /** Database name; tests pass a unique one. */
   name?: string
   /** Largest number of lines; the oldest go first. */
@@ -125,7 +125,7 @@ export function describeError(error: unknown): string {
 }
 
 /** Creates the log and starts opening its database in the background. */
-export function createPhoneLog(options: PhoneLogOptions = {}): PhoneLog {
+export function createDeviceLog(options: DeviceLogOptions = {}): DeviceLog {
   const { name = 'runnersdesk-log', maxEntries = MAX_ENTRIES, now = () => Date.now(), open = openLogDb } = options
 
   /** Entries that are not in the database (yet). They stay here for good if it cannot be written. */

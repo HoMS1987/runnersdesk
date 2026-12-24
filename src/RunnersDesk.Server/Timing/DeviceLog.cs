@@ -3,45 +3,45 @@ using System.Text.RegularExpressions;
 
 namespace RunnersDesk.Server.Timing;
 
-/// <summary>Body of POST /api/timing/log: lines from the log of one phone.</summary>
-/// <param name="DeviceId">The phone the lines come from.</param>
+/// <summary>Body of POST /api/timing/log: lines from the log of one device.</summary>
+/// <param name="DeviceId">The device the lines come from.</param>
 /// <param name="Entries">The lines, oldest first; null is treated like an empty list.</param>
-public sealed record PhoneLogRequest(Guid? DeviceId, List<PhoneLogEntry?>? Entries);
+public sealed record DeviceLogRequest(Guid? DeviceId, List<DeviceLogEntry?>? Entries);
 
-/// <summary>One line of the log on a phone.</summary>
-/// <param name="Number">Running number on the phone. A repeated number means that the phone sent the line twice.</param>
-/// <param name="At">Phone time of the first occurrence, in Unix milliseconds.</param>
+/// <summary>One line of the log on a device.</summary>
+/// <param name="Number">Running number on the device. A repeated number means that the device sent the line twice.</param>
+/// <param name="At">Device time of the first occurrence, in Unix milliseconds.</param>
 /// <param name="Code">What happened, for example <c>connection.lost</c>.</param>
 /// <param name="Detail">Technical detail; may be empty.</param>
 /// <param name="Count">How often it happened in a row.</param>
-/// <param name="LastAt">Phone time of the last occurrence, in Unix milliseconds.</param>
-public sealed record PhoneLogEntry(long Number, double At, string? Code, string? Detail, int Count, double LastAt);
+/// <param name="LastAt">Device time of the last occurrence, in Unix milliseconds.</param>
+public sealed record DeviceLogEntry(long Number, double At, string? Code, string? Detail, int Count, double LastAt);
 
 /// <summary>
-/// Writes the lines of the phones into the log of the server (design 6.13), so that one file tells what happened on
+/// Writes the lines of the devices into the log of the server (design 6.13), so that one file tells what happened on
 /// all devices.
 /// </summary>
 /// <remarks>
 /// The lines come from outside, so nothing in them is trusted: a line break could fake a line of the server, and a
 /// long text could fill the disk.
 /// </remarks>
-public static partial class PhoneLog
+public static partial class DeviceLog
 {
-    /// <summary>Most lines taken from one request; the phone sends 100 at a time.</summary>
+    /// <summary>Most lines taken from one request; the device sends 100 at a time.</summary>
     public const int MaxEntries = 200;
 
-    /// <summary>Longest detail that is written; the phone cuts at the same length.</summary>
+    /// <summary>Longest detail that is written; the device cuts at the same length.</summary>
     public const int MaxDetailLength = 300;
 
     /// <summary>Category of the lines, so <c>[logging.loglevel]</c> can switch them on and off on their own.</summary>
-    public const string Category = "RunnersDesk.Phone";
+    public const string Category = "RunnersDesk.Device";
 
     /// <summary>Writes the lines that make sense and skips the others.</summary>
     /// <param name="loggers">Creates the logger of <see cref="Category"/>.</param>
-    /// <param name="time">Supplies the time zone, so phone times read like the times of the server log.</param>
-    /// <param name="deviceId">The phone the lines come from.</param>
+    /// <param name="time">Supplies the time zone, so device times read like the times of the server log.</param>
+    /// <param name="deviceId">The device the lines come from.</param>
     /// <param name="entries">The lines as received.</param>
-    public static void Write(ILoggerFactory loggers, TimeProvider time, Guid deviceId, IEnumerable<PhoneLogEntry?> entries)
+    public static void Write(ILoggerFactory loggers, TimeProvider time, Guid deviceId, IEnumerable<DeviceLogEntry?> entries)
     {
         ArgumentNullException.ThrowIfNull(loggers);
         ArgumentNullException.ThrowIfNull(time);
@@ -50,7 +50,7 @@ public static partial class PhoneLog
         var logger = loggers.CreateLogger(Category);
         foreach (var entry in entries.Take(MaxEntries))
         {
-            // Skipped without an error: the phone would only send the same line again and again.
+            // Skipped without an error: the device would only send the same line again and again.
             if (entry?.Code is not { } code || !CodePattern().IsMatch(code)
                 || Local(entry.At, time) is not { } at || Local(entry.LastAt, time) is not { } lastAt)
             {
@@ -69,7 +69,7 @@ public static partial class PhoneLog
         }
     }
 
-    /// <summary>Phone time as text in the time zone of the server; null if the number is no usable time.</summary>
+    /// <summary>Device time as text in the time zone of the server; null if the number is no usable time.</summary>
     private static string? Local(double unixMs, TimeProvider time)
     {
         // Years 2000 to 2100; also refuses NaN and infinity.
@@ -98,11 +98,11 @@ public static partial class PhoneLog
     private static partial Regex LineBreaking();
 
     /// <summary>Writes a line that happened once.</summary>
-    [LoggerMessage(Level = LogLevel.Information, Message = "Phone {DeviceId} #{Number} {PhoneTime} {Code} {Detail}")]
-    private static partial void Line(ILogger logger, Guid deviceId, long number, string phoneTime, string code, string detail);
+    [LoggerMessage(Level = LogLevel.Information, Message = "Device {DeviceId} #{Number} {DeviceTime} {Code} {Detail}")]
+    private static partial void Line(ILogger logger, Guid deviceId, long number, string deviceTime, string code, string detail);
 
     /// <summary>Writes a line that happened several times in a row.</summary>
-    [LoggerMessage(Level = LogLevel.Information, Message = "Phone {DeviceId} #{Number} {PhoneTime} {Code} {Detail} ({Count}x until {LastPhoneTime})")]
+    [LoggerMessage(Level = LogLevel.Information, Message = "Device {DeviceId} #{Number} {DeviceTime} {Code} {Detail} ({Count}x until {LastDeviceTime})")]
     private static partial void Repeated(
-        ILogger logger, Guid deviceId, long number, string phoneTime, string code, string detail, int count, string lastPhoneTime);
+        ILogger logger, Guid deviceId, long number, string deviceTime, string code, string detail, int count, string lastDeviceTime);
 }

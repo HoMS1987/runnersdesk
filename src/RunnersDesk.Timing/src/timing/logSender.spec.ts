@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createLogSender, type LogSender } from './logSender'
-import type { PhoneLog, UnsentEntry } from './phoneLog'
+import type { DeviceLog, UnsentEntry } from './deviceLog'
 
 /** A log with `count` lines that remembers what was marked as sent. */
 function fakeLog(count: number) {
@@ -8,7 +8,7 @@ function fakeLog(count: number) {
   const lines: UnsentEntry[] = Array.from({ length: count }, (_, i) => ({
     number: i + 1, at: 1, code: 'app.visible', detail: '', count: 1, lastAt: 1,
   }))
-  const log: PhoneLog = {
+  const log: DeviceLog = {
     add: () => {},
     text: () => Promise.resolve(''),
     close: () => {},
