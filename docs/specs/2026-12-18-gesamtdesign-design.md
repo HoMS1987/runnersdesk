@@ -419,7 +419,7 @@ Quellen: [tech-analyse.md](../tech-analyse.md), Abschnitt 3.3.
 - **Einladung, Änderungsprotokoll und Knopf „Sperren“** in Stufe 1 **[E]**, 23.12.2026 (A-115 bis A-117). Das Protokoll enthält keine Namen von Läufern.
 - **Sperre und Zeitnahme** **[E]**, 23.12.2026: Eine Sperre beeinträchtigt die Zeitnahme nie. Start, Zeiten und Startnummern gehen ohne Anmeldung weiter, auch nach einem Neustart; bei laufender Veranstaltung sperrt sich nichts von selbst (A-113, [ADR 0036](../adrs/0036-verfahren-der-verschluesselung.md)).
 - **Benutzer und Rollen [V]:** Auf dem Server hat jede Person eine eigene Anmeldung mit eigener Schlüsselhülle. Am Laptop
-  entscheidet der Verein, ob eine gemeinsame reicht **[E]** (A-82). Rollen: Vereinsadmin, Meldestelle, Zeitnahme, Auswertung. Zeitnahme-Handys
+  entscheidet der Verein, ob eine gemeinsame reicht **[E]** (A-82). Rollen: Vereinsverwaltung, Meldestelle, Auswertung, später erweiterbar **[E]**, 24.12.2026 ([Entwurf der Anmeldung](2026-12-24-anmeldung-design.md)). Zeitnahme-Handys
   brauchen keine Anmeldung, nur das Einladungstoken, und sehen keine Personendaten. Auf einem
   gemeinsamen Server legt in der Testphase der Betreiber Vereine an; Selbstregistrierung später.
 - **Wiederherstellungsschlüssel** zum Ausdrucken bei der Einrichtung **[V]**.
