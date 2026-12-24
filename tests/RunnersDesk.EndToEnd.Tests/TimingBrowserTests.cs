@@ -259,7 +259,7 @@ public sealed partial class TimingBrowserTests(BrowserFixture browser) : IClassF
         var phone = await OpenPhoneAsync(await NewContextAsync(), server);
         var admin = await (await NewContextAsync()).NewPageAsync();
         await admin.GotoAsync(new Uri(server.BaseAddress, "timing").ToString());
-        await Expect(admin.GetByRole(AriaRole.Heading, new() { Name = "Zeitnahme (Test)" })).ToBeVisibleAsync();
+        await Expect(admin.GetByRole(AriaRole.Heading, new() { Name = "Eingegangene Zeiten" })).ToBeVisibleAsync();
         await Expect(admin.GetByText("Noch keine Zeiten")).ToBeVisibleAsync();
 
         var port = server.Port;
