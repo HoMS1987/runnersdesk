@@ -4,12 +4,13 @@ Stand: 24.12.2026. **[E]** = vom Eigentümer entschieden, **[V]** = Vorschlag, *
 
 ## Auf einen Blick
 
-- Der Eigentümer findet den Entwurf gut (24.12.2026). Gebaut wird, sobald die fünf Fragen im letzten Abschnitt beantwortet sind.
+- Der Eigentümer findet den Entwurf gut und hat vier Fragen entschieden (24.12.2026). Seine Kommentare sind eingearbeitet; gebaut wird erst nach seiner Freigabe (letzter Abschnitt).
 - Beim ersten Start legt der Verein seinen Namen, die erste Person und ein Passwort an und druckt einen Schlüssel für den Notfall.
 - Wer nicht angemeldet ist, sieht nur die Anmeldeseite. Sicherungen, Einstellungen und der QR-Code sind damit geschützt.
 - Ein Computer, an dem sich schon jemand angemeldet hat, bleibt bekannt: Ist er gesperrt, läuft die Zeitnahme weiter, nur die Namen fehlen.
 - Handys merken von alldem nichts, sie behalten ihren Zugang über den QR-Code **[E]**.
-- Weitere Personen lädt die Vereinsverwaltung per Link oder QR-Code ein und gibt ihnen Aufgaben wie „Meldestelle“ **[E]**.
+- Zum Zeitnehmen braucht niemand einen Benutzer. Für alles andere lädt die Vereinsverwaltung Personen per Link oder QR-Code ein und gibt ihnen Aufgaben wie „Meldestelle“ **[E]**.
+- Auf einem Server richtet ein, wer zuerst kommt, wie bei anderen Programmen auch. Wer das absichern will, legt in der Konfiguration ein Einrichtungspasswort fest.
 - Umgesetzt wird in drei Schritten: erst Einrichten, Anmelden und Sperren, dann Benutzer, zuletzt die Besonderheiten eines Servers im Internet.
 
 ## Ziel
@@ -44,8 +45,9 @@ Umgesetzt werden damit A-81, A-82, A-84, A-112, A-113, A-115 und A-117. Das Verf
 
 - **Benutzername:** So heißt das Feld überall **[E]**, 24.12.2026. Der Vorname oder eine Aufgabe wie „Meldestelle“ genügt. Er steht lesbar in der Datenbank, weil das Programm ihn vor dem Anmelden braucht.
 - **Passwort:** Es ist beim Festlegen sichtbar und lässt sich verbergen **[V]**. Das erspart das zweite Eintippen. Darunter stehen Stärke und Tipp (A-112).
-- **Notfallschlüssel:** Er öffnet die Namen, wenn niemand mehr ein Passwort weiß. Erst wer die letzten fünf Zeichen eintippt, kommt weiter **[V]**. Bricht jemand vorher ab, zeigt der nächste Besuch einen neuen Schlüssel.
+- **Notfallschlüssel:** Er öffnet die Namen, wenn niemand mehr ein Passwort weiß. Erst wer die letzten fünf Zeichen eintippt, kommt weiter **[E]**, 24.12.2026. Bricht jemand vorher ab, zeigt der nächste Besuch einen neuen Schlüssel.
 - **Neuer Laptop:** „Aus Sicherung wiederherstellen“ steht gleich auf der ersten Seite. Danach gelten die Benutzer und Passwörter vom Tag der Sicherung.
+- **Auf einem Server** sieht der erste Start genauso aus. Einzelheiten stehen unter „Erster Start auf einem Server“.
 - **Schon genutzte Installation:** Nach dem Update erscheint dieselbe Seite. Geräte und Zeiten bleiben erhalten, verbundene Handys nehmen währenddessen weiter Zeiten.
 
 ### Anmelden
@@ -56,11 +58,34 @@ Ist das Passwort falsch, steht da nur „Benutzername oder Passwort stimmt nicht
 
 „Passwort vergessen?“ erklärt zwei Wege: Die Vereinsverwaltung schickt einen neuen Link, oder man gibt den Notfallschlüssel ein und wählt ein neues Passwort. Danach gibt es einen neuen Notfallschlüssel zum Ausdrucken.
 
+### Kopfzeile und Menü
+
+```
+┌──────────────────────────────────────────────────────────────────────────────┐
+│ R  SV Musterdorf  2 Geräte  Gesichert 09:07  09:41 Uhr  Einstellungen  ⚿ ☰ ? │
+└───────────────────────────────────────────────────────┬──────────────────────┤
+                                                        │ Alex                 │
+                                                        │ Vereinsverwaltung    │
+                                                        ├──────────────────────┤
+                                                        │ Passwort ändern      │
+                                                        │ Dunkles Design       │
+                                                        │ Über RunnersDesk     │
+                                                        │ Abmelden             │
+                                                        └──────────────────────┘
+```
+
+Damit die Kopfzeile nicht überladen wirkt, kommt für die Anmeldung nur ein Schloss dazu, und alles Seltene wandert in ein Menü **[V]**:
+
+- **Schloss:** Ein Klick sperrt sofort (A-117). Der Text „Sperren“ erscheint beim Darüberfahren und für Bildschirmleser.
+- **Menü ☰:** Oben steht, wer angemeldet ist und mit welchen Aufgaben. Darunter „Passwort ändern“, der Wechsel zwischen hell und dunkel, „Über RunnersDesk“ und „Abmelden“. Die Knöpfe für hell und dunkel und für „Über“ stehen dann nicht mehr in der Kopfzeile. Sie hat so einen Knopf weniger als ohne Menü.
+- **Direkt sichtbar bleiben** verbundene Geräte, letzte Sicherung, Uhrzeit, Einstellungen und das „?“, weil man sie am Lauftag braucht.
+- **Abmelden** sperrt und vergisst zusätzlich den Computer. Das ist für fremde oder geliehene Geräte gedacht. Am Laptop, auf dem RunnersDesk läuft, wirkt es wie Sperren.
+
 ### Sperren
 
 ```
 ┌─────────────────────────────────────────────────────────────────────────┐
-│ R  SV Musterdorf                    2 Geräte verbunden   09:41 Uhr   ?  │
+│ R  SV Musterdorf                2 Geräte verbunden   09:41 Uhr   ☰   ?  │
 ├─────────────────────────────────────────────────────────────────────────┤
 │ Gesperrt. Zeiten laufen weiter, Namen sind ausgeblendet.  [ Entsperren ]│
 │                                                                         │
@@ -69,30 +94,48 @@ Ist das Passwort falsch, steht da nur „Benutzername oder Passwort stimmt nicht
 └─────────────────────────────────────────────────────────────────────────┘
 ```
 
-Ein Klick auf „Sperren“ in der Kopfzeile genügt (A-117). Entsperren kann jede Person des Vereins mit ihrem Passwort. Gesperrt bleiben Übersicht und Zeitnahme bedienbar, ohne Namen. Auch ein Ersatzhandy lässt sich weiter verbinden **[V]**, sonst könnte ein kaputtes Handy am Lauftag die Zeitnahme doch aufhalten. Einstellungen und Sicherungen sind weg.
+Entsperren kann jede Person des Vereins mit ihrem Passwort. Gesperrt bleiben Übersicht und Zeitnahme bedienbar, ohne Namen. Einstellungen und Sicherungen sind weg.
+
+Ob sich am gesperrten Computer neue Handys verbinden lassen, stellt die Vereinsverwaltung ein **[E]**, 24.12.2026. Der Schalter steht unter Einstellungen › Benutzer. Voreingestellt ist „ja“ **[V]**, damit ein Ersatzhandy am Lauftag nie am Passwort scheitert. Wer den Laptop unbeaufsichtigt stehen lässt, schaltet es aus: Sonst könnte jemand im Vorbeigehen ein fremdes Handy verbinden. Es sieht nur Nummern und Zeiten und lässt sich wieder trennen.
 
 ### Benutzer
 
 Die Seite steht in den Einstellungen im Bereich „Benutzer“ und ist nur für die Vereinsverwaltung da.
 
 - **Einladen:** Benutzername und Aufgaben wählen, dann erscheint ein Link mit QR-Code. Er gilt einmal und sieben Tage. Sitzt die Person daneben, öffnet „Hier festlegen“ dieselbe Seite gleich am Laptop **[V]**.
-- **Aufgaben** sind Vereinsverwaltung, Meldestelle, Zeitnahme und Auswertung, auch mehrere zugleich. Zunächst unterscheidet das Programm nur zwischen Vereinsverwaltung und allen anderen, weil es die übrigen Seiten noch nicht gibt.
+- **Aufgaben:** Eine Person kann mehrere haben. Was jede darf, steht im nächsten Abschnitt. Zunächst unterscheidet das Programm nur zwischen Vereinsverwaltung und allen anderen, weil es die übrigen Seiten noch nicht gibt.
 - **Entfernen** beendet den Zugang sofort. Die letzte Person mit Vereinsverwaltung lässt sich nicht entfernen.
 - **Hinweis:** Verwaltet nur eine Person den Verein, rät die Seite zu einer zweiten.
 
+### Aufgaben
+
+| Aufgabe | Darf | Sieht von Läufern |
+|---|---|---|
+| Ohne Benutzer | Zeiten nehmen: am Handy mit QR-Code und am gesperrten Computer, dort auch starten und Startnummern erfassen | nur Startnummern |
+| Meldestelle | Anmeldungen aufnehmen und ändern, Startnummern vergeben, Zahlungen abhaken | Namen und Kontaktdaten |
+| Auswertung | Zeiten prüfen und korrigieren, Ergebnisse und Urkunden erstellen | Namen, keine Kontaktdaten |
+| Vereinsverwaltung | alles, auch Benutzer, Einstellungen, Sicherungen und Löschen | alles |
+
+- **Eine Aufgabe „Zeitnahme“ entfällt [V].** Wer Zeiten nimmt, braucht keinen Benutzer, und das Prüfen und Korrigieren gehört zur Auswertung. A-82 nennt sie noch und wird nach der Freigabe angepasst, ebenso das Gesamtdesign.
+- **Wo das in der Software steht:** Beim Einladen und Bearbeiten steht neben jeder Aufgabe ein Satz, was sie darf. Das „?“ auf der Seite „Benutzer“ zeigt die Tabelle. Im Menü sieht jede Person ihre eigenen Aufgaben.
+- Was es noch nicht gibt, etwa Anmeldungen und Urkunden, bekommt seine Rechte zusammen mit der Funktion. Die Tabelle legt nur fest, wohin es gehört.
+
 ## Wer was darf
+
+Diese Tabelle zeigt den Zugriff nach Schritt 1 und 2. Die Unterschiede zwischen Meldestelle und Auswertung kommen mit deren Seiten.
+
 
 | | Unbekannter Browser | Bekannter Computer, gesperrt | Angemeldet | Vereinsverwaltung |
 |---|---|---|---|---|
 | Anmelden, Einladung annehmen | ja | ja | ja | ja |
 | Eingegangene Zeiten, später Start und Startnummern | nein | ja | ja | ja |
 | Namen von Läufern (später) | nein | nein | ja | ja |
-| Neue Geräte verbinden (QR-Code) | nein | ja | ja | ja |
+| Neue Geräte verbinden (QR-Code) | nein | einstellbar, sonst ja | ja | ja |
 | Geräte umbenennen und trennen, neuer Code | nein | nein | ja | ja |
 | Sicherungen, Einstellungen, Benutzer | nein | nein | nein | ja |
 
 - **Handys** brauchen keine Anmeldung und behalten ihren eigenen Schlüssel ([ADR 0040](../adrs/0040-zugang-der-handys-per-qr-code.md)).
-- **Der Laptop selbst gilt immer als bekannt [V].** Vergisst am Lauftag jemand das Passwort oder löscht den Browserverlauf, geht die Zeitnahme an diesem Laptop trotzdem. Wer davorsitzt, hätte ohnehin Zugriff auf die Dateien.
+- **Der Laptop selbst gilt immer als bekannt [E]**, 24.12.2026. Vergisst am Lauftag jemand das Passwort oder löscht den Browserverlauf, geht die Zeitnahme an diesem Laptop trotzdem. Wer davorsitzt, hätte ohnehin Zugriff auf die Dateien.
 - **Stand der Sicherung** in der Kopfzeile sehen alle Angemeldeten, die Seite dazu nur die Vereinsverwaltung.
 
 ## Wie es funktioniert
@@ -102,16 +145,27 @@ Die Seite steht in den Einstellungen im Bereich „Benutzer“ und ist nur für 
 - **Ende einer Anmeldung [V]:** Zwölf Stunden, nachdem die letzte Seite geschlossen wurde. Eine offene Seite meldet sich nie von selbst ab. Die Ruhesperre für den Server und die Ausnahme „Veranstaltung läuft“ kommen mit den Veranstaltungen.
 - **Jede Adresse des Servers ist gesperrt, solange sie nicht ausdrücklich freigegeben ist.** Ein Test geht alle Adressen durch und vergleicht sie mit der Tabelle oben. Eine neue Adresse ohne Eintrag lässt ihn scheitern.
 - **Laptop oder Server:** Davon hängen die Mindestlänge (8 oder 15 Zeichen **[E]**) und die Sonderstellung des Laptops ab. Das Programm hält sich für einen Laptop, bis der Betreiber es anders einstellt; Container-Image und Helm-Chart setzen „Server“ von selbst **[V]**. Hinter einem Reverse Proxy sähe sonst jeder Besucher wie der Laptop selbst aus.
-- **Erster Start auf einem Server:** Ohne Schutz könnte ein Fremder die Einrichtung übernehmen. Dort fragt die erste Seite deshalb nach einem Code, der im Protokoll des Servers steht oder in der Konfiguration festgelegt ist **[V]**.
 - **Wiederherstellen einer Sicherung** beendet alle Anmeldungen. Der Dialog sagt dann zusätzlich, dass die Passwörter vom Tag der Sicherung gelten. Auf einem leeren Programm geht es ohne Anmeldung, weil es nichts zu überschreiben gibt.
 - **Häufige Passwörter:** Der Server vergleicht mit einer mitgelieferten Liste, zum Beispiel aus [SecLists](https://github.com/danielmiessler/SecLists) (MIT). Die Anzeige der Stärke übernimmt [zxcvbn-ts](https://www.npmjs.com/package/@zxcvbn-ts/core) (MIT) mit deutschem und englischem Wörterbuch. Es wird nur beim Festlegen eines Passworts geladen. Wie groß das wird, ist noch zu messen **[O]**.
 - **Tabellen:** `Users`, `KeyEnvelopes` (Hüllen für Passwort, Einladung und Notfall) und `KnownBrowsers`, alle einem Verein zugeordnet.
 
+## Erster Start auf einem Server
+
+Wer die Seite zuerst öffnet, richtet den Verein ein, genau wie am Laptop **[V]**. Das ist üblich und braucht keine Erklärung.
+
+- **Risiko:** Ist der Server schon aus dem Internet erreichbar, könnte ein Fremder schneller sein. Verloren geht dabei nichts, denn die Datenbank ist noch leer: Der Betreiber sieht statt der Einrichtung die Anmeldeseite, leert die Datenbank und fängt neu an. Anders ist es bei einem Server, der vor dem Update schon genutzt wurde: Dort lägen Zeiten offen, deshalb gehört das Einrichtungspasswort vor dem Update gesetzt.
+- **Einrichtungspasswort, freiwillig:** Steht in der Konfiguration `setup_password` im Abschnitt `[server]` oder die Umgebungsvariable `RUNNERSDESK_SERVER__SETUP_PASSWORD`, fragt die erste Seite zusätzlich danach. Das gilt auch für „Aus Sicherung wiederherstellen“. Nach dem Einrichten ist der Wert wirkungslos und kann weg.
+- **Es ist nicht das Passwort der ersten Person.** Dieses wählt sie selbst. Sonst stünde ein gültiges Passwort dauerhaft in einer Datei, und niemand bekäme den Notfallschlüssel zu sehen.
+- **Hinweis:** Solange nichts eingerichtet ist und kein Einrichtungspasswort gesetzt ist, steht im Protokoll des Servers eine Warnung. Die Anleitung empfiehlt, zuerst im eigenen Netz einzurichten oder das Passwort zu setzen.
+- **HTTPS:** Weil ein Server Passwörter nur über HTTPS annimmt, gilt das auch für das Einrichten im eigenen Netz. Ohne HTTPS sagt die Seite, was zu tun ist.
+
+So machen es andere: [Nextcloud](https://hub.docker.com/_/nextcloud) und [Paperless-ngx](https://docs.paperless-ngx.com/configuration/) übernehmen Name und Passwort der ersten Person auf Wunsch aus der Konfiguration. [Portainer](https://docs.portainer.io/faqs/installing/i-just-installed-portainer-but-i-cant-access-the-ui-how-do-i-fix-this) lässt den ersten Besucher einrichten, schließt aber nach fünf Minuten und muss dann neu gestartet werden.
+
 ## Grenzen
 
-- **Ohne HTTPS kann im selben WLAN jemand das Passwort mitlesen,** wenn man sich von einem anderen Computer oder Tablet aus anmeldet. Am Laptop selbst besteht das Problem nicht, dort verlässt nichts den Rechner. Handys brauchen kein Passwort.
+- **Ohne HTTPS kann im selben WLAN jemand das Passwort mitlesen,** wenn man sich von einem anderen Computer oder Tablet aus anmeldet. Am Laptop ist das erlaubt, mit einem deutlichen Hinweis auf der Anmeldeseite; ein Server lehnt es ab **[E]**, 24.12.2026. Wer direkt am Laptop sitzt, hat das Problem nicht, dort verlässt nichts den Rechner. Handys brauchen kein Passwort.
 - Wer den Laptop stiehlt, kann Passwörter ohne Wartezeit durchprobieren. Dagegen hilft nur ein gutes Passwort ([ADR 0036](../adrs/0036-verfahren-der-verschluesselung.md)).
-- Wer an einem gesperrten Laptop sitzt, sieht Startnummern und Zeiten, kann ein Handy verbinden und später auch einen Start auslösen. Das ist gewollt **[E]**: Eine verlorene Zeit wiegt schwerer.
+- Wer an einem gesperrten Laptop sitzt, sieht Startnummern und Zeiten, kann je nach Einstellung ein Handy verbinden und später auch einen Start auslösen. Das ist gewollt **[E]**: Eine verlorene Zeit wiegt schwerer.
 
 ## Verworfene Varianten
 
@@ -120,20 +174,24 @@ Die Seite steht in den Einstellungen im Bereich „Benutzer“ und ist nur für 
 | Gesperrt heißt: nur die Anmeldeseite | widerspricht A-113, am Lauftag könnte ein vergessenes Passwort die Zeitnahme aufhalten |
 | Liste aller Benutzernamen auf der Anmeldeseite | bequemer, zeigt aber jedem im Netz, wer mitarbeitet |
 | Datenschlüssel nach dem Neustart automatisch öffnen | dafür müsste er lesbar auf der Festplatte liegen, die Verschlüsselung wäre wertlos |
+| Beim ersten Start ein Code aus dem Protokoll des Servers | sicher, aber umständlich: Wer nur eine Webseite bedient, kommt an das Protokoll nicht heran |
+| „Sperren“ mit Text in der Kopfzeile | überlädt sie, neben Geräten, Sicherung, Uhrzeit und Einstellungen |
+| Auch die Einstellungen ins Menü | spart noch einen Knopf, versteckt aber etwas, das am Anfang oft gebraucht wird |
 | Fertige Benutzerverwaltung (ASP.NET Core Identity) | speichert einen eigenen Passwort-Hash neben der Hülle und kennt keinen Datenschlüssel; wir bräuchten nur einen kleinen Teil davon |
 
 ## Umsetzung
 
-1. **Einrichten, Anmelden, Sperren:** alle Adressen geschützt, Notfallschlüssel, Laptop oder Server. Danach kann niemand Fremdes mehr an die Sicherungen.
-2. **Benutzer:** einladen, Aufgaben, Passwort ändern, vergessenes Passwort und Notfallschlüssel einlösen, eigene Regeln für Passwörter.
-3. **Server:** Code beim ersten Start, Bremse gegen Durchprobieren, Einstellungen in Image und Chart. Dieser Schritt muss fertig sein, bevor ein Server aus dem Internet erreichbar ist.
+1. **Einrichten, Anmelden, Sperren:** Schloss und Menü in der Kopfzeile, alle Adressen geschützt, Notfallschlüssel, Laptop oder Server. Danach kann niemand Fremdes mehr an die Sicherungen.
+2. **Benutzer:** einladen, Aufgaben mit Erklärung, Schalter für neue Handys, Passwort ändern, vergessenes Passwort und Notfallschlüssel einlösen, eigene Regeln für Passwörter.
+3. **Server:** Einrichtungspasswort, Anmelden nur über HTTPS, Bremse gegen Durchprobieren, Einstellungen in Image und Chart. Dieser Schritt muss fertig sein, bevor ein Server aus dem Internet erreichbar ist.
 
 Jeder Schritt ist ein eigener PR. Bis Schritt 3 bleibt RunnersDesk im vertrauten Netz, auch auf dem Cluster.
 
 ## Offene Fragen
 
-1. **Notfallschlüssel:** Müssen die letzten fünf Zeichen eingetippt werden, bevor es weitergeht? Vorschlag: ja. Die Alternative ist „Später“ mit einer Erinnerung in der Übersicht; bequemer, aber dann fehlt der Zettel vielleicht, wenn er gebraucht wird.
-2. **Anmelden ohne HTTPS von einem anderen Gerät im WLAN:** erlauben mit deutlichem Hinweis oder ablehnen? Vorschlag: am Laptop-Betrieb erlauben mit Hinweis, auf einem Server ablehnen.
-3. **Der Laptop selbst gilt immer als bekannt,** auch ohne frühere Anmeldung. Passt das?
-4. **Neue Handys auch am gesperrten Laptop verbinden?** Vorschlag: ja, damit ein Ersatzhandy nie am Passwort scheitert. Der Preis: Wer am unbeaufsichtigten Laptop vorbeikommt, könnte ein fremdes Handy verbinden. Es sieht nur Nummern und Zeiten und lässt sich wieder trennen.
-5. **Freigabe:** Darf Schritt 1 so gebaut werden?
+Entschieden am 24.12.2026 **[E]**: Die letzten fünf Zeichen des Notfallschlüssels müssen eingetippt werden. Ohne HTTPS ist das Anmelden am Laptop-Betrieb erlaubt, auf einem Server nicht. Der Laptop selbst gilt immer als bekannt. Ob ein gesperrter Computer neue Handys verbinden darf, ist einstellbar.
+
+1. **Kopfzeile:** Schloss als Symbol, alles Seltene ins Menü ☰. Passt das?
+2. **Aufgaben:** „Zeitnahme“ entfällt, es bleiben Meldestelle, Auswertung und Vereinsverwaltung. Passt die Aufteilung?
+3. **Erster Start auf einem Server:** Der erste Besucher richtet ein, das Einrichtungspasswort ist freiwillig. Passt das?
+4. **Freigabe:** Darf Schritt 1 so gebaut werden?
