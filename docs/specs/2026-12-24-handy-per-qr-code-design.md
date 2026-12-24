@@ -10,7 +10,7 @@ Stand: 24.12.2026. **[E]** = vom Eigentümer entschieden, **[V]** = Vorschlag, *
 - Jedes Handy bekommt beim Verbinden einen eigenen Schlüssel. Ein neuer Code sperrt deshalb niemanden aus, und ein einzelnes Handy lässt sich trennen.
 - Bis es die Anmeldung gibt, sieht jeder den QR-Code, der die Hauptseite öffnen kann. Vorher gehört RunnersDesk deshalb nur in ein vertrautes Netz.
 - Jedes Handy bekommt beim Verbinden eine Nummer, die am Laptop und am Handy steht. Am Laptop kann man ihm einen Namen geben.
-- Die Android-App öffnet sich über einen Knopf auf der Seite, die der QR-Code zeigt. Eine Kamera in der App ist nicht nötig.
+- Die Android-App öffnet sich über einen Knopf auf der Seite, die der QR-Code zeigt, und übernimmt dort Nummer und Namen. Eine Kamera in der App ist nicht nötig.
 - Der Eigentümer hat am 24.12.2026 alle Fragen entschieden (Abschnitt „Entscheidungen“).
 
 ## Ziel
@@ -50,7 +50,7 @@ Heute tippt der Helfer eine Adresse ein, und der Server nimmt Zeiten von jedem a
 
 **Handy mit Browser:** scannen, Link antippen, fertig. Die Zeitnahme zeigt „Verbunden“.
 
-**Handy mit Android-App:** scannen, Link antippen, auf der Seite „In der App öffnen“ antippen. Die App übernimmt Adresse und Zugang. Der Knopf erscheint nur auf Android.
+**Handy mit Android-App:** scannen, Link antippen, auf der Seite „In der App öffnen“ antippen. Die App übernimmt Adresse und Zugang. Der Knopf erscheint nur auf Android. Fehlt die App, kommt die Seite zurück und sagt das; die Zeitnahme geht dann im Browser weiter.
 
 **Von Hand:** Fehlt der Zugang, zeigt die Zeitnahme ein Feld für den Code. In der App stehen dort Adresse und Code.
 
@@ -62,7 +62,8 @@ Heute tippt der Helfer eine Adresse ein, und der Server nimmt Zeiten von jedem a
 - **QR-Code:** `http://192.168.2.80:5080/t/#c=K7QF2M9XPT`. Was hinter dem `#` steht, schickt der Browser nicht an den Server, deshalb landet es nicht im Protokoll. Die Seite entfernt es nach dem Verbinden aus der Adresszeile.
 - **Verbinden:** Das Handy schickt den Code einmal an den Server und bekommt einen eigenen zufälligen Schlüssel (256 Bit). Der Server speichert davon nur den Hashwert.
 - **Im Browser** liegt der Schlüssel in einem Cookie, das Skripte nicht lesen können (`HttpOnly`, `SameSite=Strict`, über HTTPS auch `Secure`). Das ist auf dem iPhone entscheidend: Beim Ablegen auf dem Home-Bildschirm übernimmt die Web-App ab iOS 17.2 die Cookies aus Safari, aber keinen anderen Speicher ([WebKit](https://webkit.org/blog/14787/webkit-features-in-safari-17-2/)).
-- **In der App** wird der Schlüssel gespeichert und bei jeder Anfrage mitgeschickt (`Authorization`), weil die Seite dort nicht vom Server kommt.
+- **In der App** wird der Schlüssel gespeichert und bei jeder Anfrage mitgeschickt (`Authorization`), weil die Seite dort nicht vom Server kommt. Er geht nur an den Server, der ihn vergeben hat.
+- **Vom Browser in die App:** Der Knopf ist ein Link der Form `intent://join?server=…&code=…`, den nur die App `com.runnersdesk` annimmt. Er nennt auch die Kennung des Browsers, damit dasselbe Handy am Laptop nicht zweimal erscheint: Die App übernimmt Nummer und Namen, der Zugang des Browsers endet **[V]**. Warten im Browser noch Zeiten, behält er seinen Zugang, denn nur er kann sie senden. Dann stehen vorerst beide in der Liste.
 - **Geschützt** sind Zeiten senden, Uhrabgleich und Protokoll des Handys. Ohne gültigen Schlüssel antwortet der Server mit 401. Für das Handy ist das ein Fehlversuch wie jeder andere, die Zeiten bleiben auf „gespeichert“.
 - **Adresse im QR-Code:** Ist die Seite am Laptop über eine Netzadresse oder einen Namen geöffnet, wird genau diese verwendet. Ist sie über `localhost` geöffnet, schlägt der Server die Adressen seiner Netzwerke vor, zuerst die mit Verbindung zum Router. Bei mehreren gibt es eine Auswahl.
 
@@ -87,7 +88,8 @@ Vom Eigentümer am 24.12.2026 entschieden **[E]**:
 | Laptop bekommt eine andere Adresse | Neu scannen. In der App bleiben alle Zeiten sichtbar; im Browser gehören sie zur alten Adresse, das ist heute schon so |
 | Handy scannt den Code zweimal | Es bekommt einen neuen Schlüssel, die gespeicherten Zeiten bleiben |
 | Ein Fremder hat den Code fotografiert | „Neuer Code“ und das fremde Handy trennen. Seine Zeiten bleiben gespeichert und sind am Gerät erkennbar |
-| Handy ist beim Scannen in der App offline | Die App merkt sich den Code und verbindet sich, sobald der Laptop erreichbar ist |
+| Handy ist beim Scannen in der App offline | Die App merkt sich den Code und verbindet sich, sobald der Laptop erreichbar ist, auch nach einem Neustart der App |
+| Android beendet die App und startet sie wieder | Der alte Link zählt nicht noch einmal, die App nutzt ihren Schlüssel |
 
 ## Ansätze
 
