@@ -23,8 +23,8 @@ export interface LogSenderOptions {
   maySend: () => Promise<boolean>
   /** Server address in the Android app; omitted in the browser. */
   baseUrl?: string
-  /** HTTP function that knows the access of the phone; defaults to `globalThis.fetch`. */
-  fetch?: typeof fetch
+  /** HTTP function that knows the access of the phone; without the access the server refuses the log. */
+  fetch: typeof fetch
 }
 
 /** Sends the log to the laptop in the background. */
@@ -39,8 +39,7 @@ export interface LogSender {
  * @remarks A failure is neither shown nor logged: the next round tries again, and a line about it would be a new line
  * to send. If only the answer is lost, the laptop gets the same lines twice; their numbers show it.
  */
-export function createLogSender({ log, deviceId, maySend, baseUrl = '', ...options }: LogSenderOptions): LogSender {
-  const doFetch: typeof fetch = options.fetch ?? ((...args) => globalThis.fetch(...args))
+export function createLogSender({ log, deviceId, maySend, baseUrl = '', fetch }: LogSenderOptions): LogSender {
   const stopped = new AbortController()
   let timer: ReturnType<typeof setTimeout> | undefined
 
@@ -54,7 +53,7 @@ export function createLogSender({ log, deviceId, maySend, baseUrl = '', ...optio
       const timeout = setTimeout(abort, REQUEST_TIMEOUT_MS)
       stopped.signal.addEventListener('abort', abort)
       try {
-        const response = await doFetch(apiUrl(baseUrl, LOG_URL), {
+        const response = await fetch(apiUrl(baseUrl, LOG_URL), {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ deviceId, entries }),

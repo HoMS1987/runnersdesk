@@ -44,6 +44,7 @@
   "openApp": {
     "text": "Hast du die App RunnersDesk auf diesem Gerät? Dann nimm die Zeiten dort.",
     "button": "In der App öffnen",
+    "waiting": "Hier sind noch nicht alle Zeiten übertragen. Danach kannst du in die App wechseln.",
     "missing": "Die App ist auf diesem Gerät nicht installiert. Du kannst die Zeiten hier im Browser nehmen."
   },
   "tap": {

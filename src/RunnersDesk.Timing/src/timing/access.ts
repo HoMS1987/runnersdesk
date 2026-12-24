@@ -58,9 +58,9 @@ export interface Access {
   /**
    * Joins with a code; replaces a code that is still waiting.
    *
-   * @param takesOverFrom Id of the browser on the same phone whose place the app takes.
+   * @param sameDeviceAs Id under which the browser on the same phone has joined, so that both count as one device.
    */
-  join(code: string, takesOverFrom?: string): void
+  join(code: string, sameDeviceAs?: string): void
   /** `fetch` for everything the phone sends; notices from the answers whether the phone has access. */
   readonly fetch: typeof fetch
   /** Ends all attempts. */
@@ -82,7 +82,7 @@ export function createAccess({ deviceId, kind, baseUrl = '', onChange, onLabel, 
     onChange?.()
   }
 
-  async function attempt(code: string, takesOverFrom: string | undefined, current: number): Promise<void> {
+  async function attempt(code: string, sameDeviceAs: string | undefined, current: number): Promise<void> {
     const controller = (request = new AbortController())
     const timeout = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS)
     let status = 0
@@ -92,7 +92,7 @@ export function createAccess({ deviceId, kind, baseUrl = '', onChange, onLabel, 
       const response = await globalThis.fetch(apiUrl(baseUrl, JOIN_URL), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ code, deviceId, keyInBody: appKey !== undefined, kind, takesOverFrom }),
+        body: JSON.stringify({ code, deviceId, keyInBody: appKey !== undefined, kind, sameDeviceAs }),
         signal: controller.signal,
       })
       status = response.status
@@ -118,7 +118,7 @@ export function createAccess({ deviceId, kind, baseUrl = '', onChange, onLabel, 
       set('ok')
     }
     else if (status === 403) set('wrongCode')
-    else timer = setTimeout(() => void attempt(code, takesOverFrom, current), RETRY_MS)
+    else timer = setTimeout(() => void attempt(code, sameDeviceAs, current), RETRY_MS)
   }
 
   /** Forgets a waiting code. */
@@ -132,18 +132,20 @@ export function createAccess({ deviceId, kind, baseUrl = '', onChange, onLabel, 
     get state() {
       return state
     },
-    join(code, takesOverFrom) {
+    join(code, sameDeviceAs) {
       cancel()
       set('joining')
-      void attempt(code, takesOverFrom, generation)
+      void attempt(code, sameDeviceAs, generation)
     },
     async fetch(input, init) {
       const headers = new Headers(init?.headers)
-      if (key) headers.set('Authorization', `Bearer ${key}`)
+      const usedKey = key
+      if (usedKey) headers.set('Authorization', `Bearer ${usedKey}`)
       const response = await globalThis.fetch(input, { ...init, headers })
       // While a code is waiting or was refused, that message matters more than a request that failed for the same reason.
       if (response.status === 401) {
-        if (state === 'unknown' || state === 'ok') set('missing')
+        // A late answer to the key before says nothing about the new one.
+        if ((state === 'unknown' || state === 'ok') && usedKey === key) set('missing')
       } else if (response.ok && state !== 'joining') {
         set('ok')
       }

@@ -4,7 +4,7 @@ import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import ConnectedDevices from './ConnectedDevices.vue'
 import { offsetSeconds } from './i18n'
-import { useDeviceLabel, type DeviceView } from './devices'
+import { mergeByNumber, useDeviceLabel, type DeviceView } from './devices'
 
 /** Precision of a server time (Spec 6.4): Exact = measured clock, Approximate = estimated, Unsynced = no clock sample. */
 type Precision = 'Exact' | 'Approximate' | 'Unsynced'
@@ -205,7 +205,7 @@ const hasTaps = computed(() => (overview.value?.taps.length ?? 0) > 0)
     <h2>{{ t('live.heading') }}</h2>
     <p v-if="loadFailed" role="alert">{{ t('live.loadFailed') }}</p>
     <ul v-if="overview?.devices.length">
-      <li v-for="device in overview.devices" :key="device.deviceId">{{ deviceLine(device) }}</li>
+      <li v-for="device in mergeByNumber(overview.devices)" :key="device.number ?? device.deviceId">{{ deviceLine(device) }}</li>
     </ul>
     <table v-if="hasTaps">
       <thead>

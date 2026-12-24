@@ -61,10 +61,10 @@ describe('access', () => {
     await access.fetch('/api/clock')
     expect(authorization(0)).toBeNull()
 
-    access.join(code, 'browser')
+    access.join(code, 'browser-id')
     await vi.advanceTimersByTimeAsync(0)
     expect(JSON.parse(fetch.mock.calls[1][1]!.body as string))
-      .toEqual({ code, deviceId: 'app', keyInBody: true, kind: 'Android', takesOverFrom: 'browser' })
+      .toEqual({ code, deviceId: 'app', keyInBody: true, kind: 'Android', sameDeviceAs: 'browser-id' })
     expect(saved).toEqual(['secret'])
     await access.fetch('/api/clock', { method: 'POST', headers: { 'Content-Type': 'application/json' } })
     expect(authorization(2)).toBe('Bearer secret')
@@ -73,6 +73,21 @@ describe('access', () => {
     const next = createAccess({ deviceId: 'app', kind: 'Android', appKey: { current: 'kept', save: () => {} } })
     await next.fetch('/api/clock')
     expect(authorization(3)).toBe('Bearer kept')
+  })
+
+  // Scanning again while connected ends the old key, and a request may still be on its way with it.
+  it('takes a late refusal of the old key not for a missing access', async () => {
+    let answerOld: (r: Response) => void = () => {}
+    vi.stubGlobal('fetch', vi.fn((url: string) => url.endsWith('/join')
+      ? Promise.resolve(new Response(JSON.stringify({ key: 'new' })))
+      : new Promise<Response>((resolve) => (answerOld = resolve))))
+    const access = createAccess({ deviceId: 'app', kind: 'Android', appKey: { current: 'old', save: () => {} } })
+    const late = access.fetch('/api/clock')
+    access.join(code)
+    await vi.advanceTimersByTimeAsync(0)
+    answerOld(status(401))
+    await late
+    expect(access.state).toBe('ok')
   })
 
   // Without the key the app would believe that it is connected while the server refuses all its times.

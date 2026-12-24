@@ -188,7 +188,7 @@ describe('App', () => {
     return readAppLink(link.attributes('href')!.replace(/^intent:/, 'com.runnersdesk:').replace(/#Intent;.*$/, ''))
   }
 
-  it('offers the app on Android after the code and hands over server, code and its own place', async () => {
+  it('offers the app on Android after the code and hands over server, code and its own id', async () => {
     browser(android)
     const behaviour: Behaviour = { access: false }
     const fetch = stubServer(behaviour)
@@ -200,15 +200,17 @@ describe('App', () => {
     await vi.waitFor(() => expect(handedOver(a)).toBeDefined())
     const join = fetch.mock.calls.find(([url]) => String(url).endsWith('/join'))!
     const { deviceId } = JSON.parse(join[1]!.body as string) as { deviceId: string }
-    await vi.waitFor(() => expect(handedOver(a)).toEqual({ server: window.location.origin, code: joinCode, takesOverFrom: deviceId }))
+    await vi.waitFor(() => expect(handedOver(a)).toEqual({ server: window.location.origin, code: joinCode, sameDeviceAs: deviceId }))
 
-    // A time that waits here can only go out with the access of the browser.
+    // A time that waits here can only go out from here, so the helper should not leave yet.
     behaviour.offline = true
     await tapButton(a)
-    await vi.waitFor(() => expect(handedOver(a)).toEqual({ server: window.location.origin, code: joinCode }))
+    await vi.waitFor(() => expect(handedOver(a)).toBeUndefined())
+    expect(a.text()).toContain('Hier sind noch nicht alle Zeiten übertragen')
   })
 
   it('does not offer the app elsewhere or with a wrong code', async () => {
+    browser('Mozilla/5.0 (iPhone; CPU iPhone OS 26_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 Mobile/15E148 Safari/604.1')
     stubServer({ access: false })
     history.replaceState(null, '', `/t/#c=${joinCode}`)
     const a = await open()
@@ -234,6 +236,10 @@ describe('App', () => {
     expect(handedOver(a)).toBeUndefined()
     expect(window.location.hash).toBe('')
     await vi.waitFor(() => expect(a.get('.connection').text()).toContain('Verbunden'))
+
+    // Installed in the meantime and scanned again.
+    window.location.hash = `#c=${joinCode}`
+    await vi.waitFor(() => expect(handedOver(a)).toBeDefined())
   })
 
   // The helper reads it out, so it has to be the same as on the laptop, also without a connection after a restart.
@@ -841,9 +847,10 @@ describe('App in the Android app', () => {
   }
 
   const server = 'http://192.168.1.20:5080'
-  const link = `com.runnersdesk://join?server=${encodeURIComponent(server)}&code=${joinCode}&from=browser-id`
+  const browserId = '01a29992-1111-7000-8000-000000000001'
+  const link = `com.runnersdesk://join?server=${encodeURIComponent(server)}&code=${joinCode}&device=${browserId}`
 
-  it('joins with the link from the browser, takes its place and sends the waiting time with the key', async () => {
+  it('joins with the link from the browser as the same device and sends the waiting time with the key', async () => {
     const fetchStub = stubServer({ appKey: 'secret', device: { number: 2, name: null } })
     const a = await open()
     await a.get('button.tap').trigger('click')
@@ -855,7 +862,7 @@ describe('App in the Android app', () => {
     expect(a.get('.device').text()).toBe('Gerät 2')
     const joins = fetchStub.mock.calls.filter(([url]) => String(url) === `${server}/api/timing/join`)
     expect(joins.map(([, init]) => JSON.parse(init!.body as string))).toEqual([
-      expect.objectContaining({ code: joinCode, keyInBody: true, takesOverFrom: 'browser-id' }),
+      expect.objectContaining({ code: joinCode, keyInBody: true, sameDeviceAs: browserId }),
     ])
   })
 
@@ -909,7 +916,7 @@ describe('App in the Android app', () => {
 
   // The key belongs to one server; another one must neither see it nor be believed to know the app.
   it('does not send the key to another server', async () => {
-    const fetchStub = stubServer({ appKey: 'secret', clock: true })
+    const fetchStub = stubServer({ appKey: 'secret', clock: true, device: { number: 2, name: null } })
     const a = await open()
     openLink!(link)
     await vi.waitFor(() => expect(a.get('.connection').text()).toContain('Verbunden'))
@@ -922,6 +929,57 @@ describe('App in the Android app', () => {
       .map(([, init]) => new Headers(init?.headers).get('Authorization'))
     expect(keys.length).toBeGreaterThan(0)
     expect(new Set(keys)).toEqual(new Set([null]))
+    // "Gerät 2" is what the other server calls it.
+    expect(a.find('.device').exists()).toBe(false)
+    expect(localStorage.getItem('runnersdesk.device')).toBeNull()
+  })
+
+  // The helper gave up on the first laptop; coming back to it later must not use the old code.
+  it('forgets a waiting code when the helper chooses another server', async () => {
+    const fetchStub = stubServer({ offline: true, appKey: 'secret' })
+    const a = await open()
+    openLink!(link)
+    const joins = () => calledUrls(fetchStub).filter((url) => url.endsWith('/join')).length
+    await vi.waitFor(() => expect(joins()).toBe(1))
+    for (const address of ['10.0.0.5', '192.168.1.20:5080']) {
+      await a.get('button.change-server').trigger('click')
+      await enterAddress(a, address)
+    }
+    await a.get('button.tap').trigger('click')
+    await vi.waitFor(() => expect(a.findAll('li')).toHaveLength(1))
+    expect(joins()).toBe(1)
+  })
+
+  it('scans another laptop, or the same one again, and gets the new key each time', async () => {
+    const behaviour: Behaviour = { appKey: 'first' }
+    const fetchStub = stubServer(behaviour)
+    const a = await open()
+    openLink!(link)
+    const sent = async (count: number) => {
+      await a.get('button.tap').trigger('click')
+      await vi.waitFor(() => expect(a.findAll('li').filter((li) => li.text().includes('übertragen'))).toHaveLength(count))
+      const [url, init] = fetchStub.mock.calls.filter(([u]) => String(u).endsWith('/events')).at(-1)!
+      return [String(url), new Headers(init?.headers).get('Authorization')]
+    }
+    await sent(1)
+    behaviour.appKey = 'second'
+    openLink!(link)
+    expect(await sent(2)).toEqual([`${server}/api/timing/events`, 'Bearer second'])
+    behaviour.appKey = 'third'
+    openLink!(link.replace(encodeURIComponent(server), encodeURIComponent('http://10.0.0.5:5080')))
+    expect(await sent(3)).toEqual(['http://10.0.0.5:5080/api/timing/events', 'Bearer third'])
+  })
+
+  // Only the next start suffers; the times of today must go out.
+  it('joins even if the app cannot store address, code and key', async () => {
+    const storage = memoryStorage()
+    vi.stubGlobal('localStorage', { ...storage, setItem: () => { throw new Error('full') } })
+    stubServer({ appKey: 'secret' })
+    const a = await open()
+    openLink!(link)
+    await a.get('button.tap').trigger('click')
+    await vi.waitFor(() => expect(a.get('li').text()).toContain('übertragen'))
+    expect(a.find('form.join').exists()).toBe(false)
   })
 
   /** URLs of all calls the fake server received. */

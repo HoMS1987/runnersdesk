@@ -27,7 +27,7 @@ public enum DeviceKind
 
 /// <summary>What people call a device: a number it gets on joining, and a name somebody may give it on the laptop.</summary>
 /// <remarks>
-/// Rows are never deleted, so a number is never given to a second device and times never appear under the wrong one.
+/// Rows are never deleted, so times never appear under the number of another device.
 /// </remarks>
 public sealed class Device
 {

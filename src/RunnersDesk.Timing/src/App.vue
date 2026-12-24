@@ -21,7 +21,7 @@ import { createLocalNetworkAccess, isLocalServer, type LocalAccessState, type Lo
 import { createNetworkBinding, type NetworkBinding } from './timing/networkBinding'
 import { createDeviceLog, describeError, type DeviceLog } from './timing/deviceLog'
 import { createLogSender, type LogSender } from './timing/logSender'
-import { detectDeviceKind, loadDeviceLabel, saveDeviceLabel, type DeviceLabel } from './timing/deviceLabel'
+import { clearDeviceLabel, detectDeviceKind, loadDeviceLabel, saveDeviceLabel, type DeviceLabel } from './timing/deviceLabel'
 import { createSender, type BatchResult, type Sender } from './timing/sender'
 import { isNativeApp, loadServerAddress, saveServerAddress } from './timing/serverAddress'
 import { createScreenWakeLock, type WakeLockState } from './timing/wakeLock'
@@ -226,10 +226,8 @@ const appMissing = ref(false)
 const appLink = computed(() => {
   if (nativeApp || appMissing.value || !usedCode.value || !ownDeviceId.value || accessRefused.value) return null
   if (detectDeviceKind(navigator) !== 'Android') return null
-  // Times that still wait here can only be sent from here, so then the browser keeps its access.
-  const nothingWaits = listLoaded.value && openTaps.value === 0
   return buildAppLink(
-    { server: window.location.origin, code: usedCode.value, takesOverFrom: nothingWaits ? ownDeviceId.value : undefined },
+    { server: window.location.origin, code: usedCode.value, sameDeviceAs: ownDeviceId.value },
     window.location.origin + window.location.pathname,
   )
 })
@@ -348,7 +346,7 @@ function onAccessChange(): void {
   log.add('access.state', accessState.value)
   // The code has done its job or never will. Removed, so that neither a bookmark nor a reload uses it again.
   if (accessState.value === 'ok' || accessState.value === 'wrongCode') {
-    if (nativeApp) removeOrder()
+    if (nativeApp) setOrder(null)
     else if (readJoinCode(window.location.hash)) clearHash()
   }
   // From 'unknown' the access was there all along, and nothing had to wait for it.
@@ -384,6 +382,8 @@ function joinFromAddress(): void {
 /** Joins with a code and remembers it for the button that opens the app. */
 function joinInBrowser(code: string): void {
   usedCode.value = code
+  // The app may have been installed since.
+  appMissing.value = false
   access?.join(code)
 }
 
@@ -393,22 +393,43 @@ function joinByHand(server: string | null, code: string): void {
   else useServer(server, code ? { server, code } : null)
 }
 
+/** The code that waits for the laptop (Android app only). */
+let order: JoinOrder | null = nativeApp ? loadOrder() : null
+
+/** Keeps the code until the server has answered: the phone may be in another Wi-Fi yet, and the app may be closed. */
+function setOrder(next: JoinOrder | null): void {
+  order = next
+  keep(() => (next ? saveOrder(next) : removeOrder()))
+}
+
+/** Writes to the storage of the app. A failure only matters after the next start, so the app goes on without it. */
+function keep(write: () => void): void {
+  try {
+    write()
+  } catch (error) {
+    log.add('storage.failed', describeError(error))
+  }
+}
+
 /** The app was opened with a link. It wins over everything typed before, because the helper has just scanned. */
 function onAppLink(link: string): void {
-  const order = readAppLink(link)
-  log.add('app.link', order ? 'join' : 'unusable')
-  if (order) useServer(order.server, order)
+  const next = readAppLink(link)
+  log.add('app.link', next ? 'join' : 'unusable')
+  if (next) useServer(next.server, next)
 }
 
 /**
  * Talks to this server from now on (Android app only).
  *
- * @param order The code to join with; null keeps the access the app may already have.
+ * @param next The code to join with; null keeps the access the app may already have.
  */
-function useServer(server: string, order: JoinOrder | null): void {
-  saveServerAddress(server)
-  // Kept until the server has answered: the phone may not be in the right Wi-Fi yet, and the app may be closed.
-  if (order) saveOrder(order)
+function useServer(server: string, next: JoinOrder | null): void {
+  keep(() => saveServerAddress(server))
+  setOrder(next)
+  if (server !== serverBase.value) {
+    deviceLabel.value = null
+    keep(clearDeviceLabel)
+  }
   serverBase.value = server
   editingAddress.value = false
   startNetwork()
@@ -488,7 +509,7 @@ function startNetwork(): void {
   const { deviceId } = store
   ownDeviceId.value = deviceId
   accessState.value = 'unknown'
-  const appKey = nativeApp ? { current: loadKey(baseUrl), save: (key: string) => saveKey(baseUrl, key) } : undefined
+  const appKey = nativeApp ? { current: loadKey(baseUrl), save: (key: string) => keep(() => saveKey(baseUrl, key)) } : undefined
   access = createAccess({ deviceId, kind: detectDeviceKind(navigator), baseUrl, onChange: onAccessChange, onLabel, appKey })
   const { fetch } = access
   sender = createSender({ store, baseUrl, fetch, onChange: onNetworkChange, onBatch: noteBatch })
@@ -500,8 +521,7 @@ function startNetwork(): void {
   // nothing is tapped and the clock endpoint fails.
   sender.trigger()
   if (!nativeApp) return joinFromAddress()
-  const order = loadOrder(baseUrl)
-  if (order) access.join(order.code, order.takesOverFrom)
+  if (order?.server === baseUrl) access.join(order.code, order.sameDeviceAs)
 }
 
 /** The network came back: send what is open and measure the clock again (the sampler checks the time base itself). */
@@ -662,8 +682,12 @@ onUnmounted(() => {
 
     <!-- Browser on Android only: the QR code always opens the browser first. -->
     <aside v-if="appLink" class="hint">
-      <p>{{ t('openApp.text') }}</p>
-      <a class="open-app" :href="appLink">{{ t('openApp.button') }}</a>
+      <!-- Android soon stops a page in the background, so its times should be on their way before the helper leaves it. -->
+      <p v-if="openTaps > 0">{{ t('openApp.waiting') }}</p>
+      <template v-else>
+        <p>{{ t('openApp.text') }}</p>
+        <a class="open-app" :href="appLink">{{ t('openApp.button') }}</a>
+      </template>
     </aside>
     <aside v-else-if="appMissing" class="hint">
       <p role="status">{{ t('openApp.missing') }}</p>

@@ -10,17 +10,17 @@ const APP_ID = 'com.runnersdesk'
 /** Part of the page address that tells that the button found no app. */
 const APP_MISSING_HASH = '#app-missing'
 
+/** Form of a device id. */
+const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i
+
 /** Everything the app needs to join. */
 export interface JoinOrder {
   /** Origin of the server, as in {@link normalizeServerAddress}. */
   server: string
   /** Code of the laptop. */
   code: string
-  /**
-   * Id under which the browser on the same phone has joined. The app takes its place, so the laptop shows the phone once.
-   * Missing if times still wait in the browser, because it could not send them any more.
-   */
-  takesOverFrom?: string
+  /** Id under which the browser on the same phone has joined, so that the laptop shows the phone once. */
+  sameDeviceAs?: string
 }
 
 /**
@@ -31,8 +31,8 @@ export interface JoinOrder {
  * @remarks The intent syntax and not `com.runnersdesk://`, because only it has a way back without the app
  * (https://developer.chrome.com/docs/android/intents).
  */
-export function buildAppLink({ server, code, takesOverFrom }: JoinOrder, page: string): string {
-  const query = new URLSearchParams({ server, code, ...(takesOverFrom && { from: takesOverFrom }) })
+export function buildAppLink({ server, code, sameDeviceAs }: JoinOrder, page: string): string {
+  const query = new URLSearchParams({ server, code, ...(sameDeviceAs && { device: sameDeviceAs }) })
   const fallback = encodeURIComponent(page + APP_MISSING_HASH)
   return `intent://join?${query}#Intent;scheme=${APP_ID};package=${APP_ID};S.browser_fallback_url=${fallback};end`
 }
@@ -58,8 +58,9 @@ export function readAppLink(link: string): JoinOrder | null {
   const server = normalizeServerAddress(url.searchParams.get('server') ?? '')
   const code = url.searchParams.get('code')?.trim()
   if (!server || !code) return null
-  const from = url.searchParams.get('from')
-  return { server, code, ...(from && { takesOverFrom: from }) }
+  const device = url.searchParams.get('device') ?? ''
+  // The server refuses the whole request for anything else than an id, and joining matters more than the shared number.
+  return { server, code, ...(UUID.test(device) && { sameDeviceAs: device }) }
 }
 
 /**
@@ -104,10 +105,10 @@ export function saveKey(server: string, key: string, storage: AppStorage = local
   storage.setItem(KEY_STORAGE, JSON.stringify({ server, key }))
 }
 
-/** The order that waits for this server, or null. */
-export function loadOrder(server: string, storage: AppStorage = localStorage): JoinOrder | null {
+/** The order that waits for the laptop, or null. */
+export function loadOrder(storage: AppStorage = localStorage): JoinOrder | null {
   const stored = read<JoinOrder>(ORDER_STORAGE, storage)
-  return stored?.server === server && stored.code ? (stored as JoinOrder) : null
+  return stored?.server && stored.code ? (stored as JoinOrder) : null
 }
 
 /** Keeps an order until the laptop has answered it, also if the app is closed before. */

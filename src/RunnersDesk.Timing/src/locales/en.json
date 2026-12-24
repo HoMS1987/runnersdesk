@@ -44,6 +44,7 @@
   "openApp": {
     "text": "Do you have the RunnersDesk app on this device? Then take the times there.",
     "button": "Open in the app",
+    "waiting": "Some times here have not been sent yet. After that you can switch to the app.",
     "missing": "The app is not installed on this device. You can take the times here in the browser."
   },
   "tap": {

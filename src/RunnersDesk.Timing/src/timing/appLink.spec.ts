@@ -3,7 +3,7 @@ import manifest from '../../android/app/src/main/AndroidManifest.xml?raw'
 import strings from '../../android/app/src/main/res/values/strings.xml?raw'
 import { buildAppLink, isAppMissing, loadKey, loadOrder, readAppLink, removeOrder, saveKey, saveOrder } from './appLink'
 
-const order = { server: 'http://192.168.1.20:5080', code: 'K7QF2M9XPT', takesOverFrom: '0193-browser' }
+const order = { server: 'http://192.168.1.20:5080', code: 'K7QF2M9XPT', sameDeviceAs: '01a29992-1111-7000-8000-000000000001' }
 
 /** What Android hands to the app: the address before `#Intent`, with the scheme named in it. */
 function asAndroidDoes(link: string): string {
@@ -51,6 +51,11 @@ describe('appLink', () => {
     expect(readAppLink(link)).toBeNull()
   })
 
+  it('joins without the shared number if the id of the browser is damaged', () => {
+    expect(readAppLink('com.runnersdesk://join?server=http%3A%2F%2F192.168.1.20%3A5080&code=A&device=1'))
+      .toEqual({ server: order.server, code: 'A' })
+  })
+
   // Scheme and host are written down twice, here and for Android; if they differ, the button finds no app.
   it('uses the address the Android project listens to', () => {
     const scheme = /name="custom_url_scheme">([^<]+)</.exec(strings)![1]
@@ -67,18 +72,18 @@ describe('appLink', () => {
     expect(loadKey('http://b', items)).toBeNull()
   })
 
-  it('keeps an order for its server until it is removed', () => {
+  it('keeps an order until it is removed', () => {
     const items = storage()
+    expect(loadOrder(items)).toBeNull()
     saveOrder(order, items)
-    expect(loadOrder('http://b', items)).toBeNull()
-    expect(loadOrder(order.server, items)).toEqual(order)
+    expect(loadOrder(items)).toEqual(order)
     removeOrder(items)
-    expect(loadOrder(order.server, items)).toBeNull()
+    expect(loadOrder(items)).toBeNull()
   })
 
   it('takes broken storage as empty', () => {
     const items = storage(new Map([['runnersdesk.access', '{'], ['runnersdesk.join', '3']]))
     expect(loadKey(order.server, items)).toBeNull()
-    expect(loadOrder(order.server, items)).toBeNull()
+    expect(loadOrder(items)).toBeNull()
   })
 })

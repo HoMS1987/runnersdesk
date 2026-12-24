@@ -25,6 +25,31 @@ export interface DeviceView {
   kind: DeviceKind
 }
 
+/**
+ * Puts together what is one device for people: a browser and an app on the same phone have ids of their own but share the
+ * number (`Device` on the server).
+ *
+ * @returns One entry per number, in the given order. It holds all times and the clock of the id heard of last.
+ */
+export function mergeByNumber(devices: DeviceView[]): DeviceView[] {
+  const merged = new Map<number | string, DeviceView>()
+  for (const device of devices) {
+    // Without a number, only the id tells the devices apart.
+    const key = device.number ?? device.deviceId
+    const other = merged.get(key)
+    if (!other) {
+      merged.set(key, device)
+      continue
+    }
+    merged.set(key, {
+      ...(device.lastContactAt > other.lastContactAt ? device : other),
+      tapCount: device.tapCount + other.tapCount,
+      connected: device.connected || other.connected,
+    })
+  }
+  return [...merged.values()]
+}
+
 /** Returns a function that says what a device is called: its name, else its number, else the end of its id. */
 export function useDeviceLabel(): (device: Pick<DeviceView, 'deviceId' | 'number' | 'name'>) => string {
   const { t } = useI18n()

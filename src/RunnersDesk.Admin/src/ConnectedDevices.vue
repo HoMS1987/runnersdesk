@@ -2,7 +2,7 @@
 /** The devices that may send times: what they are called, when they were last heard of, renaming and disconnecting. */
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { useDeviceLabel, type DeviceView } from './devices'
+import { mergeByNumber, useDeviceLabel, type DeviceView } from './devices'
 
 /** Component props. */
 const props = defineProps<{
@@ -26,7 +26,7 @@ const nameMaxLength = 40
 /** How often the time since the last contact is brought up to date. */
 const ageIntervalMs = 10_000
 
-const connected = computed(() => props.devices.filter((device) => device.connected))
+const connected = computed(() => mergeByNumber(props.devices).filter((device) => device.connected))
 
 /** Clock of this page when the list arrived, and now; the difference ages the last contact of a device that went silent. */
 const loadedAt = ref(0)
@@ -108,7 +108,7 @@ async function rename(number: number): Promise<void> {
     <h2>{{ t('devices.heading') }}</h2>
     <p v-if="problem" role="alert">{{ t(`devices.${problem}`) }}</p>
     <ul v-if="connected.length" class="devices">
-      <li v-for="device in connected" :key="device.deviceId">
+      <li v-for="device in connected" :key="device.number ?? device.deviceId">
         <form v-if="device.number !== null && editing === device.number" @submit.prevent="rename(device.number)" @keydown.esc="editing = null">
           <input
             v-model="nameInput"
