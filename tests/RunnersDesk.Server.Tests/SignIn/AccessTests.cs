@@ -281,6 +281,8 @@ public sealed class AccessTests : IDisposable
     // What only signing in uses.
     [InlineData("IX_Users_ClubId_NameKey")]
     [InlineData("IX_KnownBrowsers_KeyHash")]
+    // Can still be read, but the people are not in it any more.
+    [InlineData("IX_Users_ClubId_NameKey:emptied")]
     // Nothing wrong with the file, but with what is in it.
     [InlineData("UPDATE Users SET Tasks = 'broken'")]
     [InlineData("UPDATE Users SET Id = 'broken'")]
@@ -415,7 +417,7 @@ public sealed class AccessTests : IDisposable
     }
 
     /// <summary>
-    /// Damages the database: the first page of a table or an index, "whole file", "all but the first page", or what a statement
+    /// Damages the database: the first page of a table or an index (with ":emptied" it loses only its rows), "whole file", "all but the first page", or what a statement
     /// does, optionally followed by a semicolon and a table.
     /// </summary>
     private async Task DamageAsync(string where = "all but the first page")
@@ -453,9 +455,18 @@ public sealed class AccessTests : IDisposable
             await connection.OpenAsync(Token);
             using var command = connection.CreateCommand();
             command.CommandText = "SELECT rootpage FROM sqlite_master WHERE name = $table";
-            command.Parameters.AddWithValue("$table", where);
-            var page = (long)(await command.ExecuteScalarAsync(Token))!;
-            Array.Fill(damaged, (byte)0xff, (int)(page - 1) * 4096, 4096);
+            command.Parameters.AddWithValue("$table", where.Split(':')[0]);
+            var start = (int)((long)(await command.ExecuteScalarAsync(Token))! - 1) * 4096;
+            if (where.EndsWith(":emptied", StringComparison.Ordinal))
+            {
+                // Header of an index page without rows, https://www.sqlite.org/fileformat.html#b_tree_pages
+                byte[] empty = [0x0a, 0, 0, 0, 0, 0x10, 0, 0];
+                empty.CopyTo(damaged, start);
+            }
+            else
+            {
+                Array.Fill(damaged, (byte)0xff, start, 4096);
+            }
         }
 
         await File.WriteAllBytesAsync(database, damaged, Token);

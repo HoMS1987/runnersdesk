@@ -32,7 +32,7 @@ internal enum RestoreResult
 /// <summary>Copying and checking SQLite files.</summary>
 internal static class SqliteFiles
 {
-    // SQLITE_CORRUPT and SQLITE_NOTADB, https://www.sqlite.org/rescode.html
+    // SQLITE_ERROR, for example for a missing table, SQLITE_CORRUPT and SQLITE_NOTADB, https://www.sqlite.org/rescode.html
     private const int GenericError = 1;
     private const int Corrupt = 11;
     private const int NotADatabase = 26;
