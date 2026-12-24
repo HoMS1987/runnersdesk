@@ -19,6 +19,8 @@ workload:
       containers:
         main:
           env:
+            # Behind an ingress only its headers tell the original protocol and the address of the caller
+            ASPNETCORE_FORWARDEDHEADERS_ENABLED: true
             RUNNERSDESK_DATABASE__TYPE: postgresql
             RUNNERSDESK_DATABASE__CONNECTION:
               secretKeyRef:
