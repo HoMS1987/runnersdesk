@@ -118,7 +118,7 @@ describe('App', () => {
     await flushPromises()
 
     expect(app.text()).toContain('Version 0.1.0-alpha01')
-    expect(app.text()).toContain('Handy verbinden')
+    expect(app.text()).toContain('Handy oder Tablet verbinden')
     expect(app.text()).toContain('Zeitnahme (Test)')
     expect(app.text()).toContain('Noch keine Zeiten')
     app.unmount()

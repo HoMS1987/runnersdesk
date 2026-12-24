@@ -38,7 +38,7 @@ describe('access', () => {
   it('sends code and device once and then has access', async () => {
     const fetch = stubFetch(200)
     const onChange = vi.fn()
-    const access = createAccess({ deviceId: 'phone', baseUrl: 'http://192.0.2.10:5080', onChange })
+    const access = createAccess({ deviceId: 'phone', kind: 'Android', baseUrl: 'http://192.0.2.10:5080', onChange })
     expect(access.state).toBe('unknown')
 
     access.join(code)
@@ -49,12 +49,25 @@ describe('access', () => {
     expect(onChange).toHaveBeenCalledTimes(2)
     expect(fetch).toHaveBeenCalledTimes(1)
     expect(fetch.mock.calls[0][0]).toBe('http://192.0.2.10:5080/api/timing/join')
-    expect(JSON.parse(fetch.mock.calls[0][1]!.body as string)).toEqual({ code, deviceId: 'phone', keyInBody: false })
+    expect(JSON.parse(fetch.mock.calls[0][1]!.body as string)).toEqual({ code, deviceId: 'phone', keyInBody: false, kind: 'Android' })
+  })
+
+  it('passes on what the laptop calls the phone, and joins even if the answer does not say', async () => {
+    const answers = [new Response(JSON.stringify({ key: null, device: { number: 2, name: 'Ziel links' } })), new Response('{')]
+    vi.stubGlobal('fetch', vi.fn(async () => answers.shift()!))
+    const onLabel = vi.fn()
+    const access = createAccess({ deviceId: 'phone', kind: 'Android', onLabel })
+    for (let i = 0; i < 2; i++) {
+      access.join(code)
+      await vi.advanceTimersByTimeAsync(0)
+      expect(access.state).toBe('ok')
+    }
+    expect(onLabel.mock.calls).toEqual([[{ number: 2, name: 'Ziel links' }]])
   })
 
   it('keeps trying while the server is out of reach or broken', async () => {
     const fetch = stubFetch(new TypeError('Failed to fetch'), 502, 200)
-    const access = createAccess({ deviceId: 'phone' })
+    const access = createAccess({ deviceId: 'phone', kind: 'Android' })
     access.join(code)
     await vi.advanceTimersByTimeAsync(4999)
     expect(fetch).toHaveBeenCalledTimes(1)
@@ -66,7 +79,7 @@ describe('access', () => {
 
   it('gives up on a wrong code and does not repeat it', async () => {
     const fetch = stubFetch(403)
-    const access = createAccess({ deviceId: 'phone' })
+    const access = createAccess({ deviceId: 'phone', kind: 'Android' })
     access.join(code)
     await vi.advanceTimersByTimeAsync(60_000)
     expect(access.state).toBe('wrongCode')
@@ -79,7 +92,7 @@ describe('access', () => {
       .mockImplementationOnce(() => new Promise<Response>((resolve) => (answerFirst = resolve)))
       .mockImplementationOnce(async () => status(200))
     vi.stubGlobal('fetch', fetch)
-    const access = createAccess({ deviceId: 'phone' })
+    const access = createAccess({ deviceId: 'phone', kind: 'Android' })
     access.join('AAAAAAAAAA')
     access.join(code)
     await vi.advanceTimersByTimeAsync(0)
@@ -90,7 +103,7 @@ describe('access', () => {
 
   it('stops trying after stop', async () => {
     const fetch = stubFetch(new TypeError('Failed to fetch'))
-    const access = createAccess({ deviceId: 'phone' })
+    const access = createAccess({ deviceId: 'phone', kind: 'Android' })
     access.join(code)
     await vi.advanceTimersByTimeAsync(0)
     access.stop()
@@ -100,7 +113,7 @@ describe('access', () => {
 
   it('notices from the answers whether the phone has access', async () => {
     stubFetch(200, 401, new TypeError('Failed to fetch'), 500, 200)
-    const access = createAccess({ deviceId: 'phone' })
+    const access = createAccess({ deviceId: 'phone', kind: 'Android' })
     const send = () => access.fetch('/api/clock').catch(() => {})
     const seen = []
     for (let i = 0; i < 5; i++) {
@@ -113,7 +126,7 @@ describe('access', () => {
 
   it.each([[403, 'wrongCode'], [502, 'joining']])('after answer %i to the code a refused request keeps the state %s', async (answer, expected) => {
     stubFetch(answer, 401)
-    const access = createAccess({ deviceId: 'phone' })
+    const access = createAccess({ deviceId: 'phone', kind: 'Android' })
     access.join(code)
     await vi.advanceTimersByTimeAsync(0)
     await access.fetch('/api/clock')

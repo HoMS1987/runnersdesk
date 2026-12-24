@@ -70,4 +70,6 @@ export interface UploadResponse {
   stored: string[]
   /** Ids the server refused for good; `reason` is `invalid` or `conflict`. */
   rejected: { id: string; reason: string }[]
+  /** What the laptop calls this phone (DeviceLabel); checked by readDeviceLabel, because a missing one is no failure. */
+  device?: unknown
 }

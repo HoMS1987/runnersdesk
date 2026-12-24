@@ -2,6 +2,7 @@
   "pageTitle": "RunnersDesk timing",
   "heading": "RunnersDesk timing (test)",
   "header": {
+    "device": "Device {number}",
     "connected": "Connected",
     "disconnected": "No connection",
     "noAccess": "No access, please scan the QR code on the laptop",
@@ -20,7 +21,7 @@
   "screen": {
     "held": "Screen stays on",
     "waiting": "Tap to keep the screen on",
-    "unavailable": "The screen may turn off: set the automatic lock of the phone as long as possible"
+    "unavailable": "The screen may turn off: set the automatic lock of the device as long as possible"
   },
   "storage": {
     "app": "Stored in the app",
@@ -36,7 +37,7 @@
   },
   "join": {
     "wrongCode": "This code is not valid or no longer valid. Please scan the current QR code on the laptop.",
-    "explain": "Your times stay saved on the phone and are sent once it is connected. Instead of scanning, you can also type the code.",
+    "explain": "Your times stay saved on the device and are sent once it is connected. Instead of scanning, you can also type the code.",
     "label": "Code from the laptop",
     "submit": "Connect"
   },
@@ -51,17 +52,17 @@
   },
   "localAccess": {
     "askTitle": "One permission is missing:",
-    "askText": "To send your times to the laptop, the app needs access to devices on the Wi-Fi. The phone will ask in a moment, please agree there.",
+    "askText": "To send your times to the laptop, the app needs access to devices on the Wi-Fi. Your device will ask in a moment, please agree there.",
     "continue": "Continue",
     "refusedTitle": "The app is not allowed to reach the laptop.",
-    "refusedText": "Your times stay saved on the phone until you allow access to devices on the Wi-Fi.",
+    "refusedText": "Your times stay saved on the device until you allow access to devices on the Wi-Fi.",
     "askAgain": "Ask again",
     "settingsText": "Allow access under “Permissions” in the settings of the app, then come back here.",
     "openSettings": "Open settings"
   },
   "log": {
     "open": "Log for finding faults",
-    "about": "Contains connections, errors, phone model, version and the address of the laptop on the Wi-Fi. It holds no names of runners. It is sent to the laptop or server of the club automatically, after the times.",
+    "about": "Contains connections, errors, device model, version and the address of the laptop on the Wi-Fi. It holds no names of runners. It is sent to the laptop or server of the club automatically, after the times.",
     "text": "Log",
     "copy": "Copy",
     "copied": "Copied",

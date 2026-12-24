@@ -7,34 +7,53 @@
     "settingsError": "Fehler in den Einstellungen: {message}"
   },
   "join": {
-    "heading": "Handy verbinden",
+    "heading": "Handy oder Tablet verbinden",
     "failed": "Der Code konnte nicht geladen werden. Neuer Versuch läuft …",
     "noNetwork": "Kein Netzwerk gefunden. Bitte diesen Computer mit dem WLAN oder einem Netzwerkkabel verbinden.",
-    "qrLabel": "QR-Code zum Verbinden eines Handys",
-    "scan": "Mit der Kamera des Handys scannen und den Link öffnen.",
-    "byHand": "Oder von Hand im Browser des Handys:",
+    "qrLabel": "QR-Code zum Verbinden eines Geräts",
+    "scan": "Mit der Kamera des Geräts scannen und den Link öffnen.",
+    "byHand": "Oder von Hand im Browser des Geräts:",
     "code": "Code: {code}",
     "network": "Netzwerk:",
     "networkOption": "{network}, {address}",
     "renew": "Neuer Code",
-    "renewHint": "Verbundene Handys bleiben verbunden."
+    "renewHint": "Verbundene Geräte bleiben verbunden."
   },
-  "phones": {
-    "heading": "Verbundene Handys",
-    "none": "Noch kein Handy verbunden",
-    "phone": "{device}: {taps}, {contact}",
+  "devices": {
+    "heading": "Verbundene Geräte",
+    "none": "Noch kein Gerät verbunden",
+    "numbered": "Gerät {number}",
+    "unknown": "Gerät {id}",
+    "details": "{kind}, {taps}, {contact}",
+    "kinds": {
+      "Other": "Art unbekannt",
+      "Android": "Android",
+      "IPhone": "iPhone",
+      "IPad": "iPad",
+      "Windows": "Windows",
+      "Mac": "Mac",
+      "Linux": "Linux"
+    },
+    "rename": "Umbenennen",
+    "nameLabel": "Name des Geräts",
+    "nameExample": "zum Beispiel Ziel links",
+    "nameHint": "Am besten ein Ort oder eine Aufgabe, zum Beispiel „Ziel links“ oder „Wendepunkt“. Leer lassen, um wieder die Nummer zu zeigen.",
+    "save": "Speichern",
+    "cancel": "Abbrechen",
+    "nameTaken": "So heißt schon ein anderes Gerät. Bitte einen anderen Namen wählen.",
+    "renameFailed": "Der Name konnte nicht gespeichert werden. Bitte noch einmal versuchen.",
     "justNow": "gerade eben",
     "minutesAgo": "zuletzt vor {count} Min.",
     "hoursAgo": "zuletzt vor {count} Std.",
     "disconnect": "Trennen",
-    "confirm": "Handy {device} trennen? Seine Zeiten bleiben gespeichert. Neue Zeiten kommen erst wieder an, wenn es den QR-Code scannt.",
-    "disconnectFailed": "Das Handy konnte nicht getrennt werden. Bitte noch einmal versuchen."
+    "confirm": "{device} trennen? Die Zeiten bleiben gespeichert. Neue Zeiten kommen erst wieder an, wenn das Gerät den QR-Code scannt.",
+    "disconnectFailed": "Das Gerät konnte nicht getrennt werden. Bitte noch einmal versuchen."
   },
   "live": {
     "heading": "Zeitnahme (Test)",
     "loadFailed": "Liste konnte nicht geladen werden",
     "empty": "Noch keine Zeiten",
-    "device": "Gerät {device}: {taps}, {clock}",
+    "device": "{device}: {taps}, {clock}",
     "taps": "{count} Zeit | {count} Zeiten",
     "clock": "Uhr {offset} s (Laufzeit {roundTrip} ms)",
     "clockUnsynced": "Uhr nicht abgeglichen",
@@ -43,7 +62,7 @@
       "device": "Gerät",
       "number": "Nr.",
       "time": "Zeit",
-      "phoneClock": "Handyuhr",
+      "deviceClock": "Geräteuhr",
       "received": "Empfangen"
     }
   }

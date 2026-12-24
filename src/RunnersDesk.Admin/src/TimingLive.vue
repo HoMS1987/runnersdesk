@@ -2,7 +2,9 @@
 import { HubConnectionBuilder } from '@microsoft/signalr'
 import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
+import ConnectedDevices from './ConnectedDevices.vue'
 import { offsetSeconds } from './i18n'
+import { useDeviceLabel, type DeviceView } from './devices'
 
 /** Precision of a server time (Spec 6.4): Exact = measured clock, Approximate = estimated, Unsynced = no clock sample. */
 type Precision = 'Exact' | 'Approximate' | 'Unsynced'
@@ -23,22 +25,6 @@ interface TapView {
   serverTime: number | null
   /** How reliable {@link TapView.serverTime} is. */
   precision: Precision
-}
-
-/** Per-device summary delivered with the taps. */
-interface DeviceView {
-  /** The phone. */
-  deviceId: string
-  /** Number of taps received from it. */
-  tapCount: number
-  /** Server clock minus phone monotonic clock in ms from the last sample (add it to a phone time to get server time); null without a sample. */
-  lastOffsetMs: number | null
-  /** Round trip of the last clock sample in ms. */
-  lastRttMs: number | null
-  /** Server clock when the phone last sent something or joined. */
-  lastContactAt: number
-  /** Whether the phone may send times. */
-  connected: boolean
 }
 
 /** Answer of GET /api/timing/events. */
@@ -91,14 +77,6 @@ function connectToServer(): HubLike {
 
 /** Last successfully loaded overview; kept while a later load fails. */
 const overview = ref<TimingOverview | null>(null)
-/** Clock of this page when {@link overview} arrived, and now; the difference ages the last contact of a phone that went silent. */
-const loadedAt = ref(0)
-const pageNow = ref(0)
-/** How often the age is brought up to date. */
-const ageIntervalMs = 10_000
-let ageTimer: ReturnType<typeof setInterval> | undefined
-/** True after disconnecting a phone failed, until the next attempt. */
-const disconnectFailed = ref(false)
 /** True after a failed load until the next successful one. */
 const loadFailed = ref(false)
 
@@ -126,7 +104,6 @@ async function load(): Promise<void> {
     const body = (await response.json()) as TimingOverview
     if (disposed || generation !== loadGeneration) return
     overview.value = body
-    loadedAt.value = pageNow.value = Date.now()
     loadFailed.value = false
   } catch {
     if (disposed || generation !== loadGeneration) return
@@ -178,12 +155,11 @@ onMounted(() => {
   hub = (props.connect ?? connectToServer)()
   // The message is only a signal; the data always comes from the GET so there is one source of truth.
   hub.on('EventsStored', requestLoad)
-  hub.on('PhonesChanged', requestLoad)
+  hub.on('DevicesChanged', requestLoad)
   hub.onreconnected(requestLoad)
   // After a final close nothing reconnects by itself.
   hub.onclose(scheduleRestart)
   void startHub()
-  ageTimer = setInterval(() => (pageNow.value = Date.now()), ageIntervalMs)
 })
 
 // Without this a closed page would keep the connection and timers alive.
@@ -191,17 +167,14 @@ onUnmounted(() => {
   disposed = true
   clearTimeout(reloadTimer)
   clearTimeout(restartTimer)
-  clearInterval(ageTimer)
   void hub?.stop()
 })
 
-/**
- * Last 8 characters of the device id, enough to tell phones apart.
- * @remarks The ids are UUID v7: their first characters are a timestamp, so phones set up within about a minute share
- * them. The end is random and differs between phones.
- */
-function shortDevice(deviceId: string): string {
-  return deviceId.slice(-8)
+const label = useDeviceLabel()
+
+/** What the phone of a tap is called. The server lists every phone that has sent something. */
+function deviceOf(tap: TapView): string {
+  return label(overview.value?.devices.find((device) => device.deviceId === tap.deviceId) ?? { ...tap, number: null, name: null })
 }
 
 /** Server time column: the time, a hint when it is only estimated, or the reason it is missing. */
@@ -220,48 +193,14 @@ function deviceLine(device: DeviceView): string {
           offset: n(offsetSeconds(device.lastOffsetMs), 'offset'),
           roundTrip: Math.round(device.lastRttMs),
         })
-  return t('live.device', { device: shortDevice(device.deviceId), taps: t('live.taps', device.tapCount), clock })
-}
-
-const connectedPhones = computed(() => overview.value?.devices.filter((device) => device.connected) ?? [])
-
-/** How long ago the phone was last heard of. A connected phone reports every 10 s, so minutes mean it is out of reach. */
-function lastContact(device: DeviceView): string {
-  const age = overview.value!.now - device.lastContactAt + (pageNow.value - loadedAt.value)
-  const minutes = Math.floor(age / 60_000)
-  if (minutes < 1) return t('phones.justNow')
-  return minutes < 60 ? t('phones.minutesAgo', { count: minutes }) : t('phones.hoursAgo', { count: Math.floor(minutes / 60) })
-}
-
-/** Ends the access of a phone after asking, because a wrong click would stop its times until it scans again. */
-async function disconnect(device: DeviceView): Promise<void> {
-  if (!window.confirm(t('phones.confirm', { device: shortDevice(device.deviceId) }))) return
-  disconnectFailed.value = false
-  try {
-    const response = await fetch(`/api/timing/phones/${device.deviceId}`, { method: 'DELETE' })
-    // 404: somebody else was faster, and the phone is disconnected as wanted.
-    if (!response.ok && response.status !== 404) throw new Error(`HTTP ${response.status}`)
-    requestLoad()
-  } catch {
-    disconnectFailed.value = true
-  }
+  return t('live.device', { device: label(device), taps: t('live.taps', device.tapCount), clock })
 }
 
 const hasTaps = computed(() => (overview.value?.taps.length ?? 0) > 0)
 </script>
 
 <template>
-  <section v-if="overview">
-    <h2>{{ t('phones.heading') }}</h2>
-    <p v-if="disconnectFailed" role="alert">{{ t('phones.disconnectFailed') }}</p>
-    <ul v-if="connectedPhones.length" class="phones">
-      <li v-for="device in connectedPhones" :key="device.deviceId">
-        {{ t('phones.phone', { device: shortDevice(device.deviceId), taps: t('live.taps', device.tapCount), contact: lastContact(device) }) }}
-        <button type="button" @click="disconnect(device)">{{ t('phones.disconnect') }}</button>
-      </li>
-    </ul>
-    <p v-else>{{ t('phones.none') }}</p>
-  </section>
+  <ConnectedDevices v-if="overview" :devices="overview.devices" :now="overview.now" @changed="requestLoad" />
   <section>
     <h2>{{ t('live.heading') }}</h2>
     <p v-if="loadFailed" role="alert">{{ t('live.loadFailed') }}</p>
@@ -274,13 +213,13 @@ const hasTaps = computed(() => (overview.value?.taps.length ?? 0) > 0)
           <th>{{ t('live.columns.device') }}</th>
           <th>{{ t('live.columns.number') }}</th>
           <th>{{ t('live.columns.time') }}</th>
-          <th>{{ t('live.columns.phoneClock') }}</th>
+          <th>{{ t('live.columns.deviceClock') }}</th>
           <th>{{ t('live.columns.received') }}</th>
         </tr>
       </thead>
       <tbody>
         <tr v-for="tap in overview!.taps" :key="tap.id">
-          <td>{{ shortDevice(tap.deviceId) }}</td>
+          <td>{{ deviceOf(tap) }}</td>
           <td>{{ tap.seq }}</td>
           <td>{{ formatServerTime(tap) }}</td>
           <td>{{ d(tap.wallTs, 'clock') }}</td>

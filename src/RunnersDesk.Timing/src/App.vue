@@ -19,6 +19,7 @@ import { createLocalNetworkAccess, isLocalServer, type LocalAccessState, type Lo
 import { createNetworkBinding, type NetworkBinding } from './timing/networkBinding'
 import { createPhoneLog, describeError, type PhoneLog } from './timing/phoneLog'
 import { createLogSender, type LogSender } from './timing/logSender'
+import { detectDeviceKind, loadDeviceLabel, saveDeviceLabel, type DeviceLabel } from './timing/deviceLabel'
 import { createSender, type BatchResult, type Sender } from './timing/sender'
 import { isNativeApp, loadServerAddress, normalizeServerAddress, saveServerAddress } from './timing/serverAddress'
 import { createScreenWakeLock, type WakeLockState } from './timing/wakeLock'
@@ -100,6 +101,20 @@ let access: Access | undefined
 
 /** Whether the server takes times from this phone. */
 const accessState = ref<AccessState>('unknown')
+/** What the laptop calls this phone; null before it joined for the first time. */
+const deviceLabel = ref<DeviceLabel | null>(loadDeviceLabel())
+/** Shown at the top, so that the helper can tell the laptop which phone this is. */
+const deviceName = computed(() =>
+  deviceLabel.value ? (deviceLabel.value.name ?? t('header.device', { number: deviceLabel.value.number })) : null,
+)
+
+/** Shows and keeps a new name; the server repeats the known one with every upload. */
+function onLabel(label: DeviceLabel | null): void {
+  if (!label || (label.number === deviceLabel.value?.number && label.name === deviceLabel.value.name)) return
+  deviceLabel.value = label
+  saveDeviceLabel(label)
+}
+
 /** Text in the field for typing the code. */
 const codeInput = ref('')
 /** The field for the code. Not in the Android app: its page has no cookie for the key, so it needs a way of its own. */
@@ -270,7 +285,8 @@ function noteNetwork(): void {
 }
 
 /** Notes uploaded taps and refusals. Clock samples go out every 10 s and would push everything else out. */
-function noteBatch({ storedTaps, rejected }: BatchResult): void {
+function noteBatch({ storedTaps, rejected, label }: BatchResult): void {
+  onLabel(label)
   if (storedTaps.length > 0) log.add('upload.done', storedTaps.map((seq) => `#${seq}`).join(' '))
   for (const r of rejected) log.add('upload.rejected', `${r.type} #${r.seq}: ${r.reason}`)
 }
@@ -406,7 +422,7 @@ function startNetwork(): void {
   loggedOffset = null
   log.add('server.set', serverForLog())
   const { deviceId } = store
-  access = createAccess({ deviceId, baseUrl, onChange: onAccessChange })
+  access = createAccess({ deviceId, kind: detectDeviceKind(navigator), baseUrl, onChange: onAccessChange, onLabel })
   const { fetch } = access
   sender = createSender({ store, baseUrl, fetch, onChange: onNetworkChange, onBatch: noteBatch })
   sampler = createClockSampler({ store, timeBase, sender, baseUrl, fetch, onChange: onNetworkChange })
@@ -550,6 +566,7 @@ onUnmounted(() => {
     <h1>{{ t('heading') }}</h1>
 
     <header>
+      <p v-if="deviceName" class="device">{{ deviceName }}</p>
       <p class="connection">{{ connectionLine }} · {{ t('header.open', { count: openTaps }) }}</p>
       <p v-if="rejectedTaps > 0" role="alert">{{ t('header.rejected', rejectedTaps) }}</p>
       <!-- Android app only: the time is saved, but its second copy outside the WebView is missing. -->
@@ -655,6 +672,10 @@ main {
 
 header p {
   margin: 0.25rem 0;
+}
+
+.device {
+  font-weight: bold;
 }
 
 .server input,

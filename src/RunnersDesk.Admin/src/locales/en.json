@@ -7,34 +7,53 @@
     "settingsError": "Error in the settings: {message}"
   },
   "join": {
-    "heading": "Connect a phone",
+    "heading": "Connect a phone or tablet",
     "failed": "The code could not be loaded. Trying again …",
     "noNetwork": "No network found. Please connect this computer to the Wi-Fi or a network cable.",
-    "qrLabel": "QR code for connecting a phone",
-    "scan": "Scan with the camera of the phone and open the link.",
-    "byHand": "Or by hand in the browser of the phone:",
+    "qrLabel": "QR code for connecting a device",
+    "scan": "Scan with the camera of the device and open the link.",
+    "byHand": "Or by hand in the browser of the device:",
     "code": "Code: {code}",
     "network": "Network:",
     "networkOption": "{network}, {address}",
     "renew": "New code",
-    "renewHint": "Connected phones stay connected."
+    "renewHint": "Connected devices stay connected."
   },
-  "phones": {
-    "heading": "Connected phones",
-    "none": "No phone connected yet",
-    "phone": "{device}: {taps}, {contact}",
+  "devices": {
+    "heading": "Connected devices",
+    "none": "No device connected yet",
+    "numbered": "Device {number}",
+    "unknown": "Device {id}",
+    "details": "{kind}, {taps}, {contact}",
+    "kinds": {
+      "Other": "unknown type",
+      "Android": "Android",
+      "IPhone": "iPhone",
+      "IPad": "iPad",
+      "Windows": "Windows",
+      "Mac": "Mac",
+      "Linux": "Linux"
+    },
+    "rename": "Rename",
+    "nameLabel": "Name of the device",
+    "nameExample": "for example Finish left",
+    "nameHint": "Best a place or a task, for example “Finish left” or “Turning point”. Leave it empty to show the number again.",
+    "save": "Save",
+    "cancel": "Cancel",
+    "nameTaken": "Another device already has this name. Please choose a different one.",
+    "renameFailed": "The name could not be saved. Please try again.",
     "justNow": "just now",
     "minutesAgo": "last {count} min ago",
     "hoursAgo": "last {count} h ago",
     "disconnect": "Disconnect",
-    "confirm": "Disconnect phone {device}? Its times stay saved. New times only arrive after it scans the QR code again.",
-    "disconnectFailed": "The phone could not be disconnected. Please try again."
+    "confirm": "Disconnect {device}? The times stay saved. New times only arrive after the device scans the QR code again.",
+    "disconnectFailed": "The device could not be disconnected. Please try again."
   },
   "live": {
     "heading": "Timing (test)",
     "loadFailed": "The list could not be loaded",
     "empty": "No times yet",
-    "device": "Device {device}: {taps}, {clock}",
+    "device": "{device}: {taps}, {clock}",
     "taps": "{count} time | {count} times",
     "clock": "clock {offset} s (round trip {roundTrip} ms)",
     "clockUnsynced": "clock not synchronised",
@@ -43,7 +62,7 @@
       "device": "Device",
       "number": "No.",
       "time": "Time",
-      "phoneClock": "Phone clock",
+      "deviceClock": "Device clock",
       "received": "Received"
     }
   }

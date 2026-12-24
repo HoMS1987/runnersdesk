@@ -106,11 +106,11 @@ public sealed class TimingHubTests
         var (connection, _) = await ConnectAsync(factory);
         await using var __ = connection;
         using var changes = new SemaphoreSlim(0);
-        connection.On("PhonesChanged", () => changes.Release());
+        connection.On("DevicesChanged", () => changes.Release());
 
         await client.JoinAsync(DeviceId);
         (await changes.WaitAsync(ArrivalTimeout, TestContext.Current.CancellationToken)).Should().BeTrue("a phone joined");
-        await client.DeleteAsync(new Uri($"/api/timing/phones/{DeviceId}", UriKind.Relative), TestContext.Current.CancellationToken);
+        await client.DeleteAsync(new Uri($"/api/timing/devices/{DeviceId}", UriKind.Relative), TestContext.Current.CancellationToken);
         (await changes.WaitAsync(ArrivalTimeout, TestContext.Current.CancellationToken)).Should().BeTrue("it was disconnected");
     }
 }

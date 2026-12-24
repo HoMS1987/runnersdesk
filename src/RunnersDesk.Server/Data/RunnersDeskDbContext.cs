@@ -39,6 +39,9 @@ public class RunnersDeskDbContext : DbContext
     /// <summary>The phones that may send events.</summary>
     public DbSet<PhoneAccess> PhoneAccesses => Set<PhoneAccess>();
 
+    /// <summary>Numbers and names of the devices, also of disconnected ones.</summary>
+    public DbSet<Device> Devices => Set<Device>();
+
     /// <summary>The code for joining; at most one row.</summary>
     public DbSet<JoinCode> JoinCodes => Set<JoinCode>();
 
@@ -89,6 +92,15 @@ public class RunnersDeskDbContext : DbContext
             e.Property(x => x.KeyHash).HasMaxLength(64);
             e.HasIndex(x => x.KeyHash).IsUnique();
             e.HasIndex(x => x.DeviceId);
+        });
+
+        modelBuilder.Entity<Device>(e =>
+        {
+            e.HasKey(x => x.DeviceId);
+            e.Property(x => x.DeviceId).ValueGeneratedNever();
+            e.Property(x => x.Name).HasMaxLength(Device.NameMaxLength);
+            // As text, for the same reasons as the type of an event.
+            e.Property(x => x.Kind).HasConversion<string>();
         });
 
         modelBuilder.Entity<JoinCode>(e =>

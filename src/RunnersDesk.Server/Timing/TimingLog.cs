@@ -25,8 +25,9 @@ internal static partial class TimingLog
     /// <summary>Records that a phone got access.</summary>
     /// <param name="logger">The logger to write to.</param>
     /// <param name="deviceId">The phone.</param>
-    [LoggerMessage(Level = LogLevel.Information, Message = "Phone {DeviceId} joined")]
-    public static partial void PhoneJoined(ILogger logger, Guid deviceId);
+    /// <param name="number">Its number on the laptop. The name is left out, because somebody may use the name of a person.</param>
+    [LoggerMessage(Level = LogLevel.Information, Message = "Phone {DeviceId} joined as number {Number}")]
+    public static partial void PhoneJoined(ILogger logger, Guid deviceId, int number);
 
     /// <summary>Records an attempt to join with a wrong or replaced code. The code itself stays out of the log.</summary>
     /// <param name="logger">The logger to write to.</param>

@@ -2,6 +2,7 @@
  * Access of this phone to the server (design "Handy per QR-Code verbinden"): the phone sends the code from the QR code
  * once and gets a key of its own. In the browser the key is a cookie that no script can read, so this file never sees it.
  */
+import { readDeviceLabel, type DeviceKind, type DeviceLabel } from './deviceLabel'
 import { apiUrl } from './serverAddress'
 
 /** Path for joining. */
@@ -38,10 +39,14 @@ export type AccessState = 'unknown' | 'joining' | 'wrongCode' | 'missing' | 'ok'
 export interface AccessOptions {
   /** Id of this phone. */
   deviceId: string
+  /** Kind of this device, shown on the laptop. */
+  kind: DeviceKind
   /** Server address in the Android app; omitted in the browser. */
   baseUrl?: string
   /** Called after every change of {@link Access.state}. */
   onChange?: () => void
+  /** Called when joining told what the phone is called. */
+  onLabel?: (label: DeviceLabel) => void
 }
 
 /** Joins the server and watches whether it still accepts the phone. */
@@ -56,7 +61,7 @@ export interface Access {
 }
 
 /** Creates the access for one server. */
-export function createAccess({ deviceId, baseUrl = '', onChange }: AccessOptions): Access {
+export function createAccess({ deviceId, kind, baseUrl = '', onChange, onLabel }: AccessOptions): Access {
   let state: AccessState = 'unknown'
   let timer: ReturnType<typeof setTimeout> | undefined
   let request: AbortController | undefined
@@ -73,21 +78,26 @@ export function createAccess({ deviceId, baseUrl = '', onChange }: AccessOptions
     const controller = (request = new AbortController())
     const timeout = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS)
     let status = 0
+    let label: DeviceLabel | null = null
     try {
       const response = await globalThis.fetch(apiUrl(baseUrl, JOIN_URL), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ code, deviceId, keyInBody: false }),
+        body: JSON.stringify({ code, deviceId, keyInBody: false, kind }),
         signal: controller.signal,
       })
       status = response.status
+      if (response.ok) label = readDeviceLabel(((await response.json().catch(() => null)) as { device?: unknown } | null)?.device)
     } catch {
       // Out of reach: normal while the phone is not in the right Wi-Fi yet.
     } finally {
       clearTimeout(timeout)
     }
     if (current !== generation) return
-    if (status >= 200 && status < 300) set('ok')
+    if (status >= 200 && status < 300) {
+      if (label) onLabel?.(label)
+      set('ok')
+    }
     else if (status === 403) set('wrongCode')
     else timer = setTimeout(() => void attempt(code, current), RETRY_MS)
   }
