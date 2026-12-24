@@ -5,7 +5,9 @@ import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
 import AppIcon from './AppIcon.vue'
 import { provideBackups, useWhen } from './backups'
+import BrandMark from './BrandMark.vue'
 import { mergeByNumber } from './devices'
+import { markRuns, runMark } from './mark'
 import { useTheme } from './theme'
 import { provideTiming, type HubLike } from './timing'
 
@@ -96,14 +98,8 @@ watch(
 
 <template>
   <header>
-    <RouterLink to="/" class="logo" :aria-label="t('frame.toOverview')">
-      <svg aria-hidden="true" width="36" height="36" viewBox="0 0 100 100">
-        <g transform="translate(10.1 -1) skewX(-10)">
-          <path d="M54 62 74 71 66 85" />
-          <path d="M12 17H55a22.5 22.5 0 0 1 0 45H33L28 85" />
-          <path class="accent" d="M26 31H55a8.5 8.5 0 0 1 0 17H35" />
-        </g>
-      </svg>
+    <RouterLink to="/" class="logo" :aria-label="t('frame.toOverview')" @click="runMark">
+      <BrandMark :key="markRuns" />
     </RouterLink>
     <strong>RunnersDesk</strong>
     <RouterLink v-if="connectedDevices !== null" to="/timing" class="state">
@@ -170,16 +166,6 @@ strong {
 }
 .logo {
   display: flex;
-}
-.logo svg {
-  fill: none;
-  stroke: var(--mark);
-  stroke-width: 8;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-.logo .accent {
-  stroke: var(--accent);
 }
 .state {
   display: inline-flex;

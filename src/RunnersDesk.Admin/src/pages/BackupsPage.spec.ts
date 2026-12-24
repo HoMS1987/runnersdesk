@@ -2,6 +2,7 @@ import { flushPromises, mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { defineComponent, h, ref } from 'vue'
 import { provideBackups } from '../backups'
+import { markRuns } from '../mark'
 import { provideTiming } from '../timing'
 import BackupsPage from './BackupsPage.vue'
 
@@ -99,6 +100,25 @@ describe('BackupsPage', () => {
     expect(page.get('[role="status"]').text()).toBe('Gesichert und geprüft.')
     await click(page, 'Meldung schließen')
     expect(page.get('[role="status"]').text()).toBe('')
+  })
+
+  it('lets the mark run in once a backup or a restore has worked, and only then', async () => {
+    state.value.drives = [stick]
+    const page = await open()
+    const before = markRuns.value
+    await click(page, 'Auf Stick kopieren')
+    reply = () => json({}, 500)
+    await click(page, 'Jetzt sichern')
+    expect(markRuns.value).toBe(before)
+
+    reply = () => new Response(null, { status: 204 })
+    await click(page, 'Jetzt sichern')
+    expect(markRuns.value).toBe(before + 1)
+    await click(page, 'Stand von gestern, 18:42 wiederherstellen')
+    expect(markRuns.value).toBe(before + 1)
+    await page.get('dialog button.primary').trigger('click')
+    await flushPromises()
+    expect(markRuns.value).toBe(before + 2)
   })
 
   it('locks the buttons while something is running', async () => {

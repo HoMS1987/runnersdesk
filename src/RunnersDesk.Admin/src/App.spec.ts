@@ -196,6 +196,23 @@ describe('App', () => {
     expect(app.get('main li a').attributes('href')).toBe('/settings/backup')
   })
 
+  it('lets the mark run in again on a click on it, but not on the way to another page', async () => {
+    stubServer()
+    const { app, router } = await open('/settings')
+    const mark = () => app.get('header .logo svg').element
+    const first = mark()
+    await app.get('nav a[href="/timing"]').trigger('click')
+    await flushPromises()
+    expect(router.currentRoute.value.path).toBe('/timing')
+    expect(mark()).toBe(first)
+
+    await app.get('header .logo').trigger('click')
+    await flushPromises()
+
+    expect(router.currentRoute.value.path).toBe('/')
+    expect(mark()).not.toBe(first)
+  })
+
   it('opens the settings with their pages and marks the current one', async () => {
     stubServer()
     const { app } = await open('/settings')

@@ -42,6 +42,11 @@ Stand: 24.12.2026. Anforderungen an Aufbau und Verhalten der Verwaltungsoberflä
   Startnummer, „Liste ansehen“ die offenen Zahlungen **[E]**. Der gesetzte Filter ist sichtbar und lässt sich abwählen.
 - Läuferdatei und Einstellungen liegen außerhalb der Veranstaltung.
 - Verbundene Handys, noch nicht übertragene Zeiten und die letzte Sicherung sind immer sichtbar **[V]**. In der Kopfzeile führt ein Klick darauf zur passenden Seite.
+- Das Icon von RunnersDesk steht immer ganz oben links. Das Vereinslogo kommt direkt daneben, mit dem Vereinsnamen anstelle des Schriftzugs „RunnersDesk“ **[E]**, 24.12.2026. Es kommt zusammen mit den Vereinsfarben (A-67):
+  - Das Logo ist höchstens so hoch wie das Icon, breite Logos werden verkleinert. In schmalen Fenstern entfällt der Vereinsname.
+  - Ist das Logo auf dunklem Grund schlecht zu erkennen, bekommt es eine helle Fläche.
+  - „RunnersDesk“ bleibt im Fenstertitel und im Dialog „Über RunnersDesk“.
+  - Auf Listen und der Live-Anzeige steht das Vereinslogo groß und das Icon von RunnersDesk klein am Rand.
 - Oben rechts wechselt ein Knopf mit Sonne oder Mond zwischen hell und dunkel **[E]**, 24.12.2026. Er zeigt, wohin er wechselt. Ohne eigene Wahl gilt die Einstellung des Geräts ([ADR 0021](adrs/0021-helles-und-dunkles-design.md)).
 - Die Navigation zeigt nur Seiten, die es schon gibt **[E]**, 24.12.2026. Bis es Veranstaltungen gibt, sind das Übersicht und Zeitnahme ([ADR 0042](adrs/0042-rahmen-der-verwaltung.md)).
 
