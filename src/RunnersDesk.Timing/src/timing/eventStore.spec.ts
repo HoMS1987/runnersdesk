@@ -95,6 +95,42 @@ describe('eventStore', () => {
     store.close()
   })
 
+  // A restored laptop lacks the times that arrived after the backup; only the phone still has them.
+  it('sends confirmed events again after a known server restored a backup, also twice the same one', async () => {
+    const name = uniqueName()
+    let store = await openEventStore(name)
+    const [a, b, refused] = [await store.record(tap()), await store.record(tap()), await store.record(tap())]
+    expect(await store.noteServer({ id: 'laptop', restore: 'r1' })).toBe(0)
+    await store.markConfirmed([a.id, b.id])
+    await store.markRejected([refused.id])
+    expect(await store.noteServer({ id: 'laptop', restore: 'r1' })).toBe(0)
+    expect(await store.pending(10)).toEqual([])
+
+    // Remembered across a restart of the page.
+    store.close()
+    store = await openEventStore(name)
+    expect(await store.noteServer({ id: 'laptop', restore: 'r2' })).toBe(2)
+    expect((await store.pending(10)).map((e) => e.id)).toEqual([a.id, b.id])
+
+    await store.markConfirmed([a.id, b.id])
+    expect(await store.noteServer({ id: 'laptop', restore: 'r2' })).toBe(0)
+    expect(await store.noteServer({ id: 'laptop', restore: 'r3' })).toBe(2)
+    expect((await store.record(tap())).seq).toBe(4)
+    store.close()
+  })
+
+  // A phone lent to another club must not hand over the times of the first one.
+  it('sends nothing again to a server it does not know, and still remembers the first one', async () => {
+    const store = await openEventStore(uniqueName())
+    const e = await store.record(tap())
+    await store.noteServer({ id: 'laptop', restore: 'r1' })
+    await store.markConfirmed([e.id])
+    expect(await store.noteServer({ id: 'other', restore: 'x1' })).toBe(0)
+    expect(await store.counts()).toEqual({ saved: 0, confirmed: 1, rejected: 0 })
+    expect(await store.noteServer({ id: 'laptop', restore: 'r2' })).toBe(1)
+    store.close()
+  })
+
   // Spec 6.2: rejected is final, a late confirmation must not revive the event.
   it('keeps a rejected event rejected when it is confirmed', async () => {
     const store = await openEventStore(uniqueName())

@@ -33,6 +33,22 @@ namespace RunnersDesk.Server.Migrations.Sqlite
                     b.ToTable("Clubs");
                 });
 
+            modelBuilder.Entity("RunnersDesk.Server.Data.Installation", b =>
+                {
+                    b.Property<int>("Id")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<Guid>("RestoreId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("ServerId")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("Installations");
+                });
+
             modelBuilder.Entity("RunnersDesk.Server.Timing.Device", b =>
                 {
                     b.Property<Guid>("DeviceId")

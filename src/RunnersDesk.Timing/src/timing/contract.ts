@@ -72,4 +72,14 @@ export interface UploadResponse {
   rejected: { id: string; reason: string }[]
   /** What the laptop calls this phone (DeviceLabel); checked by readDeviceLabel, because a missing one is no failure. */
   device?: unknown
+  /** Which database the server uses (ServerState); checked by readServerState, because a missing one is no failure. */
+  server?: unknown
+}
+
+/** Identifies the database of a server. */
+export interface ServerState {
+  /** Stays the same for the life of the data, also when they move to another laptop with a backup. */
+  id: string
+  /** New after a backup was restored; times confirmed before may be missing there. */
+  restore: string
 }

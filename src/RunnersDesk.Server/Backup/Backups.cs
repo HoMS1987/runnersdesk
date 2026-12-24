@@ -1,0 +1,443 @@
+using System.IO.Compression;
+using System.Security.Cryptography;
+using System.Text.Json;
+using Microsoft.EntityFrameworkCore;
+using RunnersDesk.Server.Data;
+
+namespace RunnersDesk.Server.Backup;
+
+/// <summary>Makes, lists, copies and restores backups of the SQLite database (ADR 0041).</summary>
+/// <param name="databaseFile">The database; the backups are in the folder <c>backups</c> next to it.</param>
+/// <param name="gate">Keeps requests out while the database is replaced.</param>
+/// <param name="time">Clock for names and age.</param>
+/// <param name="configuration">Read at every run, so that changed limits apply at once.</param>
+/// <param name="logger">Log of what happened.</param>
+internal sealed class Backups(
+    string databaseFile, DatabaseGate gate, TimeProvider time, IConfiguration configuration, ILogger<Backups> logger)
+    : IDisposable
+{
+    /// <summary>Folder on the USB drive, so that the file is not lost among others.</summary>
+    public const string DriveFolder = "RunnersDesk";
+
+    private const string Unfinished = ".partial";
+
+    /// <summary>How long requests in progress may take before restoring gives up.</summary>
+    private static readonly TimeSpan GateTimeout = TimeSpan.FromSeconds(10);
+
+    private static readonly byte[] GzipStart = [0x1f, 0x8b];
+
+    // One at a time: a second run would find the unfinished file of the first.
+    private readonly SemaphoreSlim _lock = new(1, 1);
+
+    private readonly string _folder = Path.Combine(Path.GetDirectoryName(databaseFile)!, "backups");
+
+    private string LastCopyFile => Path.Combine(_folder, "last-usb-copy.json");
+
+    /// <summary>When a run last ended well, also if nothing had changed; null before the first one.</summary>
+    public DateTimeOffset? CheckedAt { get; private set; }
+
+    /// <summary>Whether the last run failed, for example because the disk is full.</summary>
+    public bool Failed { get; private set; }
+
+    /// <summary>The last copy to a USB drive: when, and which backup.</summary>
+    /// <param name="At">When it was copied.</param>
+    /// <param name="BackupFrom">When that backup was made.</param>
+    public sealed record LastCopy(DateTimeOffset At, DateTimeOffset BackupFrom);
+
+    /// <summary>The last copy to a USB drive; null if there was none.</summary>
+    public LastCopy? LastDriveCopy
+    {
+        get
+        {
+            try
+            {
+                return JsonSerializer.Deserialize<LastCopy>(File.ReadAllBytes(LastCopyFile));
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException or JsonException)
+            {
+                // Missing or unreadable: the worst that can happen is a reminder too many.
+                return null;
+            }
+        }
+    }
+
+    /// <summary>All finished backups, the newest first.</summary>
+    public IReadOnlyList<BackupFile> List() => Directory.Exists(_folder)
+        ? [.. new DirectoryInfo(_folder).EnumerateFiles()
+            .Select(f => BackupFile.From(f, time.LocalTimeZone)).OfType<BackupFile>().OrderByDescending(f => f.CreatedAt)]
+        : [];
+
+    /// <summary>Opens a backup for reading; null if there is none of that name.</summary>
+    /// <remarks>Only names from <see cref="List"/> are accepted, so no other file can be read.</remarks>
+    public Stream? Open(string name) =>
+        List().Any(f => f.Name == name) ? File.OpenRead(Path.Combine(_folder, name)) : null;
+
+    /// <summary>Backs up the database and deletes backups that are no longer needed.</summary>
+    /// <param name="onlyIfChanged">Whether to do without a new file if the newest backup has the same content.</param>
+    /// <param name="cancellationToken">Cancels the waiting, not a copy in progress.</param>
+    /// <returns>The newest backup.</returns>
+    /// <exception cref="DatabaseDamagedException">The database is damaged.</exception>
+    public async Task<BackupFile> CreateAsync(bool onlyIfChanged, CancellationToken cancellationToken)
+    {
+        await _lock.WaitAsync(cancellationToken).ConfigureAwait(false);
+        try
+        {
+            using var inside = await gate.EnterAsync(cancellationToken).ConfigureAwait(false);
+            // SQLite and the compression block the thread for up to some seconds.
+            return await Task.Run(() => Create(onlyIfChanged), CancellationToken.None).ConfigureAwait(false);
+        }
+        finally
+        {
+            _lock.Release();
+        }
+    }
+
+    /// <summary>Copies the current state to a USB drive and checks the copy.</summary>
+    /// <param name="root">Root folder of the drive.</param>
+    /// <param name="cancellationToken">Cancels the waiting.</param>
+    public async Task CopyToDriveAsync(string root, CancellationToken cancellationToken)
+    {
+        var backup = await CreateAsync(onlyIfChanged: true, cancellationToken).ConfigureAwait(false);
+        await Task.Run(() => CopyToDrive(backup, root), cancellationToken).ConfigureAwait(false);
+        BackupLog.CopiedToDrive(logger, backup.Name);
+    }
+
+    /// <summary>Replaces the database with a backup. The current state is backed up first.</summary>
+    /// <param name="source">The backup, compressed or not.</param>
+    /// <param name="cancellationToken">Cancels it as long as nothing was changed.</param>
+    public async Task<RestoreResult> RestoreAsync(Stream source, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(source);
+        // Held to the end, so that no backup is made of a database that is about to go. Taken before the gate, in the
+        // same order as in CreateAsync; the other way round both could wait for each other.
+        if (!await _lock.WaitAsync(GateTimeout, cancellationToken).ConfigureAwait(false))
+        {
+            return RestoreResult.Busy;
+        }
+
+        var staged = databaseFile + ".restore";
+        try
+        {
+            var result = await StageAsync(source, staged, cancellationToken).ConfigureAwait(false);
+            if (result == RestoreResult.Done)
+            {
+                result = await ReplaceAsync(staged).ConfigureAwait(false);
+            }
+
+            if (result == RestoreResult.Done)
+            {
+                BackupLog.Restored(logger);
+            }
+            else
+            {
+                BackupLog.NotRestored(logger, result);
+            }
+
+            return result;
+        }
+        finally
+        {
+            DeleteWithSideFiles(staged);
+            _lock.Release();
+        }
+    }
+
+    /// <summary>Removes what an interrupted run left behind. Only at startup, when nothing else is running.</summary>
+    public void CleanUp()
+    {
+        DeleteWithSideFiles(databaseFile + ".restore");
+        if (Directory.Exists(_folder))
+        {
+            foreach (var file in Directory.EnumerateFiles(_folder, "*" + Unfinished))
+            {
+                File.Delete(file);
+            }
+        }
+    }
+
+    /// <inheritdoc />
+    public void Dispose() => _lock.Dispose();
+
+    private BackupFile Create(bool onlyIfChanged)
+    {
+        try
+        {
+            Directory.CreateDirectory(_folder);
+            var snapshot = Path.Combine(_folder, "snapshot" + Unfinished);
+            try
+            {
+                File.Delete(snapshot);
+                SqliteFiles.Snapshot(databaseFile, snapshot);
+                var content = HashOf(snapshot);
+                if (List() is not [var newest, ..] || !onlyIfChanged || !content.SequenceEqual(ContentHash(newest)))
+                {
+                    newest = Compress(snapshot, content);
+                }
+
+                Failed = false;
+                CheckedAt = time.GetUtcNow();
+                Prune();
+                return newest;
+            }
+            finally
+            {
+                File.Delete(snapshot);
+            }
+        }
+        catch
+        {
+            Failed = true;
+            throw;
+        }
+    }
+
+    // Under another name until it is complete and checked, so an interrupted run leaves nothing that looks like a backup.
+    private BackupFile Compress(string snapshot, byte[] content)
+    {
+        var createdAt = time.GetLocalNow();
+        while (File.Exists(Path.Combine(_folder, BackupFile.NameFor(createdAt))))
+        {
+            createdAt = createdAt.AddSeconds(1);
+        }
+
+        var file = Path.Combine(_folder, BackupFile.NameFor(createdAt));
+        var partial = file + Unfinished;
+        try
+        {
+            using (var target = File.Create(partial))
+            {
+                using (var source = File.OpenRead(snapshot))
+                using (var gzip = new GZipStream(target, CompressionLevel.Optimal, leaveOpen: true))
+                {
+                    source.CopyTo(gzip);
+                }
+
+                // To the disk and not only into the cache of the operating system.
+                target.Flush(flushToDisk: true);
+            }
+
+            // Compared by content, because .NET unpacks a file that was cut off without an error.
+            if (!content.SequenceEqual(ContentHash(partial)))
+            {
+                throw new IOException($"The backup {file} could not be read back.");
+            }
+
+            File.Move(partial, file);
+        }
+        finally
+        {
+            File.Delete(partial);
+        }
+
+        var backup = BackupFile.From(new FileInfo(file), time.LocalTimeZone)!;
+        BackupLog.Created(logger, file, backup.Size);
+        return backup;
+    }
+
+    // A failure here must not look like a failed backup.
+    private void Prune()
+    {
+        var settings = BackupSettings.Read(configuration, key => BackupLog.InvalidSetting(logger, key));
+        foreach (var expired in BackupRetention.Expired(List(), DateOnly.FromDateTime(time.GetLocalNow().DateTime), settings))
+        {
+            try
+            {
+                File.Delete(Path.Combine(_folder, expired.Name));
+                BackupLog.Deleted(logger, expired.Name);
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+            {
+                BackupLog.DeleteFailed(logger, expired.Name, e);
+            }
+        }
+    }
+
+    private void CopyToDrive(BackupFile backup, string root)
+    {
+        var source = Path.Combine(_folder, backup.Name);
+        var target = Path.Combine(Directory.CreateDirectory(Path.Combine(root, DriveFolder)).FullName, backup.Name);
+        var partial = target + Unfinished;
+        try
+        {
+            using (var from = File.OpenRead(source))
+            using (var to = File.Create(partial))
+            {
+                from.CopyTo(to);
+                to.Flush(flushToDisk: true);
+            }
+
+            if (!HashOf(source).SequenceEqual(HashOf(partial)))
+            {
+                throw new IOException("The copy on the USB drive could not be read back.");
+            }
+
+            File.Move(partial, target, overwrite: true);
+        }
+        catch
+        {
+            TryDelete(partial);
+            throw;
+        }
+
+        File.WriteAllBytes(LastCopyFile, JsonSerializer.SerializeToUtf8Bytes(new LastCopy(time.GetUtcNow(), backup.CreatedAt)));
+    }
+
+    // Everything that can go wrong with the file happens here, before the running database is touched.
+    private async Task<RestoreResult> StageAsync(Stream source, string staged, CancellationToken cancellationToken)
+    {
+        DeleteWithSideFiles(staged);
+        try
+        {
+            var target = File.Create(staged);
+            await using (target.ConfigureAwait(false))
+            {
+                await UnpackAsync(source, target, cancellationToken).ConfigureAwait(false);
+                target.Flush(flushToDisk: true);
+            }
+        }
+        catch (InvalidDataException)
+        {
+            return RestoreResult.Invalid;
+        }
+
+        return SqliteFiles.IsSound(staged)
+            ? await SqliteFiles.PrepareAsync(staged, await CurrentInstallationAsync(cancellationToken).ConfigureAwait(false), cancellationToken)
+                .ConfigureAwait(false)
+            : RestoreResult.Invalid;
+    }
+
+    private static async Task UnpackAsync(Stream source, Stream target, CancellationToken cancellationToken)
+    {
+        var start = new byte[GzipStart.Length];
+        var read = await source.ReadAtLeastAsync(start, start.Length, throwOnEndOfStream: false, cancellationToken).ConfigureAwait(false);
+        using var rest = new PrefixedStream(start.AsMemory(0, read), source);
+        if (!start.SequenceEqual(GzipStart))
+        {
+            await rest.CopyToAsync(target, cancellationToken).ConfigureAwait(false);
+            return;
+        }
+
+        var gzip = new GZipStream(rest, CompressionMode.Decompress);
+        await using (gzip.ConfigureAwait(false))
+        {
+            await gzip.CopyToAsync(target, cancellationToken).ConfigureAwait(false);
+        }
+    }
+
+    /// <summary>Null if the running database cannot be read, which is a reason to restore and none to fail.</summary>
+    private async Task<Installation?> CurrentInstallationAsync(CancellationToken cancellationToken)
+    {
+        var options = new DbContextOptionsBuilder<RunnersDeskDbContext>().UseSqlite($"Data Source={databaseFile};Pooling=False").Options;
+        var db = new RunnersDeskDbContext(options, new CurrentClub());
+        await using (db.ConfigureAwait(false))
+        {
+            try
+            {
+                return await db.Installations.AsNoTracking().SingleOrDefaultAsync(cancellationToken).ConfigureAwait(false);
+            }
+            catch (Microsoft.Data.Sqlite.SqliteException)
+            {
+                return null;
+            }
+        }
+    }
+
+    // Not cancelled from here on: a closed browser window must not stop it halfway.
+    private async Task<RestoreResult> ReplaceAsync(string staged)
+    {
+        using var closed = await gate.CloseAsync(GateTimeout).ConfigureAwait(false);
+        if (closed is null)
+        {
+            return RestoreResult.Busy;
+        }
+
+        return await Task.Run(() =>
+        {
+            try
+            {
+                Create(onlyIfChanged: true);
+                SqliteFiles.Checkpoint(databaseFile);
+                if (SqliteFiles.SideFiles(databaseFile).Any(File.Exists))
+                {
+                    // Another program has the database open. Its log would end up in the new database.
+                    return RestoreResult.Busy;
+                }
+            }
+            catch (DatabaseDamagedException e)
+            {
+                KeepDamaged(e);
+            }
+
+            File.Move(staged, databaseFile, overwrite: true);
+            return RestoreResult.Done;
+        }).ConfigureAwait(false);
+    }
+
+    // Copied and not moved: without a database file, a power cut now would lead to an empty one at the next start.
+    private void KeepDamaged(DatabaseDamagedException reason)
+    {
+        var kept = Path.Combine(_folder, $"damaged-{BackupFile.NameFor(time.GetLocalNow())}"[..^".gz".Length]);
+        File.Copy(databaseFile, kept, overwrite: true);
+        foreach (var side in SqliteFiles.SideFiles(databaseFile).Where(File.Exists))
+        {
+            File.Copy(side, kept + side[databaseFile.Length..], overwrite: true);
+        }
+
+        BackupLog.KeptDamaged(logger, kept, reason);
+        foreach (var side in SqliteFiles.SideFiles(databaseFile))
+        {
+            File.Delete(side);
+        }
+    }
+
+    private byte[] ContentHash(BackupFile backup) => ContentHash(Path.Combine(_folder, backup.Name));
+
+    /// <summary>Hash of the database in a backup, whether it is compressed or not; empty if it cannot be unpacked.</summary>
+    private static byte[] ContentHash(string backup)
+    {
+        using var file = File.OpenRead(backup);
+        Span<byte> start = stackalloc byte[GzipStart.Length];
+        var compressed = file.ReadAtLeast(start, start.Length, throwOnEndOfStream: false) == start.Length && start.SequenceEqual(GzipStart);
+        file.Position = 0;
+        if (!compressed)
+        {
+            return SHA256.HashData(file);
+        }
+
+        try
+        {
+            using var gzip = new GZipStream(file, CompressionMode.Decompress);
+            return SHA256.HashData(gzip);
+        }
+        catch (InvalidDataException)
+        {
+            return [];
+        }
+    }
+
+    private static byte[] HashOf(string path)
+    {
+        using var file = File.OpenRead(path);
+        return SHA256.HashData(file);
+    }
+
+    private static void DeleteWithSideFiles(string database)
+    {
+        foreach (var file in SqliteFiles.SideFiles(database).Append(database))
+        {
+            File.Delete(file);
+        }
+    }
+
+    private static void TryDelete(string file)
+    {
+        try
+        {
+            File.Delete(file);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            // The drive is gone; its unfinished file does not count as a copy.
+        }
+    }
+}
