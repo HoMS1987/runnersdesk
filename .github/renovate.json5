@@ -35,6 +35,13 @@
       allowedVersions: '!/^\\d*[13579]\\./',
     },
     {
+      // vue-tsc 3.4.4 does not start with TypeScript 7: the package no longer exports lib/tsc. Remove this rule once
+      // vue-tsc or its successor can check the .vue files with it.
+      description: 'Stay on TypeScript 6 until vue-tsc supports 7',
+      matchPackageNames: ['typescript'],
+      allowedVersions: '<7',
+    },
+    {
       description: 'Group minor and patch updates per ecosystem into one pull request each',
       matchUpdateTypes: ['minor', 'patch'],
       matchManagers: ['npm'],
