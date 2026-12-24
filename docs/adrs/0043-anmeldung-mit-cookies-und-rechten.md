@@ -17,7 +17,8 @@ Bisher konnte jeder, der die Hauptseite erreicht, Sicherungen herunterladen und 
 - **Jede Adresse ist geschlossen, solange sie keine Regel hat.** Die Regel steht dort, wo die Adresse angelegt wird. Ein Test vergleicht alle Adressen mit einer Tabelle.
 - **Rechte statt Aufgaben:** Server und Oberfläche fragen nach einem einzelnen Recht wie „Sicherungen verwalten“. Eine Aufgabe wie „Vereinsverwaltung“ ist eine Liste von Rechten an einer Stelle.
 - **Laptop oder Server** (`mode` im Abschnitt `[server]`): Am Laptop ist der Rechner selbst immer bekannt, und 8 Zeichen genügen für ein Passwort. Auf einem Server gilt beides nicht, dort sind es 15 Zeichen. Voreingestellt ist der Laptop, das Container-Image setzt „Server“.
-- **Wiederherstellen ohne Anmeldung** geht nur, solange es weder Verein noch Geräte noch Zeiten gibt.
+- **Wiederherstellen ohne Anmeldung** geht nur in zwei Fällen: solange es weder Verein noch Geräte noch Zeiten gibt, und am Laptop selbst, wenn die Datenbank beschädigt ist und sich deshalb niemand anmelden kann. Direkt vor dem Tausch wird das noch einmal geprüft.
+- **Eine Sicherung ohne Verein** ersetzt den vorhandenen Verein und seine Benutzer nicht.
 
 **Alternativen:**
 

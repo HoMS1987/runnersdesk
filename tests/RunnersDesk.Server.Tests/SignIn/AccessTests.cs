@@ -270,6 +270,30 @@ public sealed class AccessTests : IDisposable
         await tablet.SignInAsync();
     }
 
+    // The damage is usually in a few places only, and it shows after the next start, when nobody is signed in any more.
+    [Theory]
+    [InlineData("whole file")]
+    [InlineData("all but the first page")]
+    [InlineData("Clubs")]
+    [InlineData("Users")]
+    [InlineData("KeyEnvelopes")]
+    [InlineData("KnownBrowsers")]
+    public async Task Damage_AfterARestart_LeadsToTheBackups(string where)
+    {
+        using var laptop = await _factory.CreateClient().SetUpClubAsync();
+        using var made = await laptop.PostAsync(new Uri("/api/backups", UriKind.Relative), null, Token);
+        var name = (await laptop.GetFromJsonAsync<BackupOverview>("/api/backups", Token))!.Backups[0].Name;
+        await DamageAsync(where);
+        await using var restarted = new ServerFactory(_factory.DataDirectory);
+        using var visitor = restarted.CreateClient();
+
+        (await visitor.GetStateAsync()).Should().Be("Damaged");
+        using var restored = await visitor.PostAsJsonAsync("/api/backups/restore", new { name }, Token);
+
+        restored.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        await visitor.SignInAsync();
+    }
+
     // A stranger could begin before the setup, send slowly and put another club in the place of the new one.
     [Fact]
     public async Task Restore_BegunBeforeTheSetup_DoesNotReplaceTheClub()
@@ -327,13 +351,28 @@ public sealed class AccessTests : IDisposable
         (await laptop.GetStringAsync(new Uri("/api/timing/events", UriKind.Relative), Token)).Should().Contain("\"connected\":true", "the devices are those of the backup");
     }
 
-    /// <summary>Overwrites everything but the first page of the database.</summary>
-    private async Task DamageAsync()
+    /// <summary>Overwrites a part of the database: the first page of a table, all, or all but the first page.</summary>
+    private async Task DamageAsync(string where = "all but the first page")
     {
         var database = Path.Combine(_factory.DataDirectory, "runnersdesk.db");
         SqliteFiles.Checkpoint(database);
         var damaged = await File.ReadAllBytesAsync(database, Token);
-        Array.Fill(damaged, (byte)0xff, 4096, damaged.Length - 4096);
+        if (where.Contains(' ', StringComparison.Ordinal))
+        {
+            var start = where == "whole file" ? 0 : 4096;
+            Array.Fill(damaged, (byte)0xff, start, damaged.Length - start);
+        }
+        else
+        {
+            await using var connection = new SqliteConnection($"Data Source={database};Pooling=False");
+            await connection.OpenAsync(Token);
+            using var command = connection.CreateCommand();
+            command.CommandText = "SELECT rootpage FROM sqlite_master WHERE type = 'table' AND name = $table";
+            command.Parameters.AddWithValue("$table", where);
+            var page = (long)(await command.ExecuteScalarAsync(Token))!;
+            Array.Fill(damaged, (byte)0xff, (int)(page - 1) * 4096, 4096);
+        }
+
         await File.WriteAllBytesAsync(database, damaged, Token);
     }
 

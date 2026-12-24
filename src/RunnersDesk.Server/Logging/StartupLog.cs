@@ -22,6 +22,12 @@ internal static partial class StartupLog
     [LoggerMessage(Level = LogLevel.Warning, Message = "Waiting for the database: {Reason}")]
     public static partial void WaitingForDatabase(ILogger logger, string reason);
 
+    /// <summary>Reports that the server starts although the database is damaged, so that a backup can be restored.</summary>
+    /// <param name="logger">The logger to write to.</param>
+    /// <param name="exception">What SQLite found.</param>
+    [LoggerMessage(Level = LogLevel.Critical, Message = "The database is damaged. Open RunnersDesk on this computer to restore a backup")]
+    public static partial void DatabaseDamaged(ILogger logger, Exception exception);
+
     /// <summary>Reports why the server does not start: the database could not be opened, copied or updated.</summary>
     /// <param name="logger">The logger to write to.</param>
     /// <param name="exception">The reason.</param>
