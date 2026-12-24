@@ -4,7 +4,7 @@ Stand: 24.12.2026. **[E]** = vom Eigentümer entschieden, **[V]** = Vorschlag, *
 
 ## Auf einen Blick
 
-- Der Eigentümer findet den Entwurf gut und hat vier Fragen entschieden (24.12.2026). Seine Kommentare sind eingearbeitet; gebaut wird erst nach seiner Freigabe (letzter Abschnitt).
+- Der Eigentümer hat den Entwurf am 24.12.2026 angenommen und Schritt 1 freigegeben (Einrichten, Anmelden, Sperren).
 - Beim ersten Start legt der Verein seinen Namen, die erste Person und ein Passwort an und druckt einen Schlüssel für den Notfall.
 - Wer nicht angemeldet ist, sieht nur die Anmeldeseite. Sicherungen, Einstellungen und der QR-Code sind damit geschützt.
 - Ein Computer, an dem sich schon jemand angemeldet hat, bleibt bekannt: Ist er gesperrt, läuft die Zeitnahme weiter, nur die Namen fehlen.
@@ -62,11 +62,12 @@ Ist das Passwort falsch, steht da nur „Benutzername oder Passwort stimmt nicht
 
 ```
 ┌──────────────────────────────────────────────────────────────────────────────┐
-│ R  SV Musterdorf  2 Geräte  Gesichert 09:07  09:41 Uhr  Einstellungen  ⚿ ☰ ? │
+│ R  SV Musterdorf     2 Geräte verbunden   Gesichert 09:07   09:41 Uhr  ⚿ ☰ ? │
 └───────────────────────────────────────────────────────┬──────────────────────┤
                                                         │ Alex                 │
                                                         │ Vereinsverwaltung    │
                                                         ├──────────────────────┤
+                                                        │ Einstellungen        │
                                                         │ Passwort ändern      │
                                                         │ Dunkles Design       │
                                                         │ Über RunnersDesk     │
@@ -74,11 +75,11 @@ Ist das Passwort falsch, steht da nur „Benutzername oder Passwort stimmt nicht
                                                         └──────────────────────┘
 ```
 
-Damit die Kopfzeile nicht überladen wirkt, kommt für die Anmeldung nur ein Schloss dazu, und alles Seltene wandert in ein Menü **[V]**:
+Damit die Kopfzeile nicht überladen wirkt, kommt für die Anmeldung nur ein Schloss dazu, und alles Seltene wandert in ein Menü **[E]**, 24.12.2026:
 
 - **Schloss:** Ein Klick sperrt sofort (A-117). Der Text „Sperren“ erscheint beim Darüberfahren und für Bildschirmleser.
-- **Menü ☰:** Oben steht, wer angemeldet ist und mit welchen Aufgaben. Darunter „Passwort ändern“, der Wechsel zwischen hell und dunkel, „Über RunnersDesk“ und „Abmelden“. Die Knöpfe für hell und dunkel und für „Über“ stehen dann nicht mehr in der Kopfzeile. Sie hat so einen Knopf weniger als ohne Menü.
-- **Direkt sichtbar bleiben** verbundene Geräte, letzte Sicherung, Uhrzeit, Einstellungen und das „?“, weil man sie am Lauftag braucht.
+- **Menü ☰:** Oben steht, wer angemeldet ist und mit welchen Aufgaben. Darunter „Einstellungen“ mit einem Zahnrad (nur für die Vereinsverwaltung), „Passwort ändern“, der Wechsel zwischen hell und dunkel, „Über RunnersDesk“ und „Abmelden“. Diese Knöpfe stehen dann nicht mehr in der Kopfzeile.
+- **Direkt sichtbar bleiben** verbundene Geräte, letzte Sicherung, Uhrzeit und das „?“, weil man sie am Lauftag braucht.
 - **Abmelden** sperrt und vergisst zusätzlich den Computer. Das ist für fremde oder geliehene Geräte gedacht. Am Laptop, auf dem RunnersDesk läuft, wirkt es wie Sperren.
 
 ### Sperren
@@ -116,7 +117,8 @@ Die Seite steht in den Einstellungen im Bereich „Benutzer“ und ist nur für 
 | Auswertung | Zeiten prüfen und korrigieren, Ergebnisse und Urkunden erstellen | Namen, keine Kontaktdaten |
 | Vereinsverwaltung | alles, auch Benutzer, Einstellungen, Sicherungen und Löschen | alles |
 
-- **Eine Aufgabe „Zeitnahme“ entfällt [V].** Wer Zeiten nimmt, braucht keinen Benutzer, und das Prüfen und Korrigieren gehört zur Auswertung. A-82 nennt sie noch und wird nach der Freigabe angepasst, ebenso das Gesamtdesign.
+- **Eine Aufgabe „Zeitnahme“ entfällt [E]**, 24.12.2026. Wer Zeiten nimmt, braucht keinen Benutzer, und das Prüfen und Korrigieren gehört zur Auswertung.
+- **Weitere Aufgaben sind später möglich [E]**, 24.12.2026. Das Programm fragt deshalb nie nach einer Aufgabe, sondern immer nach einem einzelnen Recht, zum Beispiel „Sicherungen verwalten“. Eine Aufgabe ist nur eine Liste solcher Rechte an einer einzigen Stelle. Eine neue braucht dort eine Zeile, einen Namen und einen Satz zur Erklärung, sonst ändert sich nichts. In der Datenbank steht je Person die Liste ihrer Aufgaben als Text. Kennt eine ältere Version eine Aufgabe nicht, gibt sie dafür kein Recht.
 - **Wo das in der Software steht:** Beim Einladen und Bearbeiten steht neben jeder Aufgabe ein Satz, was sie darf. Das „?“ auf der Seite „Benutzer“ zeigt die Tabelle. Im Menü sieht jede Person ihre eigenen Aufgaben.
 - Was es noch nicht gibt, etwa Anmeldungen und Urkunden, bekommt seine Rechte zusammen mit der Funktion. Die Tabelle legt nur fest, wohin es gehört.
 
@@ -151,7 +153,7 @@ Diese Tabelle zeigt den Zugriff nach Schritt 1 und 2. Die Unterschiede zwischen 
 
 ## Erster Start auf einem Server
 
-Wer die Seite zuerst öffnet, richtet den Verein ein, genau wie am Laptop **[V]**. Das ist üblich und braucht keine Erklärung.
+Wer die Seite zuerst öffnet, richtet den Verein ein, genau wie am Laptop **[E]**, 24.12.2026. Das ist üblich und braucht keine Erklärung.
 
 - **Risiko:** Ist der Server schon aus dem Internet erreichbar, könnte ein Fremder schneller sein. Verloren geht dabei nichts, denn die Datenbank ist noch leer: Der Betreiber sieht statt der Einrichtung die Anmeldeseite, leert die Datenbank und fängt neu an. Anders ist es bei einem Server, der vor dem Update schon genutzt wurde: Dort lägen Zeiten offen, deshalb gehört das Einrichtungspasswort vor dem Update gesetzt.
 - **Einrichtungspasswort, freiwillig:** Steht in der Konfiguration `setup_password` im Abschnitt `[server]` oder die Umgebungsvariable `RUNNERSDESK_SERVER__SETUP_PASSWORD`, fragt die erste Seite zusätzlich danach. Das gilt auch für „Aus Sicherung wiederherstellen“. Nach dem Einrichten ist der Wert wirkungslos und kann weg.
@@ -175,8 +177,7 @@ So machen es andere: [Nextcloud](https://hub.docker.com/_/nextcloud) und [Paperl
 | Liste aller Benutzernamen auf der Anmeldeseite | bequemer, zeigt aber jedem im Netz, wer mitarbeitet |
 | Datenschlüssel nach dem Neustart automatisch öffnen | dafür müsste er lesbar auf der Festplatte liegen, die Verschlüsselung wäre wertlos |
 | Beim ersten Start ein Code aus dem Protokoll des Servers | sicher, aber umständlich: Wer nur eine Webseite bedient, kommt an das Protokoll nicht heran |
-| „Sperren“ mit Text in der Kopfzeile | überlädt sie, neben Geräten, Sicherung, Uhrzeit und Einstellungen |
-| Auch die Einstellungen ins Menü | spart noch einen Knopf, versteckt aber etwas, das am Anfang oft gebraucht wird |
+| „Sperren“ und „Einstellungen“ mit Text in der Kopfzeile | überlädt sie, neben Geräten, Sicherung und Uhrzeit |
 | Fertige Benutzerverwaltung (ASP.NET Core Identity) | speichert einen eigenen Passwort-Hash neben der Hülle und kennt keinen Datenschlüssel; wir bräuchten nur einen kleinen Teil davon |
 
 ## Umsetzung
@@ -187,11 +188,15 @@ So machen es andere: [Nextcloud](https://hub.docker.com/_/nextcloud) und [Paperl
 
 Jeder Schritt ist ein eigener PR. Bis Schritt 3 bleibt RunnersDesk im vertrauten Netz, auch auf dem Cluster.
 
-## Offene Fragen
+## Entscheidungen
 
-Entschieden am 24.12.2026 **[E]**: Die letzten fünf Zeichen des Notfallschlüssels müssen eingetippt werden. Ohne HTTPS ist das Anmelden am Laptop-Betrieb erlaubt, auf einem Server nicht. Der Laptop selbst gilt immer als bekannt. Ob ein gesperrter Computer neue Handys verbinden darf, ist einstellbar.
+Vom Eigentümer am 24.12.2026 entschieden **[E]**:
 
-1. **Kopfzeile:** Schloss als Symbol, alles Seltene ins Menü ☰. Passt das?
-2. **Aufgaben:** „Zeitnahme“ entfällt, es bleiben Meldestelle, Auswertung und Vereinsverwaltung. Passt die Aufteilung?
-3. **Erster Start auf einem Server:** Der erste Besucher richtet ein, das Einrichtungspasswort ist freiwillig. Passt das?
-4. **Freigabe:** Darf Schritt 1 so gebaut werden?
+- Die letzten fünf Zeichen des Notfallschlüssels müssen eingetippt werden.
+- Ohne HTTPS ist das Anmelden im Laptop-Betrieb erlaubt, auf einem Server nicht.
+- Der Laptop selbst gilt immer als bekannt.
+- Ob ein gesperrter Computer neue Handys verbinden darf, ist einstellbar.
+- In der Kopfzeile steht nur das Schloss. Einstellungen, Passwort, Design, „Über RunnersDesk“ und Abmelden stehen im Menü.
+- Es gibt die Aufgaben Meldestelle, Auswertung und Vereinsverwaltung. Weitere sind später möglich.
+- Auf einem Server richtet der erste Besucher ein, das Einrichtungspasswort ist freiwillig.
+- Schritt 1 wird gebaut. Schritt 2 und 3 folgen danach.
