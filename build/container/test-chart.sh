@@ -57,7 +57,10 @@ kubectl rollout status deployment/test-runnersdesk --timeout=5m || fail "the ser
 connect
 tap='{"events":[{"id":"01a29992-1111-7000-8000-0000aaaaaaaa","deviceId":"01a29992-2222-7000-8000-0000bbbbbbbb",
   "timeBase":"01a29992-3333-7000-8000-0000cccccccc","seq":1,"type":"Tap","monoTs":1,"wallTs":1700000000000,"payload":null}]}'
-curl -fsS -H 'Content-Type: application/json' -d "$tap" http://localhost:5097/api/timing/events \
+# Joins like the Android app, which gets its key in the answer.
+join="{\"code\":\"$(curl -fsS http://localhost:5097/api/timing/join-code | jq -r .code)\",\"deviceId\":\"01a29992-2222-7000-8000-0000bbbbbbbb\",\"keyInBody\":true}"
+key=$(curl -fsS -H 'Content-Type: application/json' -d "$join" http://localhost:5097/api/timing/join | jq -r .key)
+curl -fsS -H 'Content-Type: application/json' -H "Authorization: Bearer $key" -d "$tap" http://localhost:5097/api/timing/events \
   | jq -e '.stored | length == 1' > /dev/null || fail "the time was not stored"
 
 echo "== Behind an ingress"

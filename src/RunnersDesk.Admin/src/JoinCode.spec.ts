@@ -1,0 +1,106 @@
+import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
+import { encode } from 'uqr'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import JoinCode from './JoinCode.vue'
+
+// Test data only: addresses from the ranges reserved for documentation.
+const view = {
+  code: 'K7QF2M9XPT',
+  port: 5080,
+  addresses: [
+    { network: 'Ethernet', address: '192.0.2.10', hasGateway: true },
+    { network: 'WLAN', address: '192.0.2.20', hasGateway: true },
+  ],
+}
+const local = { hostname: 'localhost', origin: 'http://localhost:5080' }
+
+const json = (body: unknown, status = 200) => Promise.resolve(new Response(JSON.stringify(body), { status }))
+
+/** The SVG path a QR code with this text must have, built from the library's plain matrix. */
+function pathOf(text: string): string {
+  const { data } = encode(text, { ecc: 'M', border: 4 })
+  return data.map((row, y) => row.map((dark, x) => (dark ? `M${x} ${y}h1v1h-1z` : '')).join('')).join('')
+}
+
+// Proves the QR code part of the laptop page: what the code contains, which address it uses, and replacing it.
+describe('JoinCode', () => {
+  let wrapper: VueWrapper | undefined
+
+  beforeEach(() => vi.useFakeTimers())
+  afterEach(() => {
+    wrapper?.unmount()
+    vi.useRealTimers()
+    vi.unstubAllGlobals()
+  })
+
+  async function open(page: Pick<Location, 'hostname' | 'origin'>, fetch = vi.fn((_url: string, _init?: RequestInit) => json(view))) {
+    vi.stubGlobal('fetch', fetch)
+    wrapper = mount(JoinCode, { props: { page } })
+    await flushPromises()
+    return { wrapper, fetch }
+  }
+
+  it('uses the address the page was opened with, also over HTTPS', async () => {
+    const { wrapper } = await open({ hostname: 'laufbuero.example', origin: 'https://laufbuero.example' })
+    expect(wrapper.get('svg path').attributes('d')).toBe(pathOf('https://laufbuero.example/t/#c=K7QF2M9XPT'))
+    expect(wrapper.text()).toContain('https://laufbuero.example/t/')
+    expect(wrapper.text()).toContain('K7QF2-M9XPT')
+    expect(wrapper.find('select').exists()).toBe(false)
+  })
+
+  it.each(['localhost', '127.0.0.1', '[::1]'])('offers the addresses of the computer when opened as %s', async (hostname) => {
+    const { wrapper } = await open({ hostname, origin: `http://${hostname}:5080` })
+    expect(wrapper.get('svg path').attributes('d')).toBe(pathOf('http://192.0.2.10:5080/t/#c=K7QF2M9XPT'))
+    expect(wrapper.text()).toContain('192.0.2.10:5080/t/')
+
+    await wrapper.get('select').setValue('192.0.2.20')
+
+    expect(wrapper.get('svg path').attributes('d')).toBe(pathOf('http://192.0.2.20:5080/t/#c=K7QF2M9XPT'))
+  })
+
+  it('follows a change of network and forgets an address that is gone', async () => {
+    let current = view
+    const { wrapper } = await open(local, vi.fn(() => json(current)))
+    await wrapper.get('select').setValue('192.0.2.20')
+
+    current = { ...view, addresses: [{ network: 'Hotspot', address: '198.51.100.1', hasGateway: false }] }
+    window.dispatchEvent(new Event('focus'))
+    await flushPromises()
+
+    expect(wrapper.text()).toContain('198.51.100.1:5080/t/')
+    expect(wrapper.find('select').exists()).toBe(false)
+  })
+
+  it('says so when the computer is in no network', async () => {
+    const { wrapper } = await open(local, vi.fn(() => json({ ...view, addresses: [] })))
+    expect(wrapper.get('[role="alert"]').text()).toContain('Kein Netzwerk')
+    expect(wrapper.find('svg').exists()).toBe(false)
+  })
+
+  it('replaces the code', async () => {
+    const { wrapper } = await open(local, vi.fn((_url, init) => json(init?.method === 'POST' ? { ...view, code: 'ABCDE23456' } : view)))
+    await wrapper.get('button').trigger('click')
+    await flushPromises()
+    expect(wrapper.text()).toContain('ABCDE-23456')
+    expect(wrapper.get('svg path').attributes('d')).toBe(pathOf('http://192.0.2.10:5080/t/#c=ABCDE23456'))
+  })
+
+  it('tries again after a failure and stops when the page is gone', async () => {
+    let status = 500
+    const { wrapper, fetch } = await open(local, vi.fn(() => json(view, status)))
+    expect(wrapper.get('[role="alert"]').text()).toContain('konnte nicht geladen werden')
+
+    status = 200
+    await vi.advanceTimersByTimeAsync(5000)
+    expect(wrapper.find('[role="alert"]').exists()).toBe(false)
+    expect(wrapper.text()).toContain('K7QF2-M9XPT')
+
+    status = 500
+    window.dispatchEvent(new Event('focus'))
+    await flushPromises()
+    wrapper.unmount()
+    const calls = fetch.mock.calls.length
+    await vi.advanceTimersByTimeAsync(20_000)
+    expect(fetch).toHaveBeenCalledTimes(calls)
+  })
+})

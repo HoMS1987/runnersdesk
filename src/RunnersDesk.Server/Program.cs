@@ -17,8 +17,7 @@ var settingsSource = new ResilientTomlConfigurationSource(Path.Combine(dataDirec
 // Environment variables take precedence over the file, e.g. RUNNERSDESK_SERVER__PORT (ADR 0024).
 builder.Configuration.AddEnvironmentVariables("RUNNERSDESK_");
 
-// 5080 is the default when neither the file nor the environment names a port.
-var port = builder.Configuration.GetValue("server:port", 5080);
+var port = builder.Configuration.GetValue("server:port", ServerHost.DefaultPort);
 // All interfaces, so that phones in the local network can connect.
 builder.WebHost.UseUrls($"http://*:{port}");
 

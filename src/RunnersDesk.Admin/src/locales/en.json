@@ -6,6 +6,30 @@
     "retrying": "No connection to the server. Trying again …",
     "settingsError": "Error in the settings: {message}"
   },
+  "join": {
+    "heading": "Connect a phone",
+    "failed": "The code could not be loaded. Trying again …",
+    "noNetwork": "No network found. Please connect this computer to the Wi-Fi or a network cable.",
+    "qrLabel": "QR code for connecting a phone",
+    "scan": "Scan with the camera of the phone and open the link.",
+    "byHand": "Or by hand in the browser of the phone:",
+    "code": "Code: {code}",
+    "network": "Network:",
+    "networkOption": "{network}, {address}",
+    "renew": "New code",
+    "renewHint": "Connected phones stay connected."
+  },
+  "phones": {
+    "heading": "Connected phones",
+    "none": "No phone connected yet",
+    "phone": "{device}: {taps}, {contact}",
+    "justNow": "just now",
+    "minutesAgo": "last {count} min ago",
+    "hoursAgo": "last {count} h ago",
+    "disconnect": "Disconnect",
+    "confirm": "Disconnect phone {device}? Its times stay saved. New times only arrive after it scans the QR code again.",
+    "disconnectFailed": "The phone could not be disconnected. Please try again."
+  },
   "live": {
     "heading": "Timing (test)",
     "loadFailed": "The list could not be loaded",

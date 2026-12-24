@@ -36,6 +36,12 @@ public class RunnersDeskDbContext : DbContext
     /// <summary>All recorded timing events. The code only adds rows; it offers no update or delete (Spec 6.3).</summary>
     public DbSet<TimingEvent> Events => Set<TimingEvent>();
 
+    /// <summary>The phones that may send events.</summary>
+    public DbSet<PhoneAccess> PhoneAccesses => Set<PhoneAccess>();
+
+    /// <summary>The code for joining; at most one row.</summary>
+    public DbSet<JoinCode> JoinCodes => Set<JoinCode>();
+
     /// <summary>The current club. EF Core reads it for each query, so the filter follows a change.</summary>
     private Guid? CurrentClubId => _currentClub.ClubId;
 
@@ -74,6 +80,21 @@ public class RunnersDeskDbContext : DbContext
             e.HasIndex(x => new { x.DeviceId, x.Seq }).IsUnique();
             // Stored as text ("Tap") so the table stays readable and new values do not depend on enum numbers.
             e.Property(x => x.Type).HasConversion<string>();
+        });
+
+        modelBuilder.Entity<PhoneAccess>(e =>
+        {
+            e.Property(x => x.Id).HasValueGenerator<UuidV7Generator>();
+            // Looked up on every request of a phone.
+            e.Property(x => x.KeyHash).HasMaxLength(64);
+            e.HasIndex(x => x.KeyHash).IsUnique();
+            e.HasIndex(x => x.DeviceId);
+        });
+
+        modelBuilder.Entity<JoinCode>(e =>
+        {
+            e.Property(x => x.Id).ValueGeneratedNever();
+            e.Property(x => x.Code).HasMaxLength(PhoneAccessStore.CodeLength);
         });
 
         // Last, so that it reaches every entity registered above and in derived contexts.

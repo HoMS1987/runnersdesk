@@ -50,6 +50,7 @@ public sealed class PhoneLogTests
         using var client = factory
             .WithWebHostBuilder(b => b.ConfigureTestServices(s => s.AddSingleton<ILoggerProvider>(collector)))
             .CreateClient();
+        await client.JoinAsync();
         using var response = await client.PostAsJsonAsync("/api/timing/log", body, TestContext.Current.CancellationToken);
         return (response.StatusCode, [.. collector.Lines]);
     }

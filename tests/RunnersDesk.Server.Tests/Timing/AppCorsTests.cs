@@ -4,7 +4,7 @@ namespace RunnersDesk.Server.Tests.Timing;
 
 /// <summary>
 /// Proves the CORS rule for the Android app (spec of the Android prototype): the app runs under http://localhost
-/// on the phone, so its calls to the server are cross-origin and need its consent, but only for the three
+/// on the phone, so its calls to the server are cross-origin and need its consent, but only for the
 /// calls the phone makes and only for that origin.
 /// </summary>
 public sealed class AppCorsTests
@@ -17,6 +17,7 @@ public sealed class AppCorsTests
     [InlineData("/api/clock")]
     [InlineData("/api/timing/events")]
     [InlineData("/api/timing/log")]
+    [InlineData("/api/timing/join")]
     public async Task Preflight_FromApp_IsAllowed(string path)
     {
         using var factory = new ServerFactory();
@@ -47,6 +48,7 @@ public sealed class AppCorsTests
     {
         using var factory = new ServerFactory();
         using var client = factory.CreateClient();
+        await client.JoinAsync();
         using var request = new HttpRequestMessage(HttpMethod.Post, "/api/clock")
         {
             Content = JsonContent.Create(new { t0 = 1.5 }),
@@ -56,6 +58,24 @@ public sealed class AppCorsTests
         using var response = await client.SendAsync(request, TestContext.Current.CancellationToken);
 
         response.EnsureSuccessStatusCode();
+        AllowedOrigin(response).Should().Be(AppOrigin);
+    }
+
+    // Without the consent the app could not tell "no access" from "no connection".
+    [Fact]
+    public async Task Refusal_ForApp_CarriesAllowedOrigin()
+    {
+        using var factory = new ServerFactory();
+        using var client = factory.CreateClient();
+        using var request = new HttpRequestMessage(HttpMethod.Post, "/api/clock")
+        {
+            Content = JsonContent.Create(new { t0 = 1.5 }),
+        };
+        request.Headers.Add("Origin", AppOrigin);
+
+        using var response = await client.SendAsync(request, TestContext.Current.CancellationToken);
+
+        response.StatusCode.Should().Be(System.Net.HttpStatusCode.Unauthorized);
         AllowedOrigin(response).Should().Be(AppOrigin);
     }
 
@@ -79,7 +99,7 @@ public sealed class AppCorsTests
         var request = new HttpRequestMessage(HttpMethod.Options, path);
         request.Headers.Add("Origin", origin);
         request.Headers.Add("Access-Control-Request-Method", "POST");
-        request.Headers.Add("Access-Control-Request-Headers", "content-type");
+        request.Headers.Add("Access-Control-Request-Headers", "authorization,content-type");
         return request;
     }
 

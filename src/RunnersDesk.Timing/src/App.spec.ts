@@ -24,12 +24,23 @@ interface Behaviour {
   offline?: boolean
   /** When true /api/clock answers like the real server. */
   clock?: boolean
+  /** False: the phone has no access until it joins with {@link joinCode}. */
+  access?: boolean
 }
+
+/** The code the fake server accepts. */
+const joinCode = 'K7QF2M9XPT'
 
 /** Fake server. Without `clock` the clock endpoint fails, so only taps get a seq (tap #1 is seq 1). */
 function stubServer(b: Behaviour = {}) {
   const fetchStub = vi.fn(async (url: unknown, init?: RequestInit) => {
     if (b.offline) throw new TypeError('Failed to fetch')
+    if (String(url).endsWith('/api/timing/join')) {
+      const right = (JSON.parse(init!.body as string) as { code: string }).code === joinCode
+      if (right) b.access = true
+      return json({ key: null }, right ? 200 : 403)
+    }
+    if (b.access === false) return new Response(null, { status: 401 })
     // Ends with, because the Android app puts the server address in front of the path.
     if (String(url).endsWith('/api/clock')) {
       if (!b.clock) throw new TypeError('no clock')
@@ -60,6 +71,7 @@ describe('App', () => {
     vi.restoreAllMocks()
     Reflect.deleteProperty(navigator, 'storage')
     Reflect.deleteProperty(navigator, 'wakeLock')
+    history.replaceState(null, '', '/')
   })
 
   async function open(dbName = uniqueName()) {
@@ -109,6 +121,58 @@ describe('App', () => {
     expect(a.text()).toContain('Keine Verbindung')
     expect(a.text()).toContain('gespeichert')
     expect(a.text()).not.toContain('übertragen')
+  })
+
+  // The way through the QR code: the page opens with the code, joins on its own and removes it from the address.
+  it('joins with the code from the address and removes it there', async () => {
+    const behaviour: Behaviour = { access: false, clock: true }
+    const fetch = stubServer(behaviour)
+    history.replaceState(null, '', `/t/?x=1#c=${joinCode}`)
+    const a = await open()
+    await vi.waitFor(() => expect(a.get('.connection').text()).toContain('Verbunden'))
+    expect(window.location.pathname + window.location.search + window.location.hash).toBe('/t/?x=1')
+    expect(fetch.mock.calls.filter(([url]) => String(url).endsWith('/join'))).toHaveLength(1)
+    expect(a.find('form.join').exists()).toBe(false)
+  })
+
+  it('keeps times without access, asks for the QR code and sends them after the code was typed', async () => {
+    const behaviour: Behaviour = { access: false }
+    stubServer(behaviour)
+    const a = await open()
+    await tapButton(a)
+    await vi.waitFor(() => expect(a.get('.connection').text()).toBe('Kein Zugang, bitte den QR-Code am Laptop scannen · 1 offen'))
+    expect(a.get('li').text()).toContain('gespeichert')
+
+    await a.get('#join-code').setValue('FALSCH')
+    await a.get('form.join').trigger('submit')
+    await vi.waitFor(() => expect(a.get('form.join [role="alert"]').text()).toContain('Dieser Code gilt nicht'))
+    expect(a.get('.connection').text()).toContain('Kein Zugang')
+
+    await a.get('#join-code').setValue(joinCode)
+    await a.get('form.join').trigger('submit')
+    // Faster than the next regular attempt, which would come after a second at the earliest.
+    await vi.waitFor(() => expect(a.get('li').text()).toContain('übertragen'), 900)
+    expect(a.get('.connection').text()).toBe('Verbunden · 0 offen')
+    expect(a.find('form.join').exists()).toBe(false)
+    expect(await logOf(a)).toMatch(/access\.state missing[\s\S]*access\.state wrongCode[\s\S]*access\.state ok/)
+  })
+
+  it('joins when the QR code opens the page that is already open', async () => {
+    const behaviour: Behaviour = { access: false }
+    stubServer(behaviour)
+    const a = await open()
+    await tapButton(a)
+    await vi.waitFor(() => expect(a.get('.connection').text()).toContain('Kein Zugang'))
+    window.location.hash = `#c=${joinCode}`
+    await vi.waitFor(() => expect(a.get('li').text()).toContain('übertragen'))
+  })
+
+  it('does not mistake a missing connection for missing access', async () => {
+    stubServer({ offline: true, access: false })
+    const a = await open()
+    await tapButton(a)
+    await vi.waitFor(() => expect(a.get('.connection').text()).toBe('Keine Verbindung · 1 offen'))
+    expect(a.find('form.join').exists()).toBe(false)
   })
 
   /** Opens the log on the page and returns its text. */

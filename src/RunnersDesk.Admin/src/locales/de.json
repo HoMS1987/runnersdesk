@@ -6,6 +6,30 @@
     "retrying": "Keine Verbindung zum Server. Neuer Versuch läuft …",
     "settingsError": "Fehler in den Einstellungen: {message}"
   },
+  "join": {
+    "heading": "Handy verbinden",
+    "failed": "Der Code konnte nicht geladen werden. Neuer Versuch läuft …",
+    "noNetwork": "Kein Netzwerk gefunden. Bitte diesen Computer mit dem WLAN oder einem Netzwerkkabel verbinden.",
+    "qrLabel": "QR-Code zum Verbinden eines Handys",
+    "scan": "Mit der Kamera des Handys scannen und den Link öffnen.",
+    "byHand": "Oder von Hand im Browser des Handys:",
+    "code": "Code: {code}",
+    "network": "Netzwerk:",
+    "networkOption": "{network}, {address}",
+    "renew": "Neuer Code",
+    "renewHint": "Verbundene Handys bleiben verbunden."
+  },
+  "phones": {
+    "heading": "Verbundene Handys",
+    "none": "Noch kein Handy verbunden",
+    "phone": "{device}: {taps}, {contact}",
+    "justNow": "gerade eben",
+    "minutesAgo": "zuletzt vor {count} Min.",
+    "hoursAgo": "zuletzt vor {count} Std.",
+    "disconnect": "Trennen",
+    "confirm": "Handy {device} trennen? Seine Zeiten bleiben gespeichert. Neue Zeiten kommen erst wieder an, wenn es den QR-Code scannt.",
+    "disconnectFailed": "Das Handy konnte nicht getrennt werden. Bitte noch einmal versuchen."
+  },
   "live": {
     "heading": "Zeitnahme (Test)",
     "loadFailed": "Liste konnte nicht geladen werden",

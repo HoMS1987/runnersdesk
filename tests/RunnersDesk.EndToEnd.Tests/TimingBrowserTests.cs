@@ -67,12 +67,13 @@ public sealed partial class TimingBrowserTests(BrowserFixture browser) : IClassF
         return context;
     }
 
-    /// <summary>Opens the phone app and waits until it can start without network (Spec 6.6).</summary>
+    /// <summary>Opens the phone app like the QR code does and waits until it has joined and can start without network (Spec 6.6).</summary>
     private static async Task<IPage> OpenPhoneAsync(IBrowserContext context, RunningServer server)
     {
         var page = await context.NewPageAsync();
-        await page.GotoAsync(new Uri(server.BaseAddress, "t/").ToString());
+        await page.GotoAsync(await TimingApi.GetJoinAddressAsync(server));
         await Expect(page.GetByText("Offline-Start bereit")).ToBeVisibleAsync();
+        await Expect(page.Locator(".connection")).ToContainTextAsync("Verbunden");
         return page;
     }
 
@@ -131,7 +132,9 @@ public sealed partial class TimingBrowserTests(BrowserFixture browser) : IClassF
         await TimingApi.WaitForTapsAsync(server, 3);
         // The log on the phone tells the same story afterwards (design 6.13).
         await page.Locator("button.open-log").ClickAsync();
-        await Expect(page.Locator(".log textarea")).ToHaveValueAsync(new Regex(@"connection\.lost[\s\S]*connection\.ok[\s\S]*upload\.done #\d+|connection\.lost[\s\S]*upload\.done #\d+[\s\S]*connection\.ok"));
+        // Only what follows the joining counts: before it, the server refuses the first requests.
+        await Expect(page.Locator(".log textarea")).ToHaveValueAsync(new Regex(
+            @"access\.state ok[\s\S]*connection\.lost[\s\S]*(connection\.ok[\s\S]*upload\.done #\d+|upload\.done #\d+[\s\S]*connection\.ok)"));
         // Read once more after the UI has settled: a late duplicate would show up as a fourth tap.
         var overview = await TimingApi.GetAsync(server);
         overview.Taps.Should().HaveCount(3);
@@ -146,7 +149,7 @@ public sealed partial class TimingBrowserTests(BrowserFixture browser) : IClassF
         var page = await (await NewContextAsync()).NewPageAsync();
         // The page sends its log every 30 s; its own clock lets the test skip that wait.
         await page.Clock.InstallAsync();
-        await page.GotoAsync(new Uri(server.BaseAddress, "t/").ToString());
+        await page.GotoAsync(await TimingApi.GetJoinAddressAsync(server));
         await TapButton(page).ClickAsync();
         await Expect(Entries(page, "übertragen")).ToHaveCountAsync(1);
 
@@ -296,6 +299,44 @@ public sealed partial class TimingBrowserTests(BrowserFixture browser) : IClassF
         var perDevice = overview.Taps.GroupBy(t => t.DeviceId).ToList();
         perDevice.Should().HaveCount(2);
         perDevice.Should().OnlyContain(g => g.Count() == 3);
+    }
+
+    // Design "Handy per QR-Code verbinden": the laptop shows the code, the phone joins, and disconnecting it neither
+    // loses a time nor touches the second phone.
+    [Fact]
+    public async Task Disconnect_StopsOnePhone_AndLosesNothing()
+    {
+        var (server, _) = await StartServerAsync();
+        var laptop = await (await NewContextAsync()).NewPageAsync();
+        await laptop.GotoAsync(server.BaseAddress.ToString());
+        await Expect(laptop.GetByText("Handy verbinden")).ToBeVisibleAsync();
+        await Expect(laptop.GetByText("Noch kein Handy verbunden")).ToBeVisibleAsync();
+        var address = await TimingApi.GetJoinAddressAsync(server);
+
+        var first = await OpenPhoneAsync(await NewContextAsync(), server);
+        first.Url.Should().Be(address.Split('#')[0], "the code must not stay in the address bar");
+        await Expect(laptop.Locator(".phones li")).ToHaveCountAsync(1);
+        var second = await OpenPhoneAsync(await NewContextAsync(), server);
+        await Expect(laptop.Locator(".phones li")).ToHaveCountAsync(2);
+        await TapButton(first).ClickAsync();
+        var firstPhone = (await TimingApi.WaitForTapsAsync(server, 1)).Taps.Single().DeviceId.ToString()[^8..];
+
+        laptop.Dialog += (_, dialog) => _ = dialog.AcceptAsync();
+        await laptop.Locator(".phones li").Filter(new() { HasText = firstPhone }).GetByRole(AriaRole.Button).ClickAsync();
+
+        await Expect(laptop.Locator(".phones li")).ToHaveCountAsync(1);
+        await TapButton(first).ClickAsync();
+        await Expect(first.Locator(".connection")).ToHaveTextAsync("Kein Zugang, bitte den QR-Code am Laptop scannen · 1 offen");
+        await Expect(Entries(first, "gespeichert")).ToHaveCountAsync(1);
+        await TapButton(second).ClickAsync();
+        await Expect(Entries(second, "übertragen")).ToHaveCountAsync(1);
+        await TimingApi.WaitForTapsAsync(server, 2);
+
+        // Scanning again in the same browser; the times are still there and go out.
+        await first.GotoAsync(address);
+        await Expect(Entries(first, "übertragen")).ToHaveCountAsync(2);
+        await TimingApi.WaitForTapsAsync(server, 3);
+        await Expect(laptop.Locator(".phones li")).ToHaveCountAsync(2);
     }
 
     // Case 6: a phone whose clock is 7 s off still gets the right server time, because the measured offset is used.

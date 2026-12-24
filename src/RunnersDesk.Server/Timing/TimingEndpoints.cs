@@ -36,12 +36,16 @@ public sealed record TapView(
 /// <param name="TapCount">Number of taps received from it.</param>
 /// <param name="LastOffsetMs">Clock offset from its latest sample; null if it has none.</param>
 /// <param name="LastRttMs">Round trip of its latest sample; null if it has none.</param>
-public sealed record DeviceView(Guid DeviceId, int TapCount, double? LastOffsetMs, double? LastRttMs);
+/// <param name="LastContactAt">Server clock as Unix milliseconds when the phone last sent events or joined.</param>
+/// <param name="Connected">Whether the phone has access, that is, may send events.</param>
+public sealed record DeviceView(
+    Guid DeviceId, int TapCount, double? LastOffsetMs, double? LastRttMs, double LastContactAt, bool Connected = false);
 
 /// <summary>Answer of GET /api/timing/events: everything the live list shows.</summary>
 /// <param name="Taps">All taps, newest first.</param>
 /// <param name="Devices">One entry per known phone.</param>
-public sealed record TimingOverview(IReadOnlyList<TapView> Taps, IReadOnlyList<DeviceView> Devices);
+/// <param name="Now">Server clock as Unix milliseconds, to show how long ago a phone was last heard of.</param>
+public sealed record TimingOverview(IReadOnlyList<TapView> Taps, IReadOnlyList<DeviceView> Devices, double Now);
 
 /// <summary>Body of POST /api/clock: the phone's monotonic time when it sent the request.</summary>
 /// <param name="T0">Phone time t0 in milliseconds; null if missing.</param>
@@ -78,6 +82,7 @@ public static class TimingEndpoints
         builder.Services.ConfigureHttpJsonOptions(o => o.SerializerOptions.Converters.Add(new JsonStringEnumConverter()));
         // Scoped because it uses the scoped DbContext; one instance per request.
         builder.Services.AddScoped<EventStore>();
+        builder.Services.AddScoped<PhoneAccessStore>();
         // SignalR only pushes news to the admin interface (ADR 0029); it never carries times or events.
         builder.Services.AddSignalR();
         // The Android app is a page from another origin, so the WebView needs the server's consent (ADR 0018).
@@ -85,7 +90,8 @@ public static class TimingEndpoints
         builder.Services.AddCors(o => o.AddPolicy(AppCorsPolicy, p => p
             .WithOrigins(AppOrigin)
             .WithMethods(HttpMethods.Post)
-            .WithHeaders("Content-Type")));
+            // Authorization carries the key of the phone (PhoneAccessEndpoints).
+            .WithHeaders("Content-Type", "Authorization")));
     }
 
     /// <summary>Maps the upload, the live list, the clock endpoints and the notification hub (Spec 6.3, 6.4, 6.5).</summary>
@@ -93,17 +99,25 @@ public static class TimingEndpoints
     public static void MapTiming(this WebApplication app)
     {
         ArgumentNullException.ThrowIfNull(app);
+        app.MapPhoneAccess();
 
         // Spec 6.3. Always answers 200 with the per-event outcome; a rejected event is not an HTTP error,
         // so the phone can drop the stored ones and look at the rest.
         app.MapPost("/api/timing/events", async (
             UploadRequest request,
+            HttpContext http,
+            PhoneAccessStore phones,
             EventStore store,
             IHubContext<TimingHub> hub,
             ILogger<TimingHub> logger,
             CancellationToken ct) =>
         {
             var result = await store.AppendAsync(request.Events ?? [], ct).ConfigureAwait(false);
+            if (request.Events?.FirstOrDefault()?.DeviceId is { } sender && Guid.TryParse(sender, out var deviceId))
+            {
+                await phones.NoteDeviceAsync(PhoneAccessEndpoints.KeyOf(http.Request)!, deviceId, ct).ConfigureAwait(false);
+            }
+
             // Spec 6.4: tell the admin interface after the commit, so a client that reloads the list on the
             // message already sees the new events. A resend adds nothing and is no news.
             if (result.Added > 0)
@@ -122,21 +136,41 @@ public static class TimingEndpoints
             }
 
             return new { result.Stored, result.Rejected };
-        }).RequireCors(AppCorsPolicy);
+        }).RequireCors(AppCorsPolicy).RequirePhoneAccess();
 
         // Spec 6.4: the live list reads everything on each call and converts it to server time on the fly,
         // so new clock samples improve the times of earlier taps.
-        app.MapGet("/api/timing/events", async (EventStore store, CancellationToken ct) =>
+        app.MapGet("/api/timing/events", async (EventStore store, PhoneAccessStore phones, TimeProvider time, CancellationToken ct) =>
         {
             var events = await store.ListAsync(ct).ConfigureAwait(false);
-            return new TimingOverview(ClockConversion.Convert(events), ClockConversion.Devices(events));
+            var joined = await phones.ConnectedDevicesAsync(ct).ConfigureAwait(false);
+            var known = ClockConversion.Devices(events);
+            // A phone that has joined shows up at once, before its first event.
+            var silent = joined.Keys.Except(known.Select(d => d.DeviceId)).Order()
+                .Select(d => new DeviceView(d, 0, null, null, joined[d], true));
+            return new TimingOverview(
+                ClockConversion.Convert(events),
+                [
+                    .. known.Select(d => joined.TryGetValue(d.DeviceId, out var joinedAt)
+                        ? d with { Connected = true, LastContactAt = Math.Max(d.LastContactAt, joinedAt) }
+                        : d),
+                    .. silent,
+                ],
+                UnixMilliseconds(time));
         });
 
         // Spec 6.5: one clock-sync round trip. t1 is taken first and t2 last so the server's own processing
         // time is the only thing between them; the phone subtracts it from the round trip.
-        app.MapPost("/api/clock", (ClockRequest request, TimeProvider time) =>
+        app.MapPost("/api/clock", async (ClockRequest request, HttpContext http, TimeProvider time) =>
         {
             var t1 = UnixMilliseconds(time);
+            // Checked after t1 and not by RequirePhoneAccess: the database query would count as network time in one
+            // direction only and shift the measured clock.
+            if (!await PhoneAccessEndpoints.HasPhoneAccessAsync(http).ConfigureAwait(false))
+            {
+                return Results.Unauthorized();
+            }
+
             // Validated after t1 is taken so the check does not shift t1; a missing or non-finite t0 is useless.
             if (request.T0 is not { } t0 || !double.IsFinite(t0))
             {
@@ -157,7 +191,7 @@ public static class TimingEndpoints
 
             PhoneLog.Write(loggers, time, deviceId, request.Entries ?? []);
             return Results.NoContent();
-        }).RequireCors(AppCorsPolicy);
+        }).RequireCors(AppCorsPolicy).RequirePhoneAccess();
 
         // Spec 6.4: server to client news only; the hub has no methods a client could call.
         app.MapHub<TimingHub>("/hubs/timing");

@@ -33,8 +33,8 @@ function answer(body: unknown, init?: ResponseInit) {
   return Promise.resolve(new Response(JSON.stringify(body), init))
 }
 
-/** Mount options that replace the live list: its own fetch would consume the stubbed answers and call counts below. */
-const options = { global: { stubs: { TimingLive: true } } }
+/** Mount options that replace QR code and live list: their own fetch would consume the stubbed answers and call counts below. */
+const options = { global: { stubs: { JoinCode: true, TimingLive: true } } }
 
 // Proves the admin start page: it shows the server status, retries until the server is there (the browser often
 // opens before the server is ready) and surfaces a settings error (ADR 0024).
@@ -103,17 +103,22 @@ describe('App', () => {
     expect(fetch).toHaveBeenCalledTimes(1)
   })
 
-  // Guards against the live list silently missing from the page: renders the real component, not a stub.
-  it('shows the live list of timing events below the status', async () => {
+  // Guards against the QR code or the live list silently missing from the page: renders the real components, not stubs.
+  it('shows the code for phones and the live list below the status', async () => {
     vi.stubGlobal(
       'fetch',
-      vi.fn((url: string) => (url.includes('/api/timing/') ? answer({ taps: [], devices: [] }) : answer(status))),
+      vi.fn((url: string) => {
+        if (url === '/api/timing/events') return answer({ taps: [], devices: [], now: 0 })
+        if (url === '/api/timing/join-code') return answer({ code: 'K7QF2M9XPT', port: 5080, addresses: [] })
+        return answer(status)
+      }),
     )
 
     const app = mount(App)
     await flushPromises()
 
     expect(app.text()).toContain('Version 0.1.0-alpha01')
+    expect(app.text()).toContain('Handy verbinden')
     expect(app.text()).toContain('Zeitnahme (Test)')
     expect(app.text()).toContain('Noch keine Zeiten')
     app.unmount()
