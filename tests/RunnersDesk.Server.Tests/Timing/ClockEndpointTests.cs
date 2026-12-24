@@ -22,6 +22,7 @@ public sealed class ClockEndpointTests
         using var client = factory
             .WithWebHostBuilder(b => b.ConfigureTestServices(s => s.AddSingleton<TimeProvider>(clock)))
             .CreateClient();
+        await client.JoinAsync();
 
         var response = await client.PostAsJsonAsync(
             "/api/clock", new { t0 = 123.5 }, TestContext.Current.CancellationToken);
@@ -40,6 +41,7 @@ public sealed class ClockEndpointTests
     {
         using var factory = new ServerFactory();
         using var client = factory.CreateClient();
+        await client.JoinAsync();
 
         var response = await client.PostAsJsonAsync(
             "/api/clock", new { }, TestContext.Current.CancellationToken);
@@ -53,6 +55,7 @@ public sealed class ClockEndpointTests
     {
         using var factory = new ServerFactory();
         using var client = factory.CreateClient();
+        await client.JoinAsync();
         var sample = new
         {
             id = Guid.CreateVersion7(),

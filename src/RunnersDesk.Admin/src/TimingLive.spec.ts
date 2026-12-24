@@ -20,7 +20,8 @@ function overview(over: Record<string, unknown> = {}) {
       { id: 't2', deviceId: deviceA, seq: 2, wallTs: at(10, 0, 5, 340), receivedAt: at(10, 0, 6, 120), serverTime: at(10, 0, 5, 380), precision: 'Exact' },
       { id: 't1', deviceId: deviceA, seq: 1, wallTs: at(10, 0, 1, 990), receivedAt: at(10, 0, 3, 0), serverTime: at(10, 0, 2, 20), precision: 'Exact' },
     ],
-    devices: [{ deviceId: deviceA, tapCount: 2, lastOffsetMs: 30, lastRttMs: 41.6 }],
+    devices: [{ deviceId: deviceA, tapCount: 2, lastOffsetMs: 30, lastRttMs: 41.6, lastContactAt: at(10, 0, 6), connected: true }],
+    now: at(10, 0, 7),
     ...over,
   }
 }
@@ -49,6 +50,7 @@ function fakeHub() {
   return {
     hub,
     signal: () => handlers.get('EventsStored')?.(1),
+    phonesChanged: () => handlers.get('PhonesChanged')?.(),
     reconnect: () => reconnected(),
     close: () => closed(),
   }
@@ -115,6 +117,74 @@ describe('TimingLive', () => {
     expect(new Set(labels).size).toBe(2)
     expect(wrapper.text()).toContain('Gerät aaaaaaaa: 1 Zeit,')
     expect(wrapper.text()).toContain('Gerät bbbbbbbb: 1 Zeit,')
+  })
+
+  it('lists connected phones only, with their last contact, which ages without a new answer', async () => {
+    const phone = (deviceId: string, minutes: number, connected: boolean) =>
+      ({ deviceId, tapCount: 1, lastOffsetMs: null, lastRttMs: null, lastContactAt: at(12, 0, 0) - minutes * 60_000, connected })
+    const third = '01a29992-3333-7000-8000-0000cccccccc'
+    // The clock of the server differs from the one of this computer on purpose.
+    vi.stubGlobal('fetch', vi.fn(() => answer({
+      taps: [], devices: [phone(deviceA, 0, true), phone(deviceB, 5, false), phone(third, 125, true)], now: at(12, 0, 0),
+    })))
+    const { wrapper } = mountLive()
+    await settle()
+
+    const phones = () => wrapper.findAll('.phones li').map((li) => li.text())
+    expect(phones()).toEqual([
+      expect.stringContaining('aaaaaaaa: 1 Zeit, gerade eben'),
+      expect.stringContaining('cccccccc: 1 Zeit, zuletzt vor 2 Std.'),
+    ])
+    // The page brings the age up to date every 10 s.
+    await vi.advanceTimersByTimeAsync(3 * 60_000 + 10_000)
+    expect(phones()[0]).toContain('zuletzt vor 3 Min.')
+  })
+
+  it('says when no phone is connected and shows one as soon as it joins', async () => {
+    let devices: unknown[] = []
+    vi.stubGlobal('fetch', vi.fn(() => answer({ taps: [], devices, now: at(9, 0, 0) })))
+    const { wrapper, fake } = mountLive()
+    await settle()
+    expect(wrapper.text()).toContain('Noch kein Handy verbunden')
+
+    devices = [{ deviceId: deviceA, tapCount: 0, lastOffsetMs: null, lastRttMs: null, lastContactAt: at(9, 0, 0), connected: true }]
+    fake.phonesChanged()
+    await flushPromises()
+
+    expect(wrapper.get('.phones li').text()).toContain('aaaaaaaa: 0 Zeiten, gerade eben')
+  })
+
+  it('disconnects a phone only after the question was answered with yes', async () => {
+    const fetch = vi.fn((_url: string, init?: RequestInit) =>
+      init?.method === 'DELETE' ? Promise.resolve(new Response(null, { status: 204 })) : answer(overview()))
+    vi.stubGlobal('fetch', fetch)
+    const deleted = () => fetch.mock.calls.filter(([, init]) => init?.method === 'DELETE').map(([url]) => url)
+    const confirm = vi.fn((_question: string) => false)
+    vi.stubGlobal('confirm', confirm)
+    const { wrapper } = mountLive()
+    await settle()
+
+    await wrapper.get('.phones button').trigger('click')
+    expect(confirm.mock.calls[0][0]).toContain('aaaaaaaa')
+    expect(deleted()).toEqual([])
+
+    confirm.mockReturnValue(true)
+    const before = fetch.mock.calls.length
+    await wrapper.get('.phones button').trigger('click')
+    await flushPromises()
+    expect(deleted()).toEqual([`/api/timing/phones/${deviceA}`])
+    expect(fetch.mock.calls.length).toBe(before + 2)
+  })
+
+  it.each([[500, true], [404, false]])('after status %i on disconnecting shows an error: %s', async (status, shown) => {
+    vi.stubGlobal('fetch', vi.fn((_url: string, init?: RequestInit) =>
+      init?.method === 'DELETE' ? answer({}, { status }) : answer(overview())))
+    vi.stubGlobal('confirm', () => true)
+    const { wrapper } = mountLive()
+    await settle()
+    await wrapper.get('.phones button').trigger('click')
+    await flushPromises()
+    expect(wrapper.text().includes('konnte nicht getrennt werden')).toBe(shown)
   })
 
   it('shows an empty state', async () => {

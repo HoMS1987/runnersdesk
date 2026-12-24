@@ -12,6 +12,7 @@ export type LogCode =
   | 'server.set'
   | 'connection.ok'
   | 'connection.lost'
+  | 'access.state'
   | 'upload.done'
   | 'upload.failed'
   | 'upload.rejected'

@@ -67,6 +67,7 @@ public sealed class TimingHubTests
     {
         using var factory = new ServerFactory();
         using var client = factory.CreateClient();
+        await client.JoinAsync();
         var (connection, first) = await ConnectAsync(factory);
         await using var _ = connection;
 
@@ -83,6 +84,7 @@ public sealed class TimingHubTests
     {
         using var factory = new ServerFactory();
         using var client = factory.CreateClient();
+        await client.JoinAsync();
         var batch = new[] { Tap(1), Tap(2) };
         // The first upload happens before the client connects, so only the resend could notify.
         await UploadAsync(client, batch);
@@ -93,5 +95,22 @@ public sealed class TimingHubTests
 
         var finished = await Task.WhenAny(first.Task, Task.Delay(SilenceWindow, TestContext.Current.CancellationToken));
         finished.Should().NotBeSameAs(first.Task, "an idempotent resend adds nothing");
+    }
+
+    // The laptop shows a phone as soon as it joins and removes it as soon as it is disconnected.
+    [Fact]
+    public async Task JoinAndDisconnect_NotifyConnectedClients()
+    {
+        using var factory = new ServerFactory();
+        using var client = factory.CreateClient();
+        var (connection, _) = await ConnectAsync(factory);
+        await using var __ = connection;
+        using var changes = new SemaphoreSlim(0);
+        connection.On("PhonesChanged", () => changes.Release());
+
+        await client.JoinAsync(DeviceId);
+        (await changes.WaitAsync(ArrivalTimeout, TestContext.Current.CancellationToken)).Should().BeTrue("a phone joined");
+        await client.DeleteAsync(new Uri($"/api/timing/phones/{DeviceId}", UriKind.Relative), TestContext.Current.CancellationToken);
+        (await changes.WaitAsync(ArrivalTimeout, TestContext.Current.CancellationToken)).Should().BeTrue("it was disconnected");
     }
 }

@@ -4,6 +4,7 @@
   "header": {
     "connected": "Verbunden",
     "disconnected": "Keine Verbindung",
+    "noAccess": "Kein Zugang, bitte den QR-Code am Laptop scannen",
     "open": "{count} offen",
     "rejected": "{count} Zeit vom Server abgelehnt | {count} Zeiten vom Server abgelehnt",
     "clock": "Uhr: {offset} s (Laufzeit {roundTrip} ms)",
@@ -32,6 +33,12 @@
     "invalid": "Keine gültige Adresse, zum Beispiel {example}",
     "current": "Server: {address}",
     "change": "Server ändern"
+  },
+  "join": {
+    "wrongCode": "Dieser Code gilt nicht oder nicht mehr. Bitte den aktuellen QR-Code am Laptop scannen.",
+    "explain": "Deine Zeiten bleiben auf dem Handy gespeichert und werden nach dem Verbinden gesendet. Statt zu scannen, kannst du den Code auch eintippen.",
+    "label": "Code vom Laptop",
+    "submit": "Verbinden"
   },
   "tap": {
     "button": "Zeit",

@@ -58,7 +58,8 @@ public static class ClockConversion
                     .OrderByDescending(s => s.Event.ReceivedAt).ThenByDescending(s => s.Event.Seq)
                     .FirstOrDefault();
                 var taps = events.Count(e => e.DeviceId == device && e.Type == TimingEventType.Tap);
-                return new DeviceView(device, taps, last?.OffsetMs, last?.RttMs);
+                return new DeviceView(
+                    device, taps, last?.OffsetMs, last?.RttMs, events.Where(e => e.DeviceId == device).Max(e => e.ReceivedAt));
             })
             .ToList();
     }

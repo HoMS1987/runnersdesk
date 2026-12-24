@@ -274,6 +274,7 @@ public sealed class ClockConversionTests
         a.TapCount.Should().Be(2);
         a.LastOffsetMs.Should().Be(200);
         a.LastRttMs.Should().Be(20);
+        a.LastContactAt.Should().Be(30, "the sample received last is not the one with the highest number");
         var b = devices.Single(d => d.DeviceId == DeviceB);
         b.TapCount.Should().Be(1);
         b.LastOffsetMs.Should().BeNull();

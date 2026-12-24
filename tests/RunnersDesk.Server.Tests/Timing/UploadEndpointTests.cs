@@ -62,6 +62,7 @@ public abstract class UploadEndpointTests
     {
         using var factory = await CreateServerAsync();
         using var client = factory.CreateClient();
+        await client.JoinAsync();
         var first = Tap(seq: 1);
         var second = Tap(seq: 2);
 
@@ -78,6 +79,7 @@ public abstract class UploadEndpointTests
     {
         using var factory = await CreateServerAsync();
         using var client = factory.CreateClient();
+        await client.JoinAsync();
         var batch = new[] { Tap(seq: 1), Tap(seq: 2) };
 
         await UploadAsync(client, batch);
@@ -94,6 +96,7 @@ public abstract class UploadEndpointTests
     {
         using var factory = await CreateServerAsync();
         using var client = factory.CreateClient();
+        await client.JoinAsync();
         var id = Guid.CreateVersion7();
         var original = Tap(id, seq: 1, monoTs: 1000);
         await UploadAsync(client, original);
@@ -111,6 +114,7 @@ public abstract class UploadEndpointTests
     {
         using var factory = await CreateServerAsync();
         using var client = factory.CreateClient();
+        await client.JoinAsync();
         var original = Tap(seq: 1, monoTs: 1000);
         await UploadAsync(client, original);
         var other = Tap(seq: 1, monoTs: 2000);
@@ -130,6 +134,7 @@ public abstract class UploadEndpointTests
     {
         using var factory = await CreateServerAsync();
         using var client = factory.CreateClient();
+        await client.JoinAsync();
         var zeroSeq = Tap(seq: 0);
         var unknownType = new
         {
@@ -158,6 +163,7 @@ public abstract class UploadEndpointTests
     {
         using var factory = await CreateServerAsync();
         using var client = factory.CreateClient();
+        await client.JoinAsync();
 
         var result = await UploadAsync(client, Tap(deviceId: DeviceA, seq: 1), Tap(deviceId: DeviceB, seq: 1));
 
@@ -174,6 +180,7 @@ public abstract class UploadEndpointTests
         using (var running = first.WithWebHostBuilder(_ => { }))
         using (var client = running.CreateClient())
         {
+            await client.JoinAsync();
             await UploadAsync(client, Tap(seq: 1), Tap(seq: 2));
         }
 
@@ -192,6 +199,7 @@ public abstract class UploadEndpointTests
         using var client = factory
             .WithWebHostBuilder(b => b.ConfigureTestServices(s => s.AddSingleton<TimeProvider>(clock)))
             .CreateClient();
+        await client.JoinAsync();
 
         await UploadAsync(client, Tap(seq: 1));
 
@@ -225,6 +233,7 @@ public abstract class UploadEndpointTests
     {
         using var factory = await CreateServerAsync();
         using var client = factory.CreateClient();
+        await client.JoinAsync();
         var badId = Guid.CreateVersion7();
         var valid = Tap(seq: 7);
         var validJson = System.Text.Json.JsonSerializer.Serialize(valid);
@@ -269,6 +278,7 @@ public sealed class UploadEndpointPostgresTests(PostgresServer postgres) : Uploa
     {
         using var factory = await CreateServerAsync();
         using var client = factory.CreateClient();
+        await client.JoinAsync();
 
         File.Exists(Path.Combine(factory.DataDirectory, "runnersdesk.db")).Should().BeFalse();
     }

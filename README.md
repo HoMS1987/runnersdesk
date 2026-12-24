@@ -125,10 +125,11 @@ set RUNNERSDESK_DATA=<data-dir>
 <dir>\RunnersDesk.Server.exe
 ```
 
-Allow the Windows firewall prompt for private networks; the server listens on port 5080. On the phone (same Wi-Fi) open
-`http://<LAN-IP>:5080/t/`. A plain HTTP address is not a secure context, so in Edge for Android open
+Allow the Windows firewall prompt for private networks; the server listens on port 5080. The admin page at
+`http://localhost:5080/` on the laptop shows a QR code; scan it with a phone in the same Wi-Fi. The server only takes times
+from phones that have joined this way (ADR 0040). A plain HTTP address is not a secure context, so in Edge for Android open
 `edge://flags/#unsafely-treat-insecure-origin-as-secure`, add `http://<LAN-IP>:5080`, enable the flag and restart the
-browser. The live list is on the admin page at `http://localhost:5080/` on the laptop. The steps are in section 8 of
+browser. The live list is on the admin page as well. The steps are in section 8 of
 `docs/specs/2026-12-21-zeitnahme-durchstich-design.md`.
 
 ### Android app (prototype)
@@ -142,7 +143,7 @@ over an older one and keeps the stored times; without them it is a debug APK wit
 `runnersdesk-timing-debug-handtest.apk`, signed with the same key, for hand tests only: it lets `chrome://inspect` open
 the app's WebView. On first start the
 app asks for the server address, for example `192.168.1.20:5080` (`ipconfig` on the laptop shows the address of the Wi-Fi
-adapter).
+adapter). The app cannot join by QR code yet, so the server refuses its times until the follow-up of ADR 0040 is done.
 The steps are in `docs/specs/2026-12-21-android-prototyp-design.md`.
 
 To build the app page and copy it into the Android project locally, run `npm run android:sync` in

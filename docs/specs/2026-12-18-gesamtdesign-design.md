@@ -251,6 +251,7 @@ Grundlage: [tech-analyse.md](../tech-analyse.md), Abschnitt 3. Vom Eigentümer b
 
 - **Beitritt:** Laptop zeigt QR-Code mit Adresse und Einladungstoken; Token bindet Gerät an
   Veranstaltung und Rolle (Zeiten tippen, Startnummern erfassen, Runden zählen) **[E]**.
+  Umgesetzt ist das Verbinden mit eigenem Schlüssel je Handy ([ADR 0040](../adrs/0040-zugang-der-handys-per-qr-code.md)); die Bindung an Veranstaltung und Rolle folgt.
 - **Ereignisprotokoll append-only:** jedes Gerät erzeugt Ereignisse mit eigener ID, Gerät,
   laufender Nummer, monotoner Zeit; Korrekturen sind eigene Ereignisse; Ergebnisse sind eine
   Projektion **[E]**.

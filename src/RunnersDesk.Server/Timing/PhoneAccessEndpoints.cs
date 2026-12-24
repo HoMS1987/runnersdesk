@@ -1,0 +1,142 @@
+using Microsoft.AspNetCore.SignalR;
+
+namespace RunnersDesk.Server.Timing;
+
+/// <summary>Body of POST /api/timing/join.</summary>
+/// <param name="Code">The code from the QR code or typed by the helper.</param>
+/// <param name="DeviceId">The phone that wants to join.</param>
+/// <param name="KeyInBody">
+/// True for the Android app. Its page does not come from the server, so it cannot use the cookie and keeps the key itself.
+/// </param>
+public sealed record JoinRequest(string? Code, Guid? DeviceId, bool KeyInBody);
+
+/// <summary>Answer of POST /api/timing/join.</summary>
+/// <param name="Key">The key for the Android app; null in a browser, where scripts must not see it.</param>
+public sealed record JoinResponse(string? Key);
+
+/// <summary>Answer of GET /api/timing/join-code: what the laptop needs to show the QR code.</summary>
+/// <param name="Code">The current code.</param>
+/// <param name="Port">The port phones connect to when the page is open under <c>localhost</c>.</param>
+/// <param name="Addresses">Addresses of this computer, the most likely one first.</param>
+public sealed record JoinCodeView(string Code, int Port, IReadOnlyList<LocalAddress> Addresses);
+
+/// <summary>Joining and disconnecting phones, and the check on the endpoints only connected phones may use.</summary>
+internal static class PhoneAccessEndpoints
+{
+    /// <summary>Name of the cookie that holds the key in a browser.</summary>
+    public const string CookieName = "runnersdesk-phone";
+
+    private const string BearerPrefix = "Bearer ";
+
+    /// <summary>The longest time browsers keep a cookie. The access itself ends on the server.</summary>
+    private static readonly TimeSpan CookieLifetime = TimeSpan.FromDays(400);
+
+    /// <summary>Maps the endpoints for the laptop and for joining.</summary>
+    /// <remarks>
+    /// The endpoints for the laptop are open to everyone until there is a sign-in, which has to exist before the first
+    /// release (decision of 2026-12-24 in the design).
+    /// </remarks>
+    public static void MapPhoneAccess(this WebApplication app)
+    {
+        app.MapGet("/api/timing/join-code", async (PhoneAccessStore store, IConfiguration configuration, CancellationToken ct) =>
+            View(await store.GetCodeAsync(ct).ConfigureAwait(false), configuration));
+
+        app.MapPost("/api/timing/join-code", async (
+            PhoneAccessStore store, IConfiguration configuration, ILogger<TimingHub> logger, CancellationToken ct) =>
+        {
+            var code = await store.RenewCodeAsync(ct).ConfigureAwait(false);
+            TimingLog.CodeRenewed(logger);
+            return View(code, configuration);
+        });
+
+        app.MapPost("/api/timing/join", async (
+            JoinRequest request,
+            HttpContext http,
+            PhoneAccessStore store,
+            IHubContext<TimingHub> hub,
+            ILogger<TimingHub> logger,
+            CancellationToken ct) =>
+        {
+            if (request.DeviceId is not { } deviceId || deviceId == Guid.Empty)
+            {
+                return Results.BadRequest();
+            }
+
+            if (await store.JoinAsync(request.Code, deviceId, ct).ConfigureAwait(false) is not { } key)
+            {
+                TimingLog.JoinRefused(logger, deviceId);
+                // Not 401, which tells a phone that its key is missing.
+                return Results.StatusCode(StatusCodes.Status403Forbidden);
+            }
+
+            TimingLog.PhoneJoined(logger, deviceId);
+            await NotifyAsync(hub, logger).ConfigureAwait(false);
+            if (request.KeyInBody)
+            {
+                return Results.Ok(new JoinResponse(key));
+            }
+
+            // A cookie and not local storage: on the iPhone only cookies move along when the page is put on the home
+            // screen (https://webkit.org/blog/14787/webkit-features-in-safari-17-2/).
+            http.Response.Cookies.Append(CookieName, key, new CookieOptions
+            {
+                HttpOnly = true,
+                SameSite = SameSiteMode.Strict,
+                // Over plain HTTP in the local network the browser would drop a Secure cookie.
+                Secure = http.Request.IsHttps,
+                MaxAge = CookieLifetime,
+                Path = "/",
+            });
+            return Results.Ok(new JoinResponse(null));
+        }).RequireCors(TimingEndpoints.AppCorsPolicy);
+
+        app.MapDelete("/api/timing/phones/{deviceId:guid}", async (
+            Guid deviceId, PhoneAccessStore store, IHubContext<TimingHub> hub, ILogger<TimingHub> logger, CancellationToken ct) =>
+        {
+            if (!await store.DisconnectAsync(deviceId, ct).ConfigureAwait(false))
+            {
+                return Results.NotFound();
+            }
+
+            TimingLog.PhoneDisconnected(logger, deviceId);
+            await NotifyAsync(hub, logger).ConfigureAwait(false);
+            return Results.NoContent();
+        });
+    }
+
+    /// <summary>Lets only connected phones use an endpoint; others get 401 and keep their events.</summary>
+    public static RouteHandlerBuilder RequirePhoneAccess(this RouteHandlerBuilder builder) =>
+        builder.AddEndpointFilter(async (context, next) =>
+            await HasPhoneAccessAsync(context.HttpContext).ConfigureAwait(false)
+                ? await next(context).ConfigureAwait(false)
+                : Results.Unauthorized());
+
+    /// <summary>Whether the request comes from a connected phone.</summary>
+    public static Task<bool> HasPhoneAccessAsync(HttpContext http) =>
+        http.RequestServices.GetRequiredService<PhoneAccessStore>().HasAccessAsync(KeyOf(http.Request), http.RequestAborted);
+
+    /// <summary>The key a phone sent: the app in the Authorization header, a browser in the cookie; null if there is none.</summary>
+    public static string? KeyOf(HttpRequest request)
+    {
+        var header = request.Headers.Authorization.ToString();
+        return header.StartsWith(BearerPrefix, StringComparison.OrdinalIgnoreCase)
+            ? header[BearerPrefix.Length..].Trim()
+            : request.Cookies[CookieName];
+    }
+
+    private static JoinCodeView View(string code, IConfiguration configuration) =>
+        new(code, configuration.GetValue("server:port", ServerHost.DefaultPort), LocalAddresses.Find());
+
+    /// <summary>Tells open pages on the laptop to reload the list. A failure must not undo what is already saved.</summary>
+    private static async Task NotifyAsync(IHubContext<TimingHub> hub, ILogger logger)
+    {
+        try
+        {
+            await hub.Clients.All.SendAsync(TimingHubMessages.PhonesChanged, CancellationToken.None).ConfigureAwait(false);
+        }
+        catch (Exception e)
+        {
+            TimingLog.NotifyFailed(logger, e);
+        }
+    }
+}

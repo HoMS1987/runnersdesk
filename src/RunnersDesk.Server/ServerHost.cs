@@ -3,6 +3,9 @@ namespace RunnersDesk.Server;
 /// <summary>Options for creating the web application, kept apart from <c>Program.cs</c> so tests can check them.</summary>
 public static class ServerHost
 {
+    /// <summary>The port when neither <c>runnersdesk.toml</c> nor the environment names one.</summary>
+    public const int DefaultPort = 5080;
+
     /// <summary>Builds the options for <see cref="WebApplication.CreateBuilder(WebApplicationOptions)"/>.</summary>
     /// <param name="args">Command line arguments passed to the server.</param>
     /// <returns>The options with the command line arguments and the program folder as content root.</returns>

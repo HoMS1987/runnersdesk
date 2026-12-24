@@ -27,6 +27,15 @@ public static class TimingApi
             .ConfigureAwait(false))!;
     }
 
+    /// <summary>The address the QR code on the laptop holds: the timing page with the code for joining.</summary>
+    public static async Task<string> GetJoinAddressAsync(RunningServer server)
+    {
+        using var client = new HttpClient { BaseAddress = server.BaseAddress };
+        using var answer = await client.GetFromJsonAsync<JsonDocument>(
+            "api/timing/join-code", TestContext.Current.CancellationToken).ConfigureAwait(false);
+        return new Uri(server.BaseAddress, $"t/#c={answer!.RootElement.GetProperty("code").GetString()}").ToString();
+    }
+
     /// <summary>
     /// Waits until the server holds the given number of taps and returns them. Polls instead of sleeping for a fixed
     /// time, so a fast run stays fast and a slow one still passes; fails with the last count after the timeout.

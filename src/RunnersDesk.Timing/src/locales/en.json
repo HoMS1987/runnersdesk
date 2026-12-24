@@ -4,6 +4,7 @@
   "header": {
     "connected": "Connected",
     "disconnected": "No connection",
+    "noAccess": "No access, please scan the QR code on the laptop",
     "open": "{count} waiting",
     "rejected": "{count} time refused by the server | {count} times refused by the server",
     "clock": "Clock: {offset} s (round trip {roundTrip} ms)",
@@ -32,6 +33,12 @@
     "invalid": "Not a valid address, for example {example}",
     "current": "Server: {address}",
     "change": "Change server"
+  },
+  "join": {
+    "wrongCode": "This code is not valid or no longer valid. Please scan the current QR code on the laptop.",
+    "explain": "Your times stay saved on the phone and are sent once it is connected. Instead of scanning, you can also type the code.",
+    "label": "Code from the laptop",
+    "submit": "Connect"
   },
   "tap": {
     "button": "Time",

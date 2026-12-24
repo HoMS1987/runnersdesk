@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { onMounted, onUnmounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
+import JoinCode from './JoinCode.vue'
 import TimingLive from './TimingLive.vue'
 
 /** Answer of GET /api/status (see Program.cs on the server). */
@@ -52,6 +53,7 @@ onUnmounted(() => clearTimeout(retry))
     <p v-else>{{ t('status.connecting') }}</p>
     <p v-if="status?.settingsError" role="alert">{{ t('status.settingsError', { message: status.settingsError }) }}</p>
   </main>
+  <JoinCode />
   <!-- Raw live list of timing events below the status page (Spec 6.4) -->
   <TimingLive />
 </template>

@@ -42,7 +42,13 @@ wait_for /health/ready 200 30
 for page in / /t/; do [ "$(code "$page")" = 200 ] || fail "page $page did not load"; done
 tap='{"events":[{"id":"01a29992-1111-7000-8000-0000aaaaaaaa","deviceId":"01a29992-2222-7000-8000-0000bbbbbbbb",
   "timeBase":"01a29992-3333-7000-8000-0000cccccccc","seq":1,"type":"Tap","monoTs":1,"wallTs":1700000000000,"payload":null}]}'
-curl -fsS -H 'Content-Type: application/json' -d "$tap" "$(url /api/timing/events)" | jq -e '.stored | length == 1' > /dev/null \
+[ "$(curl -s -o /dev/null -w '%{http_code}' -H 'Content-Type: application/json' -d "$tap" "$(url /api/timing/events)")" = 401 ] \
+  || fail "the server took a time from a phone that has not joined"
+# Joins like the Android app, which gets its key in the answer.
+join="{\"code\":\"$(curl -fsS "$(url /api/timing/join-code)" | jq -r .code)\",\"deviceId\":\"01a29992-2222-7000-8000-0000bbbbbbbb\",\"keyInBody\":true}"
+key=$(curl -fsS -H 'Content-Type: application/json' -d "$join" "$(url /api/timing/join)" | jq -r .key)
+curl -fsS -H 'Content-Type: application/json' -H "Authorization: Bearer $key" -d "$tap" "$(url /api/timing/events)" \
+  | jq -e '.stored | length == 1' > /dev/null \
   || fail "the time was not stored"
 docker stop -t 20 "$id" > /dev/null
 [ "$(docker inspect -f '{{.State.ExitCode}}' "$id")" = 0 ] || fail "the server did not stop cleanly"

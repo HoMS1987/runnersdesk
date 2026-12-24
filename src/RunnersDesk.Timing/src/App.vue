@@ -9,6 +9,7 @@
 import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { offsetSeconds } from './i18n'
+import { createAccess, readJoinCode, type Access, type AccessState } from './timing/access'
 import { createClockSampler, createTimeBase, monoNow, type ClockOffset, type ClockSampler, type TimeBase } from './timing/clock'
 import { openEventStore, type EventStatus, type EventStore } from './timing/eventStore'
 import { createNativeEventBackup, type EventBackup, type EventBackupPlugin } from './timing/eventBackup'
@@ -95,6 +96,19 @@ let refreshGeneration = 0
 let sender: Sender | undefined
 let sampler: ClockSampler | undefined
 let logSender: LogSender | undefined
+let access: Access | undefined
+
+/** Whether the server takes times from this phone. */
+const accessState = ref<AccessState>('unknown')
+/** Text in the field for typing the code. */
+const codeInput = ref('')
+/** The field for the code. Not in the Android app: its page has no cookie for the key, so it needs a way of its own. */
+const showCodeForm = computed(() => !nativeApp && (accessState.value === 'missing' || accessState.value === 'wrongCode'))
+/** First part of the status line. */
+const connectionLine = computed(() => {
+  if (accessState.value === 'missing' || accessState.value === 'wrongCode') return t('header.noAccess')
+  return connected.value === true ? t('header.connected') : t('header.disconnected')
+})
 
 /** True inside the Android app; there the page does not come from the server (ADR 0018). */
 const nativeApp = isNativeApp()
@@ -295,6 +309,32 @@ function shareLog(): void {
   navigator.share({ title: 'RunnersDesk', text: logText.value ?? '' }).catch(() => {})
 }
 
+/** The access changed: show it, and send what is waiting once there is access. */
+function onAccessChange(): void {
+  const before = accessState.value
+  accessState.value = access?.state ?? 'unknown'
+  log.add('access.state', accessState.value)
+  // The code has done its job or never will. Removed, so that neither a bookmark nor a reload uses it again.
+  if ((accessState.value === 'ok' || accessState.value === 'wrongCode') && readJoinCode(window.location.hash)) {
+    history.replaceState(history.state, '', window.location.pathname + window.location.search)
+  }
+  // From 'unknown' the access was there all along, and nothing had to wait for it.
+  if (accessState.value === 'ok' && before !== 'unknown') onOnline()
+}
+
+/** Joins with the code from the address, if there is one. Also runs when the QR code opens the page that is already open. */
+function joinFromAddress(): void {
+  const code = readJoinCode(window.location.hash)
+  if (code) access?.join(code)
+}
+
+/** Joins with the code the helper typed. */
+function joinFromInput(): void {
+  if (!codeInput.value.trim()) return
+  access?.join(codeInput.value)
+  codeInput.value = ''
+}
+
 /** Reloads list, counts and live values from the store and the helpers. */
 async function refresh(): Promise<void> {
   if (disposed || !store) return
@@ -351,7 +391,9 @@ function startNetwork(): void {
   sender?.stop()
   sampler?.stop()
   logSender?.stop()
+  access?.stop()
   logSender = undefined
+  access = undefined
   sender = undefined
   sampler = undefined
   // Before the first request, so that it already takes the right way.
@@ -363,15 +405,18 @@ function startNetwork(): void {
   loggedConnection = null
   loggedOffset = null
   log.add('server.set', serverForLog())
-  sender = createSender({ store, baseUrl, onChange: onNetworkChange, onBatch: noteBatch })
-  sampler = createClockSampler({ store, timeBase, sender, baseUrl, onChange: onNetworkChange })
-  // The log goes last: only while the server answers and no time is waiting.
   const { deviceId } = store
+  access = createAccess({ deviceId, baseUrl, onChange: onAccessChange })
+  const { fetch } = access
+  sender = createSender({ store, baseUrl, fetch, onChange: onNetworkChange, onBatch: noteBatch })
+  sampler = createClockSampler({ store, timeBase, sender, baseUrl, fetch, onChange: onNetworkChange })
+  // The log goes last: only while the server answers and no time is waiting.
   const maySend = async () => currentConnection() === true && (await store!.counts()).saved === 0
   logSender = createLogSender({ log, deviceId, maySend, baseUrl })
   // Events left 'saved' by an earlier session or tapped before the address was known go out now, even if
   // nothing is tapped and the clock endpoint fails.
   sender.trigger()
+  joinFromAddress()
 }
 
 /** Opens the address form again, prefilled with the current address. */
@@ -476,6 +521,7 @@ onMounted(async () => {
   resolveStore(opened)
   startNetwork()
   window.addEventListener('online', onOnline)
+  window.addEventListener('hashchange', joinFromAddress)
   document.addEventListener('visibilitychange', onVisibility)
   await refresh()
   void requestPersistence()
@@ -488,7 +534,9 @@ onUnmounted(() => {
   sender?.stop()
   sampler?.stop()
   logSender?.stop()
+  access?.stop()
   window.removeEventListener('online', onOnline)
+  window.removeEventListener('hashchange', joinFromAddress)
   document.removeEventListener('visibilitychange', onVisibility)
   window.removeEventListener('error', onUncaught)
   window.removeEventListener('unhandledrejection', onUncaught)
@@ -502,7 +550,7 @@ onUnmounted(() => {
     <h1>{{ t('heading') }}</h1>
 
     <header>
-      <p>{{ connected === true ? t('header.connected') : t('header.disconnected') }} · {{ t('header.open', { count: openTaps }) }}</p>
+      <p class="connection">{{ connectionLine }} · {{ t('header.open', { count: openTaps }) }}</p>
       <p v-if="rejectedTaps > 0" role="alert">{{ t('header.rejected', rejectedTaps) }}</p>
       <!-- Android app only: the time is saved, but its second copy outside the WebView is missing. -->
       <p v-if="backupProblem" role="alert">{{ t(`backup.${backupProblem}`) }}</p>
@@ -537,6 +585,22 @@ onUnmounted(() => {
     <!-- Never disabled: fast repeated taps must all be stored. -->
     <button type="button" class="tap" :class="{ saved: savedFlash }" @click="tap">{{ t('tap.button') }}</button>
     <p v-if="tapError" role="alert">{{ t('tap.failed') }}</p>
+
+    <!-- Below the button, so that a phone losing its access in the middle of a race does not move the button. -->
+    <form v-if="showCodeForm" class="hint join" @submit.prevent="joinFromInput">
+      <p v-if="accessState === 'wrongCode'" role="alert">{{ t('join.wrongCode') }}</p>
+      <p>{{ t('join.explain') }}</p>
+      <label for="join-code">{{ t('join.label') }}</label>
+      <input
+        id="join-code"
+        v-model="codeInput"
+        type="text"
+        autocomplete="off"
+        autocapitalize="characters"
+        spellcheck="false"
+      />
+      <button type="submit">{{ t('join.submit') }}</button>
+    </form>
 
     <!-- Android app only. Below the button like the hint after it; times are stored with or without the permission. -->
     <aside v-if="localAccessState === 'ask'" class="hint">
@@ -593,7 +657,9 @@ header p {
   margin: 0.25rem 0;
 }
 
-.server input {
+.server input,
+.join input {
+  box-sizing: border-box;
   display: block;
   width: 100%;
   margin: 0.25rem 0 0.5rem;
