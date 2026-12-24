@@ -1,6 +1,6 @@
 # Handy per QR-Code verbinden
 
-Stand: 24.12.2026. Entwurf, noch nicht freigegeben. **[E]** = vom Eigentümer entschieden, **[V]** = Vorschlag, **[O]** = offen.
+Stand: 24.12.2026. Alle Fragen entschieden, Freigabe des Dokuments steht aus. **[E]** = vom Eigentümer entschieden, **[V]** = Vorschlag, **[O]** = offen.
 
 ## Auf einen Blick
 
@@ -8,9 +8,9 @@ Stand: 24.12.2026. Entwurf, noch nicht freigegeben. **[E]** = vom Eigentümer en
 - Der Server nimmt Zeiten nur noch von verbundenen Handys an. Ohne Zugang bleiben die Zeiten auf dem Handy und gehen später hinaus, es geht keine verloren.
 - Wer nicht scannen kann, tippt denselben Code ein: zehn Zeichen.
 - Jedes Handy bekommt beim Verbinden einen eigenen Schlüssel. Ein neuer Code sperrt deshalb niemanden aus, und ein einzelnes Handy lässt sich trennen.
-- Den QR-Code zeigt nur der Laptop selbst. Sonst könnte ihn jeder im WLAN auf der Hauptseite abrufen, denn eine Anmeldung gibt es noch nicht.
+- Bis es die Anmeldung gibt, sieht jeder den QR-Code, der die Hauptseite öffnen kann. Vorher gehört RunnersDesk deshalb nur in ein vertrautes Netz.
 - Die Android-App öffnet sich über einen Knopf auf der Seite, die der QR-Code zeigt. Eine Kamera in der App ist nicht nötig.
-- Drei von vier Fragen hat der Eigentümer am 24.12.2026 entschieden. Offen ist, wer den QR-Code sehen darf (Abschnitt „Entscheidungen“).
+- Der Eigentümer hat am 24.12.2026 alle vier Fragen entschieden (Abschnitt „Entscheidungen“).
 
 ## Ziel
 
@@ -19,7 +19,7 @@ Heute tippt der Helfer eine Adresse ein, und der Server nimmt Zeiten von jedem a
 ## Nicht-Ziele
 
 - Keine Bindung an Veranstaltung und Aufgabe. Beides gibt es im Programm noch nicht; der Zugang bekommt diese Angaben später dazu.
-- Keine Anmeldung für die Verwaltung. Sie kommt mit den Konten.
+- Keine Anmeldung für die Verwaltung. Sie kommt mit den Konten und muss vor dem ersten Release da sein **[E]**. Danach sehen nur Angemeldete den QR-Code, „Neuer Code“ und „Trennen“.
 - Kein Scanner in der Android-App. Der Eigentümer möchte ihn später **[E]**.
 - Kein QR-Code für das WLAN selbst und keine Auslieferung der App durch den Laptop ([ADR 0018](../adrs/0018-android-paket-als-zusatz.md)).
 - Kein Schutz gegen jemanden, der den Funkverkehr mitliest. Über einfaches HTTP im WLAN ist das nicht möglich ([ADR 0007](../adrs/0007-https-im-lokalen-netz.md)).
@@ -63,7 +63,6 @@ Heute tippt der Helfer eine Adresse ein, und der Server nimmt Zeiten von jedem a
 - **In der App** wird der Schlüssel gespeichert und bei jeder Anfrage mitgeschickt (`Authorization`), weil die Seite dort nicht vom Server kommt.
 - **Geschützt** sind Zeiten senden, Uhrabgleich und Protokoll des Handys. Ohne gültigen Schlüssel antwortet der Server mit 401. Für das Handy ist das ein Fehlversuch wie jeder andere, die Zeiten bleiben auf „gespeichert“.
 - **Adresse im QR-Code:** Ist die Seite am Laptop über eine Netzadresse oder einen Namen geöffnet, wird genau diese verwendet. Ist sie über `localhost` geöffnet, schlägt der Server die Adressen seiner Netzwerke vor, zuerst die mit Verbindung zum Router. Bei mehreren gibt es eine Auswahl.
-- **Nur am Laptop:** Code, „Neuer Code“ und „Trennen“ beantwortet der Server nur für Aufrufe vom selben Rechner. Anfragen über einen Proxy zählen nicht als selber Rechner. Für den Testserver im Cluster lässt sich das mit einer Einstellung öffnen, bis es die Anmeldung gibt.
 
 ## Was schiefgehen kann
 
@@ -96,9 +95,9 @@ Heute tippt der Helfer eine Adresse ein, und der Server nimmt Zeiten von jedem a
 
 | Ansatz | Bewertung |
 |---|---|
-| **A. Nur der Laptop selbst** | **Vorschlag**: ohne Einrichtung, wirkt sofort |
-| B. Jeder, der die Hauptseite öffnet | wie heute; der Zugang wäre dann kein Schutz |
-| C. Zuerst die Anmeldung bauen | sauber, aber groß. Sie hängt an Konten und Vereinsschlüssel |
+| A. Nur der Laptop selbst | wirkt sofort, wird mit der Anmeldung aber überflüssig und braucht für den Testserver eine Ausnahme |
+| **B. Bis zur Anmeldung jeder, der die Hauptseite öffnet** | **gewählt [E]**: nichts zu bauen, was später wieder wegfällt. Bis dahin schützt der Code nicht vor Leuten im selben Netz |
+| C. Zuerst die Anmeldung bauen | groß, sie hängt an Konten und Vereinsschlüssel; kommt vor dem ersten Release |
 
 ## Umsetzung
 
@@ -111,7 +110,7 @@ Mit dem ersten PR nimmt der Server von der App `0.1.0-alpha02` keine Zeiten mehr
 
 ## Tests
 
-**Automatisch:** Verbinden mit richtigem, falschem und altem Code; Senden ohne, mit und mit getrenntem Schlüssel; ein zweites Handy bleibt beim Trennen verbunden; Code nicht über das Netz und nicht über einen Proxy abrufbar; Zeiten ohne Zugang gehen nach dem Verbinden hinaus. Dazu der ganze Weg im Browser und beide Datenbanken.
+**Automatisch:** Verbinden mit richtigem, falschem und altem Code; Senden ohne, mit und mit getrenntem Schlüssel; ein zweites Handy bleibt beim Trennen verbunden; Zeiten ohne Zugang gehen nach dem Verbinden hinaus. Dazu der ganze Weg im Browser und beide Datenbanken.
 
 **Von Hand, schon vor dem 27.12. möglich:** Der QR-Code erscheint am PC zu Hause und ist über RustDesk zu sehen, das Handy hängt per VPN im Heimnetz.
 
@@ -119,7 +118,7 @@ Mit dem ersten PR nimmt der Server von der App `0.1.0-alpha02` keine Zeiten mehr
 2. Honor mit App: scannen, „In der App öffnen“, Zeit nehmen. Mit Chrome und Edge.
 3. iPhone über die HTTPS-Adresse des Clusters: scannen, auf den Home-Bildschirm legen, dort eine Zeit nehmen. Das prüft das Cookie.
 4. Handy trennen, Zeit nehmen, neu scannen: Die Zeit kommt an.
-5. Surface per VPN als zweites Gerät: bleibt verbunden, wenn das Handy getrennt wird. Der QR-Code darf dort nicht erscheinen.
+5. Surface per VPN als zweites Gerät: bleibt verbunden, wenn das Handy getrennt wird.
 
 ## Entscheidungen
 
@@ -127,5 +126,5 @@ Vom Eigentümer am 24.12.2026:
 
 1. Jedes Handy bekommt einen eigenen Schlüssel **[E]**.
 2. Die App öffnet sich vorerst über „In der App öffnen“, ein Scanner in der App kommt später **[E]**.
-3. QR-Code nur am Laptop selbst sichtbar, für den Testserver per Einstellung geöffnet **[O]**.
+3. Keine eigene Schutzmaßnahme für die Anzeige des QR-Codes, solange RunnersDesk nur im vertrauten Netz läuft. Die Anmeldung löst das vor dem ersten Release **[E]**.
 4. Der Code gilt vorerst, bis jemand „Neuer Code“ drückt. Ein Ablauf kommt mit den Veranstaltungen dazu **[E]**.
