@@ -198,8 +198,6 @@ describe('RecoveryKeyPage', () => {
 
   it.each([
     [204, null, 1],
-    // Somebody else has confirmed the same key on another computer.
-    [409, null, 1],
     [422, 'Das sind nicht die letzten fünf Zeichen.', 0],
     [500, 'Das hat nicht geklappt.', 1],
   ])('goes on only after the last characters were right (%i)', async (status, text, reloads) => {
@@ -211,12 +209,32 @@ describe('RecoveryKeyPage', () => {
     await page.get('form').trigger('submit')
     await flushPromises()
 
-    expect(JSON.parse(fetched.mock.calls[0][1].body as string)).toEqual({ lastCharacters: '5sa8k' })
+    expect(JSON.parse(fetched.mock.calls[0][1].body as string)).toEqual({ key, lastCharacters: '5sa8k' })
     if (text) expect(page.get('[role="alert"]').text()).toContain(text)
     else expect(page.find('[role="alert"]').exists()).toBe(false)
     expect(reload).toHaveBeenCalledTimes(reloads)
     // The same key stays, so that nobody has to print again after a typing error.
     expect(page.get('.key').text()).toContain('7KQ2')
+  })
+
+  it.each([true, false])('says that an old sheet is worthless (another key still needed: %s)', async (needed) => {
+    answer(200, { key })
+    const page = await open(RecoveryKeyPage)
+    reload.mockImplementationOnce(() => {
+      session.value = { ...session.value!, needsRecoveryKey: needed }
+      return Promise.resolve()
+    })
+    const next = 'AAAA-M9XD-4HTR-0PWN-C3VB-6ZFG-1JYE-5SA8-K'
+    const fetched = vi.fn((_: string, init: RequestInit) => Promise.resolve(init.method === 'PUT' ? new Response(null, { status: 409 }) : new Response(JSON.stringify({ key: next }))))
+    vi.stubGlobal('fetch', fetched)
+    await page.get('#last').setValue('5sa8k')
+
+    await page.get('form').trigger('submit')
+    await flushPromises()
+
+    expect(notice.value).toContain('gilt nicht mehr')
+    expect(fetched).toHaveBeenCalledTimes(needed ? 2 : 1)
+    expect(page.get('.key').text()).toContain(needed ? 'AAAA' : '7KQ2')
   })
 
   it('offers another try if no key arrives', async () => {

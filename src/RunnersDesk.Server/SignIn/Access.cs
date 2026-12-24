@@ -73,15 +73,19 @@ internal static class Access
         where T : IEndpointConventionBuilder => builder.With(new(Audience.SignedIn, right, exemption));
 
     /// <summary>
-    /// Whether a request that got in may still go on. Without a sign-in that can change while a large file arrives: the club
-    /// may have been set up by then.
+    /// Whether a request that got in may still go on. That can change while a large file arrives: the club may have been set up
+    /// by then, or the person has locked the page.
     /// </summary>
     /// <remarks>Does not enter the database gate, because the caller has closed it.</remarks>
     /// <param name="http">The request.</param>
-    public static async Task<bool> IsStillAllowedAsync(HttpContext http) =>
-        http.RequestServices.GetRequiredService<Visitor>().Session is not null
-        || await IsExemptAsync(http, http.GetEndpoint()!.Metadata.GetRequiredMetadata<AccessRule>().Exemption, http.RequestServices.GetRequiredService<Accounts>())
-            .ConfigureAwait(false);
+    public static async Task<bool> IsStillAllowedAsync(HttpContext http)
+    {
+        var rule = http.GetEndpoint()!.Metadata.GetRequiredMetadata<AccessRule>();
+        // Asked again, because the person may have locked or signed out by now.
+        var session = http.RequestServices.GetRequiredService<Sessions>().Find(http.Request.Cookies[SignInCookies.Session]);
+        return HasRight(session, rule)
+            || await IsExemptAsync(http, rule.Exemption, http.RequestServices.GetRequiredService<Accounts>()).ConfigureAwait(false);
+    }
 
     /// <summary>Finds out who sent a request and refuses it if the endpoint is not for that visitor.</summary>
     /// <remarks>
@@ -117,7 +121,7 @@ internal static class Access
         }
 
         var visitor = await IdentifyAsync(http).ConfigureAwait(false);
-        var signedIn = visitor.Session is { } session && (rule?.Right is not { } right || session.Rights.Contains(right));
+        var signedIn = HasRight(visitor.Session, rule);
         var allowed = rule?.Audience switch
         {
             Audience.Everyone => true,
@@ -130,6 +134,9 @@ internal static class Access
             // Signing in again would not help somebody who lacks the right.
             : visitor.Session is not null ? StatusCodes.Status403Forbidden : StatusCodes.Status401Unauthorized;
     }
+
+    private static bool HasRight(Session? session, AccessRule? rule) =>
+        session is not null && (rule?.Right is not { } right || session.Rights.Contains(right));
 
     private static async Task<Visitor> IdentifyAsync(HttpContext http)
     {

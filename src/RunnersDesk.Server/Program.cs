@@ -1,6 +1,5 @@
 using RunnersDesk.Server;
 using System.Reflection;
-using Microsoft.Data.Sqlite;
 using RunnersDesk.Server.Backup;
 using RunnersDesk.Server.Data;
 using RunnersDesk.Server.Logging;
@@ -45,9 +44,11 @@ try
 {
     await app.MigrateDatabaseAsync().ConfigureAwait(false);
 }
-catch (SqliteException e) when (SqliteFiles.IsDamage(e))
+catch (Exception e) when (SqliteFiles.IsDamage(e) && !app.Services.GetRequiredService<ServerMode>().IsServer)
 {
-    // Goes on, because the page for restoring a backup is the way out. Devices keep their times meanwhile.
+    // Goes on, because the page for restoring a backup is the way out. Devices keep their times meanwhile. That page only
+    // works at the laptop itself; on a server the platform has to notice that the start has failed.
+    app.Services.GetRequiredService<StartupDamage>().Found = true;
     StartupLog.DatabaseDamaged(app.Logger, e);
 }
 catch (Exception e)

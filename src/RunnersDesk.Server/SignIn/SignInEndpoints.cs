@@ -58,8 +58,9 @@ public sealed record SignInRequest(string? User, string? Password);
 public sealed record RecoveryKeyView(string Key);
 
 /// <summary>Body of PUT /api/recovery-key.</summary>
-/// <param name="LastCharacters">The last characters of the key, typed from paper.</param>
-public sealed record RecoveryKeyConfirmation(string? LastCharacters);
+/// <param name="Key">The key the page shows, because by now there can be another one.</param>
+/// <param name="LastCharacters">Its last characters, typed from paper.</param>
+public sealed record RecoveryKeyConfirmation(string? Key, string? LastCharacters);
 
 /// <summary>Setting up the club, signing in, locking and signing out (design "Anmeldung").</summary>
 internal static class SignInEndpoints
@@ -166,17 +167,23 @@ internal static class SignInEndpoints
             RecoveryKeyConfirmation request, Visitor visitor, Accounts accounts, Sessions sessions, ILogger<Sessions> logger, CancellationToken ct) =>
         {
             var session = visitor.Session!;
-            if (sessions.ShownRecoveryKey(session.ClubId) is not { } shown)
+            if (RecoveryKey.TryParse(request.Key) is not { } key)
             {
-                return Results.Conflict();
+                return Results.BadRequest();
             }
 
-            if (Compact(request.LastCharacters) != Compact(shown.ToString())[^ConfirmedCharacters..])
+            if (Compact(request.LastCharacters) != Compact(key.ToString())[^ConfirmedCharacters..])
             {
                 return Results.UnprocessableEntity();
             }
 
-            await accounts.SaveRecoveryKeyAsync(session, shown, ct).ConfigureAwait(false);
+            // Only a key made here. Otherwise it is fine if somebody else has confirmed the same one; any other sheet is worthless.
+            if (sessions.ShownRecoveryKey(session.ClubId)?.ToString() != key.ToString())
+            {
+                return await accounts.IsRecoveryKeyAsync(session, key, ct).ConfigureAwait(false) ? Results.NoContent() : Results.Conflict();
+            }
+
+            await accounts.SaveRecoveryKeyAsync(session, key, ct).ConfigureAwait(false);
             sessions.ForgetRecoveryKey(session.ClubId);
             SignInLog.RecoveryKeySaved(logger);
             return Results.NoContent();

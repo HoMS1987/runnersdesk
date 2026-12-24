@@ -278,6 +278,14 @@ public sealed class AccessTests : IDisposable
     [InlineData("Users")]
     [InlineData("KeyEnvelopes")]
     [InlineData("KnownBrowsers")]
+    // What only signing in uses.
+    [InlineData("IX_Users_ClubId_NameKey")]
+    [InlineData("IX_KnownBrowsers_KeyHash")]
+    // Nothing wrong with the file, but with what is in it.
+    [InlineData("UPDATE Users SET Tasks = 'broken'")]
+    [InlineData("UPDATE Users SET Id = 'broken'")]
+    // The start stops halfway, because an update comes at the same time and cannot make its backup.
+    [InlineData("DELETE FROM __EFMigrationsHistory WHERE MigrationId = (SELECT MAX(MigrationId) FROM __EFMigrationsHistory); TimingEvents")]
     public async Task Damage_AfterARestart_LeadsToTheBackups(string where)
     {
         using var laptop = await _factory.CreateClient().SetUpClubAsync();
@@ -291,7 +299,40 @@ public sealed class AccessTests : IDisposable
         using var restored = await visitor.PostAsJsonAsync("/api/backups/restore", new { name }, Token);
 
         restored.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        (await visitor.GetStateAsync()).Should().Be("Locked");
         await visitor.SignInAsync();
+    }
+
+    // On a server nobody could use the page for restoring, and the platform has to see that something is wrong.
+    [Fact]
+    public async Task Damage_OnAServer_StopsTheStart()
+    {
+        using var laptop = await _factory.CreateClient().SetUpClubAsync();
+        await DamageAsync("whole file");
+        await using var server = new ServerFactory(_factory.DataDirectory, settings: new Dictionary<string, string> { [ServerMode.Key] = "server" });
+
+        var act = () => server.CreateClient();
+
+        act.Should().Throw<SqliteException>();
+    }
+
+    // Somebody signs in, starts restoring a large file and locks the page.
+    [Fact]
+    public async Task Restore_AfterLocking_IsRefused()
+    {
+        using var laptop = _factory.Server.CreateClient();
+        using var setup = await laptop.PostSetupAsync();
+        laptop.DefaultRequestHeaders.Add("Cookie", string.Join("; ", setup.Headers.GetValues("Set-Cookie").Select(c => c.Split(';')[0])));
+        var backup = await _factory.Services.GetRequiredService<Backups>().CreateAsync(onlyIfChanged: false, Token);
+        using var slow = new HeldContent(await laptop.GetByteArrayAsync(new Uri($"/api/backups/{backup.Name}", UriKind.Relative), Token));
+        var restoring = laptop.PutAsync(new Uri("/api/backups/restore", UriKind.Relative), slow, Token);
+        await WaitForUploadAsync();
+        using var locking = await laptop.DeleteAsync(new Uri("/api/session", UriKind.Relative), Token);
+        slow.Release();
+
+        using var answer = await restoring;
+
+        answer.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
     }
 
     // A stranger could begin before the setup, send slowly and put another club in the place of the new one.
@@ -308,11 +349,7 @@ public sealed class AccessTests : IDisposable
         using var stranger = _factory.Server.CreateClient().From(Tablet);
         using var slow = new HeldContent(file);
         var restoring = stranger.PutAsync(new Uri("/api/backups/restore", UriKind.Relative), slow, Token);
-        for (var i = 0; Directory.GetFiles(_factory.DataDirectory, "*.restore*").Length == 0; i++)
-        {
-            i.Should().BeLessThan(200, "the server takes the file");
-            await Task.Delay(50, Token);
-        }
+        await WaitForUploadAsync();
 
         await laptop.SetUpClubAsync();
         using var backup = await laptop.PostAsync(new Uri("/api/backups", UriKind.Relative), null, Token).WaitAsync(TimeSpan.FromSeconds(5), Token);
@@ -323,6 +360,32 @@ public sealed class AccessTests : IDisposable
         answer.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
         (await laptop.GetStateAsync()).Should().Be("SignedIn");
         Directory.GetFiles(_factory.DataDirectory, "*.restore*").Should().BeEmpty();
+    }
+
+    private async Task WaitForUploadAsync()
+    {
+        for (var i = 0; Directory.GetFiles(_factory.DataDirectory, "*.restore*").Length == 0; i++)
+        {
+            i.Should().BeLessThan(200, "the server takes the file");
+            await Task.Delay(50, Token);
+        }
+    }
+
+    // The list of computers is worth less than the people, so it must not take them with it.
+    [Fact]
+    public async Task Restore_FromBeforeTheSignIn_KeepsThePeopleOfADamagedDatabase()
+    {
+        using var laptop = _factory.CreateClient();
+        var old = await _factory.Services.GetRequiredService<Backups>().CreateAsync(onlyIfChanged: false, Token);
+        await laptop.SetUpClubAsync();
+        await DamageAsync("KnownBrowsers");
+        using var visitor = _factory.CreateClient();
+
+        using var restored = await visitor.PostAsJsonAsync("/api/backups/restore", new { old.Name }, Token);
+
+        restored.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        (await visitor.GetStateAsync()).Should().Be("Locked");
+        await visitor.SignInAsync();
     }
 
     // The backup made before the update has no club. Without one, whoever comes first could take over the installation.
@@ -351,10 +414,32 @@ public sealed class AccessTests : IDisposable
         (await laptop.GetStringAsync(new Uri("/api/timing/events", UriKind.Relative), Token)).Should().Contain("\"connected\":true", "the devices are those of the backup");
     }
 
-    /// <summary>Overwrites a part of the database: the first page of a table, all, or all but the first page.</summary>
+    /// <summary>
+    /// Damages the database: the first page of a table or an index, "whole file", "all but the first page", or what a statement
+    /// does, optionally followed by a semicolon and a table.
+    /// </summary>
     private async Task DamageAsync(string where = "all but the first page")
     {
         var database = Path.Combine(_factory.DataDirectory, "runnersdesk.db");
+        if (where.StartsWith("UPDATE", StringComparison.Ordinal) || where.StartsWith("DELETE", StringComparison.Ordinal))
+        {
+            var parts = where.Split("; ");
+            await using var connection = new SqliteConnection($"Data Source={database};Pooling=False;Foreign Keys=False");
+            await connection.OpenAsync(Token);
+            using var command = connection.CreateCommand();
+#pragma warning disable CA2100 // The statements are constants of this class.
+            command.CommandText = parts[0];
+#pragma warning restore CA2100
+            (await command.ExecuteNonQueryAsync(Token)).Should().Be(1);
+            if (parts is [_, var table])
+            {
+                await connection.CloseAsync();
+                await DamageAsync(table);
+            }
+
+            return;
+        }
+
         SqliteFiles.Checkpoint(database);
         var damaged = await File.ReadAllBytesAsync(database, Token);
         if (where.Contains(' ', StringComparison.Ordinal))
@@ -367,7 +452,7 @@ public sealed class AccessTests : IDisposable
             await using var connection = new SqliteConnection($"Data Source={database};Pooling=False");
             await connection.OpenAsync(Token);
             using var command = connection.CreateCommand();
-            command.CommandText = "SELECT rootpage FROM sqlite_master WHERE type = 'table' AND name = $table";
+            command.CommandText = "SELECT rootpage FROM sqlite_master WHERE name = $table";
             command.Parameters.AddWithValue("$table", where);
             var page = (long)(await command.ExecuteScalarAsync(Token))!;
             Array.Fill(damaged, (byte)0xff, (int)(page - 1) * 4096, 4096);

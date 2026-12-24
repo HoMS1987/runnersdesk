@@ -1,5 +1,4 @@
 using System.Security.Cryptography;
-using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using RunnersDesk.Server.Backup;
 using RunnersDesk.Server.Data;
@@ -10,13 +9,14 @@ namespace RunnersDesk.Server.SignIn;
 /// <summary>Sets up the club, checks passwords and keeps the recovery key and the known browsers.</summary>
 /// <remarks>One club per installation for now; the database already keeps several apart (ADR 0010).</remarks>
 /// <param name="db">The database.</param>
+/// <param name="damage">Whether the start has found the database damaged.</param>
 /// <param name="currentClub">Set here before a club is chosen by a session.</param>
 /// <param name="envelopes">Opens and closes the data key.</param>
 /// <param name="passwords">Password calculation, for names nobody has.</param>
 /// <param name="cost">Cost of a password guess.</param>
 /// <param name="time">Clock.</param>
 internal sealed class Accounts(
-    RunnersDeskDbContext db, CurrentClub currentClub, KeyEnvelopes envelopes, PasswordKeyDerivation passwords, PasswordCost cost,
+    RunnersDeskDbContext db, StartupDamage damage, CurrentClub currentClub, KeyEnvelopes envelopes, PasswordKeyDerivation passwords, PasswordCost cost,
     TimeProvider time)
 {
     /// <summary>How long a browser stays known after the last sign-in.</summary>
@@ -43,26 +43,51 @@ internal sealed class Accounts(
                 || await db.Devices.AnyAsync(cancellationToken).ConfigureAwait(false)
                 || await db.Events.AnyAsync(cancellationToken).ConfigureAwait(false);
         }
-        catch (SqliteException e) when (SqliteFiles.IsDamage(e))
+        catch (Exception e) when (SqliteFiles.IsUnreadable(e))
         {
             return true;
         }
     }
 
     /// <summary>Whether nobody can sign in because the database is damaged.</summary>
-    /// <remarks>Reads the tables completely, because the damage can be anywhere in them. They have a few rows per person.</remarks>
+    /// <remarks>
+    /// Checks everything signing in needs, because the damage can be anywhere: the pages of the tables and their indexes, and the
+    /// values in them. The tables have a few rows per person. Damage elsewhere does not count here: then people sign in as usual
+    /// and see that the backups fail.
+    /// </remarks>
     /// <param name="cancellationToken">Cancels the request.</param>
     public async Task<bool> AreDamagedAsync(CancellationToken cancellationToken)
     {
+        if (!db.Database.IsSqlite())
+        {
+            return false;
+        }
+
+        if (damage.Found)
+        {
+            return true;
+        }
+
         try
         {
+            foreach (var table in new[] { nameof(db.Clubs), nameof(db.Users), nameof(db.KeyEnvelopes), nameof(db.KnownBrowsers) })
+            {
+                // Includes the indexes of the table (https://www.sqlite.org/pragma.html#pragma_integrity_check).
+                var found = await db.Database.SqlQuery<string>($"SELECT integrity_check AS Value FROM pragma_integrity_check({table})")
+                    .ToListAsync(cancellationToken).ConfigureAwait(false);
+                if (found is not ["ok"])
+                {
+                    return true;
+                }
+            }
+
             await db.Clubs.AsNoTracking().LoadAsync(cancellationToken).ConfigureAwait(false);
             await db.Users.IgnoreQueryFilters([RunnersDeskDbContext.ClubFilter]).AsNoTracking().LoadAsync(cancellationToken).ConfigureAwait(false);
             await db.KeyEnvelopes.IgnoreQueryFilters([RunnersDeskDbContext.ClubFilter]).AsNoTracking().LoadAsync(cancellationToken).ConfigureAwait(false);
             await db.KnownBrowsers.IgnoreQueryFilters([RunnersDeskDbContext.ClubFilter]).AsNoTracking().LoadAsync(cancellationToken).ConfigureAwait(false);
             return false;
         }
-        catch (SqliteException e) when (SqliteFiles.IsDamage(e))
+        catch (Exception e) when (SqliteFiles.IsUnreadable(e))
         {
             return true;
         }
@@ -179,6 +204,19 @@ internal sealed class Accounts(
     public Task<bool> HasRecoveryKeyAsync(CancellationToken cancellationToken) =>
         db.KeyEnvelopes.AnyAsync(e => e.Kind == EnvelopeKind.Recovery, cancellationToken);
 
+    /// <summary>Whether a recovery key is the one that is stored.</summary>
+    /// <param name="session">Who asks.</param>
+    /// <param name="recoveryKey">The key.</param>
+    /// <param name="cancellationToken">Cancels the request.</param>
+    public async Task<bool> IsRecoveryKeyAsync(Session session, RecoveryKey recoveryKey, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(session);
+        var stored = await db.KeyEnvelopes.AsNoTracking().SingleOrDefaultAsync(e => e.Kind == EnvelopeKind.Recovery, cancellationToken)
+            .ConfigureAwait(false);
+        using var opened = stored is null ? null : KeyEnvelopes.Open(stored.Data, new(session.ClubId, session.ClubId), recoveryKey);
+        return opened is not null;
+    }
+
     /// <summary>Stores a recovery key. An earlier one no longer works.</summary>
     /// <param name="session">Who confirmed it.</param>
     /// <param name="recoveryKey">The key on paper.</param>
@@ -210,7 +248,7 @@ internal sealed class Accounts(
             return await db.KnownBrowsers.IgnoreQueryFilters([RunnersDeskDbContext.ClubFilter])
                 .AnyAsync(b => b.KeyHash == hash && b.SignedInAt >= oldest, cancellationToken).ConfigureAwait(false);
         }
-        catch (SqliteException e) when (SqliteFiles.IsDamage(e))
+        catch (Exception e) when (SqliteFiles.IsUnreadable(e))
         {
             // Otherwise the page could not even say that the database is damaged.
             return false;

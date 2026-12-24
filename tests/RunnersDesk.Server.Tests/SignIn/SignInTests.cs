@@ -371,14 +371,14 @@ public abstract class SignInTests : IAsyncLifetime
     public async Task RecoveryKey_CountsOnlyAfterItsLastCharactersWereTyped()
     {
         using var laptop = await _server.CreateClient().SetUpClubAsync();
-        (await ConfirmAsync(laptop, "12345")).Should().Be(HttpStatusCode.Conflict, "none was shown yet");
+        (await ConfirmAsync(laptop, RecoveryKey.Create().ToString())).Should().Be(HttpStatusCode.Conflict, "the server did not show it");
         var key = await CreateRecoveryKeyAsync(laptop);
 
-        (await ConfirmAsync(laptop, LastOf(RecoveryKey.Create().ToString()))).Should().Be(HttpStatusCode.UnprocessableEntity);
-        (await ConfirmAsync(laptop, "")).Should().Be(HttpStatusCode.UnprocessableEntity);
+        (await ConfirmAsync(laptop, key, LastOf(RecoveryKey.Create().ToString()))).Should().Be(HttpStatusCode.UnprocessableEntity);
+        (await ConfirmAsync(laptop, key, "")).Should().Be(HttpStatusCode.UnprocessableEntity);
         (await ViewAsync(laptop)).NeedsRecoveryKey.Should().BeTrue();
         // As people type it: small letters and spaces.
-        (await ConfirmAsync(laptop, " " + LastOf(key).ToLowerInvariant() + " ")).Should().Be(HttpStatusCode.NoContent);
+        (await ConfirmAsync(laptop, key, " " + LastOf(key).ToLowerInvariant() + " ")).Should().Be(HttpStatusCode.NoContent);
 
         (await ViewAsync(laptop)).NeedsRecoveryKey.Should().BeFalse();
         (await OpensAsync(key)).Should().BeTrue();
@@ -396,24 +396,41 @@ public abstract class SignInTests : IAsyncLifetime
 
         (await CreateRecoveryKeyAsync(laptop)).Should().Be(key, "a second tab");
         (await CreateRecoveryKeyAsync(tablet)).Should().Be(key, "a second computer");
-        (await ConfirmAsync(laptop, LastOf(key))).Should().Be(HttpStatusCode.NoContent);
-        (await ConfirmAsync(tablet, LastOf(key))).Should().Be(HttpStatusCode.Conflict, "it is done");
+        (await ConfirmAsync(laptop, key)).Should().Be(HttpStatusCode.NoContent);
+        (await ConfirmAsync(tablet, key)).Should().Be(HttpStatusCode.NoContent, "the sheet is just as good");
 
         (await OpensAsync(key)).Should().BeTrue();
         (await CreateRecoveryKeyAsync(tablet)).Should().NotBe(key);
     }
 
-    // A key nobody confirmed must not wait in memory for whoever signs in next.
+    // Locking between printing and confirming must not make the sheet worthless.
     [Fact]
-    public async Task RecoveryKey_ThatWasNotConfirmed_IsForgottenWithTheLastSession()
+    public async Task RecoveryKey_StaysTheSameAfterLocking()
     {
         using var laptop = await _server.CreateClient().SetUpClubAsync();
         var key = await CreateRecoveryKeyAsync(laptop);
         using var locking = await laptop.DeleteAsync(new Uri("/api/session", UriKind.Relative), Token);
         await laptop.SignInAsync();
 
-        (await ConfirmAsync(laptop, LastOf(key))).Should().Be(HttpStatusCode.Conflict);
-        (await CreateRecoveryKeyAsync(laptop)).Should().NotBe(key);
+        (await CreateRecoveryKeyAsync(laptop)).Should().Be(key);
+        (await ConfirmAsync(laptop, key)).Should().Be(HttpStatusCode.NoContent);
+    }
+
+    // After a restart there is another key. Whoever still has the old page open must not be told that the old sheet is fine.
+    [Fact]
+    public async Task RecoveryKey_FromBeforeARestart_IsRefused()
+    {
+        using var laptop = await _server.CreateClient().SetUpClubAsync();
+        var old = await CreateRecoveryKeyAsync(laptop);
+        _server.Services.GetRequiredService<Sessions>().EndAll();
+        await laptop.SignInAsync();
+        var key = await CreateRecoveryKeyAsync(laptop);
+        key.Should().NotBe(old);
+
+        (await ConfirmAsync(laptop, old)).Should().Be(HttpStatusCode.Conflict);
+        await ConfirmAsync(laptop, key);
+        (await ConfirmAsync(laptop, old)).Should().Be(HttpStatusCode.Conflict, "it opens nothing");
+        (await OpensAsync(key)).Should().BeTrue();
     }
 
     // The key has neither O nor I nor L, because they look like digits on paper.
@@ -425,14 +442,15 @@ public abstract class SignInTests : IAsyncLifetime
     {
         using var laptop = await _server.CreateClient().SetUpClubAsync();
         // One key in seven ends with such a digit. Only a confirmed key makes room for another.
-        var last = LastOf(await CreateRecoveryKeyAsync(laptop));
-        while (!last.Contains(printed))
+        var key = await CreateRecoveryKeyAsync(laptop);
+        for (var i = 0; !LastOf(key).Contains(printed); i++)
         {
-            await ConfirmAsync(laptop, last);
-            last = LastOf(await CreateRecoveryKeyAsync(laptop));
+            i.Should().BeLessThan(500);
+            await ConfirmAsync(laptop, key);
+            key = await CreateRecoveryKeyAsync(laptop);
         }
 
-        (await ConfirmAsync(laptop, last.Replace(printed, typed))).Should().Be(HttpStatusCode.NoContent);
+        (await ConfirmAsync(laptop, key, LastOf(key).Replace(printed, typed))).Should().Be(HttpStatusCode.NoContent);
     }
 
     [Fact]
@@ -440,12 +458,12 @@ public abstract class SignInTests : IAsyncLifetime
     {
         using var laptop = await _server.CreateClient().SetUpClubAsync();
         var old = await CreateRecoveryKeyAsync(laptop);
-        await ConfirmAsync(laptop, LastOf(old));
+        await ConfirmAsync(laptop, old);
 
         var next = await CreateRecoveryKeyAsync(laptop);
 
         (await OpensAsync(old)).Should().BeTrue("the new one may never have been printed");
-        await ConfirmAsync(laptop, LastOf(next));
+        await ConfirmAsync(laptop, next);
         (await OpensAsync(old)).Should().BeFalse();
         (await OpensAsync(next)).Should().BeTrue();
     }
@@ -459,7 +477,7 @@ public abstract class SignInTests : IAsyncLifetime
         using var wrong = await tablet.PostSignInAsync("Alex", "ein falsches passwort");
         await tablet.SignInAsync();
         var key = await CreateRecoveryKeyAsync(tablet);
-        await ConfirmAsync(tablet, LastOf(key));
+        await ConfirmAsync(tablet, key);
         string[] secrets =
         [
             SignInClient.Password, "ein falsches passwort", key, LastOf(key),
@@ -531,9 +549,9 @@ public abstract class SignInTests : IAsyncLifetime
         return (await response.Content.ReadFromJsonAsync<KeyAnswer>(Token))!.Key;
     }
 
-    private static async Task<HttpStatusCode> ConfirmAsync(HttpClient client, string lastCharacters)
+    private static async Task<HttpStatusCode> ConfirmAsync(HttpClient client, string key, string? lastCharacters = null)
     {
-        using var response = await client.PutAsJsonAsync("/api/recovery-key", new { lastCharacters }, Token);
+        using var response = await client.PutAsJsonAsync("/api/recovery-key", new { key, lastCharacters = lastCharacters ?? LastOf(key) }, Token);
         return response.StatusCode;
     }
 

@@ -87,7 +87,8 @@ internal sealed class Sessions : IDisposable
     }
 
     /// <summary>The recovery key to print, the same for everybody in the club until somebody confirms it.</summary>
-    /// <remarks>With a key for each page, a sheet that was printed and filed could be worthless without anybody noticing.</remarks>
+    /// <remarks>With a key for each page, a sheet that was printed and filed could be worthless without anybody noticing. It stays
+    /// when people lock or sign out in between; until it is confirmed it opens nothing.</remarks>
     /// <param name="clubId">The club.</param>
     public RecoveryKey ShowRecoveryKey(Guid clubId) => _shownRecoveryKeys.GetOrAdd(clubId, _ => RecoveryKey.Create());
 
@@ -116,6 +117,8 @@ internal sealed class Sessions : IDisposable
         {
             Remove(hash);
         }
+
+        _shownRecoveryKeys.Clear();
     }
 
     /// <inheritdoc />
@@ -148,10 +151,6 @@ internal sealed class Sessions : IDisposable
         if (_sessions.TryRemove(hash, out var session))
         {
             session.DataKey.Dispose();
-            if (_sessions.Values.All(s => s.ClubId != session.ClubId))
-            {
-                ForgetRecoveryKey(session.ClubId);
-            }
         }
     }
 }

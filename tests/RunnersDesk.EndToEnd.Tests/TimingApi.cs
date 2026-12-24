@@ -100,7 +100,7 @@ public static class TimingApi
         using var shown = await client.PostAsync(new Uri("api/recovery-key", UriKind.Relative), null, TestContext.Current.CancellationToken).ConfigureAwait(false);
         using var key = (await shown.Content.ReadFromJsonAsync<JsonDocument>(TestContext.Current.CancellationToken).ConfigureAwait(false))!;
         var lastCharacters = key.RootElement.GetProperty("key").GetString()!.Replace("-", "", StringComparison.Ordinal)[^5..];
-        await SendAsync(client.PutAsJsonAsync("api/recovery-key", new { lastCharacters }, TestContext.Current.CancellationToken)).ConfigureAwait(false);
+        await SendAsync(client.PutAsJsonAsync("api/recovery-key", new { key = key.RootElement.GetProperty("key").GetString(), lastCharacters }, TestContext.Current.CancellationToken)).ConfigureAwait(false);
         return client;
     }
 

@@ -7,7 +7,7 @@ import EntryCard from '../EntryCard.vue'
 import { send, useSession } from '../session'
 
 const { t, d } = useI18n()
-const { session, reload } = useSession()
+const { session, reload, notice } = useSession()
 
 /** The key with hyphens as the server writes it; null while it is loading. */
 const key = ref<string | null>(null)
@@ -57,10 +57,15 @@ async function confirm(): Promise<void> {
   busy.value = true
   problem.value = ''
   try {
-    const response = await send('PUT', '/api/recovery-key', { lastCharacters: typed.value })
+    const response = await send('PUT', '/api/recovery-key', { key: key.value, lastCharacters: typed.value })
     if (response.status === 422) problem.value = 'wrong'
-    // 409: somebody else has just confirmed the same key.
-    else if (!response.ok && response.status !== 409) throw new Error(`HTTP ${response.status}`)
+    else if (response.status === 409) {
+      // The program was restarted since, or somebody has restored a backup. The message outlives this page.
+      notice.value = t('recovery.outdated')
+      typed.value = ''
+      await reload()
+      if (session.value?.needsRecoveryKey) await load()
+    } else if (!response.ok) throw new Error(`HTTP ${response.status}`)
     else await reload()
   } catch {
     problem.value = 'failed'

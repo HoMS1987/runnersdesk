@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using RunnersDesk.Server.Data;
@@ -32,12 +33,23 @@ internal enum RestoreResult
 internal static class SqliteFiles
 {
     // SQLITE_CORRUPT and SQLITE_NOTADB, https://www.sqlite.org/rescode.html
+    private const int GenericError = 1;
     private const int Corrupt = 11;
     private const int NotADatabase = 26;
 
     /// <summary>Whether an error means that the file is damaged, and not only busy or out of reach.</summary>
-    /// <param name="error">The error of SQLite.</param>
-    public static bool IsDamage(SqliteException error) => error.SqliteErrorCode is Corrupt or NotADatabase;
+    /// <param name="error">The error.</param>
+    public static bool IsDamage(Exception error) =>
+        error is DatabaseDamagedException or SqliteException { SqliteErrorCode: Corrupt or NotADatabase };
+
+    /// <summary>
+    /// Whether an error while reading rows means that they are lost: the file is damaged, a table is missing because an update
+    /// stopped halfway, or a value is none of its kind.
+    /// </summary>
+    /// <param name="error">The error.</param>
+    public static bool IsUnreadable(Exception error) =>
+        IsDamage(error) || error is SqliteException { SqliteErrorCode: GenericError }
+            or FormatException or JsonException or InvalidCastException or InvalidOperationException;
 
     /// <summary>Writes the current content of a database to a new file, also while the database is in use.</summary>
     /// <param name="database">The database.</param>
@@ -138,8 +150,8 @@ internal static class SqliteFiles
     }
 
     /// <summary>Copies the club and its people into a prepared backup that has none, because it is from before the sign-in.</summary>
-    /// <remarks>Without a club, whoever opens the page first could set one up and take over the installation. If the current
-    /// database is too damaged for that, the times count more, and the club has to be set up again.</remarks>
+    /// <remarks>Without a club, whoever opens the page first could set one up and take over the installation. If the people
+    /// cannot be read any more, the times count more, and the club has to be set up again.</remarks>
     /// <param name="database">The current database.</param>
     /// <param name="file">The backup that takes its place.</param>
     public static async Task KeepPeopleAsync(string database, string file)
@@ -165,14 +177,24 @@ internal static class SqliteFiles
                     }
 
                     currentClub.ClubId = club.Id;
+                    var users = await source.Users.AsNoTracking().ToListAsync().ConfigureAwait(false);
+                    var envelopes = await source.KeyEnvelopes.AsNoTracking().ToListAsync().ConfigureAwait(false);
                     target.Add(club);
-                    target.AddRange(await source.Users.AsNoTracking().ToListAsync().ConfigureAwait(false));
-                    target.AddRange(await source.KeyEnvelopes.AsNoTracking().ToListAsync().ConfigureAwait(false));
-                    target.AddRange(await source.KnownBrowsers.AsNoTracking().ToListAsync().ConfigureAwait(false));
+                    target.AddRange(users);
+                    target.AddRange(envelopes);
                 }
-                catch (SqliteException e) when (IsDamage(e))
+                catch (Exception e) when (IsUnreadable(e))
                 {
                     return;
+                }
+
+                try
+                {
+                    target.AddRange(await source.KnownBrowsers.AsNoTracking().ToListAsync().ConfigureAwait(false));
+                }
+                catch (Exception e) when (IsUnreadable(e))
+                {
+                    // Everybody signs in once more; no reason to lose the people.
                 }
             }
 

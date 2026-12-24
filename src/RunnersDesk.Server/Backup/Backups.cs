@@ -9,11 +9,12 @@ namespace RunnersDesk.Server.Backup;
 /// <summary>Makes, lists, copies and restores backups of the SQLite database (ADR 0041).</summary>
 /// <param name="databaseFile">The database; the backups are in the folder <c>backups</c> next to it.</param>
 /// <param name="gate">Keeps requests out while the database is replaced.</param>
+/// <param name="damage">Over once another database is there.</param>
 /// <param name="time">Clock for names and age.</param>
 /// <param name="configuration">Read at every run, so that changed limits apply at once.</param>
 /// <param name="logger">Log of what happened.</param>
 internal sealed class Backups(
-    string databaseFile, DatabaseGate gate, TimeProvider time, IConfiguration configuration, ILogger<Backups> logger)
+    string databaseFile, DatabaseGate gate, StartupDamage damage, TimeProvider time, IConfiguration configuration, ILogger<Backups> logger)
     : IDisposable
 {
     /// <summary>Folder on the USB drive, so that the file is not lost among others.</summary>
@@ -304,10 +305,19 @@ internal sealed class Backups(
             return RestoreResult.Invalid;
         }
 
-        return SqliteFiles.IsSound(staged)
-            ? await SqliteFiles.PrepareAsync(staged, await CurrentInstallationAsync(cancellationToken).ConfigureAwait(false), cancellationToken)
-                .ConfigureAwait(false)
-            : RestoreResult.Invalid;
+        if (!SqliteFiles.IsSound(staged))
+        {
+            return RestoreResult.Invalid;
+        }
+
+        Installation? current;
+        // Another restore may be exchanging the database right now.
+        using (await gate.EnterAsync(cancellationToken).ConfigureAwait(false))
+        {
+            current = await CurrentInstallationAsync(cancellationToken).ConfigureAwait(false);
+        }
+
+        return await SqliteFiles.PrepareAsync(staged, current, cancellationToken).ConfigureAwait(false);
     }
 
     private static async Task UnpackAsync(Stream source, Stream target, CancellationToken cancellationToken)
@@ -398,6 +408,7 @@ internal sealed class Backups(
             }
 
             File.Move(staged, databaseFile, overwrite: true);
+            damage.Found = false;
             return RestoreResult.Done;
         }).ConfigureAwait(false);
     }

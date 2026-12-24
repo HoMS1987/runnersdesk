@@ -321,6 +321,29 @@ public sealed class BackupTests : IDisposable, IAsyncLifetime
         after.Server.Restore.Should().NotBe(before.Server.Restore);
     }
 
+    // Two restores at the same time: the second must not touch the database while the first exchanges it. Here it would not
+    // find the server in it and take a new identity, which no phone knows.
+    [Fact]
+    public async Task Restore_WhileAnotherIsExchangingTheDatabase_WaitsForIt()
+    {
+        var before = await UploadAsync(1);
+        var old = await SnapshotAsync("DROP TABLE Installations; DELETE FROM __EFMigrationsHistory WHERE MigrationId LIKE '%AddInstallation'");
+        Task<HttpResponseMessage> second;
+        using (await _server.Services.GetRequiredService<DatabaseGate>().CloseAsync(TimeSpan.FromSeconds(5)))
+        {
+            SqliteFiles.Checkpoint(DatabaseFile);
+            await using var exchanging = new FileStream(DatabaseFile, FileMode.Open, FileAccess.ReadWrite, FileShare.None);
+            second = PutAsync(_client, old);
+            // Longer than SQLite itself tries to open a file that is in use.
+            await Task.Delay(TimeSpan.FromSeconds(3), Token);
+        }
+
+        using var response = await second;
+
+        response.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        (await UploadAsync(1)).Server.Id.Should().Be(before.Server.Id);
+    }
+
     // Restoring is the way out when the database is damaged, so it must not insist on a backup of it.
     [Fact]
     public async Task Restore_CurrentDatabaseDamaged_KeepsItAsideAndGoesOn()
