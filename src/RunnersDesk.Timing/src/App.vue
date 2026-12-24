@@ -659,6 +659,7 @@ header p {
 
 .server input,
 .join input {
+  box-sizing: border-box;
   display: block;
   width: 100%;
   margin: 0.25rem 0 0.5rem;
