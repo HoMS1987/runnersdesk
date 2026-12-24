@@ -11,7 +11,7 @@ Stand: 24.12.2026. **[E]** = vom Eigentümer entschieden, **[V]** = Vorschlag, *
 - Bis es die Anmeldung gibt, sieht jeder den QR-Code, der die Hauptseite öffnen kann. Vorher gehört RunnersDesk deshalb nur in ein vertrautes Netz.
 - Jedes Handy bekommt beim Verbinden eine Nummer, die am Laptop und am Handy steht. Am Laptop kann man ihm einen Namen geben.
 - Die Android-App öffnet sich über einen Knopf auf der Seite, die der QR-Code zeigt. Eine Kamera in der App ist nicht nötig.
-- Der Eigentümer hat am 24.12.2026 alle vier Fragen entschieden (Abschnitt „Entscheidungen“).
+- Der Eigentümer hat am 24.12.2026 alle Fragen entschieden (Abschnitt „Entscheidungen“).
 
 ## Ziel
 
