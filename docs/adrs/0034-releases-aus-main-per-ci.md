@@ -49,6 +49,8 @@ Der Eigentümer hat den Ablauf am 22.12.2026 so festgelegt **[E]**:
 - **Start-Test vor dem Release:** Bevor das Release entsteht, startet die CI das Linux-Paket und prüft, ob Status mit
   dieser Version und beide Seiten antworten. Schlägt das fehl, entsteht kein Release. Der Test läuft nur vor einem
   Release, nicht bei jedem PR **[E]**, 22.12.2026. Das Windows-Paket prüft der Eigentümer von Hand.
+- **Container-Image**, ergänzt am 24.12.2026: Mit dem Release lädt die CI auch das Image für den Server hoch
+  ([ADR 0039](0039-container-image-fuer-den-server.md)).
 - **Kontrolle danach:** Die CI liest das Release zurück und prüft Tag, Pre-Release-Markierung und die drei Dateien.
 
 Umsetzung: Jobs `reuse`, `package`, `verified` und `release` in `.github/workflows/ci.yml`, Skripte unter `build/package/` und
@@ -63,6 +65,6 @@ Umsetzung: Jobs `reuse`, `package`, `verified` und `release` in `.github/workflo
 - Ein Release aus `main` dauert nur so lange wie das Hochladen der Pakete, wenn `dev` vorher geprüft wurde.
 - Branch-Schutz für `main` und `dev` ist bei privaten Repositories erst mit GitHub Pro möglich. Er wird eingerichtet,
   sobald das Repository öffentlich ist, und muss dem Eigentümer den Fast-Forward-Push auf `main` erlauben **[V]**.
-- Noch offen: Installer und Code-Signatur für Windows, macOS, Docker-Image. Sie kommen als eigene Schritte dazu.
+- Noch offen: Installer und Code-Signatur für Windows, macOS. Sie kommen als eigene Schritte dazu.
 - Tags, die der Release-Job mit dem Token der CI anlegt, starten keine weiteren Workflows. Das ist gewollt: Die Prüfung
   von Tag gegen Version läuft nur bei Tags, die jemand von Hand setzt.
