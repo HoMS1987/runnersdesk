@@ -9,7 +9,9 @@
 import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { offsetSeconds } from './i18n'
+import JoinForm from './JoinForm.vue'
 import { createAccess, readJoinCode, type Access, type AccessState } from './timing/access'
+import { buildAppLink, isAppMissing, listenForAppLinks, loadKey, loadOrder, readAppLink, removeOrder, saveKey, saveOrder, type JoinOrder } from './timing/appLink'
 import { createClockSampler, createTimeBase, monoNow, type ClockOffset, type ClockSampler, type TimeBase } from './timing/clock'
 import { openEventStore, type EventStatus, type EventStore } from './timing/eventStore'
 import { createNativeEventBackup, type EventBackup, type EventBackupPlugin } from './timing/eventBackup'
@@ -21,7 +23,7 @@ import { createDeviceLog, describeError, type DeviceLog } from './timing/deviceL
 import { createLogSender, type LogSender } from './timing/logSender'
 import { detectDeviceKind, loadDeviceLabel, saveDeviceLabel, type DeviceLabel } from './timing/deviceLabel'
 import { createSender, type BatchResult, type Sender } from './timing/sender'
-import { isNativeApp, loadServerAddress, normalizeServerAddress, saveServerAddress } from './timing/serverAddress'
+import { isNativeApp, loadServerAddress, saveServerAddress } from './timing/serverAddress'
 import { createScreenWakeLock, type WakeLockState } from './timing/wakeLock'
 import { pwaState } from './pwa'
 
@@ -41,7 +43,9 @@ const props = withDefaults(defineProps<{
   loadLocalAccess?: LocalNetworkAccessEnvironment['loadPlugin']
   /** Log on the phone; tests pass a fake, otherwise it gets its own database next to the one with the times. */
   log?: DeviceLog
-}>(), { dbName: 'runnersdesk-timing', backup: undefined, feedback: undefined, networkBinding: undefined, loadLocalAccess: undefined, log: undefined })
+  /** Reports the links that open the Android app; tests pass a fake. */
+  listenForLinks?: typeof listenForAppLinks
+}>(), { dbName: 'runnersdesk-timing', backup: undefined, feedback: undefined, networkBinding: undefined, loadLocalAccess: undefined, log: undefined, listenForLinks: undefined })
 
 const { t, d, n } = useI18n()
 
@@ -98,6 +102,8 @@ let sender: Sender | undefined
 let sampler: ClockSampler | undefined
 let logSender: LogSender | undefined
 let access: Access | undefined
+/** Ends listening for links that open the app. */
+let stopLinks: (() => void) | undefined
 
 /** Whether the server takes times from this phone. */
 const accessState = ref<AccessState>('unknown')
@@ -115,13 +121,11 @@ function onLabel(label: DeviceLabel | null): void {
   saveDeviceLabel(label)
 }
 
-/** Text in the field for typing the code. */
-const codeInput = ref('')
-/** The field for the code. Not in the Android app: its page has no cookie for the key, so it needs a way of its own. */
-const showCodeForm = computed(() => !nativeApp && (accessState.value === 'missing' || accessState.value === 'wrongCode'))
+/** True once the server said that it does not know this phone or the code. */
+const accessRefused = computed(() => accessState.value === 'missing' || accessState.value === 'wrongCode')
 /** First part of the status line. */
 const connectionLine = computed(() => {
-  if (accessState.value === 'missing' || accessState.value === 'wrongCode') return t('header.noAccess')
+  if (accessRefused.value) return t('header.noAccess')
   return connected.value === true ? t('header.connected') : t('header.disconnected')
 })
 
@@ -207,16 +211,28 @@ function flashSaved(): void {
 const serverBase = ref<string | null>(nativeApp ? loadServerAddress() : '')
 /** True while the Android app shows the address form: on first start and when the helper changes the server. */
 const editingAddress = ref(nativeApp && serverBase.value === null)
-/** Shown in the empty address field and in the error message. */
-const exampleAddress = '192.168.1.20:5080'
-/** Text in the address field. */
-const addressInput = ref('')
-/** True after the helper entered something that is not an address. */
-const addressError = ref(false)
 /** The server address as the helper typed it, without the scheme. */
 const shownAddress = computed(() => serverBase.value?.replace(/^https?:\/\//, '') ?? '')
 /** Set on unmount so work that finishes later does not touch a closed store. */
 let disposed = false
+
+/** The code this page joined with. Kept only in memory, for the button that opens the Android app. */
+const usedCode = ref<string | null>(null)
+/** Id of this phone; null until the database is open. */
+const ownDeviceId = ref<string | null>(null)
+/** True after the button found no app on this phone. */
+const appMissing = ref(false)
+/** Address of the button that opens the Android app, or null where it is of no use. */
+const appLink = computed(() => {
+  if (nativeApp || appMissing.value || !usedCode.value || !ownDeviceId.value || accessRefused.value) return null
+  if (detectDeviceKind(navigator) !== 'Android') return null
+  // Times that still wait here can only be sent from here, so then the browser keeps its access.
+  const nothingWaits = listLoaded.value && openTaps.value === 0
+  return buildAppLink(
+    { server: window.location.origin, code: usedCode.value, takesOverFrom: nothingWaits ? ownDeviceId.value : undefined },
+    window.location.origin + window.location.pathname,
+  )
+})
 
 const clockLine = computed(() =>
   clockOffset.value
@@ -331,24 +347,72 @@ function onAccessChange(): void {
   accessState.value = access?.state ?? 'unknown'
   log.add('access.state', accessState.value)
   // The code has done its job or never will. Removed, so that neither a bookmark nor a reload uses it again.
-  if ((accessState.value === 'ok' || accessState.value === 'wrongCode') && readJoinCode(window.location.hash)) {
-    history.replaceState(history.state, '', window.location.pathname + window.location.search)
+  if (accessState.value === 'ok' || accessState.value === 'wrongCode') {
+    if (nativeApp) removeOrder()
+    else if (readJoinCode(window.location.hash)) clearHash()
   }
   // From 'unknown' the access was there all along, and nothing had to wait for it.
-  if (accessState.value === 'ok' && before !== 'unknown') onOnline()
+  if (accessState.value === 'ok' && before !== 'unknown') void onAccessGranted()
+}
+
+/** Sends and measures as soon as there is access. */
+async function onAccessGranted(): Promise<void> {
+  const current = sampler
+  sender?.trigger()
+  // This can be a measurement that began without access and was refused; then the screen would say "no connection" until
+  // the next regular one.
+  await current?.sampleNow()
+  if (current?.lastOk === false) await current.sampleNow()
+  await refresh()
+}
+
+/** Removes what the QR code or the way back from the app put behind the address of the page. */
+function clearHash(): void {
+  history.replaceState(history.state, '', window.location.pathname + window.location.search)
 }
 
 /** Joins with the code from the address, if there is one. Also runs when the QR code opens the page that is already open. */
 function joinFromAddress(): void {
+  if (isAppMissing(window.location.hash)) {
+    appMissing.value = true
+    clearHash()
+  }
   const code = readJoinCode(window.location.hash)
-  if (code) access?.join(code)
+  if (code) joinInBrowser(code)
 }
 
-/** Joins with the code the helper typed. */
-function joinFromInput(): void {
-  if (!codeInput.value.trim()) return
-  access?.join(codeInput.value)
-  codeInput.value = ''
+/** Joins with a code and remembers it for the button that opens the app. */
+function joinInBrowser(code: string): void {
+  usedCode.value = code
+  access?.join(code)
+}
+
+/** Joins with what the helper typed; in the app that can also be just another address. */
+function joinByHand(server: string | null, code: string): void {
+  if (server === null) joinInBrowser(code)
+  else useServer(server, code ? { server, code } : null)
+}
+
+/** The app was opened with a link. It wins over everything typed before, because the helper has just scanned. */
+function onAppLink(link: string): void {
+  const order = readAppLink(link)
+  log.add('app.link', order ? 'join' : 'unusable')
+  if (order) useServer(order.server, order)
+}
+
+/**
+ * Talks to this server from now on (Android app only).
+ *
+ * @param order The code to join with; null keeps the access the app may already have.
+ */
+function useServer(server: string, order: JoinOrder | null): void {
+  saveServerAddress(server)
+  // Kept until the server has answered: the phone may not be in the right Wi-Fi yet, and the app may be closed.
+  if (order) saveOrder(order)
+  serverBase.value = server
+  editingAddress.value = false
+  startNetwork()
+  void refresh()
 }
 
 /** Reloads list, counts and live values from the store and the helpers. */
@@ -422,39 +486,22 @@ function startNetwork(): void {
   loggedOffset = null
   log.add('server.set', serverForLog())
   const { deviceId } = store
-  access = createAccess({ deviceId, kind: detectDeviceKind(navigator), baseUrl, onChange: onAccessChange, onLabel })
+  ownDeviceId.value = deviceId
+  accessState.value = 'unknown'
+  const appKey = nativeApp ? { current: loadKey(baseUrl), save: (key: string) => saveKey(baseUrl, key) } : undefined
+  access = createAccess({ deviceId, kind: detectDeviceKind(navigator), baseUrl, onChange: onAccessChange, onLabel, appKey })
   const { fetch } = access
   sender = createSender({ store, baseUrl, fetch, onChange: onNetworkChange, onBatch: noteBatch })
   sampler = createClockSampler({ store, timeBase, sender, baseUrl, fetch, onChange: onNetworkChange })
   // The log goes last: only while the server answers and no time is waiting.
   const maySend = async () => currentConnection() === true && (await store!.counts()).saved === 0
-  logSender = createLogSender({ log, deviceId, maySend, baseUrl })
+  logSender = createLogSender({ log, deviceId, maySend, baseUrl, fetch })
   // Events left 'saved' by an earlier session or tapped before the address was known go out now, even if
   // nothing is tapped and the clock endpoint fails.
   sender.trigger()
-  joinFromAddress()
-}
-
-/** Opens the address form again, prefilled with the current address. */
-function editAddress(): void {
-  addressInput.value = shownAddress.value
-  addressError.value = false
-  editingAddress.value = true
-}
-
-/** Checks and saves the entered server address, then talks to the new address only. */
-async function saveAddress(): Promise<void> {
-  const address = normalizeServerAddress(addressInput.value)
-  if (address === null) {
-    addressError.value = true
-    return
-  }
-  saveServerAddress(address)
-  serverBase.value = address
-  addressError.value = false
-  editingAddress.value = false
-  startNetwork()
-  await refresh()
+  if (!nativeApp) return joinFromAddress()
+  const order = loadOrder(baseUrl)
+  if (order) access.join(order.code, order.takesOverFrom)
 }
 
 /** The network came back: send what is open and measure the clock again (the sampler checks the time base itself). */
@@ -511,6 +558,13 @@ onMounted(async () => {
   // Before the database opens: the screen must stay on even if that is slow or fails.
   updateScreenState()
   screenLock?.start()
+  if (nativeApp) {
+    // Before the database opens, so that the first request already goes to the server of the link.
+    ;(props.listenForLinks ?? listenForAppLinks)(onAppLink).then(
+      (stop) => (disposed ? stop() : (stopLinks = stop)),
+      (error: unknown) => log.add('app.linkFailed', describeError(error)),
+    )
+  }
   let opened: EventStore
   try {
     const backup = await resolveBackup()
@@ -545,6 +599,7 @@ onMounted(async () => {
 
 onUnmounted(() => {
   disposed = true
+  stopLinks?.()
   screenLock?.stop()
   clearTimeout(flashTimer)
   sender?.stop()
@@ -579,24 +634,17 @@ onUnmounted(() => {
     </header>
 
     <!-- Android app only: the page is not served by the server, so the helper names it once (ADR 0018). -->
-    <form v-if="editingAddress" class="server" @submit.prevent="saveAddress">
-      <label for="server-address">{{ t('server.label') }}</label>
-      <input
-        id="server-address"
-        v-model="addressInput"
-        type="text"
-        inputmode="url"
-        autocomplete="off"
-        autocapitalize="off"
-        spellcheck="false"
-        :placeholder="exampleAddress"
-      />
-      <button type="submit">{{ t('server.save') }}</button>
-      <p v-if="addressError" role="alert">{{ t('server.invalid', { example: exampleAddress }) }}</p>
-    </form>
+    <JoinForm
+      v-if="editingAddress"
+      :address="shownAddress"
+      :wrong-code="false"
+      :explanation="t('join.explainApp')"
+      :focus="serverBase !== null"
+      @join="joinByHand"
+    />
     <p v-else-if="nativeApp" class="server">
       {{ t('server.current', { address: shownAddress }) }}
-      <button type="button" class="change-server" @click="editAddress">{{ t('server.change') }}</button>
+      <button type="button" class="change-server" @click="editingAddress = true">{{ t('server.change') }}</button>
     </p>
 
     <!-- Never disabled: fast repeated taps must all be stored. -->
@@ -604,20 +652,22 @@ onUnmounted(() => {
     <p v-if="tapError" role="alert">{{ t('tap.failed') }}</p>
 
     <!-- Below the button, so that a phone losing its access in the middle of a race does not move the button. -->
-    <form v-if="showCodeForm" class="hint join" @submit.prevent="joinFromInput">
-      <p v-if="accessState === 'wrongCode'" role="alert">{{ t('join.wrongCode') }}</p>
-      <p>{{ t('join.explain') }}</p>
-      <label for="join-code">{{ t('join.label') }}</label>
-      <input
-        id="join-code"
-        v-model="codeInput"
-        type="text"
-        autocomplete="off"
-        autocapitalize="characters"
-        spellcheck="false"
-      />
-      <button type="submit">{{ t('join.submit') }}</button>
-    </form>
+    <JoinForm
+      v-if="accessRefused && !editingAddress"
+      :address="nativeApp ? shownAddress : undefined"
+      :wrong-code="accessState === 'wrongCode'"
+      :explanation="t('join.explain')"
+      @join="joinByHand"
+    />
+
+    <!-- Browser on Android only: the QR code always opens the browser first. -->
+    <aside v-if="appLink" class="hint">
+      <p>{{ t('openApp.text') }}</p>
+      <a class="open-app" :href="appLink">{{ t('openApp.button') }}</a>
+    </aside>
+    <aside v-else-if="appMissing" class="hint">
+      <p role="status">{{ t('openApp.missing') }}</p>
+    </aside>
 
     <!-- Android app only. Below the button like the hint after it; times are stored with or without the permission. -->
     <aside v-if="localAccessState === 'ask'" class="hint">
@@ -678,15 +728,6 @@ header p {
   font-weight: bold;
 }
 
-.server input,
-.join input {
-  box-sizing: border-box;
-  display: block;
-  width: 100%;
-  margin: 0.25rem 0 0.5rem;
-  font-size: 1.25rem;
-}
-
 .tap {
   width: 100%;
   min-height: 8rem;
@@ -713,6 +754,16 @@ header p {
 .hint button {
   min-height: 2.75rem;
   padding: 0 1rem;
+}
+
+/* A link, because only a tap on one reliably opens another app; it looks like the buttons around it. */
+.open-app {
+  display: inline-block;
+  padding: 0.5rem 1rem;
+  border: 1px solid currentColor;
+  border-radius: 0.25rem;
+  color: inherit;
+  text-decoration: none;
 }
 
 /* Long lines wrap; 16px or more keeps the iPhone from zooming in on a tap. */

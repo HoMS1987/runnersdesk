@@ -63,12 +63,15 @@ internal sealed class DeviceAccessStore(RunnersDeskDbContext db, TimeProvider ti
     /// <param name="code">What the device read or the helper typed; case, spaces and hyphens do not matter.</param>
     /// <param name="deviceId">The device. An earlier access of the same device ends.</param>
     /// <param name="kind">Kind of device.</param>
+    /// <param name="takesOverFrom">
+    /// Another id of the same device, whose access ends as well. A device that is new takes over its number and name.
+    /// </param>
     /// <param name="cancellationToken">Cancels the request.</param>
     /// <returns>
     /// The key, which is not stored and cannot be read again, and what the device is called; null if the code is wrong.
     /// </returns>
     public async Task<(string Key, Device Device)?> JoinAsync(
-        string? code, Guid deviceId, DeviceKind kind, CancellationToken cancellationToken)
+        string? code, Guid deviceId, DeviceKind kind, Guid? takesOverFrom, CancellationToken cancellationToken)
     {
         var current = await GetCodeAsync(cancellationToken).ConfigureAwait(false);
         var given = new string([.. (code ?? "").Where(c => !char.IsWhiteSpace(c) && c != '-')]).ToUpperInvariant();
@@ -80,7 +83,8 @@ internal sealed class DeviceAccessStore(RunnersDeskDbContext db, TimeProvider ti
         var key = Base64Url.EncodeToString(RandomNumberGenerator.GetBytes(KeyLength));
         // A device that scans again would otherwise leave an unused access behind every time.
         db.DeviceAccesses.RemoveRange(
-            await db.DeviceAccesses.Where(a => a.DeviceId == deviceId).ToListAsync(cancellationToken).ConfigureAwait(false));
+            await db.DeviceAccesses.Where(a => a.DeviceId == deviceId || a.DeviceId == takesOverFrom)
+                .ToListAsync(cancellationToken).ConfigureAwait(false));
         db.DeviceAccesses.Add(new DeviceAccess
         {
             KeyHash = Hash(key),
@@ -88,7 +92,7 @@ internal sealed class DeviceAccessStore(RunnersDeskDbContext db, TimeProvider ti
             JoinedAt = time.GetUtcNow().ToUnixTimeMilliseconds(),
         });
         await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
-        var device = await GetOrAddDeviceAsync(deviceId, deviceId, cancellationToken).ConfigureAwait(false);
+        var device = await GetOrAddDeviceAsync(deviceId, takesOverFrom ?? deviceId, cancellationToken).ConfigureAwait(false);
         device.Kind = kind;
         await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
         return (key, device);
@@ -163,8 +167,8 @@ internal sealed class DeviceAccessStore(RunnersDeskDbContext db, TimeProvider ti
     /// <summary>Finds what a device is called, or gives it the next number.</summary>
     /// <param name="deviceId">The device.</param>
     /// <param name="earlierId">
-    /// The device id that used the same access before. An unknown device takes over its number and name, because it is
-    /// the same device.
+    /// The device id that used the same access or joined on the same device before. An unknown device takes over its
+    /// number and name, because it is the same device.
     /// </param>
     /// <param name="cancellationToken">Cancels the request.</param>
     private async Task<Device> GetOrAddDeviceAsync(Guid deviceId, Guid earlierId, CancellationToken cancellationToken)

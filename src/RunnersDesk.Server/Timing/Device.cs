@@ -35,8 +35,8 @@ public sealed class Device
     public const int NameMaxLength = 40;
 
     /// <summary>
-    /// Primary key. Two device ids can share a number: a web app on the iPhone home screen has its own id but is still
-    /// the same device.
+    /// Primary key. Two device ids can share a number: a web app on the iPhone home screen and the Android app have an id
+    /// of their own, apart from the browser, but it is still the same device.
     /// </summary>
     public Guid DeviceId { get; set; }
 

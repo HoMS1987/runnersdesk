@@ -1,6 +1,7 @@
 /**
  * Access of this phone to the server (design "Handy per QR-Code verbinden"): the phone sends the code from the QR code
  * once and gets a key of its own. In the browser the key is a cookie that no script can read, so this file never sees it.
+ * The page of the Android app does not come from the server and has no such cookie, so there the key goes with every request.
  */
 import { readDeviceLabel, type DeviceKind, type DeviceLabel } from './deviceLabel'
 import { apiUrl } from './serverAddress'
@@ -47,13 +48,19 @@ export interface AccessOptions {
   onChange?: () => void
   /** Called when joining told what the phone is called. */
   onLabel?: (label: DeviceLabel) => void
+  /** Only in the Android app: the key kept there, and where a new one is kept. Omitted in the browser. */
+  appKey?: { current: string | null; save: (key: string) => void }
 }
 
 /** Joins the server and watches whether it still accepts the phone. */
 export interface Access {
   readonly state: AccessState
-  /** Joins with a code; replaces a code that is still waiting. */
-  join(code: string): void
+  /**
+   * Joins with a code; replaces a code that is still waiting.
+   *
+   * @param takesOverFrom Id of the browser on the same phone whose place the app takes.
+   */
+  join(code: string, takesOverFrom?: string): void
   /** `fetch` for everything the phone sends; notices from the answers whether the phone has access. */
   readonly fetch: typeof fetch
   /** Ends all attempts. */
@@ -61,12 +68,13 @@ export interface Access {
 }
 
 /** Creates the access for one server. */
-export function createAccess({ deviceId, kind, baseUrl = '', onChange, onLabel }: AccessOptions): Access {
+export function createAccess({ deviceId, kind, baseUrl = '', onChange, onLabel, appKey }: AccessOptions): Access {
   let state: AccessState = 'unknown'
   let timer: ReturnType<typeof setTimeout> | undefined
   let request: AbortController | undefined
   /** Counts codes, so that the answer to a replaced code changes nothing. */
   let generation = 0
+  let key = appKey?.current ?? null
 
   function set(next: AccessState): void {
     if (state === next) return
@@ -74,20 +82,27 @@ export function createAccess({ deviceId, kind, baseUrl = '', onChange, onLabel }
     onChange?.()
   }
 
-  async function attempt(code: string, current: number): Promise<void> {
+  async function attempt(code: string, takesOverFrom: string | undefined, current: number): Promise<void> {
     const controller = (request = new AbortController())
     const timeout = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS)
     let status = 0
     let label: DeviceLabel | null = null
+    let newKey: string | null = null
     try {
       const response = await globalThis.fetch(apiUrl(baseUrl, JOIN_URL), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ code, deviceId, keyInBody: false, kind }),
+        body: JSON.stringify({ code, deviceId, keyInBody: appKey !== undefined, kind, takesOverFrom }),
         signal: controller.signal,
       })
       status = response.status
-      if (response.ok) label = readDeviceLabel(((await response.json().catch(() => null)) as { device?: unknown } | null)?.device)
+      if (response.ok) {
+        const answer = (await response.json().catch(() => null)) as { key?: string | null; device?: unknown } | null
+        label = readDeviceLabel(answer?.device)
+        newKey = answer?.key ?? null
+        // The connection broke in the middle of the answer: without the key the app has no access, so it asks again.
+        if (appKey && !newKey) status = 0
+      }
     } catch {
       // Out of reach: normal while the phone is not in the right Wi-Fi yet.
     } finally {
@@ -95,11 +110,15 @@ export function createAccess({ deviceId, kind, baseUrl = '', onChange, onLabel }
     }
     if (current !== generation) return
     if (status >= 200 && status < 300) {
+      if (appKey && newKey) {
+        key = newKey
+        appKey.save(newKey)
+      }
       if (label) onLabel?.(label)
       set('ok')
     }
     else if (status === 403) set('wrongCode')
-    else timer = setTimeout(() => void attempt(code, current), RETRY_MS)
+    else timer = setTimeout(() => void attempt(code, takesOverFrom, current), RETRY_MS)
   }
 
   /** Forgets a waiting code. */
@@ -113,13 +132,15 @@ export function createAccess({ deviceId, kind, baseUrl = '', onChange, onLabel }
     get state() {
       return state
     },
-    join(code) {
+    join(code, takesOverFrom) {
       cancel()
       set('joining')
-      void attempt(code, generation)
+      void attempt(code, takesOverFrom, generation)
     },
     async fetch(input, init) {
-      const response = await globalThis.fetch(input, init)
+      const headers = new Headers(init?.headers)
+      if (key) headers.set('Authorization', `Bearer ${key}`)
+      const response = await globalThis.fetch(input, { ...init, headers })
       // While a code is waiting or was refused, that message matters more than a request that failed for the same reason.
       if (response.status === 401) {
         if (state === 'unknown' || state === 'ok') set('missing')

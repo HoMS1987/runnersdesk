@@ -9,7 +9,11 @@ namespace RunnersDesk.Server.Timing;
 /// True for the Android app. Its page does not come from the server, so it cannot use the cookie and keeps the key itself.
 /// </param>
 /// <param name="Kind">Name of a <see cref="DeviceKind"/>; anything else counts as <see cref="DeviceKind.Other"/>.</param>
-public sealed record JoinRequest(string? Code, Guid? DeviceId, bool KeyInBody, string? Kind);
+/// <param name="TakesOverFrom">
+/// Set by the Android app when a browser on the same phone opened it: the device id of that browser, whose access, number
+/// and name move to the app. Otherwise one phone would be in the list twice.
+/// </param>
+public sealed record JoinRequest(string? Code, Guid? DeviceId, bool KeyInBody, string? Kind, Guid? TakesOverFrom = null);
 
 /// <summary>What a device is called, so that it can show the same as the laptop.</summary>
 /// <param name="Number">Its number.</param>
@@ -75,7 +79,7 @@ internal static class DeviceAccessEndpoints
 
             // A number would be taken as a value of the enumeration; IsDefined sorts out the undefined ones.
             var kind = Enum.TryParse<DeviceKind>(request.Kind, out var named) && Enum.IsDefined(named) ? named : DeviceKind.Other;
-            if (await store.JoinAsync(request.Code, deviceId, kind, ct).ConfigureAwait(false) is not var (key, device))
+            if (await store.JoinAsync(request.Code, deviceId, kind, request.TakesOverFrom, ct).ConfigureAwait(false) is not var (key, device))
             {
                 TimingLog.JoinRefused(logger, deviceId);
                 // Not 401, which tells a device that its key is missing.

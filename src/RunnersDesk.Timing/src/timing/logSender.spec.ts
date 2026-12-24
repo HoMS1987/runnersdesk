@@ -55,6 +55,18 @@ describe('logSender', () => {
     expect(sent()).toBe(150)
   })
 
+  // In the Android app the key travels with this function; without it the server refuses the log.
+  it('sends through the given function', async () => {
+    const requests = stubFetch(ok)
+    const own = vi.fn(ok)
+    const { log, sent } = fakeLog(1)
+    sender = createLogSender({ log, deviceId: 'phone', maySend: yes, fetch: own })
+    await vi.advanceTimersByTimeAsync(30_000)
+    expect(own).toHaveBeenCalledTimes(1)
+    expect(requests).toEqual([])
+    expect(sent()).toBe(1)
+  })
+
   it('waits while times are open, also between two batches', async () => {
     const requests = stubFetch(ok)
     const { log } = fakeLog(150)

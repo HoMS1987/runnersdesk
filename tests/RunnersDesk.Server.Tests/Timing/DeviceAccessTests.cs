@@ -372,6 +372,48 @@ public abstract class DeviceAccessTests
         (await phone.JoinAsync(Guid.CreateVersion7())).Number.Should().Be(2);
     }
 
+    // Scanning opens the browser first, which joins; the app then takes its place instead of being a second device.
+    [Fact]
+    public async Task App_TakesOverFromTheBrowserOnTheSamePhone()
+    {
+        using var factory = await CreateServerAsync();
+        using var other = factory.CreateClient();
+        using var browser = factory.CreateClient();
+        using var app = factory.CreateClient();
+        var otherId = Guid.CreateVersion7();
+        await other.JoinAsync(otherId);
+        await browser.JoinAsync(DeviceA);
+        await RenameAsync(other, 2, "Ziel links");
+
+        using (var refused = await app.PostJoinAsync("AAAAAAAAAA", DeviceB, takesOverFrom: DeviceA))
+        {
+            refused.StatusCode.Should().Be(HttpStatusCode.Forbidden);
+        }
+
+        (await SendTapAsync(browser, DeviceA)).Should().Be(HttpStatusCode.OK, "a wrong code changes nothing");
+        (await app.JoinAsync(DeviceB, takesOverFrom: DeviceA)).Should().Be(new DeviceAccessClient.LabelAnswer(2, "Ziel links"));
+
+        (await SendTapAsync(browser, DeviceA, 2)).Should().Be(HttpStatusCode.Unauthorized);
+        (await SendTapAsync(app, DeviceB)).Should().Be(HttpStatusCode.OK);
+        (await GetOverviewAsync(app)).Devices.Where(d => d.Connected).Select(d => (d.DeviceId, d.Number))
+            .Should().BeEquivalentTo([(otherId, 1), (DeviceB, 2)]);
+    }
+
+    // The app was connected before and is known by its number; the browser only opened it once more.
+    [Fact]
+    public async Task App_ThatIsKnown_KeepsItsNumberWhenItTakesOver()
+    {
+        using var factory = await CreateServerAsync();
+        using var browser = factory.CreateClient();
+        using var app = factory.CreateClient();
+        await app.JoinAsync(DeviceB);
+        await browser.JoinAsync(DeviceA);
+
+        (await app.JoinAsync(DeviceB, takesOverFrom: DeviceA)).Number.Should().Be(1);
+
+        (await GetOverviewAsync(app)).Devices.Should().ContainSingle(d => d.Connected).Which.DeviceId.Should().Be(DeviceB);
+    }
+
     [Theory]
     [InlineData("Android", "Android")]
     [InlineData("Linux", "Linux")]

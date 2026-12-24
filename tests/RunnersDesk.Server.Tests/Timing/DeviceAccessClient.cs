@@ -21,18 +21,21 @@ internal static class DeviceAccessClient
 
     /// <summary>Sends a request to join.</summary>
     public static Task<HttpResponseMessage> PostJoinAsync(
-        this HttpClient client, string? code, Guid? deviceId, bool keyInBody = false, string? kind = null) =>
-        client.PostAsJsonAsync("/api/timing/join", new { code, deviceId, keyInBody, kind }, TestContext.Current.CancellationToken);
+        this HttpClient client, string? code, Guid? deviceId, bool keyInBody = false, string? kind = null,
+        Guid? takesOverFrom = null) =>
+        client.PostAsJsonAsync("/api/timing/join", new { code, deviceId, keyInBody, kind, takesOverFrom }, TestContext.Current.CancellationToken);
 
     /// <summary>Joins like the Android app and sends the key with every further request.</summary>
     /// <param name="client">The client that becomes a phone.</param>
     /// <param name="deviceId">Id of the device; null for any.</param>
     /// <param name="kind">Kind of device.</param>
+    /// <param name="takesOverFrom">Id of the browser on the same phone that opened the app.</param>
     /// <returns>What the device is called.</returns>
-    public static async Task<LabelAnswer> JoinAsync(this HttpClient client, Guid? deviceId = null, string? kind = null)
+    public static async Task<LabelAnswer> JoinAsync(
+        this HttpClient client, Guid? deviceId = null, string? kind = null, Guid? takesOverFrom = null)
     {
         using var response = await client.PostJoinAsync(
-            await client.GetCodeAsync(), deviceId ?? Guid.CreateVersion7(), keyInBody: true, kind);
+            await client.GetCodeAsync(), deviceId ?? Guid.CreateVersion7(), keyInBody: true, kind, takesOverFrom);
         response.EnsureSuccessStatusCode();
         var answer = await response.Content.ReadFromJsonAsync<JoinAnswer>(TestContext.Current.CancellationToken);
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", answer!.Key);
