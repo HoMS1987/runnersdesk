@@ -65,3 +65,7 @@ desktop.ini
 
 # Claude Code: personal settings stay local
 .claude/settings.local.json
+
+# Helm downloads the chart dependencies again on every build
+charts/*/charts/
+charts/*/Chart.lock
