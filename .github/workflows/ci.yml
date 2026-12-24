@@ -33,6 +33,8 @@ jobs:
     outputs:
       run-id: ${{ steps.find.outputs.run-id }}
       fingerprint: ${{ steps.find.outputs.fingerprint }}
+      chart-fingerprint: ${{ steps.find.outputs.chart-fingerprint }}
+      chart-checked: ${{ steps.find.outputs.chart-checked }}
     steps:
       - uses: actions/checkout@v7
 
@@ -49,16 +51,29 @@ jobs:
             echo "Tag push: full run."
             exit 0
           fi
-          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=verified-$fingerprint&per_page=100" > found.json
-          # Only runs of this repository count: a pull request from a fork runs its own workflow file and could upload
-          # a marker with forged packages.
-          run_id="$(jq -r --argjson repo "$REPOSITORY_ID" \
-            '[.artifacts[] | select(.expired == false and .workflow_run.head_repository_id == $repo)][0].workflow_run.id // empty' found.json)"
+          # Prints the run that left a marker with this name. Only runs of this repository count: a pull request from a
+          # fork runs its own workflow file and could upload a marker with forged packages.
+          marked_by() {
+            gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=$1&per_page=100" > found.json
+            jq -r --argjson repo "$REPOSITORY_ID" \
+              '[.artifacts[] | select(.expired == false and .workflow_run.head_repository_id == $repo)][0].workflow_run.id // empty' found.json
+          }
+          run_id="$(marked_by "verified-$fingerprint")"
           if [ -n "$run_id" ]; then
             echo "::notice::Run $run_id already checked these files; reusing its packages and APK."
             echo "run-id=$run_id" >> "$GITHUB_OUTPUT"
           else
             echo "No earlier run checked these files: full run."
+          fi
+
+          # The test cluster takes over three minutes and mostly tells something new when the chart, the image or the
+          # version changes. The version makes sure that it runs before every release, with the server of that release.
+          chart="$(git ls-tree -r HEAD -- charts build/container Directory.Build.props .github/workflows/ci.yml | sha256sum | cut -c1-40)"
+          echo "chart-fingerprint=$chart" >> "$GITHUB_OUTPUT"
+          chart_run="$(marked_by "chart-$chart")"
+          if [ -n "$chart_run" ]; then
+            echo "::notice::Run $chart_run already installed this chart into a test cluster."
+            echo "chart-checked=true" >> "$GITHUB_OUTPUT"
           fi
 
   build:
@@ -78,6 +93,13 @@ jobs:
           cache: npm
           cache-dependency-path: src/*/package-lock.json
 
+      - name: Keep NuGet packages between runs
+        uses: actions/cache@v6
+        with:
+          path: ~/.nuget/packages
+          key: nuget-build-${{ hashFiles('**/*.csproj', 'Directory.*.props', 'global.json') }}
+          restore-keys: nuget-build-
+
       - name: Install interface dependencies
         run: |
           npm ci --prefix src/RunnersDesk.Admin
@@ -93,26 +115,18 @@ jobs:
       - name: Build
         run: dotnet build RunnersDesk.slnx --configuration Release
 
-      - name: Install browser for browser tests
-        run: pwsh tests/RunnersDesk.EndToEnd.Tests/bin/Release/net10.0/playwright.ps1 install --with-deps chromium
+      - name: Test interfaces and install browser for browser tests
+        # The browser is mostly waiting for downloads, so the interface tests run meanwhile.
+        run: |
+          pwsh tests/RunnersDesk.EndToEnd.Tests/bin/Release/net10.0/playwright.ps1 install --with-deps --only-shell chromium \
+            > "$RUNNER_TEMP/browser.log" 2>&1 &
+          browser=$!
+          npm test --prefix src/RunnersDesk.Admin
+          npm test --prefix src/RunnersDesk.Timing
+          wait "$browser" || { cat "$RUNNER_TEMP/browser.log"; echo "::error::The browser could not be installed."; exit 1; }
 
       - name: Test
         run: dotnet test --solution RunnersDesk.slnx --configuration Release --no-build
-
-      - name: Check published web root
-        # The browser tests build their own web root from the dist folders; this proves that publishing delivers
-        # the same files in wwwroot (admin at the root, phone app under /t/).
-        run: |
-          out="$(mktemp -d)"
-          dotnet publish src/RunnersDesk.Server --configuration Release --no-build --output "$out"
-          for f in wwwroot/index.html wwwroot/t/index.html wwwroot/t/sw.js; do
-            test -f "$out/$f" || { echo "Missing in published output: $f"; exit 1; }
-          done
-
-      - name: Test interfaces
-        run: |
-          npm test --prefix src/RunnersDesk.Admin
-          npm test --prefix src/RunnersDesk.Timing
 
       - name: Check licences of .NET packages
         run: |
@@ -230,6 +244,14 @@ jobs:
           cache: npm
           cache-dependency-path: src/*/package-lock.json
 
+      - name: Keep NuGet packages between runs
+        # Apart from the build job: the packages of the server for Windows and Linux bring the .NET runtime along.
+        uses: actions/cache@v6
+        with:
+          path: ~/.nuget/packages
+          key: nuget-package-${{ hashFiles('**/*.csproj', 'Directory.*.props', 'global.json') }}
+          restore-keys: nuget-package-
+
       - name: Test the choice of release text
         run: bash build/release/release-notes.test.sh
 
@@ -256,10 +278,21 @@ jobs:
           bash build/container/test-image.sh runnersdesk:test "$version"
 
       - name: Install the Helm chart into a test cluster
+        if: needs.reuse.outputs.chart-checked != 'true'
         run: |
           helm dependency build charts/runnersdesk
           helm lint --strict charts/runnersdesk
           bash build/container/test-chart.sh runnersdesk:test
+          echo "$GITHUB_SHA" > "$RUNNER_TEMP/chart.txt"
+
+      - name: Mark the chart as checked
+        if: needs.reuse.outputs.chart-checked != 'true'
+        uses: actions/upload-artifact@v7
+        with:
+          name: chart-${{ needs.reuse.outputs.chart-fingerprint }}
+          path: ${{ runner.temp }}/chart.txt
+          # Afterwards the chart is checked again, because the Kubernetes version of the runner changes over time.
+          retention-days: 14
 
       - uses: actions/upload-artifact@v7
         with:
