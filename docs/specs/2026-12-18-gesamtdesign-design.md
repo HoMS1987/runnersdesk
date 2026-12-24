@@ -282,6 +282,7 @@ Grundlage: [tech-analyse.md](../tech-analyse.md), Abschnitt 3. Vom Eigentümer b
   deutlich kürzer als eine Runde **[V]**.
   - Am selben Gerät gilt der erste Tipp, bei zwei Geräten die längere Zeit, bei drei die mittlere, wenn nicht zwei übereinstimmen **[E]**, 23.12.2026 ([ADR 0037](../adrs/0037-zeiten-runden-und-plaetze.md)).
     Liegen die Zeiten mehr als 1 Sekunde auseinander, kommt der Fall auf die Prüfliste **[E]**.
+  - Umgesetzt ist die Berechnung (24.12.2026), noch ohne Datenbank, Prüfliste und Oberfläche. Welche Erfassungen zum selben Zieleinlauf gehören (Zeitfenster), gibt der Aufrufer vor. Der Abstand wird an den genauen Zeiten gemessen, auch bei zweimal Tippen am selben Gerät. Bei mehr als drei Geräten gilt ebenfalls die mittlere Zeit, bei gerader Anzahl die längere der beiden mittleren **[V]**.
 - **Gemeinsame Warteliste** mehrerer Geräte **[E]** (A-100 bis A-104, Vorposten in Stufe 1): Startnummern, die ein Vorposten oder ein Zeitnehmer vorab eintippt,
   erscheinen auf allen Handys am Ziel als Kacheln. Ein Tipp auf die Kachel nimmt die Zeit, die Kachel verschwindet dann
   auf allen Geräten. Die Liste ist eine Projektion aus dem Ereignisprotokoll; sie verteilt nur Arbeit und erzeugt selbst
@@ -320,6 +321,7 @@ Grundlage: [tech-analyse.md](../tech-analyse.md), Abschnitt 3. Vom Eigentümer b
   Architektur unterstützt mindestens: Einzelgerät mit Startnummer pro Tipp, Zwei-Personen-
   Verfahren, Rundenzählung.
 - **Rundungsregel für Handzeiten**, geprüft am 23.12.2026: Straße auf die volle Sekunde aufrunden, Bahn auf die Zehntelsekunde (IWR TR19.10). Das ist der Standard, der Verein kann ihn ändern (A-110). Plätze richten sich nach dem Einlauf, nicht nach der gerundeten Zeit (A-111) **[E]** ([ADR 0037](../adrs/0037-zeiten-runden-und-plaetze.md), [handzeitnahme.md](../handzeitnahme.md)).
+  - Umgesetzt ist die Berechnung von Runden, Plätzen und Strecke beim Stundenlauf (24.12.2026), noch ohne Einstellung und Oberfläche. Nach einem gemeinsamen Platz bleiben die folgenden Plätze frei (1, 1, 3). Bei genau gleicher Zeit ohne Entscheidung des Vereins sind die Plätze vorläufig und als offen gekennzeichnet **[V]**.
 
 ### 6.4.1 WLAN am Ziel
 
@@ -601,8 +603,8 @@ Wie im Projekt workoutcalendar **[E]**:
 2. Welche Werkzeuge werden heute für Zeitnahme, Auswertung, Ergebnislisten und Urkunden genutzt?
 3. Wie werden Zeiten am Ziel genommen (Personen, Verfahren, Engpässe)? Nach Erinnerung des
    Eigentümers standen früher immer mehrere Zeitnehmer am Ziel. Offen ist, ob sie sich die Arbeit
-   teilten oder dieselben Läufer doppelt stoppten. Bei doppelter Messung fehlt noch eine Regel,
-   welche Zeit gilt.
+   teilten oder dieselben Läufer doppelt stoppten. Welche Zeit bei doppelter Messung gilt, regelt
+   seit 23.12.2026 [ADR 0037](../adrs/0037-zeiten-runden-und-plaetze.md).
 4. Netzwerk am Ziel: WLAN, Hotspot, Mobilfunkempfang?
 5. Wie entsteht die Jahresrangliste des LTSV heute (Punkte, Zeiten, Anzahl Läufe)? Ist es der
    „AusdauerCup Spree-Neiße“ von der Webseite?
