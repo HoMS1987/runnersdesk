@@ -1,4 +1,4 @@
-import type { PhoneLog } from './phoneLog'
+import type { DeviceLog } from './deviceLog'
 import { apiUrl } from './serverAddress'
 
 /** Path of the log endpoint; relative in the browser, prefixed with the server address in the Android app. */
@@ -16,7 +16,7 @@ const REQUEST_TIMEOUT_MS = 10_000
 /** Options of {@link createLogSender}. */
 export interface LogSenderOptions {
   /** Log whose lines are sent. */
-  log: PhoneLog
+  log: DeviceLog
   /** Id of this phone. */
   deviceId: string
   /** Asked before every request: false while the server is out of reach or times still wait for it. */

@@ -4,7 +4,7 @@ import App from './App.vue'
 import { i18n } from './i18n'
 import { pwaState } from './pwa'
 import { openEventStore } from './timing/eventStore'
-import { createPhoneLog } from './timing/phoneLog'
+import { createDeviceLog } from './timing/deviceLog'
 import type { EventBackup } from './timing/eventBackup'
 import type { TimingEventDto } from './timing/contract'
 import type { LocalAccessPermission } from './timing/localNetworkPlugin'
@@ -297,7 +297,7 @@ describe('App', () => {
   // The log must never delay or prevent a time (design 6.13).
   it('stores times although the log never answers', async () => {
     stubServer()
-    const log = createPhoneLog({ open: () => new Promise(() => {}) })
+    const log = createDeviceLog({ open: () => new Promise(() => {}) })
     app = mount(App, { props: { dbName: uniqueName(), log } })
     await flushPromises()
     await tapButton(app)

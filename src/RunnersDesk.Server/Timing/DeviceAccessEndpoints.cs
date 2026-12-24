@@ -4,14 +4,14 @@ namespace RunnersDesk.Server.Timing;
 
 /// <summary>Body of POST /api/timing/join.</summary>
 /// <param name="Code">The code from the QR code or typed by the helper.</param>
-/// <param name="DeviceId">The phone that wants to join.</param>
+/// <param name="DeviceId">The device that wants to join.</param>
 /// <param name="KeyInBody">
 /// True for the Android app. Its page does not come from the server, so it cannot use the cookie and keeps the key itself.
 /// </param>
 /// <param name="Kind">Name of a <see cref="DeviceKind"/>; anything else counts as <see cref="DeviceKind.Other"/>.</param>
 public sealed record JoinRequest(string? Code, Guid? DeviceId, bool KeyInBody, string? Kind);
 
-/// <summary>What a phone is called, so that it can show the same as the laptop.</summary>
+/// <summary>What a device is called, so that it can show the same as the laptop.</summary>
 /// <param name="Number">Its number.</param>
 /// <param name="Name">Its name; null while it goes by the number.</param>
 public sealed record DeviceLabel(int Number, string? Name);
@@ -22,20 +22,20 @@ public sealed record RenameRequest(string? Name);
 
 /// <summary>Answer of POST /api/timing/join.</summary>
 /// <param name="Key">The key for the Android app; null in a browser, where scripts must not see it.</param>
-/// <param name="Device">What the phone is called.</param>
+/// <param name="Device">What the device is called.</param>
 public sealed record JoinResponse(string? Key, DeviceLabel Device);
 
 /// <summary>Answer of GET /api/timing/join-code: what the laptop needs to show the QR code.</summary>
 /// <param name="Code">The current code.</param>
-/// <param name="Port">The port phones connect to when the page is open under <c>localhost</c>.</param>
+/// <param name="Port">The port devices connect to when the page is open under <c>localhost</c>.</param>
 /// <param name="Addresses">Addresses of this computer, the most likely one first.</param>
 public sealed record JoinCodeView(string Code, int Port, IReadOnlyList<LocalAddress> Addresses);
 
-/// <summary>Joining and disconnecting phones, and the check on the endpoints only connected phones may use.</summary>
-internal static class PhoneAccessEndpoints
+/// <summary>Joining and disconnecting devices, and the check on the endpoints only connected devices may use.</summary>
+internal static class DeviceAccessEndpoints
 {
     /// <summary>Name of the cookie that holds the key in a browser.</summary>
-    public const string CookieName = "runnersdesk-phone";
+    public const string CookieName = "runnersdesk-device";
 
     private const string BearerPrefix = "Bearer ";
 
@@ -47,13 +47,13 @@ internal static class PhoneAccessEndpoints
     /// The endpoints for the laptop are open to everyone until there is a sign-in, which has to exist before the first
     /// release (decision of 2026-12-24 in the design).
     /// </remarks>
-    public static void MapPhoneAccess(this WebApplication app)
+    public static void MapDeviceAccess(this WebApplication app)
     {
-        app.MapGet("/api/timing/join-code", async (PhoneAccessStore store, IConfiguration configuration, CancellationToken ct) =>
+        app.MapGet("/api/timing/join-code", async (DeviceAccessStore store, IConfiguration configuration, CancellationToken ct) =>
             View(await store.GetCodeAsync(ct).ConfigureAwait(false), configuration));
 
         app.MapPost("/api/timing/join-code", async (
-            PhoneAccessStore store, IConfiguration configuration, ILogger<TimingHub> logger, CancellationToken ct) =>
+            DeviceAccessStore store, IConfiguration configuration, ILogger<TimingHub> logger, CancellationToken ct) =>
         {
             var code = await store.RenewCodeAsync(ct).ConfigureAwait(false);
             TimingLog.CodeRenewed(logger);
@@ -63,7 +63,7 @@ internal static class PhoneAccessEndpoints
         app.MapPost("/api/timing/join", async (
             JoinRequest request,
             HttpContext http,
-            PhoneAccessStore store,
+            DeviceAccessStore store,
             IHubContext<TimingHub> hub,
             ILogger<TimingHub> logger,
             CancellationToken ct) =>
@@ -78,11 +78,11 @@ internal static class PhoneAccessEndpoints
             if (await store.JoinAsync(request.Code, deviceId, kind, ct).ConfigureAwait(false) is not var (key, device))
             {
                 TimingLog.JoinRefused(logger, deviceId);
-                // Not 401, which tells a phone that its key is missing.
+                // Not 401, which tells a device that its key is missing.
                 return Results.StatusCode(StatusCodes.Status403Forbidden);
             }
 
-            TimingLog.PhoneJoined(logger, deviceId, device.Number);
+            TimingLog.DeviceJoined(logger, deviceId, device.Number);
             await NotifyAsync(hub, logger).ConfigureAwait(false);
             if (request.KeyInBody)
             {
@@ -106,7 +106,7 @@ internal static class PhoneAccessEndpoints
         app.MapPut("/api/timing/devices/{number:int}/name", async (
             int number,
             RenameRequest request,
-            PhoneAccessStore store,
+            DeviceAccessStore store,
             IHubContext<TimingHub> hub,
             ILogger<TimingHub> logger,
             CancellationToken ct) =>
@@ -127,31 +127,31 @@ internal static class PhoneAccessEndpoints
         });
 
         app.MapDelete("/api/timing/devices/{deviceId:guid}", async (
-            Guid deviceId, PhoneAccessStore store, IHubContext<TimingHub> hub, ILogger<TimingHub> logger, CancellationToken ct) =>
+            Guid deviceId, DeviceAccessStore store, IHubContext<TimingHub> hub, ILogger<TimingHub> logger, CancellationToken ct) =>
         {
             if (!await store.DisconnectAsync(deviceId, ct).ConfigureAwait(false))
             {
                 return Results.NotFound();
             }
 
-            TimingLog.PhoneDisconnected(logger, deviceId);
+            TimingLog.DeviceDisconnected(logger, deviceId);
             await NotifyAsync(hub, logger).ConfigureAwait(false);
             return Results.NoContent();
         });
     }
 
-    /// <summary>Lets only connected phones use an endpoint; others get 401 and keep their events.</summary>
-    public static RouteHandlerBuilder RequirePhoneAccess(this RouteHandlerBuilder builder) =>
+    /// <summary>Lets only connected devices use an endpoint; others get 401 and keep their events.</summary>
+    public static RouteHandlerBuilder RequireDeviceAccess(this RouteHandlerBuilder builder) =>
         builder.AddEndpointFilter(async (context, next) =>
-            await HasPhoneAccessAsync(context.HttpContext).ConfigureAwait(false)
+            await HasDeviceAccessAsync(context.HttpContext).ConfigureAwait(false)
                 ? await next(context).ConfigureAwait(false)
                 : Results.Unauthorized());
 
-    /// <summary>Whether the request comes from a connected phone.</summary>
-    public static Task<bool> HasPhoneAccessAsync(HttpContext http) =>
-        http.RequestServices.GetRequiredService<PhoneAccessStore>().HasAccessAsync(KeyOf(http.Request), http.RequestAborted);
+    /// <summary>Whether the request comes from a connected device.</summary>
+    public static Task<bool> HasDeviceAccessAsync(HttpContext http) =>
+        http.RequestServices.GetRequiredService<DeviceAccessStore>().HasAccessAsync(KeyOf(http.Request), http.RequestAborted);
 
-    /// <summary>The key a phone sent: the app in the Authorization header, a browser in the cookie; null if there is none.</summary>
+    /// <summary>The key a device sent: the app in the Authorization header, a browser in the cookie; null if there is none.</summary>
     public static string? KeyOf(HttpRequest request)
     {
         var header = request.Headers.Authorization.ToString();

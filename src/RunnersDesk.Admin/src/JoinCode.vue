@@ -88,7 +88,7 @@ const selected = computed({
 })
 
 /** Address of the timing page for phones; null while there is none. */
-const phonePage = computed(() => {
+const timingPage = computed(() => {
   if (!view.value) return null
   // Opened with a network address or a name: that one demonstrably works.
   if (!openedLocally) return `${page.origin}/t/`
@@ -97,9 +97,9 @@ const phonePage = computed(() => {
 
 /** The QR code as an SVG path. The code follows the `#`, which browsers never send, so it stays out of every log. */
 const qr = computed(() => {
-  if (!view.value || !phonePage.value) return null
+  if (!view.value || !timingPage.value) return null
   // Four modules of white around it are part of the standard; without them some cameras do not find the code.
-  const { size, data } = encode(`${phonePage.value}#c=${view.value.code}`, { ecc: 'M', border: 4 })
+  const { size, data } = encode(`${timingPage.value}#c=${view.value.code}`, { ecc: 'M', border: 4 })
   const path = data.flatMap((row, y) => row.flatMap((dark, x) => (dark ? [`M${x} ${y}h1v1h-1z`] : []))).join('')
   return { size, path }
 })
@@ -113,7 +113,7 @@ const shownCode = computed(() => view.value?.code.replace(/^(.{5})/, '$1-') ?? '
     <h2>{{ t('join.heading') }}</h2>
     <p v-if="failed" role="alert">{{ t('join.failed') }}</p>
     <template v-if="view">
-      <p v-if="!phonePage" role="alert">{{ t('join.noNetwork') }}</p>
+      <p v-if="!timingPage" role="alert">{{ t('join.noNetwork') }}</p>
       <div v-else class="join">
         <!-- Always black on white: many cameras do not read an inverted code. -->
         <svg v-if="qr" :viewBox="`0 0 ${qr.size} ${qr.size}`" role="img" :aria-label="t('join.qrLabel')">
@@ -123,7 +123,7 @@ const shownCode = computed(() => view.value?.code.replace(/^(.{5})/, '$1-') ?? '
         <div>
           <p>{{ t('join.scan') }}</p>
           <p>{{ t('join.byHand') }}</p>
-          <p class="typed">{{ phonePage.replace(/^http:\/\//, '') }}</p>
+          <p class="typed">{{ timingPage.replace(/^http:\/\//, '') }}</p>
           <p class="typed">{{ t('join.code', { code: shownCode }) }}</p>
         </div>
       </div>
