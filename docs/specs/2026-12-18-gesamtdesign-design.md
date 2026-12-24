@@ -458,14 +458,13 @@ Quellen: [tech-analyse.md](../tech-analyse.md), Abschnitt 3.3.
 ### 6.9 Datensicherung
 
 - Eingebaute Funktion „Sicherung erstellen“ und „Wiederherstellen“ **[E]**.
-- Automatische Sicherung mit Erinnerung an die Kopie auf einen USB-Stick **[E]**, 23.12.2026 (A-118). Zeitpunkt und Zahl der aufgehobenen Kopien sind offen **[O]**.
-- Sicherungsformat unabhängig von der Datenbank (Archiv mit Daten und Vorlagen), Personendaten
-  bleiben darin verschlüsselt **[V]**. Dient auch dem Umzug Laptop → Server.
+- Automatische Sicherung mit Erinnerung an die Kopie auf einen USB-Stick **[E]**, 23.12.2026 (A-118). Sie entsteht beim Start und stündlich bei Änderungen; aufgehoben wird 30 Tage lang und bis 500 MB, beides einstellbar **[E]**, 24.12.2026 ([Design](2026-12-24-sicherung-design.md), [ADR 0041](../adrs/0041-sicherung-als-gepruefte-kopie.md)).
+- Eine Sicherung ist zunächst eine geprüfte Kopie der SQLite-Datenbank **[E]**. Ein Format, das von der Datenbank unabhängig ist (Archiv mit Daten und Vorlagen), kommt mit dem Umzug Laptop → Server. Personendaten bleiben in beiden verschlüsselt.
+- Nach dem Wiederherstellen senden die Handys alle Zeiten noch einmal, damit keine fehlt.
 - Nach dem Wiederherstellen werden bekannte Löschungen erneut angewendet **[V]**.
 - Ordnerkopie der portablen Version nur bei beendetem Programm sicher; die Oberfläche weist darauf
   hin **[V]**.
-- Server: zusätzlich Datenbank-Sicherung über das Helm-Chart (CronJob), Aufbewahrung
-  höchstens 30 Tage **[V]**.
+- Server mit PostgreSQL: Der Betreiber sichert selbst, RunnersDesk liefert die Anleitung **[E]**, 24.12.2026.
 
 ### 6.10 Laptop und Server: Veranstaltung ausleihen
 
@@ -628,5 +627,5 @@ Wie im Projekt workoutcalendar **[E]**:
 - Projektstruktur, Schichtung, Bibliotheken innerhalb der Lizenzvorgabe
 - UI-Bibliothek für Vue (mit Begründung als ADR)
 - Konkretes Verschlüsselungsverfahren für Felder (z. B. AES-GCM), Argon2id-Parameter
-- Format der Sicherungsdatei, Port-Wahl, Gerätenamen. Logging ist entschieden
+- Port-Wahl. Logging ist entschieden
   ([ADR 0026](../adrs/0026-protokollierung-mit-serilog.md)).

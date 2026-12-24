@@ -86,7 +86,7 @@ Vom Eigentümer am 24.12.2026 entschieden **[E]**:
 | Fall | Verhalten |
 |---|---|
 | Laptop wird neu gestartet | Schlüssel stehen in der Datenbank, die Handys bleiben verbunden |
-| Datenbank ist neu oder zurückgespielt | Die Handys zeigen „Kein Zugang“, behalten ihre Zeiten und werden neu gescannt |
+| Datenbank ist neu, oder das Handy wurde erst nach der eingespielten Sicherung verbunden | Die Handys zeigen „Kein Zugang“, behalten ihre Zeiten und werden neu gescannt |
 | Laptop bekommt eine andere Adresse | Neu scannen. In der App bleiben alle Zeiten sichtbar; im Browser gehören sie zur alten Adresse, das ist heute schon so |
 | Handy scannt den Code zweimal | Es bekommt einen neuen Schlüssel, die gespeicherten Zeiten bleiben |
 | Ein Fremder hat den Code fotografiert | „Neuer Code“ und das fremde Handy trennen. Seine Zeiten bleiben gespeichert und sind am Gerät erkennbar |

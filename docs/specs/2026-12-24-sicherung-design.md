@@ -1,16 +1,16 @@
 # Sicherung und Wiederherstellung
 
-Stand: 24.12.2026. **[E]** = vom Eigentümer entschieden, **[V]** = Vorschlag, **[O]** = offen.
+Stand: 24.12.2026. **[E]** = vom Eigentümer entschieden, **[V]** = Vorschlag, **[O]** = offen. Die Umsetzung steht in [ADR 0041](../adrs/0041-sicherung-als-gepruefte-kopie.md).
 
 ## Auf einen Blick
 
-- Das Programm sichert auf dem Laptop von selbst: beim Start und danach stündlich, wenn sich etwas geändert hat **[V]**.
-- Von heute bleiben alle Sicherungen, von früheren Tagen je die letzte, nach 30 Tagen werden sie gelöscht **[V]**.
+- Der Eigentümer hat den Entwurf am 24.12.2026 freigegeben und die offenen Fragen entschieden (Abschnitt „Entscheidungen“).
+- Das Programm sichert auf dem Laptop von selbst: beim Start und danach stündlich, wenn sich etwas geändert hat **[E]**.
+- Von heute bleiben alle Sicherungen, von früheren Tagen je die letzte, höchstens 30 Tage und zusammen 500 MB; beides ist einstellbar **[E]**.
 - Diese Sicherungen liegen auf demselben Laptop; gegen einen kaputten oder verlorenen Laptop hilft nur die Kopie auf einem USB-Stick, an die das Programm erinnert **[E]**.
-- Eine Sicherung lässt sich mit einem Klick erstellen und wiederherstellen **[E]**, vorher sichert das Programm immer den aktuellen Stand **[V]**.
-- Nach dem Wiederherstellen schicken die Handys ihre Zeiten von selbst noch einmal, damit keine fehlt, die nach der Sicherung ankam **[V]**.
-- Auf einem Server mit PostgreSQL sichert der Betreiber, RunnersDesk beschreibt nur, wie **[V]**.
-- Offen sind fünf Entscheidungen (Abschnitt „Offene Entscheidungen“).
+- Eine Sicherung lässt sich mit einem Klick erstellen und wiederherstellen **[E]**, vorher sichert das Programm immer den aktuellen Stand.
+- Nach dem Wiederherstellen schicken die Handys ihre Zeiten von selbst noch einmal, damit keine fehlt, die nach der Sicherung ankam.
+- Auf einem Server mit PostgreSQL sichert der Betreiber; das README beschreibt, wie **[E]**.
 
 ## Ziel
 
@@ -21,9 +21,9 @@ Heute gibt es nur eine Kopie vor einem Update der Datenbank ([ADR 0035](../adrs/
 ## Nicht-Ziele
 
 - Keine Sicherung in eine Cloud und keine Zugangsdaten für fremde Speicher.
-- Keine Einstellungen für Zeitpunkt oder Anzahl. Eine sinnvolle Vorgabe genügt.
+- Keine Einstellung für den Zeitpunkt. Dauer und Größe stehen nur in `runnersdesk.toml`, dort muss niemand hinein **[E]**.
 - Kein Wiederherstellen einzelner Veranstaltungen oder Personen, immer der ganze Stand.
-- Vorerst kein Format, das von der Datenbank unabhängig ist. Es kommt mit dem Umzug vom Laptop auf den Server, wenn das Datenmodell steht **[V]**.
+- Vorerst kein Format, das von der Datenbank unabhängig ist. Es kommt mit dem Umzug vom Laptop auf den Server, wenn das Datenmodell steht **[E]**.
 - Keine Sicherung der Demo-Datenbank ([oberflaeche.md](../oberflaeche.md)).
 
 ## Ablauf
@@ -54,21 +54,23 @@ Die Karte steht im Bereich „Sicherung“, die erste Zeile auch in der Übersic
 
 **USB-Stick:** Anstecken, „Auf USB-Stick kopieren“ antippen, fertig. Das Programm erstellt dafür eine frische Sicherung und prüft die Kopie auf dem Stick. Bei mehreren Sticks gibt es eine Auswahl. Ist die Seite nicht am Laptop selbst geöffnet, bleibt „Herunterladen“.
 
-**Erinnerung:** Sie erscheint, wenn sich seit der letzten Kopie etwas geändert hat und diese älter als 30 Tage ist oder eine Veranstaltung abgeschlossen wurde **[V]**. Sie steht in der Übersicht und unterbricht nichts.
+**Erinnerung:** Sie erscheint, wenn sich seit der letzten Kopie etwas geändert hat und diese älter als 30 Tage ist **[E]**. Gibt es noch keine Kopie, erscheint sie, sobald ein Gerät verbunden oder ein Verein angelegt ist. Später kommt der Abschluss einer Veranstaltung als Anlass dazu **[E]**. Sie steht in der Übersicht und unterbricht nichts.
 
-**Wiederherstellen:** Das Programm zeigt, von wann die Sicherung ist und was seitdem dazukam, und fragt nach. Danach sichert es den aktuellen Stand, tauscht die Daten aus und ist nach wenigen Sekunden wieder da. Wer sich vertan hat, stellt die eben angelegte Sicherung wieder her.
+**Wiederherstellen:** Das Programm zeigt, von wann die Sicherung ist, und fragt nach. Danach sichert es den aktuellen Stand und tauscht die Daten aus. Das dauert meist weniger als eine Sekunde, bei sehr großen Datenbanken einige Sekunden. Wer sich vertan hat, stellt die eben angelegte Sicherung wieder her.
 
 **Neuer Laptop:** RunnersDesk starten, Stick anstecken, Datei auswählen.
 
 ## Wie es funktioniert
 
 - **Eine Sicherung ist eine Datei:** eine vollständige Kopie der Datenbank im Ordner `backups`. Sie entsteht wie heute vor einem Update mit `VACUUM INTO`, während das Programm läuft. Das nimmt auch auf, was noch nicht in der Hauptdatei steht, und lässt gelöschte Inhalte weg ([SQLite](https://www.sqlite.org/lang_vacuum.html)).
-- **Erst prüfen, dann zählen:** Die Datei heißt `.partial`, bis sie vollständig und geprüft ist (`integrity_check` und `foreign_key_check`). Eine abgebrochene Kopie gilt nie als Sicherung.
-- **Aufräumen:** Von heute bleiben alle, von früheren Tagen je die letzte, höchstens 30 Tage. Das gilt auch für die Kopien vor Updates. Die neueste geprüfte Sicherung löscht das Programm nie, solange es keine neuere gibt.
-- **Nur bei Änderungen:** Ohne neue Daten entsteht keine neue Datei.
-- **Wiederherstellen beim Start:** Das Programm prüft die gewählte Datei und legt sie bereit. Dann beendet es die Verbindungen, tauscht die Datei aus und startet innerhalb desselben Programms neu **[V]**. So greift niemand auf die Datenbank zu, während sie ausgetauscht wird, und ältere Sicherungen werden wie bei einem Update angepasst. Ob der Neustart ohne neuen Prozess zuverlässig geht, ist beim Bauen zu prüfen **[O]**.
-- **Tausch ohne Lücke:** Reste der alten Datenbank (`-wal`, `-shm`) müssen vorher weg, sonst kann die neue beschädigt werden ([SQLite](https://www.sqlite.org/howtocorrupt.html)). Fällt der Strom während des Tauschs aus, macht der nächste Start dort weiter.
-- **Betriebsart:** Eine Sicherung ist nicht im WAL-Modus, die laufende Datenbank schon. Das Programm stellt ihn nach dem Tausch wieder ein.
+- **Erst prüfen, dann zählen:** Die Datei heißt `.partial`, bis sie vollständig und geprüft ist (`integrity_check` und `foreign_key_check`). Danach wird sie gepackt (gzip) und noch einmal zurückgelesen und verglichen. Eine abgebrochene Kopie gilt nie als Sicherung.
+- **Aufräumen:** Von heute bleiben alle, von früheren Tagen je die letzte, höchstens 30 Tage. Sind alle zusammen größer als 500 MB, fallen die ältesten zuerst weg, die neuesten drei bleiben aber immer. Das gilt auch für die Kopien vor Updates. Die neueste Sicherung löscht das Programm nie, egal wie alt sie ist: Sie zeigt den aktuellen Stand, also auch alles, was inzwischen gelöscht wurde.
+- **Einstellen:** `keep_days` und `max_size_mb` im Abschnitt `[backup]` von `runnersdesk.toml`. Eine Änderung gilt ab der nächsten Sicherung. Ist ein Wert unbrauchbar, etwa 0, gilt die Vorgabe.
+- **Größe, gemessen mit erzeugten Daten am 24.12.2026:** 5 Läufe mit je 400 Läufern und 5 Handys ergeben 21 MB, gepackt 6 MB. 12 Läufe mit je 1000 Läufern und 10 Handys ergeben 155 MB, gepackt 42 MB. Fast alles davon sind Uhrabgleiche.
+- **Nur bei Änderungen:** Zwei Kopien desselben Inhalts sind Byte für Byte gleich (ausprobiert am 24.12.2026). Das Programm vergleicht die neue Kopie mit der letzten Sicherung und verwirft sie, wenn sie gleich ist.
+- **Wiederherstellen ohne Neustart:** Das Programm prüft die gewählte Datei, bringt sie auf den Stand der aktuellen Version und legt sie fertig bereit. Dann lässt es laufende Anfragen zu Ende gehen, neue warten kurz. In dieser Pause sichert es den aktuellen Stand und tauscht die Datei aus. Der im Entwurf vorgesehene Neustart ist damit nicht nötig.
+- **Tausch ohne Lücke:** Reste der alten Datenbank (`-wal`, `-shm`) müssen vorher weg, sonst kann die neue beschädigt werden ([SQLite](https://www.sqlite.org/howtocorrupt.html)). Der Tausch selbst ist ein einziger Schritt: Fällt der Strom aus, ist entweder die alte oder die neue Datenbank vollständig da.
+- **Betriebsart:** Eine Sicherung ist nicht im WAL-Modus, die laufende Datenbank schon. Das Programm stellt ihn vor dem Tausch ein.
 - **Zeiten noch einmal senden:** Ein Handy sendet eine bestätigte Zeit heute nie wieder. Zeiten, die nach der Sicherung ankamen, wären nach dem Wiederherstellen also verloren, obwohl sie auf dem Handy noch liegen. Der Server bekommt deshalb eine feste Kennung und eine zweite, die er bei jedem Wiederherstellen neu auswürfelt, und nennt beide in seinen Antworten. Sieht das Handy beim selben Server eine neue zweite Kennung, sendet es alles noch einmal. Ein Zähler reicht nicht: Wird dieselbe Sicherung zweimal eingespielt, stünde er beide Male gleich. Doppelte erkennt der Server schon heute. Bei einem fremden Server passiert nichts.
 - **Verbundene Geräte:** Die Zugänge stehen in der Datenbank. Geräte, die vor der Sicherung verbunden waren, bleiben es. Später verbundene zeigen „Kein Zugang“, behalten ihre Zeiten und werden neu gescannt.
 - **Schlüssel des Vereins:** Sobald Personendaten gespeichert werden, liegen die verschlüsselten Schlüssel in derselben Datenbank und damit in der Sicherung. Zum Öffnen gilt das Passwort oder der Wiederherstellungsschlüssel aus der Zeit der Sicherung ([ADR 0036](../adrs/0036-verfahren-der-verschluesselung.md)).
@@ -87,7 +89,8 @@ Die Karte steht im Bereich „Sicherung“, die erste Zeile auch in der Übersic
 |---|---|
 | Festplatte voll | Die Sicherung schlägt fehl, die Übersicht zeigt es, die Zeitnahme läuft weiter |
 | Laptop fällt während des Laufs aus | Neuer Laptop, Sicherung vom Stick, Handys neu scannen: Sie senden alle Zeiten, die sie noch haben |
-| Laptop fällt aus, es gibt keinen Stick | Zeiten sind auf den Handys, alles andere ist verloren; davor warnt die Erinnerung |
+| Laptop fällt aus, es gibt keinen Stick | Die Zeiten sind noch auf den Handys, sie senden sie aber nicht von selbst an einen unbekannten neuen Server. Alles andere ist verloren; davor warnt die Erinnerung |
+| Ein anderes Programm hat die Datenbank geöffnet | Das Wiederherstellen wird abgelehnt, nichts ändert sich |
 | Datei beschädigt oder keine Sicherung | Das Programm lehnt sie vor dem Tausch ab, der aktuelle Stand bleibt |
 | Sicherung stammt von einer neueren Version | Ablehnung mit Hinweis, zuerst RunnersDesk zu aktualisieren |
 | Aktuelle Datenbank ist beschädigt | Statt einer Sicherung wird die Datei zur Seite gelegt und nicht gelöscht |
@@ -100,37 +103,39 @@ Die Karte steht im Bereich „Sicherung“, die erste Zeile auch in der Übersic
 
 | Ansatz | Bewertung |
 |---|---|
-| **A. Geprüfte Kopie der Datenbank** | **Vorschlag [V]**: gibt es im Kern schon, sichert von selbst auch alle künftigen Tabellen |
+| **A. Geprüfte Kopie der Datenbank** | **gewählt [E]**: gibt es im Kern schon, sichert von selbst auch alle künftigen Tabellen |
 | B. Archiv, unabhängig von der Datenbank | nötig für den Umzug auf einen Server, muss aber bei jeder Änderung am Datenmodell mitwachsen; kommt später dazu |
 
 **Kopie auf den Stick**
 
 | Ansatz | Bewertung |
 |---|---|
-| **A. Erinnern, dann ein Klick** | **Vorschlag [V]**: der Verein weiß, wo seine Daten liegen |
+| **A. Erinnern, dann ein Klick** | **gewählt [E]**: der Verein weiß, wo seine Daten liegen |
 | B. Von selbst, sobald ein bekannter Stick steckt | bequemer, aber Daten landen unbemerkt auf einem Stick, den jeder mitnimmt |
 
 **Wiederherstellen**
 
 | Ansatz | Bewertung |
 |---|---|
-| A. In die laufende Datenbank schreiben | ohne Neustart, aber gleichzeitige Zugriffe können stören und ältere Sicherungen müssten im Betrieb angepasst werden |
-| **B. Datei tauschen und neu starten** | **Vorschlag [V]**: wenige Sekunden Pause, dafür derselbe Weg wie bei jedem Start |
+| A. In die laufende Datenbank schreiben | gleichzeitige Zugriffe können stören, und ältere Sicherungen müssten im Betrieb angepasst werden |
+| B. Datei tauschen und neu starten | war der Vorschlag im Entwurf; der Neustart im selben Programm war ungeprüft |
+| **C. Anfragen kurz anhalten und Datei tauschen** | **umgesetzt**: gleiche Sicherheit wie B, ohne Neustart |
 
 **PostgreSQL**
 
 | Ansatz | Bewertung |
 |---|---|
-| **A. Der Betreiber sichert, wir beschreiben es** | **Vorschlag [V]**: er hat meist schon ein Verfahren; ersetzt den CronJob aus [ADR 0014](../adrs/0014-server-betrieb-docker-helm.md) |
+| **A. Der Betreiber sichert, wir beschreiben es** | **gewählt [E]**: er hat meist schon ein Verfahren; ersetzt den CronJob aus [ADR 0014](../adrs/0014-server-betrieb-docker-helm.md) |
 | B. Sicherung im Helm-Chart | nur mit Ziel und Zugangsdaten sinnvoll, die jeder Betreiber anders hat; später möglich |
 
 ## Umsetzung
 
-1. **Sichern:** Dienst mit Prüfung, Zeitplan und Aufräumen, die Kopie vor Updates nutzt ihn mit. Neue ADR, Anpassung von Gesamtdesign 6.9, ADR 0014 und ADR 0040 (dort steht, nach dem Zurückspielen müssten alle Handys neu scannen).
-2. **Handys senden noch einmal:** beide Kennungen im Server, Reaktion in der Zeitnahme. Vor dem Wiederherstellen, damit es nie eine Version gibt, in der dabei Zeiten verloren gehen.
-3. **Wiederherstellen:** Prüfen, aktuellen Stand sichern, tauschen, neu starten.
-4. **Oberfläche:** Karte „Sicherung“, Kopie auf den Stick, Erinnerung.
-5. **Anleitung für PostgreSQL.**
+Entwurf und Umsetzung kommen zusammen in einen PR **[E]**. Der Rahmen der Oberfläche, in dem die Seite „Sicherung“ liegt, entsteht vorher getrennt.
+
+1. **Server:** sichern, aufräumen, wiederherstellen, Zeitplan. Die Kopie vor Updates nutzt dasselbe.
+2. **Handys senden noch einmal:** beide Kennungen im Server, Reaktion in der Zeitnahme.
+3. **Oberfläche:** Seite „Sicherung“, Kopie auf den Stick, Erinnerung.
+4. **Anleitung für PostgreSQL** im README.
 
 ## Tests
 
@@ -138,10 +143,14 @@ Die Karte steht im Bereich „Sicherung“, die erste Zeile auch in der Übersic
 
 **Von Hand:** Stick am Surface anstecken, kopieren, zu früh abziehen; die Kopie auf einem zweiten Rechner wiederherstellen; Laptop während des Wiederherstellens hart ausschalten.
 
-## Offene Entscheidungen
+## Entscheidungen
 
-1. **Wann und wie viele [O]:** Beim Start und stündlich bei Änderungen, von heute alle, sonst eine je Tag, 30 Tage lang?
-2. **USB-Stick [O]:** Erinnern und ein Klick, oder von selbst kopieren, sobald der Stick steckt?
-3. **Format [O]:** Zuerst die Kopie der Datenbank, das unabhängige Archiv erst mit dem Umzug auf einen Server?
-4. **PostgreSQL [O]:** Sichert der Betreiber selbst, mit einer Anleitung von uns?
-5. **Freigabe [O]:** Darf das jetzt gebaut werden, auch die Karte in der Oberfläche, bevor der Verein die Anforderungen geprüft hat?
+Vom Eigentümer am 24.12.2026 **[E]**:
+
+1. **Wann und wie viele:** beim Start und stündlich bei Änderungen. Von heute bleiben alle, von früheren Tagen je eine, 30 Tage lang und zusammen höchstens 500 MB. Dauer und Größe sind einstellbar.
+2. **USB-Stick:** erinnern und mit einem Klick kopieren.
+3. **Format:** zuerst die geprüfte Kopie der Datenbank. Das unabhängige Archiv kommt mit dem Umzug auf einen Server.
+4. **PostgreSQL:** Der Betreiber sichert selbst, mit einer Anleitung von uns. Das Chart von TrueCharts kann das schon.
+5. **Freigabe:** Gebaut wird jetzt, einschließlich der Oberfläche, soweit sie zum Testen nötig ist.
+
+Offen **[O]**: Einen USB-Stick erkennt das Programm bisher nur unter Windows sicher. USB-Festplatten zählen dort als feste Laufwerke und fehlen in der Auswahl, dafür bleibt „Herunterladen“.

@@ -209,6 +209,7 @@ public sealed class BackupTests : IDisposable
     [InlineData("empty")]
     [InlineData("cut")]
     [InlineData("damaged")]
+    [InlineData("broken page")]
     [InlineData("foreign")]
     [InlineData("newer")]
     public async Task Upload_UnusableFile_ChangesNothing(string kind)
@@ -450,6 +451,11 @@ public sealed class BackupTests : IDisposable
                     return bytes;
                 }
 
+            // Looks like a database from the outside and even answers some queries.
+            case "broken page":
+                var broken = await SnapshotAsync();
+                Array.Fill(broken, (byte)0xff, broken.Length - 4096, 4096);
+                return broken;
             case "foreign":
                 return await SnapshotAsync("DROP TABLE __EFMigrationsHistory");
             default:
