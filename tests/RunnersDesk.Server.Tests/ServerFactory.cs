@@ -21,6 +21,24 @@ public sealed class ServerFactory(
     /// <summary>The settings passed in, so that a test can start a second server on the same database.</summary>
     public IReadOnlyDictionary<string, string> Settings { get; } = settings ?? new Dictionary<string, string>();
 
+    /// <summary>Reads what the running server has logged so far; empty while there is no file.</summary>
+    public string ReadLog()
+    {
+        var directory = Path.Combine(DataDirectory, "logs");
+        if (!Directory.Exists(directory))
+        {
+            return "";
+        }
+
+        return string.Concat(Directory.GetFiles(directory, "runnersdesk-*.log").Order().Select(file =>
+        {
+            // The server still has the file open for writing.
+            using var stream = new FileStream(file, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
+            using var reader = new StreamReader(stream);
+            return reader.ReadToEnd();
+        }));
+    }
+
     /// <summary>
     /// Points the server at the test data directory through the <c>data</c> setting (see DataDirectory.Resolve) and
     /// passes the other settings on.

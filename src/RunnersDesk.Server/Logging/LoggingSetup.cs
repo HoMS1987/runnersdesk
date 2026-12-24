@@ -1,5 +1,6 @@
 using System.Globalization;
 using Serilog;
+using Serilog.Events;
 using Serilog.Extensions.Logging;
 
 namespace RunnersDesk.Server.Logging;
@@ -28,6 +29,7 @@ public static class LoggingSetup
         var configuration = new LoggerConfiguration()
             .MinimumLevel.Verbose()
             .Enrich.FromLogContext()
+            .Filter.ByExcluding(IsRoutineHealthCheck)
             .WriteTo.Console(formatProvider: CultureInfo.InvariantCulture);
 
         if (!RunsInContainer())
@@ -49,6 +51,22 @@ public static class LoggingSetup
         // Created by the container, which therefore disposes it; dispose: true then flushes and closes the log file.
         builder.Services.AddSingleton<ILoggerProvider>(_ => new SerilogLoggerProvider(configuration.CreateLogger(), dispose: true));
     }
+
+    /// <summary>
+    /// Whether a line only says that a container platform asked for the state of the server and all is well.
+    /// </summary>
+    /// <remarks>
+    /// The platform asks every few seconds, and each request writes several lines, which would bury everything else.
+    /// Warnings and errors stay, so a database that is out of reach still shows up.
+    /// </remarks>
+    /// <param name="line">The line about to be written.</param>
+    /// <returns><see langword="true"/> if the line is left out.</returns>
+    private static bool IsRoutineHealthCheck(LogEvent line) =>
+        line.Level <= LogEventLevel.Information
+        // ASP.NET Core attaches the path to every line written during a request, also to those of the database.
+        && line.Properties.TryGetValue("RequestPath", out var value)
+        && value is ScalarValue { Value: string path }
+        && path.StartsWith("/health/", StringComparison.OrdinalIgnoreCase);
 
     // The official .NET container images set this variable; there the platform collects the console output.
     private static bool RunsInContainer() =>

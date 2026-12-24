@@ -85,6 +85,8 @@ docker run -d --name runnersdesk -p 5080:5080 -v runnersdesk:/data ghcr.io/homs1
 - For PostgreSQL set `RUNNERSDESK_DATABASE__TYPE=postgresql` and `RUNNERSDESK_DATABASE__CONNECTION` (see above). The server
   waits about a minute for a database that is still starting.
 - `/health/live` tells whether the server runs, `/health/ready` whether it reaches the database as well.
+- Behind a reverse proxy that ends HTTPS, set `ASPNETCORE_FORWARDEDHEADERS_ENABLED=true`, so that the server knows the
+  original protocol and client address. It then believes every sender, so only the proxy may reach its port.
 - Run one instance only.
 
 To build and test it yourself with Docker, after `npm ci` in both interfaces (Bash with `curl` and `jq`):
