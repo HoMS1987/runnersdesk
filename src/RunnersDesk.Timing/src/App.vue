@@ -6,8 +6,10 @@
  * Lifecycle (Spec 6.2, 6.5, 6.6): this component owns the event store, time base, sender and clock
  * sampler. It never shows a time as sent before the store says `confirmed`, and it never reloads the page.
  */
-import { computed, onMounted, onUnmounted, ref } from 'vue'
+import { computed, onMounted, onUnmounted, ref, useTemplateRef } from 'vue'
 import { useI18n } from 'vue-i18n'
+import AboutDialog from './AboutDialog.vue'
+import AppIcon from './AppIcon.vue'
 import { offsetSeconds } from './i18n'
 import JoinForm from './JoinForm.vue'
 import { createAccess, readJoinCode, type Access, type AccessState } from './timing/access'
@@ -70,6 +72,9 @@ interface Row {
   /** The stored status, never guessed. */
   status: EventStatus
 }
+
+/** The dialog behind "ⓘ". It only lies above the page; everything below keeps running. */
+const about = useTemplateRef('about')
 
 const rows = ref<Row[]>([])
 /** Taps (not clock samples) that wait for the server; the number in the header. */
@@ -639,9 +644,11 @@ onUnmounted(() => {
 
 <template>
   <main>
-    <h1>{{ t('heading') }}</h1>
-
     <header>
+      <div class="bar">
+        <h1>{{ t('heading') }}</h1>
+        <button type="button" class="open-about" :aria-label="t('about.title')" aria-haspopup="dialog" @click="about?.open()"><AppIcon name="info" /></button>
+      </div>
       <p v-if="deviceName" class="device">{{ deviceName }}</p>
       <p class="connection">{{ connectionLine }} · {{ t('header.open', { count: openTaps }) }}</p>
       <p v-if="rejectedTaps > 0" role="alert">{{ t('header.rejected', rejectedTaps) }}</p>
@@ -737,12 +744,38 @@ onUnmounted(() => {
       <button type="button" class="close-log" @click="logText = null">{{ t('log.close') }}</button>
       <p v-if="logCopied" role="status">{{ t(`log.${logCopied}`) }}</p>
     </section>
+
+    <AboutDialog ref="about" :server-base="serverBase" />
   </main>
 </template>
 
 <style scoped>
 main {
   padding: 1rem;
+}
+
+.bar {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.bar h1 {
+  margin: 0 0 1rem;
+}
+
+.open-about {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--text);
 }
 
 header p {

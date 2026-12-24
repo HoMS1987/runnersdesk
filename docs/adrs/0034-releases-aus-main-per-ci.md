@@ -51,6 +51,7 @@ Der Eigentümer hat den Ablauf am 22.12.2026 so festgelegt **[E]**:
   Release, nicht bei jedem PR **[E]**, 22.12.2026. Das Windows-Paket prüft der Eigentümer von Hand.
 - **Container-Image**, ergänzt am 24.12.2026: Mit dem Release lädt die CI auch das Image für den Server hoch
   ([ADR 0039](0039-container-image-fuer-den-server.md)).
+- **Link zum Quellcode**, ergänzt am 24.12.2026: Der Dialog „Über RunnersDesk“ führt in einem Release zum Tag der Version. Den Tag gibt es beim Bauen noch nicht, deshalb fragt die CI vorher, ob die Version schon veröffentlicht ist (`build/release/source-ref.sh`). Ist sie es nicht, kann aus dem Lauf ein Release werden, und der Link nennt den Tag. Jeder andere Stand verweist auf seinen Commit.
 - **Kontrolle danach:** Die CI liest das Release zurück und prüft Tag, Pre-Release-Markierung und die drei Dateien.
 
 Umsetzung: Jobs `reuse`, `package`, `verified` und `release` in `.github/workflows/ci.yml`, Skripte unter `build/package/` und

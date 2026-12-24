@@ -161,6 +161,12 @@ jobs:
       # Also checks that the committed Gradle wrapper is an official one before it runs.
       - uses: gradle/actions/setup-gradle@v6
 
+      - name: Name the source of this build
+        # A step of its own, so that a failure stops the job instead of leaving the variable out.
+        run: |
+          bash build/release/source-ref.sh > "$RUNNER_TEMP/source-ref.txt"
+          cat "$RUNNER_TEMP/source-ref.txt" >> "$GITHUB_ENV"
+
       - name: Build the app page and copy it into the Android project
         working-directory: src/RunnersDesk.Timing
         run: |
@@ -182,6 +188,14 @@ jobs:
           echo "Checked $count packages:"
           jq -r '.dependencies[] | (.moduleLicense // "none")' "$report" | sort | uniq -c
           test "$count" -gt 0 || { echo "::error::The licence report lists no packages."; exit 1; }
+
+      - name: Build the app page again with the list of Android libraries
+        # The dialog "Über RunnersDesk" shows them with their licences; the report exists only after the check above.
+        working-directory: src/RunnersDesk.Timing
+        run: |
+          npm run android:sync
+          # Without the report the page would be built all the same, only with an incomplete list.
+          jq -e '[.libraries[].name] | any(startswith("androidx."))' android/app/src/main/assets/public/libraries.json
 
       - name: Test the native part of the app
         working-directory: src/RunnersDesk.Timing/android
@@ -240,6 +254,12 @@ jobs:
 
       - name: Test the choice of release text
         run: bash build/release/release-notes.test.sh
+
+      - name: Name the source of this build
+        # A step of its own, so that a failure stops the job instead of leaving the variable out.
+        run: |
+          bash build/release/source-ref.sh > "$RUNNER_TEMP/source-ref.txt"
+          cat "$RUNNER_TEMP/source-ref.txt" >> "$GITHUB_ENV"
 
       - name: Build packages
         run: |

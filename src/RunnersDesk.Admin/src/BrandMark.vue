@@ -1,9 +1,13 @@
 <script setup lang="ts">
 /** The brand mark. When it appears, its two lanes run in from the left edge of the window and become the R. */
+defineProps<{
+  /** Shows it without the movement, which belongs to a few occasions only (docs/erscheinungsbild.md). */
+  still?: boolean
+}>()
 </script>
 
 <template>
-  <svg aria-hidden="true" width="36" height="36" viewBox="0 0 100 100">
+  <svg aria-hidden="true" :class="{ still }" width="36" height="36" viewBox="0 0 100 100">
     <g transform="translate(10.1 -1) skewX(-10)">
       <path class="leg" d="M54 62 74 71 66 85" />
       <!-- Both lanes begin at -70, outside the window, so that there is a way to run. At rest only the part of the icon shows. -->
@@ -36,13 +40,13 @@ svg {
   stroke-dasharray: 40 100;
 }
 @media (prefers-reduced-motion: no-preference) {
-  .lane {
+  svg:not(.still) .lane {
     animation: run 1s cubic-bezier(0.3, 0, 0.2, 1) backwards;
   }
-  .inner {
+  svg:not(.still) .inner {
     animation-delay: 0.08s;
   }
-  .leg {
+  svg:not(.still) .leg {
     animation: step 0.2s 0.9s ease-out backwards;
   }
 }

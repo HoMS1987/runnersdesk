@@ -1,7 +1,24 @@
+/* The colours are the same as in the admin interface (docs/erscheinungsbild.md); components use the variables only. */
 :root {
   font-family: system-ui, sans-serif;
   line-height: 1.5;
   color-scheme: light dark;
+  --background: light-dark(#ffffff, #101218);
+  --surface: light-dark(#eef0f6, #1a1e2b);
+  /* A dialog lies above the page, and in the dark a lighter ground shows that. Its buttons stand out from it. */
+  --raised: light-dark(#ffffff, #1a1e2b);
+  --raised-button: light-dark(#eef0f6, #28304f);
+  --text: light-dark(#12151c, #f3f4f6);
+  --muted: light-dark(#565d70, #a9b0c2);
+  --line: light-dark(#d5d9e4, #313749);
+  --primary: light-dark(#14206b, #a9b8ff);
+  --on-primary: light-dark(#ffffff, #101218);
+  --accent: light-dark(#e8442a, #ff5a3c);
+  --mark: light-dark(#14206b, #ffffff);
+  --selected: light-dark(#e1e6fa, #28304f);
+  --warning-surface: light-dark(#fff0d2, #3b2d10);
+  --warning-text: light-dark(#714500, #ffd083);
+  --shadow: 0 12px 32px light-dark(rgb(18 21 28 / 22%), rgb(0 0 0 / 60%));
 }
 
 body {

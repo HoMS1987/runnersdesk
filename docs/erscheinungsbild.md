@@ -91,7 +91,7 @@ In der Verwaltung laufen die Bahnen im Icon oben links ein, umgesetzt in `src/Ru
 - beim Klick auf das Icon, der zur Übersicht führt
 - wenn etwas Wichtiges geschafft ist: nach „Jetzt sichern“ und nach dem Wiederherstellen, später z. B. nach dem Abschluss einer Veranstaltung
 
-Von selbst, etwa alle paar Minuten, läuft sie nicht: Bewegung am Rand lenkt beim Prüfen von Nummern und Zeiten ab.
+Von selbst, etwa alle paar Minuten, läuft sie nicht: Bewegung am Rand lenkt beim Prüfen von Nummern und Zeiten ab. Auch das Zeichen im Dialog „Über RunnersDesk“ steht still.
 
 Idee **[V]**: auf der Live-Anzeige, wenn jemand ins Ziel kommt.
 

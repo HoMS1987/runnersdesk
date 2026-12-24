@@ -10,10 +10,24 @@
     "help": "Hilfe zu dieser Seite",
     "close": "Schließen",
     "settings": "Einstellungen",
+    "about": "Über",
     "backedUp": "Gesichert {when}",
     "noBackup": "Noch nicht gesichert",
     "backupFailed": "Sicherung fehlgeschlagen",
     "closeMessage": "Meldung schließen"
+  },
+  "about": {
+    "title": "Über RunnersDesk",
+    "version": "Version {version}",
+    "copyright": "© 2026 The RunnersDesk authors",
+    "licence": "Freie Software unter der Lizenz AGPL-3.0-or-later. Ohne jede Gewährleistung, siehe Lizenz.",
+    "brand": "Name und Logo von RunnersDesk sind nicht freigegeben.",
+    "source": "Quellcode ansehen",
+    "license": "Lizenztext",
+    "libraries": "Verwendete Bibliotheken",
+    "back": "Zurück",
+    "close": "Schließen",
+    "failed": "Der Text konnte nicht geladen werden. Bitte noch einmal versuchen."
   },
   "pages": {
     "overview": {
