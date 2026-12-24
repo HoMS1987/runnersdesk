@@ -16,7 +16,7 @@ Vom Eigentümer am 24.12.2026 entschieden sind Zeitpunkt, Aufbewahrung, USB-Stic
 
 - Eine Sicherung ist eine vollständige Kopie der SQLite-Datenbank (`VACUUM INTO`), geprüft und mit gzip gepackt, im Ordner `backups` neben der Datenbank.
 - Sie entsteht beim Start, stündlich und vor jedem Update. Beim Start und stündlich nur, wenn sich der Inhalt geändert hat.
-- Von heute bleiben alle, von früheren Tagen je die letzte. `backup.keep_days` (30) und `backup.max_size_mb` (500) begrenzen das und gelten ohne Neustart. Die neueste bleibt immer, gegen die Größe die neuesten drei.
+- Von heute bleiben alle, von früheren Tagen je die letzte. `backup.keep_days` (30) und `backup.max_size_mb` (500) begrenzen das, gelten ohne Neustart und lassen sich in der Oberfläche ändern, solange sie nicht über Umgebungsvariablen gesetzt sind. Die neueste bleibt immer, gegen die Größe die neuesten drei.
 - Beim Wiederherstellen wird die neue Datenbank vollständig vorbereitet, dann warten Anfragen, der aktuelle Stand wird gesichert und die Datei in einem Schritt getauscht. Der Server startet nicht neu.
 - Der Server hat eine feste Kennung und eine zweite, die nach jedem Wiederherstellen neu ist. Beide stehen in der Antwort auf jede Übertragung. Ein Handy, das den Server kennt und eine neue zweite Kennung sieht, sendet alle bestätigten Ereignisse noch einmal.
 - PostgreSQL sichert der Betreiber. Das ersetzt den CronJob aus [ADR 0014](0014-server-betrieb-docker-helm.md).

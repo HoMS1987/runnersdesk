@@ -4,6 +4,7 @@ import { computed, onMounted, onUnmounted, ref, useTemplateRef, watch } from 'vu
 import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
 import AppIcon from './AppIcon.vue'
+import { provideBackups, useWhen } from './backups'
 import { mergeByNumber } from './devices'
 import { useTheme } from './theme'
 import { provideTiming, type HubLike } from './timing'
@@ -27,6 +28,12 @@ const { t, d } = useI18n()
 const route = useRoute()
 const { theme, toggle } = useTheme()
 const { overview, clockAhead } = provideTiming(props.connect)
+
+const { overview: backups } = provideBackups()
+const { whenShort } = useWhen(clockAhead)
+
+/** When the data was last known to be in a backup; null if there is none. */
+const backedUpAt = computed(() => backups.value && (backups.value.checkedAt ?? backups.value.backups[0]?.createdAt ?? null))
 
 /** The devices that may send times; null until the server has answered. */
 const connectedDevices = computed(
@@ -102,7 +109,14 @@ watch(
     <RouterLink v-if="connectedDevices !== null" to="/timing" class="state">
       <AppIcon name="device" :size="18" />{{ t('frame.devices', connectedDevices) }}
     </RouterLink>
+    <RouterLink v-if="backups?.supported" to="/settings/backup" class="state backup">
+      <template v-if="backups.failed"><AppIcon name="warning" :size="18" />{{ t('frame.backupFailed') }}</template>
+      <template v-else><AppIcon name="backup" :size="18" />{{ backedUpAt ? t('frame.backedUp', { when: whenShort(backedUpAt) }) : t('frame.noBackup') }}</template>
+    </RouterLink>
     <span class="state clock">{{ t('frame.time', { time: d(now + clockAhead, 'time') }) }}</span>
+    <RouterLink to="/settings" class="state settings" :aria-current="route.path.startsWith('/settings') ? 'true' : undefined">
+      <AppIcon name="settings" :size="18" />{{ t('frame.settings') }}
+    </RouterLink>
     <button
       type="button"
       class="icon"
@@ -177,6 +191,14 @@ strong {
   font-size: 0.9375rem;
   text-decoration: none;
   white-space: nowrap;
+}
+.settings {
+  border-radius: 8px;
+}
+.settings[aria-current] {
+  background: var(--selected);
+  color: var(--text);
+  font-weight: 650;
 }
 .clock {
   font-variant-numeric: tabular-nums;

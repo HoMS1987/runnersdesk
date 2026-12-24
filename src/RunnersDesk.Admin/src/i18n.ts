@@ -33,6 +33,16 @@ const clock = {
 /** Time of day without seconds. */
 const time = { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' } as const
 
+/** Time of day to tell apart what happened within one minute. */
+const seconds = { ...time, second: '2-digit' } as const
+
+/** Date in digits; in English with the name of the month, because day and month are easily mixed up there. */
+const date = { day: '2-digit', month: '2-digit', year: 'numeric' } as const
+const dateInWords = { day: 'numeric', month: 'short', year: 'numeric' } as const
+
+/** Size of a file in megabytes. */
+const size = { minimumFractionDigits: 1, maximumFractionDigits: 1 } as const
+
 /** Difference between two clocks in seconds, always with a sign. */
 const offset = { minimumFractionDigits: 2, maximumFractionDigits: 2, signDisplay: 'always' } as const
 
@@ -43,8 +53,8 @@ export const i18n = createI18n({
   fallbackLocale: 'en',
   // The type makes the build fail when English misses a text; the test compares both directions.
   messages: { de, en } satisfies Record<Language, typeof de>,
-  datetimeFormats: { de: { clock, time }, en: { clock, time } },
-  numberFormats: { de: { offset }, en: { offset } },
+  datetimeFormats: { de: { clock, time, seconds, date }, en: { clock, time, seconds, date: dateInWords } },
+  numberFormats: { de: { offset, size }, en: { offset, size } },
 })
 
 /** Sets the language of the document; screen readers choose their voice by it. The router sets the title. */
@@ -59,4 +69,13 @@ export function applyToDocument(): void {
  */
 export function offsetSeconds(offsetMs: number): number {
   return Number((offsetMs / 1000).toFixed(2)) || 0
+}
+
+/**
+ * Megabytes for the format `size`.
+ * @param bytes Size in bytes.
+ * @returns At least 0.1, so that a small file does not look empty.
+ */
+export function megabytes(bytes: number): number {
+  return bytes && Math.max(bytes / 1_000_000, 0.1)
 }

@@ -8,7 +8,12 @@
     "toDark": "Switch to dark mode",
     "toLight": "Switch to light mode",
     "help": "Help for this page",
-    "close": "Close"
+    "close": "Close",
+    "settings": "Settings",
+    "backedUp": "Backed up {when}",
+    "noBackup": "Not backed up yet",
+    "backupFailed": "Backup failed",
+    "closeMessage": "Close message"
   },
   "pages": {
     "overview": {
@@ -18,14 +23,128 @@
     "timing": {
       "title": "Timing",
       "help": "Use the QR code to connect phones and tablets. Their times appear here by themselves. A device without a connection keeps saving and sends later."
+    },
+    "backups": {
+      "title": "Backups",
+      "help": "A backup contains everything. At first it is only on this computer. Copy it to a USB drive after every event and keep the drive somewhere else. The program does not delete old copies on the drive."
+    },
+    "retention": {
+      "title": "Retention",
+      "help": "The program deletes old backups by itself. The defaults suit most clubs, so there is nothing you have to change here. Keep in mind: what you delete stays in the backups for as long as they are kept."
     }
   },
   "overview": {
     "toDo": "Still to do",
     "nothingToDo": "Nothing to do.",
-    "noDevice": "No device connected yet",
-    "noDeviceHint": "Times come from a phone or tablet",
-    "connectDevice": "Connect a device"
+    "backupFailed": {
+      "title": "The last backup failed",
+      "hint": "The disk may be full",
+      "action": "Go to backups"
+    },
+    "noDevice": {
+      "title": "No device connected yet",
+      "hint": "Times come from a phone or tablet",
+      "action": "Connect a device"
+    },
+    "copyMissing": {
+      "title": "No copy on a USB drive yet",
+      "hint": "All backups are on one computer",
+      "action": "Go to backups"
+    },
+    "copyOld": {
+      "title": "Time for a new copy on a USB drive",
+      "hint": "Last copy: {when}",
+      "action": "Go to backups"
+    }
+  },
+  "when": {
+    "today": "today, {time}",
+    "yesterday": "yesterday, {time}",
+    "earlier": "{date}, {time}"
+  },
+  "settings": {
+    "navigation": "Areas of the settings",
+    "backup": "Backup"
+  },
+  "backups": {
+    "lead": "At the start and then every hour a backup is made by itself if something has changed.",
+    "byOperator": "The data is on a server with PostgreSQL. Its operator backs it up.",
+    "loadFailed": "The backups could not be loaded. Trying again …",
+    "last": "Last backup",
+    "checked": "{when}, checked.",
+    "unchanged": "Unchanged since then, last compared {when}.",
+    "lastFailed": "Failed. The disk may be full.",
+    "none": "None yet",
+    "now": "Back up now",
+    "running": "Backing up …",
+    "drive": "Copy on USB drive",
+    "neverCopied": "No copy outside this computer yet.",
+    "copied": "Last {when}.",
+    "plugIn": "Plug in a drive to copy.",
+    "elsewhere": "Copying only works on the computer RunnersDesk runs on. Here you can download backups.",
+    "chooseDrive": "Choose a USB drive",
+    "copy": "Copy to drive",
+    "copying": "Copying …",
+    "restoreHeading": "Restore",
+    "restoreHint": "The current state is backed up first, so you can always go back.",
+    "fromFile": "From file …",
+    "restoring": "Restoring …",
+    "columns": {
+      "from": "State from",
+      "size": "Size",
+      "actions": "Actions"
+    },
+    "megabytes": "{size} MB",
+    "download": "Download",
+    "downloadOne": "Download backup from {when}",
+    "restore": "Restore",
+    "restoreOne": "Restore state from {when}",
+    "confirm": {
+      "title": "Restore the state “{name}”?",
+      "lost": "What was changed after it will no longer be visible. The current state is backed up first, so you can go back.",
+      "devices": "Devices send times taken after it once more by themselves. Devices connected only after it have to scan the QR code again.",
+      "cancel": "Cancel"
+    },
+    "done": {
+      "backup": "Backed up and checked.",
+      "copy": "Copied to {drive} and checked. Keep the drive away from the computer.",
+      "restore": "The state “{name}” is restored."
+    },
+    "failed": {
+      "backup": "The backup failed. The disk may be full.",
+      "copy": "The copy failed. Is the drive still plugged in, with enough space on it?",
+      "restore": "Restoring failed. The previous state still applies."
+    },
+    "refused": {
+      "Invalid": "This file is no backup of RunnersDesk, or it is damaged. Nothing was changed.",
+      "Newer": "This backup comes from a newer version. Please update RunnersDesk first. Nothing was changed.",
+      "Busy": "The data is in use, perhaps by another program. Please try again. Nothing was changed."
+    }
+  },
+  "retention": {
+    "lead": "Old backups are deleted by themselves. The newest always stays.",
+    "keepDays": {
+      "label": "Keep for",
+      "unit": "days",
+      "value": "{value} days",
+      "hint": "All of today, the last one of each earlier day"
+    },
+    "maxMegabytes": {
+      "label": "At most together",
+      "unit": "MB",
+      "value": "{value} MB",
+      "hint": "If it is more, the oldest go first"
+    },
+    "used": "Currently used",
+    "range": "Please enter a whole number from 1 to {largest}",
+    "applies": "A change applies from the next backup on.",
+    "save": "Save",
+    "saved": "Saved. Applies from the next backup on.",
+    "retry": "Try again",
+    "loadFailed": "The values could not be loaded.",
+    "saveFailed": "The values could not be saved. Please try again.",
+    "Fixed": "The operator has set these values. They cannot be changed here.",
+    "SettingsFile": "The file runnersdesk.toml cannot be changed from here. It may contain an error. Please enter the values there."
   },
   "status": {
     "version": "Version {version}",

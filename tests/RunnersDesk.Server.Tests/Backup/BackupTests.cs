@@ -6,6 +6,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Data.Sqlite;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Time.Testing;
 using RunnersDesk.Server.Backup;
@@ -105,6 +106,71 @@ public sealed class BackupTests : IDisposable
 
         (await OverviewAsync()).Backups.Should().HaveCount(2);
     }
+
+    [Fact]
+    public async Task Limits_ChangedOnThePage_ApplyToTheNextBackup()
+    {
+        (await LimitsAsync()).Should().Be(new BackupLimits(30, 500, 3650, 1_000_000, Fixed: false));
+        var backups = _server.Services.GetRequiredService<Backups>();
+        for (var day = 0; day < 5; day++)
+        {
+            await UploadAsync(day + 1);
+            await backups.CreateAsync(onlyIfChanged: true, Token);
+            _clock.Advance(TimeSpan.FromDays(1));
+        }
+
+        using var answer = await _client.PutAsJsonAsync("/api/backups/limits", new { keepDays = 2, maxMegabytes = 400 }, Token);
+
+        answer.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        (await LimitsAsync()).Should().Be(new BackupLimits(2, 400, 3650, 1_000_000, Fixed: false));
+        (await OverviewAsync()).Backups.Should().HaveCount(5, "a typing error must not delete anything at once");
+        await backups.CreateAsync(onlyIfChanged: true, Token);
+        (await OverviewAsync()).Backups.Should().HaveCount(2, "it is day 6 now, so days 4 and 5 stay");
+    }
+
+    [Theory]
+    [InlineData(0, 500)]
+    [InlineData(3651, 500)]
+    [InlineData(30, 0)]
+    [InlineData(30, 1_000_001)]
+    public async Task Limits_OutOfRange_AreRefused(int keepDays, int maxMegabytes)
+    {
+        using var answer = await _client.PutAsJsonAsync("/api/backups/limits", new { keepDays, maxMegabytes }, Token);
+
+        answer.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        (await LimitsAsync()).KeepDays.Should().Be(30);
+    }
+
+    // An environment variable wins over the file, so saving would seem to work and change nothing.
+    [Fact]
+    public async Task Limits_SetByTheOperator_CannotBeChanged()
+    {
+        await using var server = _server.WithWebHostBuilder(b => b.ConfigureAppConfiguration(c =>
+            c.AddInMemoryCollection(new Dictionary<string, string?> { [BackupSettings.MaxMegabytesKey] = "900" })));
+        using var client = server.CreateClient();
+
+        (await client.GetFromJsonAsync<BackupLimits>("/api/backups/limits", Token))
+            .Should().Be(new BackupLimits(30, 900, 3650, 1_000_000, Fixed: true));
+        using var answer = await client.PutAsJsonAsync("/api/backups/limits", new { keepDays = 2, maxMegabytes = 400 }, Token);
+
+        answer.StatusCode.Should().Be(HttpStatusCode.Conflict);
+        (await answer.Content.ReadFromJsonAsync<Conflict>(Token))!.Reason.Should().Be("Fixed");
+        File.Exists(Path.Combine(_data, "runnersdesk.toml")).Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task Limits_FileWithAnError_SaysSo()
+    {
+        await LimitsAsync();
+        await File.WriteAllTextAsync(Path.Combine(_data, "runnersdesk.toml"), "[backup]\nkeep_days = = 2\n", Token);
+
+        using var answer = await _client.PutAsJsonAsync("/api/backups/limits", new { keepDays = 2, maxMegabytes = 400 }, Token);
+
+        answer.StatusCode.Should().Be(HttpStatusCode.Conflict);
+        (await answer.Content.ReadFromJsonAsync<Conflict>(Token))!.Reason.Should().Be("SettingsFile");
+    }
+
+    private async Task<BackupLimits> LimitsAsync() => (await _client.GetFromJsonAsync<BackupLimits>("/api/backups/limits", Token))!;
 
     [Fact]
     public async Task Create_AppliesTheLimitsFromTheSettings()

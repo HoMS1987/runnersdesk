@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.SignalR;
 using Microsoft.EntityFrameworkCore;
 using RunnersDesk.Server.Data;
+using RunnersDesk.Server.Settings;
 using RunnersDesk.Server.Timing;
 
 namespace RunnersDesk.Server.Backup;
@@ -34,6 +35,19 @@ public sealed record CopyRequest(string? Root);
 /// <summary>Body of POST /api/backups/restore.</summary>
 /// <param name="Name">The backup, as in <see cref="BackupOverview.Backups"/>.</param>
 public sealed record RestoreRequest(string? Name);
+
+/// <summary>Answer of GET /api/backups/limits: how long and how many backups are kept.</summary>
+/// <param name="KeepDays">Days a backup is kept.</param>
+/// <param name="MaxMegabytes">Size of all backups together.</param>
+/// <param name="KeepDaysLimit">Largest <paramref name="KeepDays"/> that is taken.</param>
+/// <param name="MaxMegabytesLimit">Largest <paramref name="MaxMegabytes"/> that is taken.</param>
+/// <param name="Fixed">Whether the operator has set a value outside the file, so that the page cannot change it.</param>
+public sealed record BackupLimits(int KeepDays, int MaxMegabytes, int KeepDaysLimit, int MaxMegabytesLimit, bool Fixed);
+
+/// <summary>Body of PUT /api/backups/limits.</summary>
+/// <param name="KeepDays">As in <see cref="BackupLimits"/>.</param>
+/// <param name="MaxMegabytes">As in <see cref="BackupLimits"/>.</param>
+public sealed record LimitsRequest(int KeepDays, int MaxMegabytes);
 
 /// <summary>Registers and maps everything around backups (ADR 0041).</summary>
 internal static class BackupEndpoints
@@ -84,8 +98,11 @@ internal static class BackupEndpoints
     /// <summary>Maps the endpoints for the laptop.</summary>
     /// <remarks>Open to everyone in the network until there is a sign-in, like the other endpoints for the laptop
     /// (ADR 0040).</remarks>
-    public static void MapBackups(this WebApplication app)
+    /// <param name="app">The application.</param>
+    /// <param name="settingsFile">The file changed limits are written to.</param>
+    public static void MapBackups(this WebApplication app, ResilientTomlConfigurationProvider settingsFile)
     {
+        MapLimits(app, settingsFile);
         app.MapGet(Prefix, async (
             HttpContext http, IRemovableDrives drives, DatabaseGate gate, RunnersDeskDbContext db, TimeProvider time, CancellationToken ct) =>
         {
@@ -148,6 +165,57 @@ internal static class BackupEndpoints
                 : Results.NotFound())
             // A backup can be larger than the 30 MB a request may have otherwise.
             .WithMetadata(new DisableRequestSizeLimitAttribute());
+    }
+
+    private static void MapLimits(WebApplication app, ResilientTomlConfigurationProvider settingsFile)
+    {
+        IConfigurationRoot configuration = app.Configuration as IConfigurationRoot
+            ?? throw new InvalidOperationException("The configuration has no providers.");
+
+        app.MapGet(Prefix + "/limits", () =>
+        {
+            // A wrong value is logged by the next backup; here only what applies counts.
+            var current = BackupSettings.Read(configuration, _ => { });
+            return new BackupLimits(
+                current.KeepDays, current.MaxMegabytes, BackupSettings.KeepDaysLimit, BackupSettings.MaxMegabytesLimit,
+                BackupSettings.IsFixed(configuration, settingsFile));
+        });
+
+        // The new limits apply from the next backup on. Until then somebody who mistyped can correct it.
+        app.MapPut(Prefix + "/limits", (LimitsRequest request, HttpContext http, ILogger<Backups> logger) =>
+        {
+            var settings = new BackupSettings(request.KeepDays, request.MaxMegabytes);
+            if (http.RequestServices.GetService<Backups>() is null)
+            {
+                return Results.NotFound();
+            }
+
+            if (!settings.IsValid)
+            {
+                return Results.BadRequest();
+            }
+
+            if (BackupSettings.IsFixed(configuration, settingsFile))
+            {
+                return Results.Conflict(new { Reason = "Fixed" });
+            }
+
+            try
+            {
+                if (!settings.TrySave(settingsFile))
+                {
+                    return Results.Conflict(new { Reason = "SettingsFile" });
+                }
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+            {
+                BackupLog.LimitsNotSaved(logger, e);
+                return Results.StatusCode(StatusCodes.Status500InternalServerError);
+            }
+
+            BackupLog.LimitsChanged(logger, settings.KeepDays, settings.MaxMegabytes);
+            return Results.NoContent();
+        });
     }
 
     /// <summary>Whether the page is open on the computer the server runs on.</summary>

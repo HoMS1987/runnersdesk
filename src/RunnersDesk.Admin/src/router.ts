@@ -1,12 +1,15 @@
 import { createRouter, createWebHistory, type Router, type RouterHistory } from 'vue-router'
 import { i18n } from './i18n'
+import BackupsPage from './pages/BackupsPage.vue'
 import OverviewPage from './pages/OverviewPage.vue'
+import RetentionPage from './pages/RetentionPage.vue'
+import SettingsPage from './pages/SettingsPage.vue'
 import TimingPage from './pages/TimingPage.vue'
 
 declare module 'vue-router' {
   interface RouteMeta {
     /** Key of the page below `pages` in the translations: its title and its help text. */
-    page: 'overview' | 'timing'
+    page: 'overview' | 'timing' | 'backups' | 'retention'
   }
 }
 
@@ -21,6 +24,15 @@ export function createAppRouter(history: RouterHistory = createWebHistory()): Ro
     routes: [
       { path: '/', component: OverviewPage, meta: { page: 'overview' } },
       { path: '/timing', component: TimingPage, meta: { page: 'timing' } },
+      {
+        path: '/settings',
+        component: SettingsPage,
+        redirect: '/settings/backup',
+        children: [
+          { path: 'backup', component: BackupsPage, meta: { page: 'backups' } },
+          { path: 'backup/retention', component: RetentionPage, meta: { page: 'retention' } },
+        ],
+      },
       // An old bookmark or a typing error leads to the overview instead of an empty page.
       { path: '/:rest(.*)*', redirect: '/' },
     ],

@@ -65,7 +65,7 @@ Texts of the interface live only in `src/locales/de.json` and `src/locales/en.js
 
 ### Backups
 
-With SQLite the server backs up by itself: at the start, every hour if something has changed, and before an update. The backups are in the folder `backups` in the data folder, checked and compressed. All backups of today stay, of earlier days the last one each. The limits can be changed in `runnersdesk.toml` and apply without a restart (ADR 0041):
+With SQLite the server backs up by itself: at the start, every hour if something has changed, and before an update. The backups are in the folder `backups` in the data folder, checked and compressed. All backups of today stay, of earlier days the last one each. The limits can be changed on the page Settings › Backup › Retention or in `runnersdesk.toml`, and apply without a restart (ADR 0041):
 
 ```toml
 [backup]

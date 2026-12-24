@@ -63,7 +63,7 @@ app.UseCors();
 // After CORS, so that a request the browser has to give up on does not wait.
 app.UseDatabaseGate();
 app.MapTiming();
-app.MapBackups();
+app.MapBackups(settings);
 
 // The admin interface is served at the root; the timing app for phones lives under /t/ (Spec 6.6).
 // Both fallbacks can match a /t/ URL; routing prefers the more specific /t/ template, not the mapping order.

@@ -23,6 +23,14 @@ internal static partial class BackupLog
     [LoggerMessage(Level = LogLevel.Warning, Message = "The setting {Key} is no whole number above zero, the default applies")]
     public static partial void InvalidSetting(ILogger logger, string key);
 
+    /// <summary>Somebody changed the limits on the page.</summary>
+    [LoggerMessage(Level = LogLevel.Information, Message = "Backups are now kept for {Days} days and up to {Megabytes} MB")]
+    public static partial void LimitsChanged(ILogger logger, int days, int megabytes);
+
+    /// <summary>The settings file could not be written.</summary>
+    [LoggerMessage(Level = LogLevel.Error, Message = "Could not save the limits for backups")]
+    public static partial void LimitsNotSaved(ILogger logger, Exception exception);
+
     /// <summary>A backup was copied to a USB drive.</summary>
     [LoggerMessage(Level = LogLevel.Information, Message = "Copied the backup {File} to a USB drive")]
     public static partial void CopiedToDrive(ILogger logger, string file);

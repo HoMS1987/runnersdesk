@@ -62,4 +62,24 @@ public sealed class BackupRetentionTests
 
         invalid.Should().Equal(BackupSettings.KeepDaysKey);
     }
+
+    // Somebody who wants to keep everything writes a large number. It must neither stop the backups, because the date
+    // falls out of the calendar, nor count as unusable, because the default would then delete what should stay.
+    [Theory]
+    [InlineData("9999999")]
+    [InlineData("99999999999")]
+    public void Read_VeryLargeValue_KeepsAsMuchAsPossible(string value)
+    {
+        var configuration = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
+        {
+            [BackupSettings.KeepDaysKey] = value,
+            [BackupSettings.MaxMegabytesKey] = value,
+        }).Build();
+        var invalid = new List<string>();
+
+        var settings = BackupSettings.Read(configuration, invalid.Add);
+
+        Expired(settings, At("2026-05-31T08:00"), At("2020-05-31T08:00")).Should().BeEmpty();
+        invalid.Should().BeEmpty();
+    }
 }

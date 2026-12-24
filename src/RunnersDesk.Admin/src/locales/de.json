@@ -8,7 +8,12 @@
     "toDark": "Zur dunklen Ansicht wechseln",
     "toLight": "Zur hellen Ansicht wechseln",
     "help": "Hilfe zu dieser Seite",
-    "close": "Schließen"
+    "close": "Schließen",
+    "settings": "Einstellungen",
+    "backedUp": "Gesichert {when}",
+    "noBackup": "Noch nicht gesichert",
+    "backupFailed": "Sicherung fehlgeschlagen",
+    "closeMessage": "Meldung schließen"
   },
   "pages": {
     "overview": {
@@ -18,14 +23,128 @@
     "timing": {
       "title": "Zeitnahme",
       "help": "Mit dem QR-Code verbindest du Handys und Tablets. Ihre Zeiten erscheinen hier von selbst. Ist ein Gerät ohne Verbindung, speichert es weiter und sendet später."
+    },
+    "backups": {
+      "title": "Sicherungen",
+      "help": "Eine Sicherung enthält den ganzen Stand. Sie liegt zuerst nur auf diesem Computer. Kopiere sie nach jeder Veranstaltung auf einen USB-Stick und bewahre ihn woanders auf. Alte Kopien auf dem Stick löscht das Programm nicht."
+    },
+    "retention": {
+      "title": "Aufbewahrung",
+      "help": "Alte Sicherungen löscht das Programm von selbst. Die Vorgaben passen für die meisten Vereine, du musst hier nichts ändern. Bedenke: Was du löschst, steht noch so lange in den Sicherungen, wie sie aufgehoben werden."
     }
   },
   "overview": {
     "toDo": "Noch zu tun",
     "nothingToDo": "Nichts zu tun.",
-    "noDevice": "Noch kein Gerät verbunden",
-    "noDeviceHint": "Zeiten kommen von einem Handy oder Tablet",
-    "connectDevice": "Gerät verbinden"
+    "backupFailed": {
+      "title": "Die letzte Sicherung ist fehlgeschlagen",
+      "hint": "Vielleicht ist die Festplatte voll",
+      "action": "Zur Sicherung"
+    },
+    "noDevice": {
+      "title": "Noch kein Gerät verbunden",
+      "hint": "Zeiten kommen von einem Handy oder Tablet",
+      "action": "Gerät verbinden"
+    },
+    "copyMissing": {
+      "title": "Noch keine Kopie auf einem USB-Stick",
+      "hint": "Alle Sicherungen liegen auf einem Computer",
+      "action": "Zur Sicherung"
+    },
+    "copyOld": {
+      "title": "Zeit für eine neue Kopie auf einem USB-Stick",
+      "hint": "Letzte Kopie: {when}",
+      "action": "Zur Sicherung"
+    }
+  },
+  "when": {
+    "today": "heute, {time}",
+    "yesterday": "gestern, {time}",
+    "earlier": "{date}, {time}"
+  },
+  "settings": {
+    "navigation": "Bereiche der Einstellungen",
+    "backup": "Sicherung"
+  },
+  "backups": {
+    "lead": "Beim Start und danach jede Stunde wird von selbst gesichert, wenn sich etwas geändert hat.",
+    "byOperator": "Die Daten liegen auf einem Server mit PostgreSQL. Dort sichert sie der Betreiber.",
+    "loadFailed": "Die Sicherungen konnten nicht geladen werden. Neuer Versuch läuft …",
+    "last": "Letzte Sicherung",
+    "checked": "{when}, geprüft.",
+    "unchanged": "Seitdem unverändert, zuletzt verglichen {when}.",
+    "lastFailed": "Fehlgeschlagen. Vielleicht ist die Festplatte voll.",
+    "none": "Noch keine",
+    "now": "Jetzt sichern",
+    "running": "Wird gesichert …",
+    "drive": "Kopie auf USB-Stick",
+    "neverCopied": "Noch keine Kopie außerhalb dieses Computers.",
+    "copied": "Zuletzt {when}.",
+    "plugIn": "Zum Kopieren einen Stick anstecken.",
+    "elsewhere": "Kopieren geht nur an dem Computer, auf dem RunnersDesk läuft. Hier kannst du Sicherungen herunterladen.",
+    "chooseDrive": "USB-Stick auswählen",
+    "copy": "Auf Stick kopieren",
+    "copying": "Wird kopiert …",
+    "restoreHeading": "Wiederherstellen",
+    "restoreHint": "Der aktuelle Stand wird vorher gesichert, du kannst also immer zurück.",
+    "fromFile": "Aus Datei …",
+    "restoring": "Wird wiederhergestellt …",
+    "columns": {
+      "from": "Stand von",
+      "size": "Größe",
+      "actions": "Aktionen"
+    },
+    "megabytes": "{size} MB",
+    "download": "Herunterladen",
+    "downloadOne": "Sicherung von {when} herunterladen",
+    "restore": "Wiederherstellen",
+    "restoreOne": "Stand von {when} wiederherstellen",
+    "confirm": {
+      "title": "Stand „{name}“ wiederherstellen?",
+      "lost": "Was danach geändert wurde, ist dann nicht mehr zu sehen. Vorher wird der aktuelle Stand gesichert, du kannst also zurück.",
+      "devices": "Zeiten, die danach genommen wurden, senden die Geräte von selbst noch einmal. Geräte, die erst danach verbunden wurden, müssen den QR-Code neu scannen.",
+      "cancel": "Abbrechen"
+    },
+    "done": {
+      "backup": "Gesichert und geprüft.",
+      "copy": "Auf {drive} kopiert und geprüft. Bewahre den Stick getrennt vom Computer auf.",
+      "restore": "Stand „{name}“ ist wiederhergestellt."
+    },
+    "failed": {
+      "backup": "Die Sicherung ist fehlgeschlagen. Vielleicht ist die Festplatte voll.",
+      "copy": "Die Kopie ist fehlgeschlagen. Ist der Stick noch angesteckt und genug Platz darauf?",
+      "restore": "Das Wiederherstellen ist fehlgeschlagen. Der bisherige Stand gilt weiter."
+    },
+    "refused": {
+      "Invalid": "Diese Datei ist keine Sicherung von RunnersDesk oder sie ist beschädigt. Nichts wurde geändert.",
+      "Newer": "Diese Sicherung stammt von einer neueren Version. Bitte zuerst RunnersDesk aktualisieren. Nichts wurde geändert.",
+      "Busy": "Die Daten werden gerade benutzt, vielleicht von einem anderen Programm. Bitte noch einmal versuchen. Nichts wurde geändert."
+    }
+  },
+  "retention": {
+    "lead": "Alte Sicherungen werden von selbst gelöscht. Die neueste bleibt immer.",
+    "keepDays": {
+      "label": "Aufheben für",
+      "unit": "Tage",
+      "value": "{value} Tage",
+      "hint": "Von heute alle, von früheren Tagen je die letzte"
+    },
+    "maxMegabytes": {
+      "label": "Zusammen höchstens",
+      "unit": "MB",
+      "value": "{value} MB",
+      "hint": "Wird es mehr, fallen die ältesten zuerst weg"
+    },
+    "used": "Zurzeit belegt",
+    "range": "Bitte eine ganze Zahl von 1 bis {largest}",
+    "applies": "Eine Änderung gilt ab der nächsten Sicherung.",
+    "save": "Speichern",
+    "saved": "Gespeichert. Gilt ab der nächsten Sicherung.",
+    "retry": "Noch einmal versuchen",
+    "loadFailed": "Die Werte konnten nicht geladen werden.",
+    "saveFailed": "Die Werte konnten nicht gespeichert werden. Bitte noch einmal versuchen.",
+    "Fixed": "Diese Werte hat der Betreiber festgelegt. Sie lassen sich hier nicht ändern.",
+    "SettingsFile": "Die Datei runnersdesk.toml lässt sich nicht von hier aus ändern. Vielleicht enthält sie einen Fehler. Bitte die Werte dort eintragen."
   },
   "status": {
     "version": "Version {version}",
