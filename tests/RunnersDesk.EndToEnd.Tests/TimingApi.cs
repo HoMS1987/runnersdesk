@@ -87,6 +87,27 @@ public static class TimingApi
         throw new Xunit.Sdk.XunitException($"Tap {seq} should be {precision}, but it is {last ?? "missing"}.");
     }
 
+    /// <summary>Makes a backup like the button on the laptop and returns its name.</summary>
+    public static async Task<string> BackUpAsync(RunningServer server)
+    {
+        using var client = new HttpClient { BaseAddress = server.BaseAddress };
+        using var response = await client.PostAsync(new Uri("api/backups", UriKind.Relative), null, TestContext.Current.CancellationToken)
+            .ConfigureAwait(false);
+        response.EnsureSuccessStatusCode();
+        using var overview = await client.GetFromJsonAsync<JsonDocument>("api/backups", TestContext.Current.CancellationToken)
+            .ConfigureAwait(false);
+        return overview!.RootElement.GetProperty("backups")[0].GetProperty("name").GetString()!;
+    }
+
+    /// <summary>Restores a backup like the button on the laptop.</summary>
+    public static async Task RestoreAsync(RunningServer server, string name)
+    {
+        using var client = new HttpClient { BaseAddress = server.BaseAddress };
+        using var response = await client.PostAsJsonAsync("api/backups/restore", new { name }, TestContext.Current.CancellationToken)
+            .ConfigureAwait(false);
+        response.EnsureSuccessStatusCode();
+    }
+
     /// <summary>Server clock in Unix milliseconds, derived the same way the server does.</summary>
     public static double NowMs() => (DateTimeOffset.UtcNow - DateTimeOffset.UnixEpoch).TotalMilliseconds;
 }
