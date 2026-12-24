@@ -79,6 +79,7 @@ internal static class SignInEndpoints
         builder.Services.AddSingleton<KeyEnvelopes>();
         builder.Services.AddSingleton(typeof(PasswordCost), PasswordCost.Default);
         builder.Services.AddScoped<Accounts>();
+        builder.Services.AddScoped<ClubUsers>();
         builder.Services.AddScoped<Visitor>();
     }
 
@@ -119,13 +120,12 @@ internal static class SignInEndpoints
             SignInRequest request, HttpContext http, Accounts accounts, Sessions sessions, IHubContext<TimingHub> hub,
             ILogger<Sessions> logger, CancellationToken ct) =>
         {
-            // The length keeps the calculation short; no password that long can exist.
-            if (string.IsNullOrEmpty(request.Password) || request.Password.Length > PasswordRules.MaximumLength * 2)
+            if (!PasswordRules.CanExist(request.Password))
             {
                 return Results.Unauthorized();
             }
 
-            if (await accounts.SignInAsync(request.User, request.Password, ct).ConfigureAwait(false) is not { } found)
+            if (await accounts.SignInAsync(request.User, request.Password!, ct).ConfigureAwait(false) is not { } found)
             {
                 SignInLog.Refused(logger, http.Connection.RemoteIpAddress);
                 return Results.Unauthorized();
@@ -247,7 +247,13 @@ internal static class SignInEndpoints
     }
 
     /// <summary>Signs a person in on this browser. Not cancelled halfway, because the session must not outlive its answer.</summary>
-    private static async Task StartAsync(HttpContext http, Accounts accounts, Sessions sessions, Club club, User user, DataKey key)
+    /// <param name="http">The request to answer.</param>
+    /// <param name="accounts">Remembers the browser.</param>
+    /// <param name="sessions">Gets the new session.</param>
+    /// <param name="club">The club.</param>
+    /// <param name="user">The person.</param>
+    /// <param name="key">The open data key; wiped if the session cannot start.</param>
+    public static async Task StartAsync(HttpContext http, Accounts accounts, Sessions sessions, Club club, User user, DataKey key)
     {
         string browser;
         try

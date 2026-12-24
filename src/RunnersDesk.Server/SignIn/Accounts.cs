@@ -69,7 +69,19 @@ internal sealed class Accounts(
         }
 
         currentClub.ClubId = club.Id;
-        return (club, await db.Users.CountAsync(cancellationToken).ConfigureAwait(false) == 1);
+        return (club, await PeopleWithPassword.CountAsync(cancellationToken).ConfigureAwait(false) == 1);
+    }
+
+    // Somebody who has only been invited cannot sign in, so nobody has to type a name because of that.
+    private IQueryable<User> PeopleWithPassword =>
+        db.Users.Where(u => db.KeyEnvelopes.Any(e => e.HolderId == u.Id && e.Kind == EnvelopeKind.Password));
+
+    /// <summary>Notes that a person signs in now. Saved by <see cref="RememberBrowserAsync"/>.</summary>
+    /// <param name="user">The person, read from the database of this instance.</param>
+    public void NoteSignIn(User user)
+    {
+        ArgumentNullException.ThrowIfNull(user);
+        user.LastSignInAt = Now;
     }
 
     /// <summary>Creates the club with its data key and the first user, who runs it.</summary>
@@ -141,7 +153,7 @@ internal sealed class Accounts(
 
         var nameKey = User.KeyOf(userName ?? "");
         var user = nameKey.Length == 0 && hasOneUser
-            ? await db.Users.SingleAsync(cancellationToken).ConfigureAwait(false)
+            ? await PeopleWithPassword.SingleAsync(cancellationToken).ConfigureAwait(false)
             : await db.Users.SingleOrDefaultAsync(u => u.NameKey == nameKey, cancellationToken).ConfigureAwait(false);
         var envelope = user is null ? null : await db.KeyEnvelopes.AsNoTracking().SingleOrDefaultAsync(
             e => e.HolderId == user.Id && e.Kind == EnvelopeKind.Password, cancellationToken).ConfigureAwait(false);
@@ -160,7 +172,7 @@ internal sealed class Accounts(
         }
 
         // Saved by RememberBrowserAsync. Saving here could fail while nobody owns the open key yet, and it would stay in memory.
-        user.LastSignInAt = Now;
+        NoteSignIn(user);
         return (club, user, key);
     }
 

@@ -11,6 +11,9 @@ public enum Right
 
     /// <summary>Make, download, copy and restore backups and change how long they are kept.</summary>
     ManageBackups,
+
+    /// <summary>Invite, change and remove users.</summary>
+    ManageUsers,
 }
 
 /// <summary>The tasks a person can have in the club, each a list of rights. The only place that connects the two.</summary>
@@ -23,10 +26,22 @@ internal static class ClubTasks
     /// <summary>Runs the club in RunnersDesk and may do everything.</summary>
     public const string Administration = "Administration";
 
+    /// <summary>Takes registrations, hands out race numbers and notes payments ("Meldestelle").</summary>
+    public const string Registration = "Registration";
+
+    /// <summary>Checks times and makes results and certificates ("Auswertung").</summary>
+    public const string Results = "Results";
+
+    // What belongs to a task but does not exist yet gets its right together with the feature.
     private static readonly Dictionary<string, Right[]> Rights = new(StringComparer.Ordinal)
     {
+        [Registration] = [Right.ManageDevices, Right.SeeBackups],
+        [Results] = [Right.ManageDevices, Right.SeeBackups],
         [Administration] = Enum.GetValues<Right>(),
     };
+
+    /// <summary>Names of all tasks, in the order the interface shows them.</summary>
+    public static IReadOnlyList<string> Names { get; } = [Registration, Results, Administration];
 
     /// <summary>All rights of a person.</summary>
     /// <param name="tasks">Names of the tasks. An unknown one, from a newer version, gives no right.</param>

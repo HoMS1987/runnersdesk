@@ -53,6 +53,17 @@ public sealed class AccessTests : IDisposable
         ["PUT /api/backups/limits"] = "SignedIn ManageBackups",
         ["POST /api/recovery-key"] = "SignedIn ManageBackups",
         ["PUT /api/recovery-key"] = "SignedIn ManageBackups",
+        // Whoever has the secret from the link or from paper may choose a password.
+        ["POST /api/invitation"] = "Everyone",
+        ["PUT /api/invitation"] = "Everyone",
+        ["POST /api/recovery"] = "Everyone",
+        ["PUT /api/recovery"] = "Everyone",
+        ["PUT /api/password"] = "SignedIn",
+        ["GET /api/users"] = "SignedIn ManageUsers",
+        ["POST /api/users"] = "SignedIn ManageUsers",
+        ["PUT /api/users/{id:guid}"] = "SignedIn ManageUsers",
+        ["DELETE /api/users/{id:guid}"] = "SignedIn ManageUsers",
+        ["POST /api/users/{id:guid}/invitation"] = "SignedIn ManageUsers",
     };
 
     private readonly ServerFactory _factory = new();
@@ -60,7 +71,7 @@ public sealed class AccessTests : IDisposable
     private static CancellationToken Token => TestContext.Current.CancellationToken;
 
     /// <summary>The endpoints only people with a right may use.</summary>
-    public static TheoryData<string> Protected => [.. Expected.Where(e => e.Value.StartsWith("SignedIn", StringComparison.Ordinal)).Select(e => e.Key)];
+    public static TheoryData<string> Protected => [.. Expected.Where(e => e.Value.StartsWith("SignedIn ", StringComparison.Ordinal)).Select(e => e.Key)];
 
     /// <summary>The endpoints a locked computer may use.</summary>
     public static TheoryData<string> ForKnownBrowsers => [.. Expected.Where(e => e.Value == "KnownBrowser").Select(e => e.Key)];
@@ -573,6 +584,7 @@ public sealed class AccessTests : IDisposable
         using var request = new HttpRequestMessage(
             method == "*" ? HttpMethod.Get : new HttpMethod(method),
             path.Replace("{number:int}", "1", StringComparison.Ordinal).Replace("{deviceId:guid}", Guid.CreateVersion7().ToString(), StringComparison.Ordinal)
+                .Replace("{id:guid}", Guid.CreateVersion7().ToString(), StringComparison.Ordinal)
                 .Replace("{name}", "none", StringComparison.Ordinal));
         if (method is "POST" or "PUT")
         {

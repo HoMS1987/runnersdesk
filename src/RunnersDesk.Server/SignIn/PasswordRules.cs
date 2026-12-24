@@ -27,6 +27,10 @@ internal static class PasswordRules
     // first and kept, because that takes a moment.
     private static readonly Lazy<HashSet<string>> CommonPasswords = new(ReadCommon);
 
+    /// <summary>Whether a typed password can be right at all. Keeps the calculation short.</summary>
+    /// <param name="password">The password as typed.</param>
+    public static bool CanExist(string? password) => !string.IsNullOrEmpty(password) && password.Length <= MaximumLength * 2;
+
     /// <summary>Checks a new password.</summary>
     /// <param name="password">The password as typed.</param>
     /// <param name="minimumLength">Fewest characters.</param>

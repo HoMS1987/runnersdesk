@@ -1,0 +1,529 @@
+using System.Net;
+using System.Net.Http.Json;
+using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Time.Testing;
+using RunnersDesk.Server.Data;
+using RunnersDesk.Server.Encryption;
+using RunnersDesk.Server.SignIn;
+using RunnersDesk.Server.Tests.Data;
+using RunnersDesk.Server.Tests.Timing;
+
+namespace RunnersDesk.Server.Tests.SignIn;
+
+/// <summary>
+/// Proves the design "Anmeldung", step 2: inviting, changing and removing users, and every way to a new password. The two
+/// derived classes run every test on SQLite and on PostgreSQL.
+/// </summary>
+public abstract class UsersTests : IAsyncLifetime
+{
+    private const string Phone = "192.0.2.20";
+    private const string KimsPassword = "kim rennt gern im regen";
+    private const string NewPassword = "ein ganz neues passwort";
+
+    private readonly FakeTimeProvider _clock = new(new DateTimeOffset(2026, 5, 1, 10, 0, 0, TimeSpan.Zero));
+    private readonly List<HttpClient> _clients = [];
+    private ServerFactory _factory = null!;
+    private WebApplicationFactory<Program> _server = null!;
+    private HttpClient _alex = null!;
+
+    private static CancellationToken Token => TestContext.Current.CancellationToken;
+
+    /// <summary>A server with an empty database of the kind under test.</summary>
+    protected abstract Task<ServerFactory> CreateServerAsync();
+
+    private sealed record Row(Guid Id, string Name, List<string> Tasks, long? LastSignInAt, bool HasPassword, long? InvitedUntil, bool IsSelf);
+
+    private sealed record Rows(List<Row> Users, List<string> Tasks);
+
+    private sealed record Link(Guid Id, string Secret);
+
+    private sealed record Invited(string Club, string User);
+
+    private sealed record Administrator(Guid Id, string Name);
+
+    private sealed record Refusal(string Reason);
+
+    private sealed record View(string State, string? User, List<string> Tasks, List<string> Rights, bool NeedsRecoveryKey, bool AsksForName);
+
+    public async ValueTask InitializeAsync()
+    {
+        _factory = await CreateServerAsync();
+        _server = _factory.WithWebHostBuilder(b => b.ConfigureTestServices(s => s.AddSingleton<TimeProvider>(_clock)));
+        _alex = await NewClient().SetUpClubAsync();
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        GC.SuppressFinalize(this);
+        _clients.ForEach(c => c.Dispose());
+        if (_server is not null)
+        {
+            await _server.DisposeAsync();
+        }
+
+        if (_factory is not null)
+        {
+            await _factory.DisposeAsync();
+        }
+    }
+
+    [Fact]
+    public async Task Invite_ThePersonChoosesAPasswordAndIsSignedIn()
+    {
+        var link = await InviteAsync("Kim", "Registration");
+        var phone = NewClient(Phone);
+
+        (await OpenAsync(phone, link.Secret)).Should().Be(new Invited("SV Musterdorf", "Kim"));
+        (await AcceptAsync(phone, link.Secret, KimsPassword)).Should().Be(HttpStatusCode.NoContent);
+
+        (await ViewAsync(phone)).Should().BeEquivalentTo(new View("SignedIn", "Kim", ["Registration"], ["ManageDevices", "SeeBackups"], false, false));
+        (await SignInAsync(NewClient(Phone), "Kim", KimsPassword)).Should().Be(HttpStatusCode.NoContent);
+        // Otherwise the names Kim saves could not be read by Alex.
+        (await KeyOfAsync("Kim", KimsPassword)).Should().Be(await KeyOfAsync("Alex", SignInClient.Password));
+    }
+
+    [Fact]
+    public async Task Invitation_WorksOnce()
+    {
+        var link = await InviteAsync("Kim");
+        await AcceptAsync(NewClient(Phone), link.Secret, KimsPassword);
+        var other = NewClient(Phone);
+
+        (await OpenAsync(other, link.Secret)).Should().BeNull();
+        (await AcceptAsync(other, link.Secret, NewPassword)).Should().Be(HttpStatusCode.NotFound);
+
+        (await SignInAsync(other, "Kim", KimsPassword)).Should().Be(HttpStatusCode.NoContent);
+    }
+
+    // The password takes a moment to calculate, so all of them have found the invitation before the first one has used it.
+    [Fact]
+    public async Task Invitation_ManyAtOnce_WorksOnce()
+    {
+        var link = await InviteAsync("Kim");
+
+        var answers = await Task.WhenAll(Enumerable.Range(0, 5).Select(i => AcceptAsync(NewClient(Phone), link.Secret, $"{KimsPassword} {i}")));
+
+        answers.Should().ContainSingle(s => s == HttpStatusCode.NoContent);
+        (await CountEnvelopesAsync("Kim")).Should().Be(1);
+    }
+
+    [Theory]
+    [InlineData(-1, true)]
+    [InlineData(1, false)]
+    public async Task Invitation_EndsAfterSevenDays(int minutes, bool expected)
+    {
+        var link = await InviteAsync("Kim");
+        _clock.Advance(TimeSpan.FromDays(7) + TimeSpan.FromMinutes(minutes));
+        var phone = NewClient(Phone);
+
+        (await OpenAsync(phone, link.Secret) is not null).Should().Be(expected);
+        (await AcceptAsync(phone, link.Secret, KimsPassword)).Should().Be(expected ? HttpStatusCode.NoContent : HttpStatusCode.NotFound);
+
+        await _alex.EnsureSignedInAsync();
+        (await FindAsync("Kim")).HasPassword.Should().Be(expected);
+        (await FindAsync("Kim")).InvitedUntil.Should().BeNull();
+    }
+
+    [Fact]
+    public async Task Invitation_ANewLinkEndsOnlyTheOldOneOfThatPerson()
+    {
+        var kim = await InviteAsync("Kim");
+        var robin = await InviteAsync("Robin");
+        var again = await InviteAgainAsync(kim.Id);
+        var phone = NewClient(Phone);
+
+        (await OpenAsync(phone, kim.Secret)).Should().BeNull();
+        (await OpenAsync(phone, again.Secret))!.User.Should().Be("Kim");
+        (await OpenAsync(phone, robin.Secret))!.User.Should().Be("Robin");
+        (await OpenAsync(phone, InvitationSecret.Create().ToString())).Should().BeNull();
+        (await OpenAsync(phone, "x")).Should().BeNull();
+    }
+
+    // "Hier festlegen": the new person types a password at the computer of the one who invites.
+    [Fact]
+    public async Task Invitation_WhereSomebodyIsSignedIn_ChangesNothingForThatPerson()
+    {
+        var link = await InviteAsync("Kim");
+
+        (await AcceptAsync(_alex, link.Secret, KimsPassword)).Should().Be(HttpStatusCode.NoContent);
+
+        (await ViewAsync(_alex)).User.Should().Be("Alex");
+        (await SignInAsync(NewClient(Phone), "Kim", KimsPassword)).Should().Be(HttpStatusCode.NoContent);
+    }
+
+    [Theory]
+    [InlineData(" aLEX ", "Results", HttpStatusCode.Conflict)]
+    [InlineData(" ", "Results", HttpStatusCode.BadRequest)]
+    [InlineData(null, "Results", HttpStatusCode.BadRequest)]
+    [InlineData("Kim", null, HttpStatusCode.BadRequest)]
+    [InlineData("Kim", "Future", HttpStatusCode.BadRequest)]
+    public async Task Invite_WithoutAFreeNameOrATask_IsRefused(string? name, string? task, HttpStatusCode expected)
+    {
+        using var response = await _alex.PostAsJsonAsync("/api/users", new { name, tasks = task is null ? [] : new[] { task } }, Token);
+
+        response.StatusCode.Should().Be(expected);
+        (await ListAsync()).Users.Should().ContainSingle();
+    }
+
+    [Fact]
+    public async Task List_ShowsWhoCanSignIn()
+    {
+        var kim = await InviteAsync("Kim", "Registration", "Results");
+        var robin = await InviteAsync("Robin", "Administration");
+        await AcceptAsync(NewClient(Phone), robin.Secret, KimsPassword);
+
+        var list = await ListAsync();
+
+        var now = _clock.GetUtcNow().ToUnixTimeMilliseconds();
+        list.Tasks.Should().Equal("Registration", "Results", "Administration");
+        Row[] expected =
+        [
+            new(list.Users[0].Id, "Alex", ["Administration"], now, true, null, true),
+            new(kim.Id, "Kim", ["Registration", "Results"], null, false, now + (7 * 24 * 3_600_000L), false),
+            new(robin.Id, "Robin", ["Administration"], now, true, null, false),
+        ];
+        list.Users.Should().BeEquivalentTo(expected, o => o.WithStrictOrdering());
+    }
+
+    // Somebody who has not accepted yet cannot sign in, so the shared sign-in at the laptop stays as it is.
+    [Fact]
+    public async Task SignIn_AsksForTheNameOnlyOnceTheInvitedPersonHasAPassword()
+    {
+        var link = await InviteAsync("Kim");
+        var visitor = NewClient();
+        (await ViewAsync(visitor)).AsksForName.Should().BeFalse();
+        (await SignInAsync(visitor, null, SignInClient.Password)).Should().Be(HttpStatusCode.NoContent);
+
+        await AcceptAsync(NewClient(Phone), link.Secret, KimsPassword);
+
+        (await ViewAsync(NewClient())).AsksForName.Should().BeTrue();
+        (await SignInAsync(NewClient(), null, SignInClient.Password)).Should().Be(HttpStatusCode.Unauthorized);
+    }
+
+    [Fact]
+    public async Task Remove_EndsTheAccessAtOnce()
+    {
+        var kim = await AddAsync("Kim", "Results");
+        var robin = await AddAsync("Robin", "Results");
+        var link = await InviteAgainAsync((await FindAsync("Kim")).Id);
+
+        (await RemoveAsync(_alex, "Kim")).Should().Be(HttpStatusCode.NoContent);
+
+        (await ViewAsync(kim)).State.Should().Be("Locked", "the browser stays known");
+        (await SignInAsync(kim, "Kim", KimsPassword)).Should().Be(HttpStatusCode.Unauthorized);
+        (await OpenAsync(kim, link.Secret)).Should().BeNull();
+        (await ViewAsync(robin)).State.Should().Be("SignedIn");
+        (await ViewAsync(_alex)).State.Should().Be("SignedIn");
+        (await ListAsync()).Users.Select(u => u.Name).Should().Equal("Alex", "Robin");
+        (await CountEnvelopesAsync(null)).Should().Be(2);
+    }
+
+    // Without anybody who runs the club, nobody could ever invite somebody again.
+    [Fact]
+    public async Task LastAdministrator_Stays()
+    {
+        await AddAsync("Kim", "Results");
+        var robin = await InviteAsync("Robin", "Administration");
+
+        (await RemoveAsync(_alex, "Alex")).Should().Be(HttpStatusCode.Conflict, "Robin cannot sign in yet");
+        (await ChangeAsync(_alex, "Alex", "Alex", "Results")).Should().Be(HttpStatusCode.Conflict);
+        (await RemoveAsync(_alex, "Kim")).Should().Be(HttpStatusCode.NoContent);
+        await AcceptAsync(NewClient(Phone), robin.Secret, KimsPassword);
+        (await ChangeAsync(_alex, "Alex", "Alex", "Results")).Should().Be(HttpStatusCode.NoContent);
+
+        (await ViewAsync(_alex)).Rights.Should().NotContain("ManageUsers");
+    }
+
+    [Fact]
+    public async Task LastAdministrator_Stays_AlsoIfTwoRemoveEachOther()
+    {
+        var kim = await AddAsync("Kim", "Administration");
+        var (alexId, kimId) = ((await FindAsync("Alex")).Id, (await FindAsync("Kim")).Id);
+
+        await Task.WhenAll(
+            _alex.DeleteAsync(new Uri($"/api/users/{kimId}", UriKind.Relative), Token),
+            kim.DeleteAsync(new Uri($"/api/users/{alexId}", UriKind.Relative), Token));
+
+        using var scope = _server.Services.CreateScope();
+        (await scope.ServiceProvider.GetRequiredService<RunnersDeskDbContext>().Users.IgnoreQueryFilters().CountAsync(Token)).Should().Be(1);
+    }
+
+    [Fact]
+    public async Task Change_CountsForOpenPagesAtOnce()
+    {
+        var kim = await AddAsync("Kim", "Results");
+        var robin = await AddAsync("Robin", "Results");
+
+        (await ChangeAsync(_alex, "Kim", "Kim M.", "Administration", "Registration")).Should().Be(HttpStatusCode.NoContent);
+
+        (await ViewAsync(kim)).Should().BeEquivalentTo(new View(
+            "SignedIn", "Kim M.", ["Administration", "Registration"], ["ManageDevices", "SeeBackups", "ManageBackups", "ManageUsers"], true, false));
+        (await ViewAsync(robin)).Should().BeEquivalentTo(new View("SignedIn", "Robin", ["Results"], ["ManageDevices", "SeeBackups"], false, false));
+        (await SignInAsync(NewClient(), "kim m.", KimsPassword)).Should().Be(HttpStatusCode.NoContent);
+        (await ChangeAsync(_alex, "Kim M.", "ROBIN", "Results")).Should().Be(HttpStatusCode.Conflict);
+        (await ChangeAsync(_alex, "Kim M.", "Kim")).Should().Be(HttpStatusCode.BadRequest);
+    }
+
+    [Fact]
+    public async Task User_WhoIsGone_IsNotFound()
+    {
+        var id = Guid.CreateVersion7();
+
+        (await _alex.DeleteAsync(new Uri($"/api/users/{id}", UriKind.Relative), Token)).StatusCode.Should().Be(HttpStatusCode.NotFound);
+        (await _alex.PutAsJsonAsync($"/api/users/{id}", new UserRequest("Kim", ["Results"]), Token)).StatusCode.Should().Be(HttpStatusCode.NotFound);
+        (await _alex.PostAsync(new Uri($"/api/users/{id}/invitation", UriKind.Relative), null, Token)).StatusCode.Should().Be(HttpStatusCode.NotFound);
+    }
+
+    // The person may find the old password after all, so it works until the link is used.
+    [Fact]
+    public async Task ForgottenPassword_IsReplacedWithALink()
+    {
+        var kim = await AddAsync("Kim", "Results");
+        var link = await InviteAgainAsync((await FindAsync("Kim")).Id);
+        (await SignInAsync(NewClient(), "Kim", KimsPassword)).Should().Be(HttpStatusCode.NoContent);
+        var phone = NewClient(Phone);
+
+        (await AcceptAsync(phone, link.Secret, NewPassword)).Should().Be(HttpStatusCode.NoContent);
+
+        (await ViewAsync(phone)).User.Should().Be("Kim");
+        (await ViewAsync(kim)).State.Should().Be("Locked");
+        (await SignInAsync(NewClient(), "Kim", KimsPassword)).Should().Be(HttpStatusCode.Unauthorized);
+        (await SignInAsync(NewClient(), "Kim", NewPassword)).Should().Be(HttpStatusCode.NoContent);
+        (await ViewAsync(_alex)).State.Should().Be("SignedIn");
+    }
+
+    [Fact]
+    public async Task ChangePassword_NeedsTheOldOne()
+    {
+        (await PutPasswordAsync(_alex, KimsPassword, NewPassword)).Should().Be((HttpStatusCode.UnprocessableEntity, "WrongPassword"));
+        (await PutPasswordAsync(_alex, null, NewPassword)).Should().Be((HttpStatusCode.UnprocessableEntity, "WrongPassword"));
+        (await PutPasswordAsync(NewClient(), SignInClient.Password, NewPassword)).Status.Should().Be(HttpStatusCode.Unauthorized);
+
+        (await SignInAsync(NewClient(), "Alex", SignInClient.Password)).Should().Be(HttpStatusCode.NoContent);
+    }
+
+    [Fact]
+    public async Task ChangePassword_EndsTheOtherSessionsOfThatPerson()
+    {
+        var kim = await AddAsync("Kim", "Results");
+        var elsewhere = NewClient();
+        await elsewhere.SignInAsync();
+        var key = await KeyOfAsync("Alex", SignInClient.Password);
+
+        (await PutPasswordAsync(_alex, SignInClient.Password, NewPassword)).Status.Should().Be(HttpStatusCode.NoContent);
+
+        (await ViewAsync(_alex)).State.Should().Be("SignedIn");
+        (await ViewAsync(elsewhere)).State.Should().Be("Locked");
+        (await ViewAsync(kim)).State.Should().Be("SignedIn");
+        (await SignInAsync(NewClient(), "Alex", SignInClient.Password)).Should().Be(HttpStatusCode.Unauthorized);
+        (await KeyOfAsync("Alex", NewPassword)).Should().Be(key);
+    }
+
+    [Theory]
+    [InlineData("kurz123", "TooShort")]
+    [InlineData("Password1", "Common")]
+    [InlineData("SV Musterdorf", "Common")]
+    public async Task WeakPassword_IsRefusedOnEveryWay(string password, string reason)
+    {
+        var link = await InviteAsync("Kim");
+        var recoveryKey = await PrintRecoveryKeyAsync();
+        var visitor = NewClient(Phone);
+        var expected = (HttpStatusCode.UnprocessableEntity, reason);
+
+        (await PutPasswordAsync(_alex, SignInClient.Password, password)).Should().Be(expected);
+        (await PutAsync(visitor, "/api/invitation", new { link.Secret, password })).Should().Be(expected);
+        (await PutAsync(visitor, "/api/recovery", new { key = recoveryKey, userId = (await FindAsync("Alex")).Id, password })).Should().Be(expected);
+
+        (await OpenAsync(visitor, link.Secret)).Should().NotBeNull("the link is still good");
+        (await PostRecoveryAsync(visitor, recoveryKey)).Status.Should().Be(HttpStatusCode.OK, "the key is still good");
+    }
+
+    [Fact]
+    public async Task RecoveryKey_OpensTheClubAgain()
+    {
+        await AddAsync("Kim", "Results");
+        await AddAsync("Robin", "Administration");
+        var recoveryKey = await PrintRecoveryKeyAsync();
+        var key = await KeyOfAsync("Alex", SignInClient.Password);
+        var visitor = NewClient(Phone);
+
+        var (_, administrators, _) = await PostRecoveryAsync(visitor, recoveryKey.ToLowerInvariant().Replace('-', ' '));
+        administrators!.Select(a => a.Name).Should().Equal("Alex", "Robin");
+        (await PutAsync(visitor, "/api/recovery", new { key = recoveryKey, userId = administrators![0].Id, password = NewPassword })).Status
+            .Should().Be(HttpStatusCode.NoContent);
+
+        (await ViewAsync(visitor)).Should().BeEquivalentTo(new { State = "SignedIn", User = "Alex", NeedsRecoveryKey = true });
+        (await ViewAsync(_alex)).State.Should().Be("Locked");
+        (await SignInAsync(NewClient(), "Robin", KimsPassword)).Should().Be(HttpStatusCode.NoContent);
+        (await KeyOfAsync("Alex", NewPassword)).Should().Be(key);
+        // The sheet has been out of its envelope, so it is replaced.
+        (await PostRecoveryAsync(visitor, recoveryKey)).Reason.Should().Be("Outdated");
+    }
+
+    [Fact]
+    public async Task RecoveryKey_ThatDoesNotFit_IsRefused()
+    {
+        await AddAsync("Kim", "Results");
+        var recoveryKey = await PrintRecoveryKeyAsync();
+        var visitor = NewClient(Phone);
+        var mistyped = (recoveryKey[0] == '7' ? '8' : '7') + recoveryKey[1..];
+
+        (await PostRecoveryAsync(visitor, mistyped)).Reason.Should().Be("Mistyped");
+        (await PostRecoveryAsync(visitor, null)).Reason.Should().Be("Mistyped");
+        (await PostRecoveryAsync(visitor, RecoveryKey.Create().ToString())).Reason.Should().Be("Outdated");
+        (await PutAsync(visitor, "/api/recovery", new { key = RecoveryKey.Create().ToString(), userId = (await FindAsync("Alex")).Id, password = NewPassword }))
+            .Should().Be((HttpStatusCode.UnprocessableEntity, "Outdated"));
+        (await PutAsync(visitor, "/api/recovery", new { key = recoveryKey, userId = (await FindAsync("Kim")).Id, password = NewPassword })).Status
+            .Should().Be(HttpStatusCode.NotFound, "Kim does not run the club");
+
+        (await SignInAsync(NewClient(), "Alex", SignInClient.Password)).Should().Be(HttpStatusCode.NoContent);
+    }
+
+    [Fact]
+    public async Task Secrets_AppearNeitherInDatabaseNorInLog()
+    {
+        var link = await InviteAsync("Kim");
+        var again = await InviteAgainAsync(link.Id);
+        await AcceptAsync(NewClient(Phone), again.Secret, KimsPassword);
+        await PutPasswordAsync(_alex, SignInClient.Password, NewPassword);
+
+        using var scope = _server.Services.CreateScope();
+        var rows = System.Text.Json.JsonSerializer.Serialize(
+            await scope.ServiceProvider.GetRequiredService<RunnersDeskDbContext>().KeyEnvelopes.IgnoreQueryFilters().ToListAsync(Token));
+        string[] secrets = [link.Secret, again.Secret, KimsPassword, NewPassword];
+        rows.Should().NotContainAny(secrets);
+        _factory.ReadLog().Should().Contain($"User \"{link.Id}\" has a new password").And.NotContainAny(secrets).And.NotContain("Kim");
+    }
+
+    private HttpClient NewClient(string? address = null)
+    {
+        var client = _server.CreateClient();
+        _clients.Add(client);
+        return address is null ? client : client.From(address);
+    }
+
+    /// <summary>Invites a person, who accepts at once.</summary>
+    private async Task<HttpClient> AddAsync(string name, params string[] tasks)
+    {
+        var client = NewClient();
+        var link = await InviteAsync(name, tasks);
+        (await AcceptAsync(client, link.Secret, KimsPassword)).Should().Be(HttpStatusCode.NoContent);
+        return client;
+    }
+
+    private async Task<Link> InviteAsync(string name, params string[] tasks)
+    {
+        using var response = await _alex.PostAsJsonAsync("/api/users", new { name, tasks = tasks is [] ? ["Results"] : tasks }, Token);
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        return (await response.Content.ReadFromJsonAsync<Link>(Token))!;
+    }
+
+    private async Task<Link> InviteAgainAsync(Guid id)
+    {
+        using var response = await _alex.PostAsync(new Uri($"/api/users/{id}/invitation", UriKind.Relative), null, Token);
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        return (await response.Content.ReadFromJsonAsync<Link>(Token))!;
+    }
+
+    private static async Task<Invited?> OpenAsync(HttpClient client, string secret)
+    {
+        using var response = await client.PostAsJsonAsync("/api/invitation", new { secret }, Token);
+        return response.StatusCode == HttpStatusCode.NotFound ? null : await response.Content.ReadFromJsonAsync<Invited>(Token);
+    }
+
+    private static async Task<HttpStatusCode> AcceptAsync(HttpClient client, string secret, string password) =>
+        (await PutAsync(client, "/api/invitation", new { secret, password })).Status;
+
+    private static Task<(HttpStatusCode Status, string? Reason)> PutPasswordAsync(HttpClient client, string? current, string password) =>
+        PutAsync(client, "/api/password", new { current, password });
+
+    private static async Task<(HttpStatusCode Status, string? Reason)> PutAsync(HttpClient client, string path, object body)
+    {
+        using var response = await client.PutAsJsonAsync(path, body, Token);
+        return (response.StatusCode, await ReadReasonAsync(response));
+    }
+
+    private static async Task<(HttpStatusCode Status, List<Administrator>? Administrators, string? Reason)> PostRecoveryAsync(HttpClient client, string? key)
+    {
+        using var response = await client.PostAsJsonAsync("/api/recovery", new { key }, Token);
+        return (response.StatusCode, response.IsSuccessStatusCode ? await response.Content.ReadFromJsonAsync<List<Administrator>>(Token) : null, await ReadReasonAsync(response));
+    }
+
+    private static async Task<string?> ReadReasonAsync(HttpResponseMessage response) =>
+        response.StatusCode == HttpStatusCode.UnprocessableEntity ? (await response.Content.ReadFromJsonAsync<Refusal>(Token))!.Reason : null;
+
+    private static async Task<HttpStatusCode> SignInAsync(HttpClient client, string? user, string password)
+    {
+        using var response = await client.PostSignInAsync(user, password);
+        return response.StatusCode;
+    }
+
+    private async Task<HttpStatusCode> RemoveAsync(HttpClient client, string name)
+    {
+        using var response = await client.DeleteAsync(new Uri($"/api/users/{(await FindAsync(name)).Id}", UriKind.Relative), Token);
+        return response.StatusCode;
+    }
+
+    private async Task<HttpStatusCode> ChangeAsync(HttpClient client, string who, string name, params string[] tasks)
+    {
+        using var response = await client.PutAsJsonAsync($"/api/users/{(await FindAsync(who)).Id}", new { name, tasks }, Token);
+        return response.StatusCode;
+    }
+
+    private async Task<string> PrintRecoveryKeyAsync()
+    {
+        using var shown = await _alex.PostAsync(new Uri("/api/recovery-key", UriKind.Relative), null, Token);
+        var key = (await shown.Content.ReadFromJsonAsync<RecoveryKeyView>(Token))!.Key;
+        using var confirmed = await _alex.PutAsJsonAsync("/api/recovery-key", new { key, lastCharacters = key.Replace("-", "", StringComparison.Ordinal)[^5..] }, Token);
+        confirmed.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        return key;
+    }
+
+    private async Task<Rows> ListAsync() => (await _alex.GetFromJsonAsync<Rows>("/api/users", Token))!;
+
+    private async Task<Row> FindAsync(string name) => (await ListAsync()).Users.Single(u => u.Name == name);
+
+    private static async Task<View> ViewAsync(HttpClient client) => (await client.GetFromJsonAsync<View>("/api/session", Token))!;
+
+    /// <summary>Counts the ways to open the data key, except the recovery key.</summary>
+    private async Task<int> CountEnvelopesAsync(string? name)
+    {
+        var holder = name is null ? (Guid?)null : (await FindAsync(name)).Id;
+        using var scope = _server.Services.CreateScope();
+        return await scope.ServiceProvider.GetRequiredService<RunnersDeskDbContext>().KeyEnvelopes.IgnoreQueryFilters()
+            .CountAsync(e => e.Kind != EnvelopeKind.Recovery && (holder == null || e.HolderId == holder), Token);
+    }
+
+    /// <summary>The data key a password opens, as text.</summary>
+    private async Task<string> KeyOfAsync(string name, string password)
+    {
+        using var scope = _server.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<RunnersDeskDbContext>();
+        var user = await db.Users.IgnoreQueryFilters().SingleAsync(u => u.Name == name, Token);
+        var envelope = await db.KeyEnvelopes.IgnoreQueryFilters().SingleAsync(e => e.HolderId == user.Id && e.Kind == EnvelopeKind.Password, Token);
+        using var key = await scope.ServiceProvider.GetRequiredService<KeyEnvelopes>().OpenAsync(envelope.Data, new(user.ClubId, user.Id), password, Token);
+        return Convert.ToHexString(key!.Bytes);
+    }
+}
+
+/// <summary>Runs the tests on SQLite, the database for a single computer.</summary>
+public sealed class SqliteUsersTests : UsersTests
+{
+    /// <inheritdoc />
+    protected override Task<ServerFactory> CreateServerAsync() => Task.FromResult(new ServerFactory());
+}
+
+/// <summary>Runs the same tests on PostgreSQL, the database for a server.</summary>
+/// <param name="postgres">The PostgreSQL server of the test run.</param>
+public sealed class PostgresUsersTests(PostgresServer postgres) : UsersTests
+{
+    /// <inheritdoc />
+    protected override async Task<ServerFactory> CreateServerAsync() => new(settings: new Dictionary<string, string>
+    {
+        [DatabaseSetup.TypeKey] = DatabaseSetup.Postgres,
+        [DatabaseSetup.ConnectionKey] = await postgres.CreateDatabaseAsync(),
+    });
+}
