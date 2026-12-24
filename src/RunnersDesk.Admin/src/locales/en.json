@@ -304,7 +304,7 @@
     "wrong": "Those are not the last five characters. Please look at the newest printed sheet.",
     "failed": "That did not work. Please try again.",
     "loadFailed": "The key could not be created.",
-    "outdated": "This key is no longer valid. Please throw the printed sheet away.",
+    "outdated": "The previous emergency key is no longer valid. Please throw its printed sheet away.",
     "fileName": "runnersdesk-emergency-key.txt",
     "sheetTitle": "RunnersDesk: emergency key, {club}",
     "sheetUse": "It opens the names in RunnersDesk if nobody in the club knows a password any more.",

@@ -232,9 +232,23 @@ describe('RecoveryKeyPage', () => {
     await page.get('form').trigger('submit')
     await flushPromises()
 
-    expect(notice.value).toContain('gilt nicht mehr')
+    expect(notice.value).toContain('Der vorherige Notfallschlüssel gilt nicht mehr')
     expect(fetched).toHaveBeenCalledTimes(needed ? 2 : 1)
     expect(page.get('.key').text()).toContain(needed ? 'AAAA' : '7KQ2')
+  })
+
+  // Otherwise the message about the old sheet would stay and the new one could end up in the bin.
+  it('takes the message about the old sheet away once the new one is confirmed', async () => {
+    answer(200, { key })
+    const page = await open(RecoveryKeyPage)
+    notice.value = 'Der vorherige Notfallschlüssel gilt nicht mehr.'
+    answer(204)
+    await page.get('#last').setValue('5sa8k')
+
+    await page.get('form').trigger('submit')
+    await flushPromises()
+
+    expect(notice.value).toBe('')
   })
 
   it('offers another try if no key arrives', async () => {

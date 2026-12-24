@@ -56,6 +56,8 @@ async function confirm(): Promise<void> {
   if (busy.value) return
   busy.value = true
   problem.value = ''
+  // It is about an older sheet and must not stay when the current one is confirmed.
+  notice.value = ''
   try {
     const response = await send('PUT', '/api/recovery-key', { key: key.value, lastCharacters: typed.value })
     if (response.status === 422) problem.value = 'wrong'

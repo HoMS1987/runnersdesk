@@ -304,7 +304,7 @@
     "wrong": "Das sind nicht die letzten fünf Zeichen. Schau bitte auf dem neuesten Ausdruck nach.",
     "failed": "Das hat nicht geklappt. Bitte noch einmal versuchen.",
     "loadFailed": "Der Schlüssel konnte nicht erstellt werden.",
-    "outdated": "Dieser Schlüssel gilt nicht mehr. Bitte wirf den Ausdruck weg.",
+    "outdated": "Der vorherige Notfallschlüssel gilt nicht mehr. Bitte wirf seinen Ausdruck weg.",
     "fileName": "runnersdesk-notfallschluessel.txt",
     "sheetTitle": "RunnersDesk: Schlüssel für den Notfall, {club}",
     "sheetUse": "Damit lassen sich die Namen in RunnersDesk öffnen, wenn niemand im Verein mehr ein Passwort weiß.",

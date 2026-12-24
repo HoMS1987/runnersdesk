@@ -27,6 +27,9 @@ internal sealed class Accounts(
 
     private long Now => time.GetUtcNow().ToUnixTimeMilliseconds();
 
+    // On PostgreSQL the same kinds of errors mean that the database cannot be reached for a moment.
+    private bool IsDamage(Exception error) => db.Database.IsSqlite() && SqliteFiles.IsUnreadable(error);
+
     /// <summary>Whether the club has been set up.</summary>
     /// <param name="cancellationToken">Cancels the request.</param>
     public Task<bool> HasClubAsync(CancellationToken cancellationToken) => db.Clubs.AnyAsync(cancellationToken);
@@ -43,55 +46,17 @@ internal sealed class Accounts(
                 || await db.Devices.AnyAsync(cancellationToken).ConfigureAwait(false)
                 || await db.Events.AnyAsync(cancellationToken).ConfigureAwait(false);
         }
-        catch (Exception e) when (SqliteFiles.IsUnreadable(e))
+        catch (Exception e) when (IsDamage(e))
         {
             return true;
         }
     }
 
     /// <summary>Whether nobody can sign in because the database is damaged.</summary>
-    /// <remarks>
-    /// Checks everything signing in needs, because the damage can be anywhere: the pages of the tables and their indexes, and the
-    /// values in them. The tables have a few rows per person. Damage elsewhere does not count here: then people sign in as usual
-    /// and see that the backups fail.
-    /// </remarks>
+    /// <remarks>Damage to anything else does not count here: then people sign in as usual and see that the backups fail.</remarks>
     /// <param name="cancellationToken">Cancels the request.</param>
-    public async Task<bool> AreDamagedAsync(CancellationToken cancellationToken)
-    {
-        if (!db.Database.IsSqlite())
-        {
-            return false;
-        }
-
-        if (damage.Found)
-        {
-            return true;
-        }
-
-        try
-        {
-            foreach (var table in new[] { nameof(db.Clubs), nameof(db.Users), nameof(db.KeyEnvelopes), nameof(db.KnownBrowsers) })
-            {
-                // Includes the indexes of the table (https://www.sqlite.org/pragma.html#pragma_integrity_check).
-                var found = await db.Database.SqlQuery<string>($"SELECT integrity_check AS Value FROM pragma_integrity_check({table})")
-                    .ToListAsync(cancellationToken).ConfigureAwait(false);
-                if (found is not ["ok"])
-                {
-                    return true;
-                }
-            }
-
-            await db.Clubs.AsNoTracking().LoadAsync(cancellationToken).ConfigureAwait(false);
-            await db.Users.IgnoreQueryFilters([RunnersDeskDbContext.ClubFilter]).AsNoTracking().LoadAsync(cancellationToken).ConfigureAwait(false);
-            await db.KeyEnvelopes.IgnoreQueryFilters([RunnersDeskDbContext.ClubFilter]).AsNoTracking().LoadAsync(cancellationToken).ConfigureAwait(false);
-            await db.KnownBrowsers.IgnoreQueryFilters([RunnersDeskDbContext.ClubFilter]).AsNoTracking().LoadAsync(cancellationToken).ConfigureAwait(false);
-            return false;
-        }
-        catch (Exception e) when (SqliteFiles.IsUnreadable(e))
-        {
-            return true;
-        }
-    }
+    public async Task<bool> AreDamagedAsync(CancellationToken cancellationToken) =>
+        db.Database.IsSqlite() && (damage.Found || !await SqliteFiles.ArePeopleReadableAsync(db, cancellationToken).ConfigureAwait(false));
 
     /// <summary>The club, and whether it has only one user, who then need not type a name; null before the setup.</summary>
     /// <param name="cancellationToken">Cancels the request.</param>
@@ -248,7 +213,7 @@ internal sealed class Accounts(
             return await db.KnownBrowsers.IgnoreQueryFilters([RunnersDeskDbContext.ClubFilter])
                 .AnyAsync(b => b.KeyHash == hash && b.SignedInAt >= oldest, cancellationToken).ConfigureAwait(false);
         }
-        catch (Exception e) when (SqliteFiles.IsUnreadable(e))
+        catch (Exception e) when (IsDamage(e))
         {
             // Otherwise the page could not even say that the database is damaged.
             return false;

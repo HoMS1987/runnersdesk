@@ -4,8 +4,10 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Data.Sqlite;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using RunnersDesk.Server.Backup;
+using RunnersDesk.Server.Data;
 using RunnersDesk.Server.SignIn;
 using RunnersDesk.Server.Tests.Timing;
 
@@ -373,14 +375,26 @@ public sealed class AccessTests : IDisposable
         }
     }
 
-    // The list of computers is worth less than the people, so it must not take them with it.
-    [Fact]
-    public async Task Restore_FromBeforeTheSignIn_KeepsThePeopleOfADamagedDatabase()
+    // Whatever is damaged must not take the people with it who can still be read.
+    [Theory]
+    [InlineData("KnownBrowsers")]
+    [InlineData("IX_Users_ClubId_NameKey:emptied")]
+    [InlineData("IX_KeyEnvelopes_ClubId:emptied")]
+    [InlineData("UPDATE Users SET Tasks = 'broken' WHERE Name = 'Kim'")]
+    public async Task Restore_FromBeforeTheSignIn_KeepsThePeopleOfADamagedDatabase(string where)
     {
         using var laptop = _factory.CreateClient();
         var old = await _factory.Services.GetRequiredService<Backups>().CreateAsync(onlyIfChanged: false, Token);
         await laptop.SetUpClubAsync();
-        await DamageAsync("KnownBrowsers");
+        using (var scope = _factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<RunnersDeskDbContext>();
+            scope.ServiceProvider.GetRequiredService<CurrentClub>().ClubId = (await db.Clubs.SingleAsync(Token)).Id;
+            db.Users.Add(new User { Name = "Kim", NameKey = User.KeyOf("Kim"), Tasks = [] });
+            await db.SaveChangesAsync(Token);
+        }
+
+        await DamageAsync(where);
         using var visitor = _factory.CreateClient();
 
         using var restored = await visitor.PostAsJsonAsync("/api/backups/restore", new { old.Name }, Token);
@@ -388,6 +402,57 @@ public sealed class AccessTests : IDisposable
         restored.StatusCode.Should().Be(HttpStatusCode.NoContent);
         (await visitor.GetStateAsync()).Should().Be("Locked");
         await visitor.SignInAsync();
+    }
+
+    // A club in which nobody can sign in would lock everybody out for good.
+    [Fact]
+    public async Task Restore_FromBeforeTheSignIn_WithoutReadablePeople_AsksForTheSetup()
+    {
+        using var laptop = _factory.CreateClient();
+        var old = await _factory.Services.GetRequiredService<Backups>().CreateAsync(onlyIfChanged: false, Token);
+        await laptop.SetUpClubAsync();
+        await DamageAsync("KeyEnvelopes");
+        using var visitor = _factory.CreateClient();
+
+        using var restored = await visitor.PostAsJsonAsync("/api/backups/restore", new { old.Name }, Token);
+
+        restored.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        (await visitor.GetStateAsync()).Should().Be("NewClub");
+    }
+
+    // The file itself is fine, so a backup is still made of it. It would lead straight back to the page for damaged data.
+    [Fact]
+    public async Task Restore_OfABackupNobodyCanSignInWith_IsRefused()
+    {
+        using var laptop = await _factory.CreateClient().SetUpClubAsync();
+        var backups = _factory.Services.GetRequiredService<Backups>();
+        var good = await backups.CreateAsync(onlyIfChanged: false, Token);
+        await DamageAsync("UPDATE Users SET Tasks = 'broken'");
+        var bad = await backups.CreateAsync(onlyIfChanged: false, Token);
+        bad.Name.Should().NotBe(good.Name);
+        using var visitor = _factory.CreateClient();
+
+        using var refused = await visitor.PostAsJsonAsync("/api/backups/restore", new { bad.Name }, Token);
+        using var restored = await visitor.PostAsJsonAsync("/api/backups/restore", new { good.Name }, Token);
+
+        refused.StatusCode.Should().Be(HttpStatusCode.Conflict);
+        restored.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        await visitor.SignInAsync();
+    }
+
+    // Otherwise a locked computer would lose its times and show the page for signing in while PostgreSQL restarts.
+    [Fact]
+    public async Task KnownBrowser_WhileTheDatabaseServerIsAway_IsNotTakenForAStranger()
+    {
+        var club = new CurrentClub();
+        await using var db = new PostgresDbContext(
+            new DbContextOptionsBuilder<PostgresDbContext>().UseNpgsql("Host=127.0.0.1;Port=1;Timeout=2").Options, club);
+        using var scope = _factory.Services.CreateScope();
+        var accounts = ActivatorUtilities.CreateInstance<Accounts>(scope.ServiceProvider, (RunnersDeskDbContext)db, club);
+
+        var act = () => accounts.IsKnownBrowserAsync(Sessions.NewKey(), Token);
+
+        await act.Should().ThrowAsync<InvalidOperationException>();
     }
 
     // The backup made before the update has no club. Without one, whoever comes first could take over the installation.
