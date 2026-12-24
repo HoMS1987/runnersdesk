@@ -349,6 +349,53 @@ public sealed partial class TimingBrowserTests(BrowserFixture browser) : IClassF
         await Expect(laptop.Locator(".devices li")).ToHaveCountAsync(2);
     }
 
+    // ADR 0040: the browser hands over to the Android app. The app is the same page, but served from http://localhost, so
+    // this proves that a real browser lets it reach the server with its key. Only Android itself is missing here: the test
+    // puts the order where the app keeps it instead of opening the link.
+    [Fact]
+    public async Task AndroidApp_JoinsWithTheLinkOfTheBrowser_AsTheSameDevice()
+    {
+        var (server, _) = await StartServerAsync();
+        var laptop = await (await NewContextAsync()).NewPageAsync();
+        await laptop.GotoAsync(server.BaseAddress.ToString());
+        var phone = await OpenPhoneAsync(await NewContextAsync(new()
+        {
+            UserAgent = "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Mobile Safari/537.36",
+            ViewportSize = new() { Width = 400, Height = 800 },
+        }), server);
+        var button = phone.GetByRole(AriaRole.Link, new() { Name = "In der App öffnen" });
+        await Expect(button).ToBeInViewportAsync();
+        var link = (await button.GetAttributeAsync("href"))!;
+        var values = System.Web.HttpUtility.ParseQueryString(link[link.IndexOf('?', StringComparison.Ordinal)..link.IndexOf('#', StringComparison.Ordinal)]);
+        var order = System.Text.Json.JsonSerializer.Serialize(
+            new { server = values["server"], code = values["code"], sameDeviceAs = values["device"] });
+
+        var context = await NewContextAsync();
+        // Chromium does not know where an answer made up by the test comes from and asks before it may reach this computer.
+        await context.GrantPermissionsAsync(["local-network-access"]);
+        await context.RouteAsync("http://localhost/**", async route =>
+        {
+            var file = await route.FetchAsync(new() { Url = new Uri(server.BaseAddress, new Uri(route.Request.Url).AbsolutePath).ToString() });
+            await route.FulfillAsync(new() { Response = file });
+        });
+        await context.AddInitScriptAsync(
+            $"window.Capacitor = {{ isNativePlatform: () => true }}; localStorage.setItem('runnersdesk.server', '{values["server"]}'); "
+            + $"localStorage.setItem('runnersdesk.join', '{order}')");
+        var app = await context.NewPageAsync();
+        await app.GotoAsync("http://localhost/t/");
+
+        await Expect(app.GetByText("Speicher in der App")).ToBeVisibleAsync();
+        await Expect(app.Locator(".device")).ToHaveTextAsync("Gerät 1");
+        await TapButton(app).ClickAsync();
+        await Expect(Entries(app, "übertragen")).ToHaveCountAsync(1);
+        await Expect(app.GetByText(MeasuredClock())).ToBeVisibleAsync();
+        await TapButton(phone).ClickAsync();
+        await Expect(Entries(phone, "übertragen")).ToHaveCountAsync(1);
+        await TimingApi.WaitForTapsAsync(server, 2);
+        await Expect(laptop.Locator(".devices li")).ToHaveCountAsync(1);
+        await Expect(laptop.Locator(".devices li")).ToContainTextAsync("Gerät 1 Android, 2 Zeiten");
+    }
+
     // Case 6: a phone whose clock is 7 s off still gets the right server time, because the measured offset is used.
     [Fact]
     public async Task WrongPhoneClock_IsCorrected()
