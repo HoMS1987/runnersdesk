@@ -82,6 +82,26 @@ describe('ConnectedDevices', () => {
     expect(fetch).toHaveBeenCalledTimes(1)
   })
 
+  // Browser and app on one phone, the app being the one in use now.
+  it('shows two ids with one number as one device and keeps others apart', async () => {
+    const browser = device(4, { deviceId: 'browser', tapCount: 2, lastContactAt: 0 })
+    const app = device(4, { deviceId: 'app', tapCount: 5, lastContactAt: 60_000 })
+    const old = device(5, { deviceId: 'old', connected: false })
+    const unnumbered = ['x', 'y'].map((deviceId) => device(1, { deviceId, number: null, tapCount: 1 }))
+    wrapper = mount(ConnectedDevices, { props: { devices: [app, browser, old, ...unnumbered], now: 60_000 } })
+    expect(wrapper.findAll('li').map((li) => li.text())).toEqual([
+      expect.stringContaining('Gerät 4 Android, 7 Zeiten, gerade eben'),
+      expect.stringContaining('1 Zeit,'),
+      expect.stringContaining('1 Zeit,'),
+    ])
+  })
+
+  it('counts a device as connected if one of its ids is', () => {
+    const devices = [device(4, { deviceId: 'a', connected: false, lastContactAt: 5 }), device(4, { deviceId: 'b' })]
+    wrapper = mount(ConnectedDevices, { props: { devices, now: 5 } })
+    expect(wrapper.findAll('li')).toHaveLength(1)
+  })
+
   it('keeps the field with the text when saving fails', async () => {
     const { wrapper } = await edit([device(4)], 500)
     await save(wrapper, 'Ziel links')

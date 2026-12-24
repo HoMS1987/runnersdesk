@@ -21,8 +21,9 @@ const STORAGE_KEY = 'runnersdesk.server'
  * @remarks
  * Without a scheme, `http://` is assumed, because a server in the local network has no certificate
  * (ADR 0007), and a missing port becomes {@link DEFAULT_SERVER_PORT}. With an explicit scheme the port is left as
- * given, so a server behind a normal web address keeps its default port. A path is refused rather than dropped:
- * someone who typed `/t/` copied the browser address, and silently cutting it could hide a different mistake.
+ * given, so a server behind a normal web address keeps its default port. `/t/` may follow, because the laptop shows the
+ * address of the timing page next to the QR code. Any other path is refused rather than dropped, because silently
+ * cutting it could hide a different mistake.
  */
 export function normalizeServerAddress(input: string): string | null {
   const text = input.trim()
@@ -36,7 +37,7 @@ export function normalizeServerAddress(input: string): string | null {
   }
   if (url.protocol !== 'http:' && url.protocol !== 'https:') return null
   if (!url.hostname) return null
-  if (url.pathname !== '/' || url.search || url.hash || url.username || url.password) return null
+  if (!/^\/(t\/?)?$/.test(url.pathname) || url.search || url.hash || url.username || url.password) return null
   if (!hasScheme && !url.port) url.port = String(DEFAULT_SERVER_PORT)
   return url.origin
 }

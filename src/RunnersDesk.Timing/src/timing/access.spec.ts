@@ -52,6 +52,58 @@ describe('access', () => {
     expect(JSON.parse(fetch.mock.calls[0][1]!.body as string)).toEqual({ code, deviceId: 'phone', keyInBody: false, kind: 'Android' })
   })
 
+  it('keeps the key in the app and sends it with every request, also after the next start', async () => {
+    const saved: string[] = []
+    const fetch = vi.fn(async (_url: unknown, _init?: RequestInit) => new Response(JSON.stringify({ key: 'secret' })))
+    vi.stubGlobal('fetch', fetch)
+    const authorization = (call: number) => new Headers(fetch.mock.calls[call][1]?.headers).get('Authorization')
+    const access = createAccess({ deviceId: 'app', kind: 'Android', appKey: { current: null, save: (key) => saved.push(key) } })
+    await access.fetch('/api/clock')
+    expect(authorization(0)).toBeNull()
+
+    access.join(code, 'browser-id')
+    await vi.advanceTimersByTimeAsync(0)
+    expect(JSON.parse(fetch.mock.calls[1][1]!.body as string))
+      .toEqual({ code, deviceId: 'app', keyInBody: true, kind: 'Android', sameDeviceAs: 'browser-id' })
+    expect(saved).toEqual(['secret'])
+    await access.fetch('/api/clock', { method: 'POST', headers: { 'Content-Type': 'application/json' } })
+    expect(authorization(2)).toBe('Bearer secret')
+    expect(new Headers(fetch.mock.calls[2][1]?.headers).get('Content-Type')).toBe('application/json')
+
+    const next = createAccess({ deviceId: 'app', kind: 'Android', appKey: { current: 'kept', save: () => {} } })
+    await next.fetch('/api/clock')
+    expect(authorization(3)).toBe('Bearer kept')
+  })
+
+  // Scanning again while connected ends the old key, and a request may still be on its way with it.
+  it('takes a late refusal of the old key not for a missing access', async () => {
+    let answerOld: (r: Response) => void = () => {}
+    vi.stubGlobal('fetch', vi.fn((url: string) => url.endsWith('/join')
+      ? Promise.resolve(new Response(JSON.stringify({ key: 'new' })))
+      : new Promise<Response>((resolve) => (answerOld = resolve))))
+    const access = createAccess({ deviceId: 'app', kind: 'Android', appKey: { current: 'old', save: () => {} } })
+    const late = access.fetch('/api/clock')
+    access.join(code)
+    await vi.advanceTimersByTimeAsync(0)
+    answerOld(status(401))
+    await late
+    expect(access.state).toBe('ok')
+  })
+
+  // Without the key the app would believe that it is connected while the server refuses all its times.
+  it('asks again when the answer with the key breaks off', async () => {
+    const answers = [new Response('{'), new Response(JSON.stringify({ key: 'secret' }))]
+    vi.stubGlobal('fetch', vi.fn(async () => answers.shift()!))
+    const save = vi.fn()
+    const access = createAccess({ deviceId: 'app', kind: 'Android', appKey: { current: null, save } })
+    access.join(code)
+    await vi.advanceTimersByTimeAsync(0)
+    expect(access.state).toBe('joining')
+    await vi.advanceTimersByTimeAsync(5000)
+    expect(access.state).toBe('ok')
+    expect(save.mock.calls).toEqual([['secret']])
+  })
+
   it('passes on what the laptop calls the phone, and joins even if the answer does not say', async () => {
     const answers = [new Response(JSON.stringify({ key: null, device: { number: 2, name: 'Ziel links' } })), new Response('{')]
     vi.stubGlobal('fetch', vi.fn(async () => answers.shift()!))

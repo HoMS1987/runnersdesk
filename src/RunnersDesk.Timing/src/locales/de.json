@@ -30,7 +30,6 @@
   },
   "server": {
     "label": "Adresse des Servers",
-    "save": "Speichern",
     "invalid": "Keine gültige Adresse, zum Beispiel {example}",
     "current": "Server: {address}",
     "change": "Server ändern"
@@ -38,8 +37,15 @@
   "join": {
     "wrongCode": "Dieser Code gilt nicht oder nicht mehr. Bitte den aktuellen QR-Code am Laptop scannen.",
     "explain": "Deine Zeiten bleiben auf dem Gerät gespeichert und werden nach dem Verbinden gesendet. Statt zu scannen, kannst du den Code auch eintippen.",
+    "explainApp": "Am einfachsten: den QR-Code am Laptop mit der Kamera scannen und auf der Seite „In der App öffnen“ antippen. Sonst hier eintippen, was am Laptop neben dem QR-Code steht.",
     "label": "Code vom Laptop",
     "submit": "Verbinden"
+  },
+  "openApp": {
+    "text": "Hast du die App RunnersDesk auf diesem Gerät? Dann nimm die Zeiten dort.",
+    "button": "In der App öffnen",
+    "waiting": "Hier sind noch nicht alle Zeiten übertragen. Danach kannst du in die App wechseln.",
+    "missing": "Die App ist auf diesem Gerät nicht installiert. Du kannst die Zeiten hier im Browser nehmen."
   },
   "tap": {
     "button": "Zeit",

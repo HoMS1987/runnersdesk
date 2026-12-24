@@ -372,6 +372,68 @@ public abstract class DeviceAccessTests
         (await phone.JoinAsync(Guid.CreateVersion7())).Number.Should().Be(2);
     }
 
+    // Scanning opens the browser first, which joins; the app on the same phone must not be a second device. The browser
+    // keeps its access, because times it took while the laptop was out of reach can only be sent by it.
+    [Fact]
+    public async Task App_IsTheSameDeviceAsTheBrowserThatOpenedIt()
+    {
+        using var factory = await CreateServerAsync();
+        using var other = factory.CreateClient();
+        using var browser = factory.CreateClient();
+        using var app = factory.CreateClient();
+        var otherId = Guid.CreateVersion7();
+        await other.JoinAsync(otherId);
+        await browser.JoinAsync(DeviceA);
+        await RenameAsync(other, 2, "Ziel links");
+
+        (await app.JoinAsync(DeviceB, sameDeviceAs: DeviceA)).Should().Be(new DeviceAccessClient.LabelAnswer(2, "Ziel links"));
+
+        (await SendTapAsync(browser, DeviceA)).Should().Be(HttpStatusCode.OK);
+        (await SendTapAsync(app, DeviceB)).Should().Be(HttpStatusCode.OK);
+        (await GetOverviewAsync(app)).Devices.Select(d => (d.DeviceId, d.Number)).Should()
+            .BeEquivalentTo([(otherId, 1), (DeviceA, 2), (DeviceB, 2)]);
+
+        (await DisconnectAsync(other, DeviceB)).Should().Be(HttpStatusCode.NoContent);
+        (await SendTapAsync(browser, DeviceA, 2)).Should().Be(HttpStatusCode.Unauthorized, "the phone is disconnected as a whole");
+        (await SendTapAsync(app, DeviceB, 2)).Should().Be(HttpStatusCode.Unauthorized);
+        (await SendTapAsync(other, otherId)).Should().Be(HttpStatusCode.OK);
+    }
+
+    // The app was connected before; the browser came later and got a number of its own.
+    [Theory]
+    [InlineData(null, "Ziel", "Ziel")]
+    [InlineData("Start", "Ziel", "Start")]
+    public async Task App_ThatIsKnown_KeepsItsNumberAndTheBrowserFollows(string? appName, string? browserName, string expected)
+    {
+        using var factory = await CreateServerAsync();
+        using var other = factory.CreateClient();
+        using var browser = factory.CreateClient();
+        using var app = factory.CreateClient();
+        await app.JoinAsync(DeviceB);
+        await browser.JoinAsync(DeviceA);
+        await other.JoinAsync(Guid.CreateVersion7());
+        await RenameAsync(app, 1, appName);
+        await RenameAsync(app, 2, browserName);
+
+        (await app.JoinAsync(DeviceB, sameDeviceAs: DeviceA)).Should().Be(new DeviceAccessClient.LabelAnswer(1, expected));
+
+        (await SendTapForLabelAsync(browser, DeviceA)).Should().Be(new DeviceAccessClient.LabelAnswer(1, expected));
+        (await GetOverviewAsync(app)).Devices.Select(d => (d.Number, d.Name)).Should()
+            .BeEquivalentTo([(1, expected), (1, expected), (3, (string?)null)]);
+    }
+
+    // The database is new, but the phone still names the id its browser had.
+    [Fact]
+    public async Task App_WithAnUnknownBrowser_JoinsAsANewDevice()
+    {
+        using var factory = await CreateServerAsync();
+        using var app = factory.CreateClient();
+
+        (await app.JoinAsync(DeviceB, sameDeviceAs: DeviceA)).Should().Be(new DeviceAccessClient.LabelAnswer(1, null));
+
+        (await GetOverviewAsync(app)).Devices.Should().ContainSingle().Which.DeviceId.Should().Be(DeviceB);
+    }
+
     [Theory]
     [InlineData("Android", "Android")]
     [InlineData("Linux", "Linux")]

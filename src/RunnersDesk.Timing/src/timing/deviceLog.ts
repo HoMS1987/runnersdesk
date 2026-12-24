@@ -9,6 +9,8 @@ export type LogCode =
   | 'app.hidden'
   | 'app.visible'
   | 'app.error'
+  | 'app.link'
+  | 'app.linkFailed'
   | 'server.set'
   | 'connection.ok'
   | 'connection.lost'

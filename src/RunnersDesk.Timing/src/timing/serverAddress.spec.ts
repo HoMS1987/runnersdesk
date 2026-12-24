@@ -11,12 +11,15 @@ describe('normalizeServerAddress', () => {
     ['http://laptop.local:6000', 'http://laptop.local:6000'],
     ['https://runnersdesk.example', 'https://runnersdesk.example'],
     ['HTTP://192.168.1.20:5080', 'http://192.168.1.20:5080'],
+    // As the laptop shows it next to the QR code.
+    ['192.168.1.20:5080/t/', 'http://192.168.1.20:5080'],
+    ['192.168.1.20:5080/t', 'http://192.168.1.20:5080'],
   ])('turns %j into %j', (input, expected) => {
     expect(normalizeServerAddress(input)).toBe(expected)
   })
 
   // Anything that is not a plain server address is refused, so a typo is shown at once instead of failing later.
-  it.each([[''], ['   '], ['ftp://192.168.1.20'], ['http://'], ['192.168.1.20:5080/t/'], ['not a host']])(
+  it.each([[''], ['   '], ['ftp://192.168.1.20'], ['http://'], ['192.168.1.20:5080/test/'], ['192.168.1.20:5080/t/x'], ['not a host']])(
     'refuses %j',
     (input) => {
       expect(normalizeServerAddress(input)).toBeNull()

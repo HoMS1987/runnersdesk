@@ -48,18 +48,30 @@ describe('logSender', () => {
   it('sends all lines in batches and then nothing more', async () => {
     const requests = stubFetch(ok)
     const { log, sent } = fakeLog(150)
-    sender = createLogSender({ log, deviceId: 'phone', maySend: yes, baseUrl: 'http://10.0.0.5:5080' })
+    sender = createLogSender({ log, deviceId: 'phone', maySend: yes, baseUrl: 'http://10.0.0.5:5080', fetch: (...args) => globalThis.fetch(...args) })
     await vi.advanceTimersByTimeAsync(90_000)
     expect(requests.map((r) => r.numbers.length)).toEqual([100, 50])
     expect(requests[0]).toMatchObject({ url: 'http://10.0.0.5:5080/api/timing/log', deviceId: 'phone' })
     expect(sent()).toBe(150)
   })
 
+  // In the Android app the key travels with this function; without it the server refuses the log.
+  it('sends through the given function', async () => {
+    const requests = stubFetch(ok)
+    const own = vi.fn(ok)
+    const { log, sent } = fakeLog(1)
+    sender = createLogSender({ log, deviceId: 'phone', maySend: yes, fetch: own })
+    await vi.advanceTimersByTimeAsync(30_000)
+    expect(own).toHaveBeenCalledTimes(1)
+    expect(requests).toEqual([])
+    expect(sent()).toBe(1)
+  })
+
   it('waits while times are open, also between two batches', async () => {
     const requests = stubFetch(ok)
     const { log } = fakeLog(150)
     const answers = [false, true, false]
-    sender = createLogSender({ log, deviceId: 'phone', maySend: () => Promise.resolve(answers.shift() ?? false) })
+    sender = createLogSender({ log, deviceId: 'phone', maySend: () => Promise.resolve(answers.shift() ?? false), fetch: (...args) => globalThis.fetch(...args) })
     await vi.advanceTimersByTimeAsync(30_000)
     expect(requests).toHaveLength(0)
     await vi.advanceTimersByTimeAsync(60_000)
@@ -74,7 +86,7 @@ describe('logSender', () => {
     ]
     const requests = stubFetch(() => answers.shift()!())
     const { log, sent } = fakeLog(2)
-    sender = createLogSender({ log, deviceId: 'phone', maySend: yes })
+    sender = createLogSender({ log, deviceId: 'phone', maySend: yes, fetch: (...args) => globalThis.fetch(...args) })
     await vi.advanceTimersByTimeAsync(60_000)
     expect(sent()).toBe(0)
     await vi.advanceTimersByTimeAsync(30_000)
@@ -84,7 +96,7 @@ describe('logSender', () => {
 
   it('sends nothing after stop', async () => {
     const requests = stubFetch(ok)
-    sender = createLogSender({ log: fakeLog(1).log, deviceId: 'phone', maySend: yes })
+    sender = createLogSender({ log: fakeLog(1).log, deviceId: 'phone', maySend: yes, fetch: (...args) => globalThis.fetch(...args) })
     sender.stop()
     await vi.advanceTimersByTimeAsync(60_000)
     expect(requests).toHaveLength(0)

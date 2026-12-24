@@ -4,6 +4,7 @@ import App from './App.vue'
 import { i18n } from './i18n'
 import { pwaState } from './pwa'
 import { openEventStore } from './timing/eventStore'
+import { readAppLink, type JoinOrder } from './timing/appLink'
 import { createDeviceLog } from './timing/deviceLog'
 import type { EventBackup } from './timing/eventBackup'
 import type { TimingEventDto } from './timing/contract'
@@ -28,6 +29,8 @@ interface Behaviour {
   device?: { number: number; name: string | null }
   /** False: the phone has no access until it joins with {@link joinCode}. */
   access?: boolean
+  /** Key the server gives the Android app; from then on it only answers requests that carry it. */
+  appKey?: string
 }
 
 /** The code the fake server accepts. */
@@ -38,10 +41,12 @@ function stubServer(b: Behaviour = {}) {
   const fetchStub = vi.fn(async (url: unknown, init?: RequestInit) => {
     if (b.offline) throw new TypeError('Failed to fetch')
     if (String(url).endsWith('/api/timing/join')) {
-      const right = (JSON.parse(init!.body as string) as { code: string }).code === joinCode
+      const { code, keyInBody } = JSON.parse(init!.body as string) as { code: string; keyInBody: boolean }
+      const right = code === joinCode
       if (right) b.access = true
-      return json({ key: null, device: b.device }, right ? 200 : 403)
+      return json({ key: keyInBody ? b.appKey : null, device: b.device }, right ? 200 : 403)
     }
+    if (b.appKey && new Headers(init?.headers).get('Authorization') !== `Bearer ${b.appKey}`) return new Response(null, { status: 401 })
     if (b.access === false) return new Response(null, { status: 401 })
     // Ends with, because the Android app puts the server address in front of the path.
     if (String(url).endsWith('/api/clock')) {
@@ -59,11 +64,12 @@ function stubServer(b: Behaviour = {}) {
 }
 
 /** Minimal in-memory localStorage. */
-function memoryStorage(): Pick<Storage, 'getItem' | 'setItem'> {
+function memoryStorage(): Pick<Storage, 'getItem' | 'setItem' | 'removeItem'> {
   const items = new Map<string, string>()
   return {
     getItem: (key) => items.get(key) ?? null,
     setItem: (key, value) => void items.set(key, value),
+    removeItem: (key) => void items.delete(key),
   }
 }
 
@@ -166,6 +172,74 @@ describe('App', () => {
     expect(a.get('.connection').text()).toBe('Verbunden · 0 offen')
     expect(a.find('form.join').exists()).toBe(false)
     expect(await logOf(a)).toMatch(/access\.state missing[\s\S]*access\.state wrongCode[\s\S]*access\.state ok/)
+  })
+
+  /** Pretends to be this browser until the end of the test. */
+  function browser(userAgent: string) {
+    vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue(userAgent)
+  }
+  const android = 'Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Mobile Safari/537.36'
+
+  /** What the button hands to the app; undefined without a button. */
+  function handedOver(a: VueWrapper): JoinOrder | null | undefined {
+    const link = a.find('a.open-app')
+    if (!link.exists()) return undefined
+    // Android turns the intent address into one with the scheme named in it.
+    return readAppLink(link.attributes('href')!.replace(/^intent:/, 'com.runnersdesk:').replace(/#Intent;.*$/, ''))
+  }
+
+  it('offers the app on Android after the code and hands over server, code and its own id', async () => {
+    browser(android)
+    const behaviour: Behaviour = { access: false }
+    const fetch = stubServer(behaviour)
+    const a = await open()
+    await vi.waitFor(() => expect(a.find('form.join').exists()).toBe(true))
+    expect(handedOver(a)).toBeUndefined()
+
+    window.location.hash = `#c=${joinCode}`
+    await vi.waitFor(() => expect(handedOver(a)).toBeDefined())
+    const join = fetch.mock.calls.find(([url]) => String(url).endsWith('/join'))!
+    const { deviceId } = JSON.parse(join[1]!.body as string) as { deviceId: string }
+    await vi.waitFor(() => expect(handedOver(a)).toEqual({ server: window.location.origin, code: joinCode, sameDeviceAs: deviceId }))
+
+    // A time that waits here can only go out from here, so the helper should not leave yet.
+    behaviour.offline = true
+    await tapButton(a)
+    await vi.waitFor(() => expect(handedOver(a)).toBeUndefined())
+    expect(a.text()).toContain('Hier sind noch nicht alle Zeiten übertragen')
+  })
+
+  it('does not offer the app elsewhere or with a wrong code', async () => {
+    browser('Mozilla/5.0 (iPhone; CPU iPhone OS 26_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 Mobile/15E148 Safari/604.1')
+    stubServer({ access: false })
+    history.replaceState(null, '', `/t/#c=${joinCode}`)
+    const a = await open()
+    await vi.waitFor(() => expect(a.get('.connection').text()).toContain('0 offen'))
+    await vi.waitFor(() => expect(window.location.hash).toBe(''))
+    expect(handedOver(a)).toBeUndefined()
+
+    browser(android)
+    window.location.hash = '#c=FALSCH'
+    await vi.waitFor(() => expect(a.find('form.join [role="alert"]').exists()).toBe(true))
+    expect(handedOver(a)).toBeUndefined()
+  })
+
+  it('says that the app is missing when the browser comes back without it', async () => {
+    browser(android)
+    stubServer({ access: false, clock: true })
+    history.replaceState(null, '', `/t/#c=${joinCode}`)
+    const a = await open()
+    await vi.waitFor(() => expect(handedOver(a)).toBeDefined())
+
+    window.location.hash = '#app-missing'
+    await vi.waitFor(() => expect(a.text()).toContain('Die App ist auf diesem Gerät nicht installiert'))
+    expect(handedOver(a)).toBeUndefined()
+    expect(window.location.hash).toBe('')
+    await vi.waitFor(() => expect(a.get('.connection').text()).toContain('Verbunden'))
+
+    // Installed in the meantime and scanned again.
+    window.location.hash = `#c=${joinCode}`
+    await vi.waitFor(() => expect(handedOver(a)).toBeDefined())
   })
 
   // The helper reads it out, so it has to be the same as on the laptop, also without a connection after a restart.
@@ -682,6 +756,8 @@ describe('App in a Safari tab on the iPhone', () => {
 
 describe('App in the Android app', () => {
   let app: VueWrapper | undefined
+  /** Opens the app with a link, as Android does. */
+  let openLink: ((link: string) => void) | undefined
 
   beforeEach(() => {
     vi.stubGlobal('Capacitor', { isNativePlatform: () => true })
@@ -715,11 +791,20 @@ describe('App in the Android app', () => {
 
   /** Opens the app with working fakes; a test replaces only the one it is about. */
   async function open(
-    options: { backup?: EventBackup; networkBinding?: NetworkBinding; access?: ReturnType<typeof permission> } = {},
+    options: { backup?: EventBackup; networkBinding?: NetworkBinding; access?: ReturnType<typeof permission>; dbName?: string } = {},
   ) {
-    const { backup = memoryBackup(), networkBinding = { useServer: () => {} }, access = permission('granted') } = options
+    const { backup = memoryBackup(), networkBinding = { useServer: () => {} }, access = permission('granted'), dbName = uniqueName() } = options
     app = mount(App, {
-      props: { dbName: uniqueName(), backup, networkBinding, loadLocalAccess: async () => ({ plugin: access }) },
+      props: {
+        dbName,
+        backup,
+        networkBinding,
+        loadLocalAccess: async () => ({ plugin: access }),
+        listenForLinks: async (onLink) => {
+          openLink = onLink
+          return () => (openLink = undefined)
+        },
+      },
     })
     await flushPromises()
     return app
@@ -757,9 +842,145 @@ describe('App in the Android app', () => {
 
   async function enterAddress(a: VueWrapper, address: string) {
     await a.get('#server-address').setValue(address)
-    await a.get('form.server').trigger('submit')
+    await a.get('form.join').trigger('submit')
     await flushPromises()
   }
+
+  const server = 'http://192.168.1.20:5080'
+  const browserId = '01a29992-1111-7000-8000-000000000001'
+  const link = `com.runnersdesk://join?server=${encodeURIComponent(server)}&code=${joinCode}&device=${browserId}`
+
+  it('joins with the link from the browser as the same device and sends the waiting time with the key', async () => {
+    const fetchStub = stubServer({ appKey: 'secret', device: { number: 2, name: null } })
+    const a = await open()
+    await a.get('button.tap').trigger('click')
+    openLink!(link)
+
+    await vi.waitFor(() => expect(a.get('li').text()).toContain('übertragen'))
+    expect(a.find('form.join').exists()).toBe(false)
+    expect(a.text()).toContain('Server: 192.168.1.20:5080')
+    expect(a.get('.device').text()).toBe('Gerät 2')
+    const joins = fetchStub.mock.calls.filter(([url]) => String(url) === `${server}/api/timing/join`)
+    expect(joins.map(([, init]) => JSON.parse(init!.body as string))).toEqual([
+      expect.objectContaining({ code: joinCode, keyInBody: true, sameDeviceAs: browserId }),
+    ])
+  })
+
+  // The phone may still be in another Wi-Fi when it scans, and Android may end the app in the meantime.
+  it('remembers the code of the link until the laptop is in reach, also over a restart, and then only the key', async () => {
+    const behaviour: Behaviour = { offline: true, appKey: 'secret', clock: true }
+    const fetchStub = stubServer(behaviour)
+    const joins = () => calledUrls(fetchStub).filter((url) => url.endsWith('/join')).length
+    const dbName = uniqueName()
+    let a = await open({ dbName })
+    openLink!(link)
+    await vi.waitFor(() => expect(joins()).toBe(1))
+    a.unmount()
+
+    behaviour.offline = false
+    a = await open({ dbName })
+    await vi.waitFor(() => expect(a.get('.connection').text()).toContain('Verbunden'))
+    expect(joins()).toBe(2)
+    a.unmount()
+
+    a = await open({ dbName })
+    await vi.waitFor(() => expect(a.get('.connection').text()).toContain('Verbunden'))
+    expect(joins()).toBe(2)
+  })
+
+  it('ignores a link it cannot use', async () => {
+    localStorage.setItem('runnersdesk.server', server)
+    const fetchStub = stubServer({ appKey: 'secret' })
+    const a = await open()
+    openLink!('com.runnersdesk://join?server=ftp%3A%2F%2Fserver&code=A')
+    await flushPromises()
+    expect(a.text()).toContain('Server: 192.168.1.20:5080')
+    expect(calledUrls(fetchStub).some((url) => url.endsWith('/join'))).toBe(false)
+  })
+
+  it('joins with address and code typed by hand and asks again after a wrong code', async () => {
+    stubServer({ appKey: 'secret' })
+    const a = await open()
+    await a.get('#join-code').setValue('FALSCH')
+    // As the laptop shows it.
+    await enterAddress(a, '192.168.1.20:5080/t/')
+    await vi.waitFor(() => expect(a.get('form.join [role="alert"]').text()).toContain('Dieser Code gilt nicht'))
+    expect((a.get('#server-address').element as HTMLInputElement).value).toBe('192.168.1.20:5080')
+
+    await a.get('#join-code').setValue(joinCode)
+    await a.get('form.join').trigger('submit')
+    await a.get('button.tap').trigger('click')
+    await vi.waitFor(() => expect(a.get('li').text()).toContain('übertragen'))
+    expect(a.find('form.join').exists()).toBe(false)
+  })
+
+  // The key belongs to one server; another one must neither see it nor be believed to know the app.
+  it('does not send the key to another server', async () => {
+    const fetchStub = stubServer({ appKey: 'secret', clock: true, device: { number: 2, name: null } })
+    const a = await open()
+    openLink!(link)
+    await vi.waitFor(() => expect(a.get('.connection').text()).toContain('Verbunden'))
+    fetchStub.mockClear()
+    await a.get('button.change-server').trigger('click')
+    await enterAddress(a, '10.0.0.5')
+
+    await vi.waitFor(() => expect(a.get('.connection').text()).toContain('Kein Zugang'))
+    const keys = fetchStub.mock.calls.filter(([url]) => String(url).startsWith('http://10.0.0.5'))
+      .map(([, init]) => new Headers(init?.headers).get('Authorization'))
+    expect(keys.length).toBeGreaterThan(0)
+    expect(new Set(keys)).toEqual(new Set([null]))
+    // "Gerät 2" is what the other server calls it.
+    expect(a.find('.device').exists()).toBe(false)
+    expect(localStorage.getItem('runnersdesk.device')).toBeNull()
+  })
+
+  // The helper gave up on the first laptop; coming back to it later must not use the old code.
+  it('forgets a waiting code when the helper chooses another server', async () => {
+    const fetchStub = stubServer({ offline: true, appKey: 'secret' })
+    const a = await open()
+    openLink!(link)
+    const joins = () => calledUrls(fetchStub).filter((url) => url.endsWith('/join')).length
+    await vi.waitFor(() => expect(joins()).toBe(1))
+    for (const address of ['10.0.0.5', '192.168.1.20:5080']) {
+      await a.get('button.change-server').trigger('click')
+      await enterAddress(a, address)
+    }
+    await a.get('button.tap').trigger('click')
+    await vi.waitFor(() => expect(a.findAll('li')).toHaveLength(1))
+    expect(joins()).toBe(1)
+  })
+
+  it('scans another laptop, or the same one again, and gets the new key each time', async () => {
+    const behaviour: Behaviour = { appKey: 'first' }
+    const fetchStub = stubServer(behaviour)
+    const a = await open()
+    openLink!(link)
+    const sent = async (count: number) => {
+      await a.get('button.tap').trigger('click')
+      await vi.waitFor(() => expect(a.findAll('li').filter((li) => li.text().includes('übertragen'))).toHaveLength(count))
+      const [url, init] = fetchStub.mock.calls.filter(([u]) => String(u).endsWith('/events')).at(-1)!
+      return [String(url), new Headers(init?.headers).get('Authorization')]
+    }
+    await sent(1)
+    behaviour.appKey = 'second'
+    openLink!(link)
+    expect(await sent(2)).toEqual([`${server}/api/timing/events`, 'Bearer second'])
+    behaviour.appKey = 'third'
+    openLink!(link.replace(encodeURIComponent(server), encodeURIComponent('http://10.0.0.5:5080')))
+    expect(await sent(3)).toEqual(['http://10.0.0.5:5080/api/timing/events', 'Bearer third'])
+  })
+
+  // Only the next start suffers; the times of today must go out.
+  it('joins even if the app cannot store address, code and key', async () => {
+    const storage = memoryStorage()
+    vi.stubGlobal('localStorage', { ...storage, setItem: () => { throw new Error('full') } })
+    stubServer({ appKey: 'secret' })
+    const a = await open()
+    openLink!(link)
+    await a.get('button.tap').trigger('click')
+    await vi.waitFor(() => expect(a.get('li').text()).toContain('übertragen'))
+    expect(a.find('form.join').exists()).toBe(false)
+  })
 
   /** URLs of all calls the fake server received. */
   const calledUrls = (fetchStub: ReturnType<typeof stubServer>) => fetchStub.mock.calls.map((call) => String(call[0]))
@@ -829,7 +1050,7 @@ describe('App in the Android app', () => {
     const fetchStub = stubServer({ clock: true })
     const a = await open()
 
-    expect(a.find('form.server').exists()).toBe(false)
+    expect(a.find('form.join').exists()).toBe(false)
     expect(a.text()).toContain('Server: 192.168.1.20:5080')
     await vi.waitFor(() => expect(calledUrls(fetchStub)).toContain('http://192.168.1.20:5080/api/clock'))
   })
@@ -873,8 +1094,8 @@ describe('App in the Android app', () => {
     await vi.waitFor(() => expect(a.text()).toContain('Eine Erlaubnis fehlt noch'))
     expect(access.requestLocalAccess).not.toHaveBeenCalled()
 
-    await vi.waitFor(() => expect(calledUrls(fetchStub).some((url) => url.endsWith('/api/clock'))).toBe(true))
-    await flushPromises()
+    // Until the first measurement is done: a request to measure during it would only join it and send nothing new.
+    await vi.waitFor(() => expect(a.text()).toContain('Uhr: '))
     fetchStub.mockClear()
     access.state = 'granted'
     await a.get('button.allow-local').trigger('click')

@@ -30,7 +30,6 @@
   },
   "server": {
     "label": "Address of the server",
-    "save": "Save",
     "invalid": "Not a valid address, for example {example}",
     "current": "Server: {address}",
     "change": "Change server"
@@ -38,8 +37,15 @@
   "join": {
     "wrongCode": "This code is not valid or no longer valid. Please scan the current QR code on the laptop.",
     "explain": "Your times stay saved on the device and are sent once it is connected. Instead of scanning, you can also type the code.",
+    "explainApp": "The easiest way: scan the QR code on the laptop with the camera and tap “Open in the app” on the page. Otherwise type what the laptop shows next to the QR code.",
     "label": "Code from the laptop",
     "submit": "Connect"
+  },
+  "openApp": {
+    "text": "Do you have the RunnersDesk app on this device? Then take the times there.",
+    "button": "Open in the app",
+    "waiting": "Some times here have not been sent yet. After that you can switch to the app.",
+    "missing": "The app is not installed on this device. You can take the times here in the browser."
   },
   "tap": {
     "button": "Time",

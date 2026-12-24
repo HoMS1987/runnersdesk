@@ -142,8 +142,8 @@ allow the installation from that source. With the repository secrets `ANDROID_KE
 over an older one and keeps the stored times; without them it is a debug APK with a new key on every run. With the key, the artifact also holds
 `runnersdesk-timing-debug-handtest.apk`, signed with the same key, for hand tests only: it lets `chrome://inspect` open
 the app's WebView. On first start the
-app asks for the server address, for example `192.168.1.20:5080` (`ipconfig` on the laptop shows the address of the Wi-Fi
-adapter). The app cannot join by QR code yet, so the server refuses its times until the follow-up of ADR 0040 is done.
+app shows how to connect: scan the QR code on the admin page with the phone's camera and tap "In der App öffnen" ("Open in
+the app") on the page that opens, or type the address and the code shown next to the QR code.
 The steps are in `docs/specs/2026-12-21-android-prototyp-design.md`.
 
 To build the app page and copy it into the Android project locally, run `npm run android:sync` in

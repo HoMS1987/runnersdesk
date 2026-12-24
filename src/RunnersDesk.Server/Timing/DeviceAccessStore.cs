@@ -63,12 +63,16 @@ internal sealed class DeviceAccessStore(RunnersDeskDbContext db, TimeProvider ti
     /// <param name="code">What the device read or the helper typed; case, spaces and hyphens do not matter.</param>
     /// <param name="deviceId">The device. An earlier access of the same device ends.</param>
     /// <param name="kind">Kind of device.</param>
+    /// <param name="sameDeviceAs">
+    /// Another id of the same device. Both go by one number and name from now on, and both keep their access: the browser
+    /// that opened the Android app can still hold times only it can send.
+    /// </param>
     /// <param name="cancellationToken">Cancels the request.</param>
     /// <returns>
     /// The key, which is not stored and cannot be read again, and what the device is called; null if the code is wrong.
     /// </returns>
     public async Task<(string Key, Device Device)?> JoinAsync(
-        string? code, Guid deviceId, DeviceKind kind, CancellationToken cancellationToken)
+        string? code, Guid deviceId, DeviceKind kind, Guid? sameDeviceAs, CancellationToken cancellationToken)
     {
         var current = await GetCodeAsync(cancellationToken).ConfigureAwait(false);
         var given = new string([.. (code ?? "").Where(c => !char.IsWhiteSpace(c) && c != '-')]).ToUpperInvariant();
@@ -88,8 +92,13 @@ internal sealed class DeviceAccessStore(RunnersDeskDbContext db, TimeProvider ti
             JoinedAt = time.GetUtcNow().ToUnixTimeMilliseconds(),
         });
         await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
-        var device = await GetOrAddDeviceAsync(deviceId, deviceId, cancellationToken).ConfigureAwait(false);
+        var device = await GetOrAddDeviceAsync(deviceId, sameDeviceAs ?? deviceId, cancellationToken).ConfigureAwait(false);
         device.Kind = kind;
+        if (sameDeviceAs is { } otherId)
+        {
+            await MergeAsync(device, otherId, cancellationToken).ConfigureAwait(false);
+        }
+
         await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
         return (key, device);
     }
@@ -148,11 +157,15 @@ internal sealed class DeviceAccessStore(RunnersDeskDbContext db, TimeProvider ti
         await db.Devices.Where(p => p.Number == number)
             .ExecuteUpdateAsync(p => p.SetProperty(x => x.Name, name), cancellationToken).ConfigureAwait(false) > 0;
 
-    /// <summary>Ends the access of a device. Its events stay.</summary>
+    /// <summary>Ends the access of a device, under all ids that share its number. Its events stay.</summary>
     /// <returns>False if the device had no access.</returns>
-    public async Task<bool> DisconnectAsync(Guid deviceId, CancellationToken cancellationToken) =>
-        await db.DeviceAccesses.Where(a => a.DeviceId == deviceId)
+    public async Task<bool> DisconnectAsync(Guid deviceId, CancellationToken cancellationToken)
+    {
+        var numbers = db.Devices.Where(p => p.DeviceId == deviceId).Select(p => p.Number);
+        var ids = db.Devices.Where(p => numbers.Contains(p.Number)).Select(p => p.DeviceId);
+        return await db.DeviceAccesses.Where(a => a.DeviceId == deviceId || ids.Contains(a.DeviceId))
             .ExecuteDeleteAsync(cancellationToken).ConfigureAwait(false) > 0;
+    }
 
     /// <summary>The devices that have access, each with the time it joined (Unix milliseconds).</summary>
     /// <remarks>Grouped, because a device can hold two accesses after its device id changed (see <see cref="DeviceAccess.DeviceId"/>).</remarks>
@@ -160,11 +173,36 @@ internal sealed class DeviceAccessStore(RunnersDeskDbContext db, TimeProvider ti
         await db.DeviceAccesses.GroupBy(a => a.DeviceId).Select(g => new { g.Key, JoinedAt = g.Max(a => a.JoinedAt) })
             .ToDictionaryAsync(a => a.Key, a => a.JoinedAt, cancellationToken).ConfigureAwait(false);
 
+    /// <summary>
+    /// Lets a device and another id of it go by one number and name. Needed when both had joined on their own before; the
+    /// number of the device that is joining now wins. The other number stands for nothing any more, because the times under
+    /// it move along.
+    /// </summary>
+    /// <param name="device">The device that is joining, tracked by the context; the caller saves.</param>
+    /// <param name="otherId">The other id. Nothing happens if it is unknown.</param>
+    /// <param name="cancellationToken">Cancels the request.</param>
+    private async Task MergeAsync(Device device, Guid otherId, CancellationToken cancellationToken)
+    {
+        var other = await db.Devices.FindAsync([otherId], cancellationToken).ConfigureAwait(false);
+        if (other is null || other.Number == device.Number)
+        {
+            return;
+        }
+
+        var (from, to, name) = (other.Number, device.Number, device.Name ?? other.Name);
+        foreach (var row in await db.Devices.Where(p => p.Number == from || p.Number == to)
+            .ToListAsync(cancellationToken).ConfigureAwait(false))
+        {
+            row.Number = to;
+            row.Name = name;
+        }
+    }
+
     /// <summary>Finds what a device is called, or gives it the next number.</summary>
     /// <param name="deviceId">The device.</param>
     /// <param name="earlierId">
-    /// The device id that used the same access before. An unknown device takes over its number and name, because it is
-    /// the same device.
+    /// The device id that used the same access or joined on the same device before. An unknown device takes over its
+    /// number and name, because it is the same device.
     /// </param>
     /// <param name="cancellationToken">Cancels the request.</param>
     private async Task<Device> GetOrAddDeviceAsync(Guid deviceId, Guid earlierId, CancellationToken cancellationToken)

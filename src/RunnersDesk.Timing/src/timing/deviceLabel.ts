@@ -39,6 +39,11 @@ export function saveDeviceLabel(label: DeviceLabel, storage: Pick<Storage, 'setI
   }
 }
 
+/** Forgets the label, because another server calls the device something else. */
+export function clearDeviceLabel(storage: Pick<Storage, 'removeItem'> = localStorage): void {
+  storage.removeItem(STORAGE_KEY)
+}
+
 /** Kind of device for the list on the laptop; the names are those of `DeviceKind` on the server. */
 export type DeviceKind = 'Other' | 'Android' | 'IPhone' | 'IPad' | 'Windows' | 'Mac' | 'Linux'
 

@@ -9,7 +9,11 @@ namespace RunnersDesk.Server.Timing;
 /// True for the Android app. Its page does not come from the server, so it cannot use the cookie and keeps the key itself.
 /// </param>
 /// <param name="Kind">Name of a <see cref="DeviceKind"/>; anything else counts as <see cref="DeviceKind.Other"/>.</param>
-public sealed record JoinRequest(string? Code, Guid? DeviceId, bool KeyInBody, string? Kind);
+/// <param name="SameDeviceAs">
+/// Set by the Android app when a browser on the same phone opened it: the device id of that browser. Both then go by one
+/// number and name, so the laptop shows the phone once.
+/// </param>
+public sealed record JoinRequest(string? Code, Guid? DeviceId, bool KeyInBody, string? Kind, Guid? SameDeviceAs = null);
 
 /// <summary>What a device is called, so that it can show the same as the laptop.</summary>
 /// <param name="Number">Its number.</param>
@@ -75,7 +79,7 @@ internal static class DeviceAccessEndpoints
 
             // A number would be taken as a value of the enumeration; IsDefined sorts out the undefined ones.
             var kind = Enum.TryParse<DeviceKind>(request.Kind, out var named) && Enum.IsDefined(named) ? named : DeviceKind.Other;
-            if (await store.JoinAsync(request.Code, deviceId, kind, ct).ConfigureAwait(false) is not var (key, device))
+            if (await store.JoinAsync(request.Code, deviceId, kind, request.SameDeviceAs, ct).ConfigureAwait(false) is not var (key, device))
             {
                 TimingLog.JoinRefused(logger, deviceId);
                 // Not 401, which tells a device that its key is missing.
@@ -126,6 +130,7 @@ internal static class DeviceAccessEndpoints
             return Results.NoContent();
         });
 
+        // Ends the access of everything that goes by the number of this device, such as browser and app on one phone.
         app.MapDelete("/api/timing/devices/{deviceId:guid}", async (
             Guid deviceId, DeviceAccessStore store, IHubContext<TimingHub> hub, ILogger<TimingHub> logger, CancellationToken ct) =>
         {
