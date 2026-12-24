@@ -1,6 +1,6 @@
 # Handy per QR-Code verbinden
 
-Stand: 24.12.2026. Alle Fragen entschieden, Freigabe des Dokuments steht aus. **[E]** = vom Eigentümer entschieden, **[V]** = Vorschlag, **[O]** = offen.
+Stand: 24.12.2026. **[E]** = vom Eigentümer entschieden, **[V]** = Vorschlag, **[O]** = offen.
 
 ## Auf einen Blick
 
