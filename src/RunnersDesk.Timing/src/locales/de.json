@@ -14,6 +14,20 @@
     "offlineUnavailable": "Offline-Start nicht verfügbar",
     "newVersion": "Neue Version beim nächsten Öffnen"
   },
+  "about": {
+    "title": "Über RunnersDesk",
+    "version": "Version {version}",
+    "server": "Server: {version}",
+    "copyright": "© 2026 The RunnersDesk authors",
+    "licence": "Freie Software unter der Lizenz AGPL-3.0-or-later. Ohne jede Gewährleistung, siehe Lizenz.",
+    "brand": "Name und Logo von RunnersDesk sind nicht freigegeben.",
+    "source": "Quellcode ansehen",
+    "license": "Lizenztext",
+    "libraries": "Verwendete Bibliotheken",
+    "back": "Zurück",
+    "close": "Schließen",
+    "failed": "Der Text konnte nicht geladen werden. Bitte noch einmal versuchen."
+  },
   "backup": {
     "write": "Sicherungsdatei nicht geschrieben",
     "read": "Sicherungsdatei nicht lesbar"

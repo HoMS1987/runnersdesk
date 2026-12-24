@@ -16,6 +16,8 @@ for rid in win-x64 linux-x64; do
   for f in wwwroot/index.html wwwroot/t/index.html wwwroot/t/sw.js; do
     [ -f "$dir/app/$f" ] || { echo "::error::$name lacks app/$f." >&2; exit 1; }
   done
+  # The package brings .NET along, whose licence has to be passed on like that of every library ("Über RunnersDesk").
+  grep -q "Microsoft.NETCore.App.Runtime.$rid" "$dir/app/wwwroot/libraries.json" || { echo "::error::$name does not list .NET among its libraries." >&2; exit 1; }
   cp LICENSE LICENSING.md "$dir/"
   cp -r LICENSES "$dir/"
   if [ "$rid" = win-x64 ]; then

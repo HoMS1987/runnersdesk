@@ -61,6 +61,21 @@ public sealed class AppCorsTests
         AllowedOrigin(response).Should().Be(AppOrigin);
     }
 
+    // The app shows the version of the server in "Über RunnersDesk"; it has no access yet when somebody only looks.
+    [Fact]
+    public async Task Status_FromApp_CarriesAllowedOrigin()
+    {
+        using var factory = new ServerFactory();
+        using var client = factory.CreateClient();
+        using var request = new HttpRequestMessage(HttpMethod.Get, "/api/status");
+        request.Headers.Add("Origin", AppOrigin);
+
+        using var response = await client.SendAsync(request, TestContext.Current.CancellationToken);
+
+        response.EnsureSuccessStatusCode();
+        AllowedOrigin(response).Should().Be(AppOrigin);
+    }
+
     // Without the consent the app could not tell "no access" from "no connection".
     [Fact]
     public async Task Refusal_ForApp_CarriesAllowedOrigin()

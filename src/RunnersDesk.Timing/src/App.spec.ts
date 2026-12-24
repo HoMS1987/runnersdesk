@@ -415,6 +415,24 @@ describe('App', () => {
     }
   })
 
+  // The dialog lies above the page. What was tapped before must go out meanwhile, not only after closing.
+  it('keeps sending while the dialog about the program is open', async () => {
+    const behaviour: Behaviour = { offline: true }
+    stubServer(behaviour)
+    const a = await open()
+    expect(a.get('dialog').attributes('open')).toBeUndefined()
+    await tapButton(a)
+    await vi.waitFor(() => expect(a.get('li').text()).toContain('gespeichert'))
+
+    await a.get('header button[aria-label="Über RunnersDesk"]').trigger('click')
+    expect(a.get('dialog').attributes('open')).toBeDefined()
+    behaviour.offline = false
+    window.dispatchEvent(new Event('online'))
+
+    await vi.waitFor(() => expect(a.get('li').text()).toContain('übertragen'))
+    expect(a.get('dialog').attributes('open')).toBeDefined()
+  })
+
   // The backlog counts times the runner tapped; internal clock samples must not inflate it.
   it('counts only taps as offen, not clock samples', async () => {
     stubServer({ clock: true, upload: () => json({ stored: [], rejected: [] }) })
@@ -437,7 +455,7 @@ describe('App', () => {
   it('stores every one of several fast taps, newest first', async () => {
     stubServer({ offline: true })
     const a = await open()
-    const button = a.get('button')
+    const button = a.get('button.tap')
     await button.trigger('click')
     await button.trigger('click')
     await button.trigger('click')

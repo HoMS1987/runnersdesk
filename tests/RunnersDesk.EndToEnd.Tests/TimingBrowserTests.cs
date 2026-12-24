@@ -438,6 +438,113 @@ public sealed partial class TimingBrowserTests(BrowserFixture browser) : IClassF
         elsewhere.Should().BeEmpty();
     }
 
+    /// <summary>The dialog "Über RunnersDesk", which only exists for people while it is open.</summary>
+    private static ILocator AboutDialog(IPage page) => page.GetByRole(AriaRole.Dialog, new() { Name = "Über RunnersDesk" });
+
+    /// <summary>
+    /// Reads the licence and the libraries in the open dialog like a person does and ends on the list of libraries.
+    /// </summary>
+    /// <param name="dialog">The open dialog.</param>
+    /// <param name="library">A library to open.</param>
+    /// <param name="text">Part of the licence text that belongs to it.</param>
+    private static async Task ReadLicencesAsync(ILocator dialog, string library, string text)
+    {
+        await dialog.GetByRole(AriaRole.Button, new() { Name = "Lizenztext" }).ClickAsync();
+        await Expect(dialog).ToContainTextAsync("GNU AFFERO GENERAL PUBLIC LICENSE");
+        await Expect(dialog).ToContainTextAsync("END OF TERMS AND CONDITIONS");
+        await dialog.GetByRole(AriaRole.Button, new() { Name = "Zurück" }).ClickAsync();
+        await dialog.GetByRole(AriaRole.Button, new() { Name = "Verwendete Bibliotheken" }).ClickAsync();
+        var entry = dialog.Locator("details").Filter(new() { Has = dialog.Page.GetByText(library, new() { Exact = true }) });
+        await entry.Locator("summary").ClickAsync();
+        await Expect(entry).ToContainTextAsync(text);
+    }
+
+    // The AGPL wants every user to find licence and source code. Only the built page shows whether both files are delivered and
+    // whether the list holds what is shipped: the packages of page and server, but not the tools they are built with.
+    [Fact]
+    public async Task Admin_About_ShowsLicenceAndLibraries()
+    {
+        var (server, _) = await StartServerAsync();
+        var laptop = await (await NewContextAsync(new() { ViewportSize = new() { Width = 320, Height = 640 } })).NewPageAsync();
+        await laptop.GotoAsync(server.BaseAddress.ToString());
+        var opener = laptop.GetByRole(AriaRole.Button, new() { Name = "Über RunnersDesk" });
+        var dialog = AboutDialog(laptop);
+        await Expect(opener).ToBeVisibleAsync();
+        await Expect(dialog).ToBeHiddenAsync();
+
+        await opener.FocusAsync();
+        await laptop.Keyboard.PressAsync("Enter");
+        await Expect(dialog.GetByRole(AriaRole.Button, new() { Name = "Schließen" })).ToBeFocusedAsync();
+        await Expect(dialog.GetByRole(AriaRole.Link, new() { Name = "Quellcode ansehen" }))
+            .ToHaveAttributeAsync("href", new Regex("^https://.+[^/]$"));
+
+        await ReadLicencesAsync(dialog, "Serilog", "Apache License");
+        var libraries = await dialog.Locator("summary strong").AllTextContentsAsync();
+        libraries.Should().Contain(["vue-router", "@fontsource-variable/archivo", "Npgsql", "SQLitePCLRaw.lib.e_sqlite3"])
+            .And.NotContain(["vite", "Microsoft.EntityFrameworkCore.Design", "xunit.v3"]);
+        (await laptop.EvaluateAsync<int>("document.documentElement.scrollWidth")).Should().BeLessThanOrEqualTo(320);
+
+        await laptop.Keyboard.PressAsync("Escape");
+        await Expect(dialog).ToBeHiddenAsync();
+        await Expect(opener).ToBeFocusedAsync();
+    }
+
+    // At the finish line there may be no connection: the texts are on the phone, the version of the server is
+    // simply missing, and a time that waits goes out while the dialog is still open.
+    [Fact]
+    public async Task Phone_About_WorksOffline_AndDoesNotStopSending()
+    {
+        var (server, _) = await StartServerAsync();
+        var context = await NewContextAsync(new() { ViewportSize = new() { Width = 360, Height = 740 } });
+        var page = await OpenPhoneAsync(context, server);
+        var opener = page.GetByRole(AriaRole.Button, new() { Name = "Über RunnersDesk" });
+        var dialog = AboutDialog(page);
+        await Expect(dialog).ToBeHiddenAsync();
+        await context.SetOfflineAsync(true);
+        await TapButton(page).ClickAsync();
+        await Expect(Entries(page, "gespeichert")).ToHaveCountAsync(1);
+
+        await opener.ClickAsync();
+        await Expect(dialog).ToContainTextAsync("Version ");
+        await ReadLicencesAsync(dialog, "idb", "ISC License");
+        var libraries = await dialog.Locator("summary strong").AllTextContentsAsync();
+        // The page that was open had the texts already. After a reload they can only come from the service worker, provided that
+        // the browser's ordinary cache is empty; that one would hide a missing file here, but keeps nothing reliably.
+        await (await context.NewCDPSessionAsync(page)).SendAsync("Network.clearBrowserCache");
+        await page.ReloadAsync();
+        await opener.ClickAsync();
+        await ReadLicencesAsync(dialog, "idb", "ISC License");
+        await dialog.GetByRole(AriaRole.Button, new() { Name = "Zurück" }).ClickAsync();
+        await Expect(dialog).Not.ToContainTextAsync("Server: ");
+        await context.SetOfflineAsync(false);
+        await TimingApi.WaitForTapsAsync(server, 1);
+        await Expect(dialog).ToBeVisibleAsync();
+
+        // One tap next to it is enough, and that tap must not count as a time.
+        await page.Mouse.ClickAsync(180, 5);
+        await Expect(dialog).ToBeHiddenAsync();
+        await opener.ClickAsync();
+        await Expect(dialog).ToContainTextAsync(new Regex(@"Server: \d+\.\d+\.\d+"));
+        (await TimingApi.GetAsync(server)).Taps.Should().ContainSingle();
+
+        // The service worker is built separately, so its libraries are named by hand in vite.config.ts. Each part of
+        // Workbox leaves its name in the built file.
+        using var client = new HttpClient { BaseAddress = new Uri(server.BaseAddress, "t/") };
+        var worker = await client.GetStringAsync("sw.js", TestContext.Current.CancellationToken);
+        var workbox = await client.GetStringAsync(WorkboxFile().Match(worker).Value + ".js", TestContext.Current.CancellationToken);
+        var parts = WorkboxPart().Matches(workbox).Select(m => "workbox-" + m.Groups[1].Value).Distinct().ToList();
+        parts.Should().NotBeEmpty();
+        libraries.Should().Contain(parts);
+    }
+
+    /// <summary>Name of the file with Workbox, as the service worker loads it.</summary>
+    [GeneratedRegex("workbox-[0-9a-f]+")]
+    private static partial Regex WorkboxFile();
+
+    /// <summary>The mark of a part of Workbox in the built file.</summary>
+    [GeneratedRegex(@"workbox:([a-z-]+):\d")]
+    private static partial Regex WorkboxPart();
+
     // Design "Handy per QR-Code verbinden": the laptop shows the code, the phone joins, and disconnecting it neither
     // loses a time nor touches the second phone.
     [Fact]

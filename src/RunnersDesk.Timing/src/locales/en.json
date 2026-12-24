@@ -14,6 +14,20 @@
     "offlineUnavailable": "Cannot start offline",
     "newVersion": "New version the next time you open this"
   },
+  "about": {
+    "title": "About RunnersDesk",
+    "version": "Version {version}",
+    "server": "Server: {version}",
+    "copyright": "© 2026 The RunnersDesk authors",
+    "licence": "Free software under the licence AGPL-3.0-or-later. Without any warranty, see the licence.",
+    "brand": "The name and logo of RunnersDesk are not licensed.",
+    "source": "View source code",
+    "license": "Licence text",
+    "libraries": "Libraries used",
+    "back": "Back",
+    "close": "Close",
+    "failed": "The text could not be loaded. Please try again."
+  },
   "backup": {
     "write": "Backup file not written",
     "read": "Backup file not readable"

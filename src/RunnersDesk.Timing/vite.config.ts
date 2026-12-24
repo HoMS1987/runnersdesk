@@ -1,20 +1,24 @@
-import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import vue from '@vitejs/plugin-vue'
 import { VitePWA } from 'vite-plugin-pwa'
 import { defineConfig } from 'vitest/config'
+import { about, aboutFileNames } from '../../build/web/about.mts'
 
 // The server listens on port 5080 by default (setting server:port in runnersdesk.toml); during development Vite forwards API and SignalR calls to it.
 const server = 'http://localhost:5080'
 
-/** Version of all parts of RunnersDesk; Directory.Build.props is its only source (ADR 0023). */
-function readVersion(): string {
-  const props = readFileSync(new URL('../../Directory.Build.props', import.meta.url), 'utf8')
-  const prefix = /<VersionPrefix>\s*([^<\s]+)/.exec(props)?.[1]
-  if (!prefix) throw new Error('VersionPrefix is missing in Directory.Build.props')
-  const suffix = /<VersionSuffix>\s*([^<\s]+)/.exec(props)?.[1]
-  return suffix ? `${prefix}-${suffix}` : prefix
-}
+/**
+ * Packages whose code Vite does not see as an import: the parts of Workbox in the generated service worker, the loader
+ * around it, and the code that registers it. A browser test compares the parts of Workbox with the built file.
+ */
+const serviceWorkerPackages = [
+  'workbox-core',
+  'workbox-precaching',
+  'workbox-routing',
+  'workbox-strategies',
+  '@trickfilm400/rollup-plugin-off-main-thread',
+  'vite-plugin-pwa',
+]
 
 // The timing app for phones is served under /t/ (Spec 6.6), so asset URLs must start with it.
 // `vite build --mode app` builds the same page for the Android app (ADR 0018): relative asset URLs, because
@@ -22,10 +26,14 @@ function readVersion(): string {
 // its page inside the package and starts without the server anyway.
 export default defineConfig(({ mode }) => ({
   base: mode === 'app' ? './' : '/t/',
-  // For the log on the phone
-  define: { __APP_VERSION__: JSON.stringify(readVersion()) },
   plugins: [
     vue(),
+    // For the dialog "Über RunnersDesk"; the version also goes into the log on the phone.
+    about({
+      root: import.meta.dirname,
+      packages: mode === 'app' ? ['@capacitor/android'] : serviceWorkerPackages,
+      androidReport: mode === 'app' ? fileURLToPath(new URL('./android/app/build/reports/dependency-license/index.json', import.meta.url)) : undefined,
+    }),
     // Caches the app shell so the page opens without the server after the first visit (Spec 6.6).
     VitePWA({
       // 'prompt': a new version never replaces the running page; the app only shows a hint, because a
@@ -57,6 +65,8 @@ export default defineConfig(({ mode }) => ({
       base: '/t/',
       strategies: 'generateSW',
       workbox: {
+        // Licence and libraries must be readable without the server as well.
+        globPatterns: ['**/*.{js,css,html}', ...aboutFileNames],
         // Any page navigation under /t/ is answered with the cached shell, also when offline.
         navigateFallback: '/t/index.html',
         // API and SignalR calls must always reach the server and never receive the shell.

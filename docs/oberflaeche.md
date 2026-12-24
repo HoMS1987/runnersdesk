@@ -8,7 +8,7 @@ Stand: 24.12.2026. Anforderungen an Aufbau und Verhalten der Verwaltungsoberflä
 
 - Die Oberfläche ist schlicht und gut strukturiert, zeigt je nach Rolle nur, was gebraucht wird, und dreht sich um die
   geöffnete Veranstaltung **[E]** (Abschnitte „Grundsätze“ und „Aufbau“).
-- Ein „?“ erklärt jede Seite, und jede Oberfläche bekommt einen Dialog „Über RunnersDesk“ mit Version, Lizenz und Link
+- Ein „?“ erklärt jede Seite, und jede Oberfläche hat einen Dialog „Über RunnersDesk“ mit Version, Lizenz und Link
   zum Quellcode **[E]**.
 - Anzeige-Einstellungen gibt der Verein vor, jede Person kann abweichen; was Ergebnisse oder Daten betrifft, stellt nur
   der Verein ein **[E]**.
@@ -82,13 +82,18 @@ Auf dem Notebook klappen Details unter der angeklickten Zeile auf, statt die Lis
 - Das Handbuch ist ohne Internet verfügbar und öffnet sich an der passenden Stelle **[V]**.
 - Jede Oberfläche, also Laptop, Server und Zeitnahme am Handy, hat einen Dialog „Über RunnersDesk“ mit Version, Lizenz
   und einem Link zum Quellcode **[E]**, 21.12.2026. Die AGPL verlangt den Link für Nutzer, die die Software über das
-  Netz verwenden (`LICENSING.md`, ADR 0033). Er muss vor der ersten öffentlichen Version da sein.
+  Netz verwenden (`LICENSING.md`, ADR 0033). Eingebaut am 24.12.2026.
   Inhalt **[E]**, 22.12.2026: Logo und Name, Version, in der Zeitnahme zusätzlich die Version des Servers;
   „© 2026 The RunnersDesk authors“ wie in `LICENSING.md`; „Freie Software unter der Lizenz AGPL-3.0-or-later. Ohne
   jede Gewährleistung, siehe Lizenz.“; der Hinweis, dass Name und Logo nicht unter der Lizenz stehen; Knöpfe
   „Quellcode ansehen“ (Seite zur Version), „Lizenztext“ (mitgeliefert, auch offline) und „Verwendete Bibliotheken“
   (Liste mit Lizenzen, beim Bauen erzeugt). Er öffnet sich in der Zeitnahme über „ⓘ“ in der Kopfzeile, in der
   Verwaltung neben den Einstellungen, und nie von selbst **[V]**. Skizze im Artifact „RunnersDesk Oberfläche Skizzen“.
+- Einzelheiten zum Dialog „Über RunnersDesk“ **[V]**, 24.12.2026:
+  - Lizenztext und Bibliotheken öffnen sich im selben Dialog, mit „Zurück“. „Schließen“ ist in jeder Ansicht zu sehen, ein Tipp genügt.
+  - In der Zeitnahme läuft das Senden weiter, während der Dialog offen ist. Die Version des Servers fehlt einfach, wenn er nicht erreichbar ist.
+  - „Quellcode ansehen“ führt bei einem Release zum Tag dieser Version, bei jedem anderen Stand zum genauen Commit. Die Adresse steht nur in `Directory.Build.props` (`SourceCodeUrl`). Wer eine geänderte Fassung betreibt, trägt dort die eigene ein.
+  - Die Liste der Bibliotheken nennt nur, was ausgeliefert wird: in der Verwaltung die Pakete der Seite und des Servers, in der Zeitnahme die der Seite und in der Android-App auch deren Bibliotheken. Fehlt zu einer Bibliothek der Lizenztext, bricht der Bau ab.
 
 ## Verhalten
 

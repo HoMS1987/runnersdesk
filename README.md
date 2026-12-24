@@ -197,6 +197,7 @@ The steps are in `docs/specs/2026-12-21-android-prototyp-design.md`.
 
 To build the app page and copy it into the Android project locally, run `npm run android:sync` in
 `src/RunnersDesk.Timing`. Building the APK itself needs Java 21 and the Android SDK, so it is left to CI.
+The libraries of the Android project appear in "Über RunnersDesk" only after `./gradlew :app:checkLicense` and another `npm run android:sync`; CI does both.
 
 Settings live in `runnersdesk.toml` in the data directory (ADR 0024). While developing that is `.data/` in the
 repository, which Git ignores.
@@ -233,6 +234,8 @@ The code is licensed under the GNU Affero General Public License, version 3 or l
 for app stores. Documents and texts are licensed under CC BY-SA 4.0. The name and the logo are not licensed. See
 [LICENSING.md](LICENSING.md) for which part is under which terms, and [CONTRIBUTING.md](CONTRIBUTING.md) before you
 contribute.
+
+The dialog "Über RunnersDesk" in both interfaces shows the licence, the source code and the delivered libraries with their licences. The build creates the list (`build/web/about.mts`) from the packages that are already there, so it needs no internet. `npm run build` alone knows the packages of the server only after a `dotnet restore`. If a library brings no licence text, the build stops and names the file to add.
 
 ## Documents (German)
 

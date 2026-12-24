@@ -5,6 +5,9 @@
   color-scheme: light dark;
   --background: light-dark(#ffffff, #101218);
   --surface: light-dark(#eef0f6, #1a1e2b);
+  /* A dialog lies above the page, and in the dark a lighter ground shows that. Its buttons stand out from it. */
+  --raised: light-dark(#ffffff, #1a1e2b);
+  --raised-button: light-dark(#eef0f6, #28304f);
   --text: light-dark(#12151c, #f3f4f6);
   --muted: light-dark(#565d70, #a9b0c2);
   --line: light-dark(#d5d9e4, #313749);
