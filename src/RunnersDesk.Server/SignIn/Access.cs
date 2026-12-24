@@ -6,7 +6,7 @@ namespace RunnersDesk.Server.SignIn;
 /// <summary>Who may use an endpoint. Every endpoint needs one; without it nobody gets in.</summary>
 /// <param name="Audience">Who gets in.</param>
 /// <param name="Right">The right a signed-in person needs; only with <see cref="Audience.SignedIn"/> and
-/// <see cref="Audience.SignedInOrNewClub"/>.</param>
+/// <see cref="Audience.SignedInOrNoData"/>.</param>
 internal sealed record AccessRule(Audience Audience, Right? Right = null);
 
 /// <summary>Groups of visitors, each with more trust than the one before.</summary>
@@ -22,8 +22,8 @@ internal enum Audience
     /// <summary>Browsers somebody has signed in on before, and the laptop itself: whatever timing needs, but no names (A-113).</summary>
     KnownBrowser,
 
-    /// <summary>People who are signed in and have the right, and everyone as long as there is no club yet.</summary>
-    SignedInOrNewClub,
+    /// <summary>People who are signed in and have the right, and everyone as long as there are no data at all.</summary>
+    SignedInOrNoData,
 
     /// <summary>People who are signed in and have the right.</summary>
     SignedIn,
@@ -57,10 +57,10 @@ internal static class Access
     /// <summary>Lets signed-in people with a right use an endpoint.</summary>
     /// <param name="builder">The endpoint.</param>
     /// <param name="right">The right; null if being signed in is enough.</param>
-    /// <param name="orNewClub">Whether everyone may use it as long as there is no club and so nobody who could sign in.</param>
-    public static T AllowSignedIn<T>(this T builder, Right? right = null, bool orNewClub = false)
+    /// <param name="orNoData">Whether everyone may use it as long as there is nothing that could get lost.</param>
+    public static T AllowSignedIn<T>(this T builder, Right? right = null, bool orNoData = false)
         where T : IEndpointConventionBuilder =>
-        builder.With(new(orNewClub ? Audience.SignedInOrNewClub : Audience.SignedIn, right));
+        builder.With(new(orNoData ? Audience.SignedInOrNoData : Audience.SignedIn, right));
 
     /// <summary>Finds out who sent a request and refuses it if the endpoint is not for that visitor.</summary>
     /// <remarks>
@@ -102,7 +102,7 @@ internal static class Access
             Audience.Everyone => true,
             Audience.KnownBrowser => visitor.IsKnown,
             Audience.SignedIn => signedIn,
-            Audience.SignedInOrNewClub => signedIn || !await HasClubAsync(http).ConfigureAwait(false),
+            Audience.SignedInOrNoData => signedIn || !await HasDataAsync(http).ConfigureAwait(false),
             _ => false,
         };
         return allowed ? null
@@ -127,7 +127,7 @@ internal static class Access
         return visitor;
     }
 
-    private static Task<bool> HasClubAsync(HttpContext http) => InDatabaseAsync(http, a => a.HasClubAsync(http.RequestAborted));
+    private static Task<bool> HasDataAsync(HttpContext http) => InDatabaseAsync(http, a => a.HasDataAsync(http.RequestAborted));
 
     private static async Task<bool> InDatabaseAsync(HttpContext http, Func<Accounts, Task<bool>> question)
     {

@@ -5,16 +5,23 @@
     "toOverview": "RunnersDesk, zur Übersicht",
     "devices": "Kein Gerät verbunden | {count} Gerät verbunden | {count} Geräte verbunden",
     "time": "{time} Uhr",
-    "toDark": "Zur dunklen Ansicht wechseln",
-    "toLight": "Zur hellen Ansicht wechseln",
+    "toDark": "Dunkles Design",
+    "toLight": "Helles Design",
     "help": "Hilfe zu dieser Seite",
     "close": "Schließen",
     "settings": "Einstellungen",
-    "about": "Über",
     "backedUp": "Gesichert {when}",
     "noBackup": "Noch nicht gesichert",
     "backupFailed": "Sicherung fehlgeschlagen",
-    "closeMessage": "Meldung schließen"
+    "closeMessage": "Meldung schließen",
+    "menu": "Menü",
+    "lock": "Sperren",
+    "locked": "Gesperrt.",
+    "lockedHint": "Zeiten laufen weiter, Namen sind ausgeblendet.",
+    "unlock": "Entsperren",
+    "lockFailed": "Das hat nicht geklappt, dieser Computer ist noch offen. Bitte noch einmal versuchen.",
+    "signOut": "Abmelden",
+    "cancel": "Abbrechen"
   },
   "about": {
     "title": "Über RunnersDesk",
@@ -45,6 +52,15 @@
     "retention": {
       "title": "Aufbewahrung",
       "help": "Alte Sicherungen löscht das Programm von selbst. Die Vorgaben passen für die meisten Vereine, du musst hier nichts ändern. Bedenke: Was du löschst, steht noch so lange in den Sicherungen, wie sie aufgehoben werden."
+    },
+    "setup": {
+      "title": "Willkommen"
+    },
+    "signIn": {
+      "title": "Anmelden"
+    },
+    "recovery": {
+      "title": "Schlüssel für den Notfall"
     }
   },
   "overview": {
@@ -117,12 +133,14 @@
       "title": "Stand „{name}“ wiederherstellen?",
       "lost": "Was danach geändert wurde, ist dann nicht mehr zu sehen. Vorher wird der aktuelle Stand gesichert, du kannst also zurück.",
       "devices": "Zeiten, die danach genommen wurden, senden die Geräte von selbst noch einmal. Geräte, die erst danach verbunden wurden, müssen den QR-Code neu scannen.",
-      "cancel": "Abbrechen"
+      "cancel": "Abbrechen",
+      "users": "Danach meldest du dich neu an. Es gelten die Benutzer und Passwörter vom Tag der Sicherung."
     },
     "done": {
       "backup": "Gesichert und geprüft.",
       "copy": "Auf {drive} kopiert und geprüft. Bewahre den Stick getrennt vom Computer auf.",
-      "restore": "Stand „{name}“ ist wiederhergestellt."
+      "restore": "Stand „{name}“ ist wiederhergestellt. Es gelten die Passwörter vom Tag der Sicherung.",
+      "restoreHere": "Stand „{name}“ ist wiederhergestellt. Melde dich mit einem Passwort vom Tag der Sicherung an."
     },
     "failed": {
       "backup": "Die Sicherung ist fehlgeschlagen. Vielleicht ist die Festplatte voll.",
@@ -224,5 +242,62 @@
       "deviceClock": "Geräteuhr",
       "received": "Empfangen"
     }
+  },
+  "tasks": {
+    "Administration": "Vereinsverwaltung"
+  },
+  "signIn": {
+    "user": "Benutzername",
+    "password": "Passwort",
+    "action": "Anmelden",
+    "busy": "Einen Moment …",
+    "wrong": "Benutzername oder Passwort stimmt nicht.",
+    "wrongPassword": "Das Passwort stimmt nicht.",
+    "failed": "Die Anmeldung hat nicht geklappt. Ist der Server erreichbar?",
+    "exposed": "Diese Verbindung ist nicht verschlüsselt. Wer im selben WLAN ist, könnte das Passwort mitlesen. Sicher ist es direkt an dem Computer, auf dem RunnersDesk läuft.",
+    "phones": "Verbundene Handys nehmen auch ohne Anmeldung weiter Zeiten."
+  },
+  "setup": {
+    "step": "Schritt {step} von 2",
+    "lead": "Lege deinen Verein an. Das dauert zwei Minuten.",
+    "club": "Name des Vereins",
+    "userHint": "Damit meldest du dich an. Vorname oder Aufgabe genügt.",
+    "hide": "Verbergen",
+    "show": "Anzeigen",
+    "tip": "Tipp: Nimm vier bis fünf Wörter. Mindestens {minimum} Zeichen.",
+    "tooShort": "Zu kurz.",
+    "strength": {
+      "weak": "Schwach.",
+      "medium": "Mittel.",
+      "good": "Gut.",
+      "veryGood": "Sehr gut."
+    },
+    "next": "Weiter",
+    "busy": "Einen Moment …",
+    "restore": "Aus Sicherung wiederherstellen …",
+    "restoredWithoutClub": "Stand „{name}“ ist wiederhergestellt. Er stammt von vor der Anmeldung, lege deshalb noch den Verein an.",
+    "restoreFailed": "Das Wiederherstellen ist fehlgeschlagen. Bitte noch einmal versuchen.",
+    "failed": "Das hat nicht geklappt. Ist der Server erreichbar?",
+    "refused": {
+      "TooShort": "Das Passwort ist zu kurz. Es braucht mindestens {minimum} Zeichen.",
+      "TooLong": "Das Passwort ist zu lang. Erlaubt sind 256 Zeichen.",
+      "Common": "Dieses Passwort wird sehr oft benutzt oder ist dein Name. Bitte wähle ein anderes."
+    }
+  },
+  "recovery": {
+    "lead": "Ist kein Passwort mehr bekannt, kommt ihr nur damit an die Namen. Bewahrt ihn bei den Vereinsunterlagen auf, nicht am Computer.",
+    "print": "Drucken",
+    "save": "Als Datei speichern",
+    "last": "Zur Kontrolle: die letzten fünf Zeichen",
+    "lastHint": "So ist sicher, dass der Schlüssel auf Papier steht.",
+    "done": "Fertig",
+    "retry": "Noch einmal versuchen",
+    "wrong": "Das sind nicht die letzten fünf Zeichen. Schau bitte auf dem Ausdruck nach. Er gilt nur, solange diese Seite offen ist.",
+    "failed": "Das hat nicht geklappt. Bitte noch einmal versuchen.",
+    "loadFailed": "Der Schlüssel konnte nicht erstellt werden.",
+    "fileName": "runnersdesk-notfallschluessel.txt",
+    "sheetTitle": "RunnersDesk: Schlüssel für den Notfall, {club}",
+    "sheetUse": "Damit lassen sich die Namen in RunnersDesk öffnen, wenn niemand im Verein mehr ein Passwort weiß.",
+    "sheetKeep": "Wie einen Haustürschlüssel aufbewahren: bei den Vereinsunterlagen, nicht am Computer. Frühere Schlüssel sind ungültig."
   }
 }

@@ -29,6 +29,14 @@ internal sealed class Accounts(
     /// <param name="cancellationToken">Cancels the request.</param>
     public Task<bool> HasClubAsync(CancellationToken cancellationToken) => db.Clubs.AnyAsync(cancellationToken);
 
+    /// <summary>Whether there is anything a restored backup would replace.</summary>
+    /// <remarks>Without a club there can still be devices and times, from a version without a sign-in.</remarks>
+    /// <param name="cancellationToken">Cancels the request.</param>
+    public async Task<bool> HasDataAsync(CancellationToken cancellationToken) =>
+        await HasClubAsync(cancellationToken).ConfigureAwait(false)
+        || await db.Devices.AnyAsync(cancellationToken).ConfigureAwait(false)
+        || await db.Events.AnyAsync(cancellationToken).ConfigureAwait(false);
+
     /// <summary>The club, and whether it has only one user, who then need not type a name; null before the setup.</summary>
     /// <param name="cancellationToken">Cancels the request.</param>
     public async Task<(Club Club, bool HasOneUser)?> FindClubAsync(CancellationToken cancellationToken)

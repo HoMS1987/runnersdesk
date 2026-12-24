@@ -4,25 +4,29 @@ import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import AppIcon from '../AppIcon.vue'
 import { useBackups, useWhen } from '../backups'
+import { useSession } from '../session'
 import { useTiming } from '../timing'
 
 const { t } = useI18n()
 const { overview: timing } = useTiming()
 const { overview: backups, loadFailed: backupsUnknown } = useBackups()
 const { when } = useWhen()
+const { can } = useSession()
 
 /** What is to do, the most urgent first. */
 const tasks = computed(() => {
   const found = []
-  if (backups.value?.failed) found.push({ key: 'backupFailed', to: '/settings/backup' })
+  // Only for people who can do something about it.
+  const mine = can('ManageBackups') ? backups.value : null
+  if (mine?.failed) found.push({ key: 'backupFailed', to: '/settings/backup' })
   // Without a device no times can arrive.
   if (timing.value && !timing.value.devices.some((device) => device.connected)) found.push({ key: 'noDevice', to: '/timing' })
-  if (backups.value?.copyDue) found.push({ key: backups.value.copiedAt ? 'copyOld' : 'copyMissing', to: '/settings/backup' })
+  if (mine?.copyDue) found.push({ key: mine.copiedAt ? 'copyOld' : 'copyMissing', to: '/settings/backup' })
   return found
 })
 
 /** "Nothing to do" is only true once everything has been asked. */
-const known = computed(() => timing.value && (backups.value || backupsUnknown.value))
+const known = computed(() => timing.value && (backups.value || backupsUnknown.value || !can('SeeBackups')))
 </script>
 
 <template>

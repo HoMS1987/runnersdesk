@@ -164,8 +164,8 @@ internal static class BackupEndpoints
                 : Results.NotFound())
             // A backup can be larger than the 30 MB a request may have otherwise.
             .WithMetadata(new DisableRequestSizeLimitAttribute())
-            // A new laptop starts with the backup of the old one, and there is nothing yet that could be overwritten.
-            .AllowSignedIn(Right.ManageBackups, orNewClub: true);
+            // A new laptop starts with the backup of the old one.
+            .AllowSignedIn(Right.ManageBackups, orNoData: true);
     }
 
     private static void MapLimits(WebApplication app, ResilientTomlConfigurationProvider settingsFile)

@@ -1,5 +1,6 @@
 using System.Data.Common;
 using Microsoft.AspNetCore.SignalR;
+using RunnersDesk.Server.Backup;
 using RunnersDesk.Server.Data;
 using RunnersDesk.Server.Encryption;
 using RunnersDesk.Server.Timing;
@@ -32,9 +33,10 @@ public enum SignInState
 /// <param name="AsksForName">Whether signing in needs a name, because the club has several users.</param>
 /// <param name="MinimumPasswordLength">Fewest characters of a new password.</param>
 /// <param name="PasswordIsExposed">Whether others in the network could read a password that is typed now.</param>
+/// <param name="CanRestore">Whether a backup can be restored without a sign-in, on a new computer.</param>
 public sealed record SessionView(
     SignInState State, string? Club, string? User, IReadOnlyList<string> Tasks, IReadOnlyList<Right> Rights, bool NeedsRecoveryKey,
-    bool AsksForName, int MinimumPasswordLength, bool PasswordIsExposed);
+    bool AsksForName, int MinimumPasswordLength, bool PasswordIsExposed, bool CanRestore);
 
 /// <summary>Body of POST /api/setup.</summary>
 /// <param name="Club">Name of the club.</param>
@@ -205,13 +207,15 @@ internal static class SignInEndpoints
             return new(
                 SignInState.SignedIn, session.ClubName, session.UserName, session.Tasks, [.. session.Rights],
                 session.Rights.Contains(Right.ManageBackups) && await LacksRecoveryKeyAsync(accounts, cancellationToken).ConfigureAwait(false),
-                false, mode.MinimumPasswordLength, exposed);
+                false, mode.MinimumPasswordLength, exposed, CanRestore: false);
         }
 
         var found = await accounts.FindClubAsync(cancellationToken).ConfigureAwait(false);
         return new(
             found is null ? SignInState.NewClub : visitor.IsKnown ? SignInState.Locked : SignInState.SignedOut,
-            found?.Club.Name, null, [], [], false, found is { HasOneUser: false }, mode.MinimumPasswordLength, exposed);
+            found?.Club.Name, null, [], [], false, found is { HasOneUser: false }, mode.MinimumPasswordLength, exposed,
+            // With PostgreSQL there are no backups of our own.
+            http.RequestServices.GetService<Backups>() is not null && !await accounts.HasDataAsync(cancellationToken).ConfigureAwait(false));
     }
 
     private static async Task<bool> LacksRecoveryKeyAsync(Accounts accounts, CancellationToken cancellationToken)

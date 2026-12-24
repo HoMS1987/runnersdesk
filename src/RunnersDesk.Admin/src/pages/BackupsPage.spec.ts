@@ -1,8 +1,9 @@
-import { flushPromises, mount } from '@vue/test-utils'
+import { config, flushPromises, mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { defineComponent, h, ref } from 'vue'
 import { provideBackups } from '../backups'
 import { markRuns } from '../mark'
+import { sessionKey, type Session } from '../session'
 import { provideTiming } from '../timing'
 import BackupsPage from './BackupsPage.vue'
 
@@ -25,13 +26,16 @@ const json = (body: unknown, status = 200) => new Response(JSON.stringify(body),
 async function open() {
   const frame = defineComponent(() => {
     provideTiming(() => ({ on: () => {}, onreconnected: () => {}, onclose: () => {}, start: () => Promise.resolve(), stop: () => Promise.resolve() }))
-    provideBackups()
+    provideBackups(() => true)
     return () => h(BackupsPage)
   })
   const page = mount(frame, { attachTo: document.body })
   await flushPromises()
   return page
 }
+
+/** The message that outlives the page, from the session every test gets. */
+const useNotice = () => (config.global.provide as Record<symbol, Session>)[sessionKey as symbol].notice
 
 type Page = Awaited<ReturnType<typeof open>>
 
@@ -182,7 +186,8 @@ describe('BackupsPage', () => {
     await flushPromises()
 
     expect(sent).toEqual([['POST', '/api/backups/restore', { name: yesterday.name }]])
-    expect(page.get('[role="status"]').text()).toBe('Stand „gestern, 18:42“ ist wiederhergestellt.')
+    // Outside this page, because the page goes away with the session.
+    expect(useNotice().value).toBe('Stand „gestern, 18:42“ ist wiederhergestellt. Es gelten die Passwörter vom Tag der Sicherung.')
   })
 
   // The browser tells that a dialog was closed only some time after Escape. Who opens it again before that must not end up with

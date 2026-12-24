@@ -46,7 +46,7 @@ public sealed class AccessTests : IDisposable
         ["GET /api/backups/{name}"] = "SignedIn ManageBackups",
         ["POST /api/backups/copy"] = "SignedIn ManageBackups",
         ["POST /api/backups/restore"] = "SignedIn ManageBackups",
-        ["PUT /api/backups/restore"] = "SignedInOrNewClub ManageBackups",
+        ["PUT /api/backups/restore"] = "SignedInOrNoData ManageBackups",
         ["GET /api/backups/limits"] = "SignedIn ManageBackups",
         ["PUT /api/backups/limits"] = "SignedIn ManageBackups",
         ["POST /api/recovery-key"] = "SignedIn ManageBackups",
@@ -210,6 +210,19 @@ public sealed class AccessTests : IDisposable
         await laptop.SignInAsync();
         (await RestoreAsync(laptop, file)).Should().Be(HttpStatusCode.NoContent);
         (await laptop.GetStateAsync()).Should().Be("SignedOut", "the backup does not know this browser, and its users may be others");
+    }
+
+    // An installation from before the sign-in has no club yet, but times that a stranger must not replace.
+    [Fact]
+    public async Task Restore_WithTimesButNoClub_NeedsASignIn()
+    {
+        using var laptop = _factory.CreateClient();
+        await laptop.JoinAsync();
+
+        (await RestoreAsync(laptop, [])).Should().Be(HttpStatusCode.Unauthorized);
+
+        (await laptop.GetStateAsync()).Should().Be("NewClub");
+        (await laptop.GetStringAsync(new Uri("/api/session", UriKind.Relative), Token)).Should().Contain("\"canRestore\":false");
     }
 
     // Damaged is when restoring is needed most.

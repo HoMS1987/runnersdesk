@@ -20,7 +20,7 @@ async function open(answer: object = limits, reply: () => Response = () => new R
       : json({ supported: true, backups: [{ name: 'a', createdAt: 2, size: 2_400_000 }, { name: 'b', createdAt: 1, size: 1_100_000 }], drives: [] })
   }))
   const page = mount(defineComponent(() => {
-    provideBackups()
+    provideBackups(() => true)
     return () => h(RetentionPage)
   }))
   await flushPromises()

@@ -6,6 +6,7 @@ using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.Mvc.Testing.Handlers;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Time.Testing;
 using RunnersDesk.Server.Data;
@@ -36,7 +37,7 @@ public abstract class SignInTests : IAsyncLifetime
 
     private sealed record Answer(
         string State, string? Club, string? User, List<string> Tasks, List<string> Rights, bool NeedsRecoveryKey, bool AsksForName,
-        int MinimumPasswordLength, bool PasswordIsExposed);
+        int MinimumPasswordLength, bool PasswordIsExposed, bool CanRestore = false);
 
     private sealed record KeyAnswer(string Key);
 
@@ -66,7 +67,8 @@ public abstract class SignInTests : IAsyncLifetime
     public async Task Setup_CreatesTheClubAndSignsTheFirstPersonIn()
     {
         using var laptop = _server.CreateClient();
-        (await ViewAsync(laptop)).Should().BeEquivalentTo(new Answer("NewClub", null, null, [], [], false, false, 8, false));
+        (await ViewAsync(laptop)).Should().BeEquivalentTo(new Answer(
+            "NewClub", null, null, [], [], false, false, 8, false, DatabaseSetup.IsSqlite(_server.Services.GetRequiredService<IConfiguration>())));
 
         await laptop.SetUpClubAsync();
 
@@ -236,6 +238,35 @@ public abstract class SignInTests : IAsyncLifetime
         (await tablet.GetStateAsync()).Should().Be("Locked");
     }
 
+    [Fact]
+    public async Task SignOut_MakesTheOldCookieWorthless()
+    {
+        using var laptop = await _server.CreateClient().SetUpClubAsync();
+        var cookies = new CookieContainer();
+        using var tablet = CreateBrowser(cookies);
+        await tablet.SignInAsync();
+        var known = cookies.GetCookies(_server.Server.BaseAddress)[SignInCookies.KnownBrowser]!.Value;
+        await DeleteAsync(tablet, "/api/known-browser");
+
+        cookies.Add(_server.Server.BaseAddress, new Cookie(SignInCookies.KnownBrowser, known));
+
+        (await tablet.GetStateAsync()).Should().Be("SignedOut");
+    }
+
+    // A browser may drop one cookie and keep the other. Who is signed in must not lose the times over that.
+    [Fact]
+    public async Task SignedIn_WithoutTheCookieOfTheBrowser_StillSeesTimes()
+    {
+        using var laptop = await _server.CreateClient().SetUpClubAsync();
+        var cookies = new CookieContainer();
+        using var tablet = CreateBrowser(cookies);
+        await tablet.SignInAsync();
+
+        cookies.GetCookies(_server.Server.BaseAddress)[SignInCookies.KnownBrowser]!.Expired = true;
+
+        (await GetStatusAsync(tablet, "/api/timing/events")).Should().Be(HttpStatusCode.OK);
+    }
+
     // The keys to the names are only in memory. Taking times must go on anyway (A-113).
     [Fact]
     public async Task Restart_LocksKnownComputers()
@@ -265,7 +296,9 @@ public abstract class SignInTests : IAsyncLifetime
             (await laptop.GetStateAsync()).Should().Be("SignedIn", "the page is still open");
         }
 
-        _clock.Advance(TimeSpan.FromHours(12) + TimeSpan.FromMinutes(1));
+        _clock.Advance(TimeSpan.FromHours(12));
+        // In a step of its own, so that the cleaning up every ten minutes has not removed the session already.
+        _clock.Advance(TimeSpan.FromMinutes(1));
 
         (await laptop.GetStateAsync()).Should().Be("Locked");
     }
@@ -346,12 +379,31 @@ public abstract class SignInTests : IAsyncLifetime
         (await ConfirmAsync(laptop, LastOf(lost))).Should().Be(HttpStatusCode.UnprocessableEntity);
         (await ConfirmAsync(laptop, "")).Should().Be(HttpStatusCode.UnprocessableEntity);
         (await ViewAsync(laptop)).NeedsRecoveryKey.Should().BeTrue();
-        // As people type it: small letters, spaces, and an O for a zero.
-        (await ConfirmAsync(laptop, " " + LastOf(key).ToLowerInvariant().Replace('0', 'o') + " ")).Should().Be(HttpStatusCode.NoContent);
+        // As people type it: small letters and spaces.
+        (await ConfirmAsync(laptop, " " + LastOf(key).ToLowerInvariant() + " ")).Should().Be(HttpStatusCode.NoContent);
 
         (await ViewAsync(laptop)).NeedsRecoveryKey.Should().BeFalse();
         (await OpensAsync(key)).Should().BeTrue();
         (await OpensAsync(lost)).Should().BeFalse();
+    }
+
+    // The key has neither O nor I nor L, because they look like digits on paper.
+    [Theory]
+    [InlineData('0', 'O')]
+    [InlineData('1', 'I')]
+    [InlineData('1', 'l')]
+    public async Task RecoveryKey_AcceptsLettersThatLookLikeDigits(char printed, char typed)
+    {
+        using var laptop = await _server.CreateClient().SetUpClubAsync();
+        string last;
+        do
+        {
+            // One key in seven ends with such a digit.
+            last = LastOf(await CreateRecoveryKeyAsync(laptop));
+        }
+        while (!last.Contains(printed));
+
+        (await ConfirmAsync(laptop, last.Replace(printed, typed))).Should().Be(HttpStatusCode.NoContent);
     }
 
     [Fact]
