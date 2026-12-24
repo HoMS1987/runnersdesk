@@ -4,7 +4,7 @@ Stand: 24.12.2026. **[E]** = vom Eigentümer entschieden, **[V]** = Vorschlag, *
 
 ## Auf einen Blick
 
-- Das ist ein Entwurf. Gebaut wird erst nach der Freigabe des Eigentümers; fünf Fragen sind offen (letzter Abschnitt).
+- Der Eigentümer findet den Entwurf gut (24.12.2026). Gebaut wird, sobald die fünf Fragen im letzten Abschnitt beantwortet sind.
 - Beim ersten Start legt der Verein seinen Namen, die erste Person und ein Passwort an und druckt einen Schlüssel für den Notfall.
 - Wer nicht angemeldet ist, sieht nur die Anmeldeseite. Sicherungen, Einstellungen und der QR-Code sind damit geschützt.
 - Ein Computer, an dem sich schon jemand angemeldet hat, bleibt bekannt: Ist er gesperrt, läuft die Zeitnahme weiter, nur die Namen fehlen.
@@ -34,7 +34,7 @@ Umgesetzt werden damit A-81, A-82, A-84, A-112, A-113, A-115 und A-117. Das Verf
 │ Willkommen                   Schritt 1 von 2 │   │ Schlüssel für den Notfall    Schritt 2 von 2 │
 │                                              │   │                                              │
 │ Name des Vereins  [ SV Musterdorf         ]  │   │       7KQ2 M9XD 4HTR 0PWN                    │
-│ Dein Name         [ Alex                  ]  │   │       C3VB 6ZFG 1JYE 5SA8 K                  │
+│ Benutzername      [ Alex                  ]  │   │       C3VB 6ZFG 1JYE 5SA8 K                  │
 │ Passwort          [ läufer mögen warmen t ]  │   │                                              │
 │                   ■■■□ Gut                   │   │ [ Drucken ]  [ Als Datei speichern ]         │
 │                                              │   │ Die letzten fünf Zeichen: [       ]          │
@@ -42,7 +42,7 @@ Umgesetzt werden damit A-81, A-82, A-84, A-112, A-113, A-115 und A-117. Das Verf
 └──────────────────────────────────────────────┘   └──────────────────────────────────────────────┘
 ```
 
-- **Dein Name:** Der Vorname oder eine Aufgabe wie „Meldestelle“ genügt. Der Name steht lesbar in der Datenbank, weil er vor dem Anmelden gebraucht wird.
+- **Benutzername:** So heißt das Feld überall **[E]**, 24.12.2026. Der Vorname oder eine Aufgabe wie „Meldestelle“ genügt. Er steht lesbar in der Datenbank, weil das Programm ihn vor dem Anmelden braucht.
 - **Passwort:** Es ist beim Festlegen sichtbar und lässt sich verbergen **[V]**. Das erspart das zweite Eintippen. Darunter stehen Stärke und Tipp (A-112).
 - **Notfallschlüssel:** Er öffnet die Namen, wenn niemand mehr ein Passwort weiß. Erst wer die letzten fünf Zeichen eintippt, kommt weiter **[V]**. Bricht jemand vorher ab, zeigt der nächste Besuch einen neuen Schlüssel.
 - **Neuer Laptop:** „Aus Sicherung wiederherstellen“ steht gleich auf der ersten Seite. Danach gelten die Benutzer und Passwörter vom Tag der Sicherung.
@@ -50,9 +50,9 @@ Umgesetzt werden damit A-81, A-82, A-84, A-112, A-113, A-115 und A-117. Das Verf
 
 ### Anmelden
 
-Name und Passwort eingeben, fertig. Gibt es nur eine Person, entfällt das Feld für den Namen; das ist der Fall „gemeinsame Anmeldung“ am Laptop (A-82). Der Browser merkt sich den zuletzt benutzten Namen.
+Benutzername und Passwort eingeben, fertig. Gibt es nur eine Person, entfällt das Feld für den Benutzernamen; das ist der Fall „gemeinsame Anmeldung“ am Laptop (A-82). Der Browser merkt sich den zuletzt verwendeten.
 
-Ist das Passwort falsch, steht da nur „Name oder Passwort stimmt nicht“. Niemand wird gesperrt, sonst könnte ein Fremder den Verein aussperren. Stattdessen dauert jeder weitere Versuch von derselben Adresse länger **[V]**.
+Ist das Passwort falsch, steht da nur „Benutzername oder Passwort stimmt nicht“. Niemand wird gesperrt, sonst könnte ein Fremder den Verein aussperren. Stattdessen dauert jeder weitere Versuch von derselben Adresse länger **[V]**.
 
 „Passwort vergessen?“ erklärt zwei Wege: Die Vereinsverwaltung schickt einen neuen Link, oder man gibt den Notfallschlüssel ein und wählt ein neues Passwort. Danach gibt es einen neuen Notfallschlüssel zum Ausdrucken.
 
@@ -75,7 +75,7 @@ Ein Klick auf „Sperren“ in der Kopfzeile genügt (A-117). Entsperren kann je
 
 Die Seite steht in den Einstellungen im Bereich „Benutzer“ und ist nur für die Vereinsverwaltung da.
 
-- **Einladen:** Name und Aufgaben wählen, dann erscheint ein Link mit QR-Code. Er gilt einmal und sieben Tage. Sitzt die Person daneben, öffnet „Hier festlegen“ dieselbe Seite gleich am Laptop **[V]**.
+- **Einladen:** Benutzername und Aufgaben wählen, dann erscheint ein Link mit QR-Code. Er gilt einmal und sieben Tage. Sitzt die Person daneben, öffnet „Hier festlegen“ dieselbe Seite gleich am Laptop **[V]**.
 - **Aufgaben** sind Vereinsverwaltung, Meldestelle, Zeitnahme und Auswertung, auch mehrere zugleich. Zunächst unterscheidet das Programm nur zwischen Vereinsverwaltung und allen anderen, weil es die übrigen Seiten noch nicht gibt.
 - **Entfernen** beendet den Zugang sofort. Die letzte Person mit Vereinsverwaltung lässt sich nicht entfernen.
 - **Hinweis:** Verwaltet nur eine Person den Verein, rät die Seite zu einer zweiten.
@@ -118,7 +118,7 @@ Die Seite steht in den Einstellungen im Bereich „Benutzer“ und ist nur für 
 | Variante | Warum nicht |
 |---|---|
 | Gesperrt heißt: nur die Anmeldeseite | widerspricht A-113, am Lauftag könnte ein vergessenes Passwort die Zeitnahme aufhalten |
-| Liste aller Namen auf der Anmeldeseite | bequemer, zeigt aber jedem im Netz, wer mitarbeitet |
+| Liste aller Benutzernamen auf der Anmeldeseite | bequemer, zeigt aber jedem im Netz, wer mitarbeitet |
 | Datenschlüssel nach dem Neustart automatisch öffnen | dafür müsste er lesbar auf der Festplatte liegen, die Verschlüsselung wäre wertlos |
 | Fertige Benutzerverwaltung (ASP.NET Core Identity) | speichert einen eigenen Passwort-Hash neben der Hülle und kennt keinen Datenschlüssel; wir bräuchten nur einen kleinen Teil davon |
 
