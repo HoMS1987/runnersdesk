@@ -93,13 +93,6 @@ jobs:
           cache: npm
           cache-dependency-path: src/*/package-lock.json
 
-      - name: Keep NuGet packages between runs
-        uses: actions/cache@v6
-        with:
-          path: ~/.nuget/packages
-          key: nuget-build-${{ hashFiles('**/*.csproj', 'Directory.*.props', 'global.json') }}
-          restore-keys: nuget-build-
-
       - name: Install interface dependencies
         run: |
           npm ci --prefix src/RunnersDesk.Admin
@@ -243,14 +236,6 @@ jobs:
           node-version: 24
           cache: npm
           cache-dependency-path: src/*/package-lock.json
-
-      - name: Keep NuGet packages between runs
-        # Apart from the build job: the packages of the server for Windows and Linux bring the .NET runtime along.
-        uses: actions/cache@v6
-        with:
-          path: ~/.nuget/packages
-          key: nuget-package-${{ hashFiles('**/*.csproj', 'Directory.*.props', 'global.json') }}
-          restore-keys: nuget-package-
 
       - name: Test the choice of release text
         run: bash build/release/release-notes.test.sh
