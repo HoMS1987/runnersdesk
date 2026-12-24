@@ -70,7 +70,7 @@ async function open(address = '/') {
   history.replace(address)
   const router = createAppRouter(history)
   const messages: Record<string, () => void> = {}
-  const hub = { on: (name: string, handler: () => void) => { messages[name] = handler }, onreconnected: () => {}, onclose: () => {}, start: () => Promise.resolve(), stop: () => Promise.resolve() }
+  const hub = { on: (name: string, handler: () => void) => { messages[name] = handler }, onreconnected: (handler: () => void) => { messages.reconnected = handler }, onclose: (handler: () => void) => { messages.closed = handler }, start: () => Promise.resolve(), stop: () => Promise.resolve() }
   const app = mount(App, { props: { connect: () => hub }, global: { plugins: [router] }, attachTo: document.body })
   await flushPromises()
   return { app, router, messages }
@@ -518,6 +518,20 @@ describe('App, signing in', () => {
 
     messages[message]()
     await vi.advanceTimersByTimeAsync(1000)
+    await flushPromises()
+
+    expect(app.find('.locked').exists()).toBe(true)
+  })
+
+  // A restarted server has forgotten who was signed in. Which way the page finds back to it depends on the moment: the
+  // connection comes back by itself, or it is closed for good and started anew after five seconds.
+  it.each([['reconnected', 0], ['closed', 5000]])('notices a restart of the server (connection %s)', async (event, wait) => {
+    stubServer()
+    const { app, messages } = await open()
+    current = without('Locked')
+
+    messages[event]()
+    await vi.advanceTimersByTimeAsync(wait)
     await flushPromises()
 
     expect(app.find('.locked').exists()).toBe(true)
