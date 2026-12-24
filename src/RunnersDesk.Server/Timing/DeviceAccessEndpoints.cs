@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.SignalR;
+using RunnersDesk.Server.SignIn;
 
 namespace RunnersDesk.Server.Timing;
 
@@ -47,14 +48,12 @@ internal static class DeviceAccessEndpoints
     private static readonly TimeSpan CookieLifetime = TimeSpan.FromDays(400);
 
     /// <summary>Maps the endpoints for the laptop and for joining.</summary>
-    /// <remarks>
-    /// The endpoints for the laptop are open to everyone until there is a sign-in, which has to exist before the first
-    /// release (decision of 2026-12-24 in the design).
-    /// </remarks>
     public static void MapDeviceAccess(this WebApplication app)
     {
         app.MapGet("/api/timing/join-code", async (DeviceAccessStore store, IConfiguration configuration, CancellationToken ct) =>
-            View(await store.GetCodeAsync(ct).ConfigureAwait(false), configuration));
+            View(await store.GetCodeAsync(ct).ConfigureAwait(false), configuration))
+            // Also while locked: a spare phone on race day must not depend on a password.
+            .AllowKnownBrowsers();
 
         app.MapPost("/api/timing/join-code", async (
             DeviceAccessStore store, IConfiguration configuration, ILogger<TimingHub> logger, CancellationToken ct) =>
@@ -62,7 +61,7 @@ internal static class DeviceAccessEndpoints
             var code = await store.RenewCodeAsync(ct).ConfigureAwait(false);
             TimingLog.CodeRenewed(logger);
             return View(code, configuration);
-        });
+        }).AllowSignedIn(Right.ManageDevices);
 
         app.MapPost("/api/timing/join", async (
             JoinRequest request,
@@ -105,7 +104,7 @@ internal static class DeviceAccessEndpoints
                 Path = "/",
             });
             return Results.Ok(new JoinResponse(null, new(device.Number, device.Name)));
-        }).RequireCors(TimingEndpoints.AppCorsPolicy);
+        }).RequireCors(TimingEndpoints.AppCorsPolicy).AllowOpen();
 
         app.MapPut("/api/timing/devices/{number:int}/name", async (
             int number,
@@ -128,7 +127,7 @@ internal static class DeviceAccessEndpoints
 
             await NotifyAsync(hub, logger).ConfigureAwait(false);
             return Results.NoContent();
-        });
+        }).AllowSignedIn(Right.ManageDevices);
 
         // Ends the access of everything that goes by the number of this device, such as browser and app on one phone.
         app.MapDelete("/api/timing/devices/{deviceId:guid}", async (
@@ -142,12 +141,12 @@ internal static class DeviceAccessEndpoints
             TimingLog.DeviceDisconnected(logger, deviceId);
             await NotifyAsync(hub, logger).ConfigureAwait(false);
             return Results.NoContent();
-        });
+        }).AllowSignedIn(Right.ManageDevices);
     }
 
     /// <summary>Lets only connected devices use an endpoint; others get 401 and keep their events.</summary>
     public static RouteHandlerBuilder RequireDeviceAccess(this RouteHandlerBuilder builder) =>
-        builder.AddEndpointFilter(async (context, next) =>
+        builder.AllowOpen().AddEndpointFilter(async (context, next) =>
             await HasDeviceAccessAsync(context.HttpContext).ConfigureAwait(false)
                 ? await next(context).ConfigureAwait(false)
                 : Results.Unauthorized());

@@ -1,0 +1,38 @@
+using System.Net;
+
+namespace RunnersDesk.Server.SignIn;
+
+/// <summary>Whether RunnersDesk runs on the computer people sit at or on a server in a network.</summary>
+/// <param name="IsServer">True on a server.</param>
+internal sealed record ServerMode(bool IsServer)
+{
+    /// <summary>Setting for the mode: <c>laptop</c> (default) or <c>server</c>. The container image sets it.</summary>
+    public const string Key = "server:mode";
+
+    /// <summary>Shortest password: 8 characters on a laptop, 15 where strangers can try to sign in (ADR 0036).</summary>
+    public int MinimumPasswordLength => IsServer ? 15 : 8;
+
+    /// <summary>Reads the setting.</summary>
+    /// <param name="configuration">The settings.</param>
+    /// <exception cref="InvalidOperationException">The value is unknown. Guessing "laptop" could open a server.</exception>
+    public static ServerMode Read(IConfiguration configuration) => configuration[Key]?.ToUpperInvariant() switch
+    {
+        null or "LAPTOP" => new(false),
+        "SERVER" => new(true),
+        _ => throw new InvalidOperationException($"The setting '{Key}' is '{configuration[Key]}'. Allowed are 'laptop' and 'server'."),
+    };
+
+    /// <summary>
+    /// Whether somebody sits at the computer RunnersDesk runs on. That person could open its files anyway, so timing works
+    /// there without a sign-in.
+    /// </summary>
+    /// <remarks>Never on a server: behind a reverse proxy everybody could look like that.</remarks>
+    /// <param name="connection">The connection of the request.</param>
+    public bool IsAtLaptop(ConnectionInfo connection) => !IsServer && IsSameComputer(connection);
+
+    /// <summary>Whether the request comes from the computer the server runs on.</summary>
+    /// <remarks>Without an address the request comes from inside the process, which only happens in tests.</remarks>
+    /// <param name="connection">The connection of the request.</param>
+    public static bool IsSameComputer(ConnectionInfo connection) =>
+        connection.RemoteIpAddress is not { } remote || IPAddress.IsLoopback(remote) || remote.Equals(connection.LocalIpAddress);
+}

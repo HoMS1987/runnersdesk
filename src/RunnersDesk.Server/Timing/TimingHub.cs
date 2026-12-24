@@ -20,4 +20,7 @@ internal static class TimingHubMessages
 
     /// <summary>Sent after a phone joined, was renamed or was disconnected; it has no arguments.</summary>
     public const string DevicesChanged = "DevicesChanged";
+
+    /// <summary>Sent after somebody signed in, locked or signed out, or a backup was restored; it has no arguments.</summary>
+    public const string SessionChanged = "SessionChanged";
 }

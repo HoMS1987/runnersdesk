@@ -10,13 +10,15 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Time.Testing;
 using RunnersDesk.Server.Backup;
+using RunnersDesk.Server.SignIn;
+using RunnersDesk.Server.Tests.SignIn;
 using RunnersDesk.Server.Tests.Timing;
 using RunnersDesk.Server.Timing;
 
 namespace RunnersDesk.Server.Tests.Backup;
 
 /// <summary>Proves backing up, copying to a USB drive and restoring through the endpoints the laptop uses (ADR 0041).</summary>
-public sealed class BackupTests : IDisposable
+public sealed class BackupTests : IDisposable, IAsyncLifetime
 {
     private static readonly Guid Phone = Guid.CreateVersion7();
 
@@ -38,6 +40,9 @@ public sealed class BackupTests : IDisposable
         _client = _server.CreateClient();
     }
 
+    // Only the administration may touch backups.
+    public async ValueTask InitializeAsync() => await _client.SetUpClubAsync();
+
     private static CancellationToken Token => TestContext.Current.CancellationToken;
 
     private string DatabaseFile => Path.Combine(_data, "runnersdesk.db");
@@ -56,6 +61,12 @@ public sealed class BackupTests : IDisposable
     private sealed record Tap(long Seq);
 
     private sealed record Times(List<Tap> Taps);
+
+    public ValueTask DisposeAsync()
+    {
+        Dispose();
+        return ValueTask.CompletedTask;
+    }
 
     public void Dispose()
     {
@@ -119,13 +130,14 @@ public sealed class BackupTests : IDisposable
             _clock.Advance(TimeSpan.FromDays(1));
         }
 
+        await _client.EnsureSignedInAsync();
         using var answer = await _client.PutAsJsonAsync("/api/backups/limits", new { keepDays = 2, maxMegabytes = 400 }, Token);
 
         answer.StatusCode.Should().Be(HttpStatusCode.NoContent);
         (await LimitsAsync()).Should().Be(new BackupLimits(2, 400, 3650, 1_000_000, Fixed: false));
         (await OverviewAsync()).Backups.Should().HaveCount(5, "a typing error must not delete anything at once");
         await backups.CreateAsync(onlyIfChanged: true, Token);
-        (await OverviewAsync()).Backups.Should().HaveCount(2, "it is day 6 now, so days 4 and 5 stay");
+        (await OverviewAsync()).Backups.Should().HaveCount(3, "somebody signed in on day 6, which is a change, so days 4 to 6 stay");
     }
 
     [Theory]
@@ -148,6 +160,7 @@ public sealed class BackupTests : IDisposable
         await using var server = _server.WithWebHostBuilder(b => b.ConfigureAppConfiguration(c =>
             c.AddInMemoryCollection(new Dictionary<string, string?> { [BackupSettings.MaxMegabytesKey] = "900" })));
         using var client = server.CreateClient();
+        await client.SignInAsync();
 
         (await client.GetFromJsonAsync<BackupLimits>("/api/backups/limits", Token))
             .Should().Be(new BackupLimits(30, 900, 3650, 1_000_000, Fixed: true));
@@ -170,7 +183,7 @@ public sealed class BackupTests : IDisposable
         (await answer.Content.ReadFromJsonAsync<Conflict>(Token))!.Reason.Should().Be("SettingsFile");
     }
 
-    private async Task<BackupLimits> LimitsAsync() => (await _client.GetFromJsonAsync<BackupLimits>("/api/backups/limits", Token))!;
+    private async Task<BackupLimits> LimitsAsync() => (await (await _client.EnsureSignedInAsync()).GetFromJsonAsync<BackupLimits>("/api/backups/limits", Token))!;
 
     [Fact]
     public async Task Create_AppliesTheLimitsFromTheSettings()
@@ -468,13 +481,15 @@ public sealed class BackupTests : IDisposable
     [InlineData("::1", "::1", true)]
     [InlineData("192.0.2.10", "192.0.2.10", true)]
     [InlineData("192.0.2.20", "192.0.2.10", false)]
-    public void IsAtServer_ComparesBothEnds(string remote, string local, bool expected)
+    public void IsAtLaptop_ComparesBothEnds(string remote, string local, bool expected)
     {
         var connection = new DefaultHttpContext().Connection;
         connection.RemoteIpAddress = IPAddress.Parse(remote);
         connection.LocalIpAddress = IPAddress.Parse(local);
 
-        BackupEndpoints.IsAtServer(connection).Should().Be(expected);
+        new ServerMode(IsServer: false).IsAtLaptop(connection).Should().Be(expected);
+        // Behind a reverse proxy on the same machine everybody looks like that.
+        new ServerMode(IsServer: true).IsAtLaptop(connection).Should().BeFalse();
     }
 
     private static async Task WaitForBackupsAsync(HttpClient client, int count, Action? push = null)
@@ -561,7 +576,7 @@ public sealed class BackupTests : IDisposable
     }
 
     private async Task<HttpResponseMessage> PostAsync(string path, object? body = null) =>
-        await _client.PostAsJsonAsync($"/api/backups{path}", body, Token);
+        await (await _client.EnsureSignedInAsync()).PostAsJsonAsync($"/api/backups{path}", body, Token);
 
     private static async Task<HttpResponseMessage> PutAsync(HttpClient client, byte[] file)
     {
@@ -572,7 +587,7 @@ public sealed class BackupTests : IDisposable
     private Task<BackupOverview> OverviewAsync() => OverviewAsync(_client);
 
     private static async Task<BackupOverview> OverviewAsync(HttpClient client) =>
-        (await client.GetFromJsonAsync<BackupOverview>("/api/backups", Token))!;
+        (await (await client.EnsureSignedInAsync()).GetFromJsonAsync<BackupOverview>("/api/backups", Token))!;
 
     private async Task<IEnumerable<long>> SeqsAsync() =>
         (await _client.GetFromJsonAsync<Times>("/api/timing/events", Token))!.Taps.Select(t => t.Seq);

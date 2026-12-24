@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.ChangeTracking;
+using RunnersDesk.Server.SignIn;
 using RunnersDesk.Server.Timing;
 
 namespace RunnersDesk.Server.Data;
@@ -32,6 +33,15 @@ public class RunnersDeskDbContext : DbContext
 
     /// <summary>All clubs of this installation; not filtered, see <see cref="Club"/>.</summary>
     public DbSet<Club> Clubs => Set<Club>();
+
+    /// <summary>The people who can sign in.</summary>
+    public DbSet<User> Users => Set<User>();
+
+    /// <summary>The ways to open the data key of the club.</summary>
+    public DbSet<KeyEnvelope> KeyEnvelopes => Set<KeyEnvelope>();
+
+    /// <summary>The browsers somebody has signed in on.</summary>
+    public DbSet<KnownBrowser> KnownBrowsers => Set<KnownBrowser>();
 
     /// <summary>All recorded timing events. The code only adds rows; it offers no update or delete (Spec 6.3).</summary>
     public DbSet<TimingEvent> Events => Set<TimingEvent>();
@@ -73,6 +83,23 @@ public class RunnersDeskDbContext : DbContext
         {
             e.Property(x => x.Id).HasValueGenerator<UuidV7Generator>();
             e.Property(x => x.Name).HasMaxLength(Club.NameMaxLength);
+        });
+
+        modelBuilder.Entity<User>(e =>
+        {
+            e.Property(x => x.Name).HasMaxLength(User.NameMaxLength);
+            // Longer than the name: some characters become several when they are made comparable.
+            e.Property(x => x.NameKey).HasMaxLength(User.NameMaxLength * 18);
+            e.HasIndex(x => new { x.ClubId, x.NameKey }).IsUnique();
+        });
+
+        // One envelope of a kind per holder: a second password or recovery key would keep working unnoticed.
+        modelBuilder.Entity<KeyEnvelope>(e => e.HasIndex(x => new { x.HolderId, x.Kind }).IsUnique());
+
+        modelBuilder.Entity<KnownBrowser>(e =>
+        {
+            e.Property(x => x.KeyHash).HasMaxLength(64);
+            e.HasIndex(x => x.KeyHash).IsUnique();
         });
 
         modelBuilder.Entity<TimingEvent>(e =>

@@ -1,7 +1,10 @@
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
+using Microsoft.Extensions.DependencyInjection;
 using RunnersDesk.Server.Backup;
+using RunnersDesk.Server.Encryption;
+using RunnersDesk.Server.Tests.SignIn;
 
 namespace RunnersDesk.Server.Tests;
 
@@ -55,6 +58,12 @@ public sealed class ServerFactory(
             builder.UseSetting(key, value);
         }
 
+        builder.ConfigureTestServices(services =>
+        {
+            services.AddSingleton<IStartupFilter, SenderAddress>();
+            // The real cost would take a quarter of a second for every sign-in; its own tests cover it.
+            services.AddSingleton(typeof(PasswordCost), new PasswordCost(64, 1, 1));
+        });
         if (!automaticBackup)
         {
             builder.ConfigureTestServices(services => services.Remove(

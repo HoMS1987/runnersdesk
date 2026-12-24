@@ -4,6 +4,7 @@ using RunnersDesk.Server.Backup;
 using RunnersDesk.Server.Data;
 using RunnersDesk.Server.Logging;
 using RunnersDesk.Server.Settings;
+using RunnersDesk.Server.SignIn;
 using RunnersDesk.Server.Timing;
 
 var builder = WebApplication.CreateBuilder(ServerHost.CreateOptions(args));
@@ -24,6 +25,7 @@ builder.WebHost.UseUrls($"http://*:{port}");
 
 builder.AddRunnersDeskLogging(dataDirectory);
 builder.AddDatabase(dataDirectory);
+builder.AddSignIn();
 builder.AddTiming();
 builder.AddBackups(dataDirectory);
 builder.Services.AddHealthChecks().AddCheck<DatabaseHealthCheck>("database");
@@ -52,17 +54,21 @@ catch (Exception e)
 
 // For container platforms (ADR 0039): "live" only says that the process answers, because a restart would not cure a
 // database that is out of reach; "ready" also asks the database.
-app.MapHealthChecks("/health/live", new() { Predicate = _ => false });
-app.MapHealthChecks("/health/ready");
+app.MapHealthChecks("/health/live", new() { Predicate = _ => false }).AllowOpen();
+app.MapHealthChecks("/health/ready").AllowOpen();
 
 // Used by the admin page to show the version and a settings error, and by the phones for the version in "Über RunnersDesk".
-app.MapGet("/api/status", () => new { Product = "RunnersDesk", Version = version, SettingsError = settings.LastError })
-    .RequireCors(TimingEndpoints.AppCorsPolicy);
+// The error quotes the settings file, so strangers do not get it.
+app.MapGet("/api/status", (Visitor visitor) =>
+    new { Product = "RunnersDesk", Version = version, SettingsError = visitor.IsKnown ? settings.LastError : null })
+    .RequireCors(TimingEndpoints.AppCorsPolicy).AllowEveryone();
 
 // Applies the CORS policies the endpoints ask for; only those the phones use have one (ADR 0018).
 app.UseCors();
+app.UseAccessRules();
 // After CORS, so that a request the browser has to give up on does not wait.
 app.UseDatabaseGate();
+app.MapSignIn();
 app.MapTiming();
 app.MapBackups(settings);
 
@@ -71,7 +77,7 @@ app.MapBackups(settings);
 // "nonfile" keeps real assets from being answered with index.html.
 app.UseDefaultFiles();
 app.UseStaticFiles();
-app.MapFallbackToFile("/t/{*path:nonfile}", "t/index.html");
-app.MapFallbackToFile("index.html");
+app.MapFallbackToFile("/t/{*path:nonfile}", "t/index.html").AllowOpen();
+app.MapFallbackToFile("index.html").AllowOpen();
 
 await app.RunAsync().ConfigureAwait(false);
