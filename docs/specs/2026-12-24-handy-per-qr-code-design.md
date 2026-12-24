@@ -63,7 +63,7 @@ Heute tippt der Helfer eine Adresse ein, und der Server nimmt Zeiten von jedem a
 - **Verbinden:** Das Handy schickt den Code einmal an den Server und bekommt einen eigenen zufälligen Schlüssel (256 Bit). Der Server speichert davon nur den Hashwert.
 - **Im Browser** liegt der Schlüssel in einem Cookie, das Skripte nicht lesen können (`HttpOnly`, `SameSite=Strict`, über HTTPS auch `Secure`). Das ist auf dem iPhone entscheidend: Beim Ablegen auf dem Home-Bildschirm übernimmt die Web-App ab iOS 17.2 die Cookies aus Safari, aber keinen anderen Speicher ([WebKit](https://webkit.org/blog/14787/webkit-features-in-safari-17-2/)).
 - **In der App** wird der Schlüssel gespeichert und bei jeder Anfrage mitgeschickt (`Authorization`), weil die Seite dort nicht vom Server kommt. Er geht nur an den Server, der ihn vergeben hat.
-- **Vom Browser in die App:** Der Knopf ist ein Link der Form `intent://join?server=…&code=…`, den nur die App `com.runnersdesk` annimmt. Er nennt auch die Kennung des Browsers. App und Browser haben dadurch dieselbe Nummer und denselben Namen und stehen am Laptop als ein Gerät **[V]**. „Trennen“ gilt für beide.
+- **Vom Browser in die App:** Der Knopf ist ein Link der Form `intent://join?server=…&code=…`, den nur die App `com.runnersdesk` annimmt. Er nennt auch die Kennung des Browsers. App und Browser haben dadurch dieselbe Nummer und denselben Namen und stehen am Laptop als ein Gerät **[E]**. „Trennen“ gilt für beide.
 - **Zeiten im Browser:** Der Browser behält seinen Zugang, denn dort gespeicherte Zeiten kann nur er senden. Solange welche warten, zeigt die Seite statt des Knopfs einen Hinweis.
 - **Geschützt** sind Zeiten senden, Uhrabgleich und Protokoll des Handys. Ohne gültigen Schlüssel antwortet der Server mit 401. Für das Handy ist das ein Fehlversuch wie jeder andere, die Zeiten bleiben auf „gespeichert“.
 - **Adresse im QR-Code:** Ist die Seite am Laptop über eine Netzadresse oder einen Namen geöffnet, wird genau diese verwendet. Ist sie über `localhost` geöffnet, schlägt der Server die Adressen seiner Netzwerke vor, zuerst die mit Verbindung zum Router. Bei mehreren gibt es eine Auswahl.
@@ -78,7 +78,7 @@ Vom Eigentümer am 24.12.2026 entschieden **[E]**:
 - Die Oberfläche sagt „Gerät“, weil auch Tablets und Notebooks Zeiten nehmen. Nur die Überschrift am QR-Code nennt „Handy oder Tablet“, damit sofort klar ist, was gemeint ist.
 - Dazu steht die Geräteart, etwa „Android“ oder „iPhone“. Das genaue Modell verraten iPhones nie und Chrome auf Android über einfaches HTTP nicht. Größere Android-Tablets melden sich in Chrome als Linux; der Touchscreen verrät, was es ist.
 - Die Web-App auf dem iPhone-Home-Bildschirm hat einen eigenen Speicher und meldet sich deshalb als neues Gerät. Sie übernimmt Nummer und Namen mit dem Zugang.
-- Gleiche Nummer heißt gleiches Gerät: Die Liste am Laptop fasst solche Einträge zusammen **[V]**. Waren App und Browser schon getrennt verbunden, gilt die Nummer der App für beide.
+- Gleiche Nummer heißt gleiches Gerät: Die Liste am Laptop fasst solche Einträge zusammen **[E]**. Waren App und Browser schon getrennt verbunden, gilt die Nummer der App für beide.
 - Das Eingabefeld schlägt einen Ort oder eine Aufgabe vor, denn der Name eines Helfers wäre ein Personendatum. Ins Protokoll kommt nur die Nummer.
 
 ## Was schiefgehen kann
@@ -148,3 +148,4 @@ Vom Eigentümer am 24.12.2026:
 3. Keine eigene Schutzmaßnahme für die Anzeige des QR-Codes, solange RunnersDesk nur im vertrauten Netz läuft. Die Anmeldung löst das vor dem ersten Release **[E]**.
 4. Der Code gilt vorerst, bis jemand „Neuer Code“ drückt. Ein Ablauf kommt mit den Veranstaltungen dazu **[E]**.
 5. Handys bekommen automatisch eine Nummer und lassen sich am Laptop umbenennen **[E]**.
+6. App und Browser auf demselben Handy zählen als ein Gerät **[E]**.
