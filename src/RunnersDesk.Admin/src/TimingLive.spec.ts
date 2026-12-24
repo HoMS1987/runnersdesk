@@ -93,7 +93,7 @@ describe('TimingLive', () => {
     expect(rows[0].text()).toContain('10:00:06,1')
     expect(rows[1].text()).toContain('10:00:02,0')
     expect(wrapper.text()).toContain('Zeitnahme (Test)')
-    for (const head of ['Gerät', 'Nr.', 'Zeit', 'Handyuhr', 'Empfangen']) expect(wrapper.text()).toContain(head)
+    for (const head of ['Gerät', 'Nr.', 'Zeit', 'Geräteuhr', 'Empfangen']) expect(wrapper.text()).toContain(head)
     expect(wrapper.text()).toContain('Gerät aaaaaaaa: 2 Zeiten, Uhr +0,03 s (Laufzeit 42 ms)')
   })
 
@@ -132,8 +132,8 @@ describe('TimingLive', () => {
 
     const phones = () => wrapper.findAll('.phones li').map((li) => li.text())
     expect(phones()).toEqual([
-      expect.stringContaining('aaaaaaaa anderes Gerät, 1 Zeit, gerade eben'),
-      expect.stringContaining('cccccccc anderes Gerät, 1 Zeit, zuletzt vor 2 Std.'),
+      expect.stringContaining('aaaaaaaa Art unbekannt, 1 Zeit, gerade eben'),
+      expect.stringContaining('cccccccc Art unbekannt, 1 Zeit, zuletzt vor 2 Std.'),
     ])
     // The page brings the age up to date every 10 s.
     await vi.advanceTimersByTimeAsync(3 * 60_000 + 10_000)
@@ -151,7 +151,7 @@ describe('TimingLive', () => {
     })))
     const { wrapper } = mountLive()
     await flushPromises()
-    expect(wrapper.findAll('tbody tr').map((row) => row.find('td').text())).toEqual(['Handy 1', 'Ziel links'])
+    expect(wrapper.findAll('tbody tr').map((row) => row.find('td').text())).toEqual(['Gerät 1', 'Ziel links'])
     expect(wrapper.text()).toContain('Ziel links: 1 Zeit, Uhr nicht abgeglichen')
   })
 
@@ -160,13 +160,13 @@ describe('TimingLive', () => {
     vi.stubGlobal('fetch', vi.fn(() => answer({ taps: [], devices, now: at(9, 0, 0) })))
     const { wrapper, fake } = mountLive()
     await settle()
-    expect(wrapper.text()).toContain('Noch kein Handy verbunden')
+    expect(wrapper.text()).toContain('Noch kein Gerät verbunden')
 
     devices = [{ deviceId: deviceA, tapCount: 0, lastOffsetMs: null, lastRttMs: null, lastContactAt: at(9, 0, 0), connected: true, number: 1, name: null, kind: 'Android' }]
     fake.phonesChanged()
     await flushPromises()
 
-    expect(wrapper.get('.phones li').text()).toContain('Handy 1 Android, 0 Zeiten, gerade eben')
+    expect(wrapper.get('.phones li').text()).toContain('Gerät 1 Android, 0 Zeiten, gerade eben')
   })
 
   it('disconnects a phone only after the question was answered with yes', async () => {

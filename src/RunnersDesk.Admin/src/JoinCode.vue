@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /**
- * "Connect a phone": the QR code a phone scans, and the same as text for typing (design "Handy per QR-Code verbinden").
+ * "Connect a phone or tablet": the QR code a phone scans, and the same as text for typing (design "Handy per QR-Code verbinden").
  */
 import { encode } from 'uqr'
 import { computed, onMounted, onUnmounted, ref } from 'vue'

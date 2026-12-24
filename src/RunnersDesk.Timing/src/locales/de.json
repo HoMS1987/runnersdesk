@@ -2,7 +2,7 @@
   "pageTitle": "RunnersDesk Zeitnahme",
   "heading": "RunnersDesk Zeitnahme (Test)",
   "header": {
-    "phone": "Handy {number}",
+    "phone": "Gerät {number}",
     "connected": "Verbunden",
     "disconnected": "Keine Verbindung",
     "noAccess": "Kein Zugang, bitte den QR-Code am Laptop scannen",
@@ -21,7 +21,7 @@
   "screen": {
     "held": "Bildschirm bleibt an",
     "waiting": "Tippen, damit der Bildschirm an bleibt",
-    "unavailable": "Bildschirm kann ausgehen: am Handy die automatische Sperre so lang wie möglich stellen"
+    "unavailable": "Bildschirm kann ausgehen: am Gerät die automatische Sperre so lang wie möglich stellen"
   },
   "storage": {
     "app": "Speicher in der App",
@@ -37,7 +37,7 @@
   },
   "join": {
     "wrongCode": "Dieser Code gilt nicht oder nicht mehr. Bitte den aktuellen QR-Code am Laptop scannen.",
-    "explain": "Deine Zeiten bleiben auf dem Handy gespeichert und werden nach dem Verbinden gesendet. Statt zu scannen, kannst du den Code auch eintippen.",
+    "explain": "Deine Zeiten bleiben auf dem Gerät gespeichert und werden nach dem Verbinden gesendet. Statt zu scannen, kannst du den Code auch eintippen.",
     "label": "Code vom Laptop",
     "submit": "Verbinden"
   },
@@ -52,17 +52,17 @@
   },
   "localAccess": {
     "askTitle": "Eine Erlaubnis fehlt noch:",
-    "askText": "Damit deine Zeiten beim Laptop ankommen, braucht die App Zugriff auf Geräte im WLAN. Das Handy fragt gleich danach, bitte dort zustimmen.",
+    "askText": "Damit deine Zeiten beim Laptop ankommen, braucht die App Zugriff auf Geräte im WLAN. Dein Gerät fragt gleich danach, bitte dort zustimmen.",
     "continue": "Weiter",
     "refusedTitle": "Die App darf den Laptop nicht erreichen.",
-    "refusedText": "Deine Zeiten bleiben auf dem Handy gespeichert, bis du den Zugriff auf Geräte im WLAN erlaubst.",
+    "refusedText": "Deine Zeiten bleiben auf dem Gerät gespeichert, bis du den Zugriff auf Geräte im WLAN erlaubst.",
     "askAgain": "Noch einmal fragen",
     "settingsText": "In den Einstellungen der App unter „Berechtigungen“ den Zugriff erlauben, dann hierher zurückkehren.",
     "openSettings": "Einstellungen öffnen"
   },
   "log": {
     "open": "Protokoll zur Fehlersuche",
-    "about": "Enthält Verbindungen, Fehler, Handymodell, Version und die Adresse des Laptops im WLAN. Namen von Läufern stehen nicht darin. Es geht nach den Zeiten automatisch an den Laptop oder Server des Vereins.",
+    "about": "Enthält Verbindungen, Fehler, Gerätemodell, Version und die Adresse des Laptops im WLAN. Namen von Läufern stehen nicht darin. Es geht nach den Zeiten automatisch an den Laptop oder Server des Vereins.",
     "text": "Protokoll",
     "copy": "Kopieren",
     "copied": "Kopiert",

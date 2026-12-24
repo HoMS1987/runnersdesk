@@ -31,7 +31,7 @@ Heute tippt der Helfer eine Adresse ein, und der Server nimmt Zeiten von jedem a
 
 ```
 ┌──────────────────────────────────────────────┐
-│ Handy verbinden                              │
+│ Handy oder Tablet verbinden                  │
 │                                              │
 │  ███████   Mit der Kamera scannen.           │
 │  █ QR  █                                     │
@@ -42,7 +42,7 @@ Heute tippt der Helfer eine Adresse ein, und der Server nimmt Zeiten von jedem a
 │  Netzwerk: [ Ethernet, 192.168.2.80  ▾ ]     │
 │  [ Neuer Code ]                              │
 ├──────────────────────────────────────────────┤
-│ Verbundene Handys                            │
+│ Verbundene Geräte                            │
 │  Ziel links, Android, 12 Zeiten, gerade eben │
 │                      [Umbenennen] [Trennen]  │
 └──────────────────────────────────────────────┘
@@ -66,13 +66,14 @@ Heute tippt der Helfer eine Adresse ein, und der Server nimmt Zeiten von jedem a
 - **Geschützt** sind Zeiten senden, Uhrabgleich und Protokoll des Handys. Ohne gültigen Schlüssel antwortet der Server mit 401. Für das Handy ist das ein Fehlversuch wie jeder andere, die Zeiten bleiben auf „gespeichert“.
 - **Adresse im QR-Code:** Ist die Seite am Laptop über eine Netzadresse oder einen Namen geöffnet, wird genau diese verwendet. Ist sie über `localhost` geöffnet, schlägt der Server die Adressen seiner Netzwerke vor, zuerst die mit Verbindung zum Router. Bei mehreren gibt es eine Auswahl.
 
-## Namen der Handys
+## Namen der Geräte
 
 Vom Eigentümer am 24.12.2026 entschieden **[E]**:
 
-- Beim ersten Verbinden bekommt das Handy die nächste freie Nummer: „Handy 1“, „Handy 2“. Sie steht am Laptop und oben in der Zeitnahme, der Helfer kann sie vorlesen. Am Handy gibt es keinen zusätzlichen Schritt.
+- Beim ersten Verbinden bekommt das Handy die nächste freie Nummer: „Gerät 1“, „Gerät 2“. Sie steht am Laptop und oben in der Zeitnahme, der Helfer kann sie vorlesen. Am Handy gibt es keinen zusätzlichen Schritt.
 - Am Laptop lässt sich das Handy umbenennen, zum Beispiel in „Ziel links“. Der Name erscheint kurz danach auch am Handy und steht in der Liste der Zeiten. Zwei Handys dürfen nicht gleich heißen.
 - Nummer und Name bleiben beim Trennen und erneuten Scannen erhalten. Eine Nummer wird nie ein zweites Mal vergeben, sonst stünden Zeiten unter dem falschen Handy. Mit den Veranstaltungen können die Nummern je Veranstaltung wieder bei 1 beginnen.
+- Die Oberfläche sagt „Gerät“, weil auch Tablets und Notebooks Zeiten nehmen. Nur die Überschrift am QR-Code nennt „Handy oder Tablet“, damit sofort klar ist, was gemeint ist.
 - Dazu steht die Geräteart, etwa „Android“ oder „iPhone“. Das genaue Modell verraten iPhones nie und Chrome auf Android über einfaches HTTP nicht.
 - Die Web-App auf dem iPhone-Home-Bildschirm hat einen eigenen Speicher und meldet sich deshalb als neues Gerät. Sie übernimmt Nummer und Namen mit dem Zugang.
 - Das Eingabefeld schlägt einen Ort oder eine Aufgabe vor, denn der Name eines Helfers wäre ein Personendatum. Ins Protokoll kommt nur die Nummer.

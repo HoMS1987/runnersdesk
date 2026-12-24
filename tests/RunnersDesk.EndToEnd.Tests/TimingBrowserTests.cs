@@ -309,8 +309,8 @@ public sealed partial class TimingBrowserTests(BrowserFixture browser) : IClassF
         var (server, _) = await StartServerAsync();
         var laptop = await (await NewContextAsync()).NewPageAsync();
         await laptop.GotoAsync(server.BaseAddress.ToString());
-        await Expect(laptop.GetByText("Handy verbinden")).ToBeVisibleAsync();
-        await Expect(laptop.GetByText("Noch kein Handy verbunden")).ToBeVisibleAsync();
+        await Expect(laptop.GetByText("Handy oder Tablet verbinden")).ToBeVisibleAsync();
+        await Expect(laptop.GetByText("Noch kein Gerät verbunden")).ToBeVisibleAsync();
         var address = await TimingApi.GetJoinAddressAsync(server);
 
         var first = await OpenPhoneAsync(await NewContextAsync(), server);
@@ -319,11 +319,11 @@ public sealed partial class TimingBrowserTests(BrowserFixture browser) : IClassF
         var second = await OpenPhoneAsync(await NewContextAsync(), server);
         await Expect(laptop.Locator(".phones li")).ToHaveCountAsync(2);
         // Both sides show the same name, also after the laptop changed it.
-        await Expect(first.Locator(".phone")).ToHaveTextAsync("Handy 1");
-        await Expect(second.Locator(".phone")).ToHaveTextAsync("Handy 2");
-        var firstEntry = laptop.Locator(".phones li").Filter(new() { HasText = "Handy 1" });
+        await Expect(first.Locator(".phone")).ToHaveTextAsync("Gerät 1");
+        await Expect(second.Locator(".phone")).ToHaveTextAsync("Gerät 2");
+        var firstEntry = laptop.Locator(".phones li").Filter(new() { HasText = "Gerät 1" });
         await firstEntry.GetByRole(AriaRole.Button, new() { Name = "Umbenennen" }).ClickAsync();
-        await laptop.GetByRole(AriaRole.Textbox, new() { Name = "Name des Handys" }).FillAsync("Ziel links");
+        await laptop.GetByRole(AriaRole.Textbox, new() { Name = "Name des Geräts" }).FillAsync("Ziel links");
         await laptop.Keyboard.PressAsync("Enter");
         await Expect(first.Locator(".phone")).ToHaveTextAsync("Ziel links");
         await TapButton(first).ClickAsync();

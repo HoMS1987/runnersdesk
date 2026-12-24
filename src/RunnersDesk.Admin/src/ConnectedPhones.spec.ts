@@ -44,7 +44,7 @@ describe('ConnectedPhones', () => {
 
   it('saves the trimmed name for the number of the phone and closes the field', async () => {
     const { wrapper, fetch } = await edit([phone(4), phone(5)])
-    expect((wrapper.get('input').element as HTMLInputElement).value).toBe('Handy 4')
+    expect((wrapper.get('input').element as HTMLInputElement).value).toBe('Gerät 4')
     expect(document.activeElement).toBe(wrapper.get('input').element)
 
     await save(wrapper, ' Ziel links ')
@@ -56,8 +56,8 @@ describe('ConnectedPhones', () => {
     expect(wrapper.emitted('changed')).toHaveLength(1)
   })
 
-  // Otherwise "Handy 4" would stay German when the page is English.
-  it.each(['', '  ', 'handy 4'])('brings the number back for the name %j', async (name) => {
+  // Otherwise "Gerät 4" would stay German when the page is English.
+  it.each(['', '  ', 'gerät 4'])('brings the number back for the name %j', async (name) => {
     const { wrapper, fetch } = await edit([phone(4, { name: 'Ziel links' })])
     await save(wrapper, name)
     expect(fetch.mock.calls[0][1]!.body).toBe(JSON.stringify({ name: '' }))
@@ -65,13 +65,13 @@ describe('ConnectedPhones', () => {
 
   it.each([
     ['ziel LINKS', phone(5, { name: 'Ziel links' })],
-    ['Handy 5', phone(5)],
+    ['Gerät 5', phone(5)],
     ['Ziel links', phone(5, { name: 'Ziel links', connected: false })],
   ])('refuses %j, because another phone is called that', async (name, other) => {
     const { wrapper, fetch } = await edit([phone(4), other])
     await save(wrapper, name)
     expect(fetch).not.toHaveBeenCalled()
-    expect(wrapper.get('[role="alert"]').text()).toContain('So heißt schon ein anderes Handy')
+    expect(wrapper.get('[role="alert"]').text()).toContain('So heißt schon ein anderes Gerät')
     expect(wrapper.find('form').exists()).toBe(true)
   })
 

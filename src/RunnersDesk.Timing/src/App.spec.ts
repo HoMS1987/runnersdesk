@@ -177,7 +177,7 @@ describe('App', () => {
     let a = await open(dbName)
     expect(a.find('.phone').exists()).toBe(false)
     window.location.hash = `#c=${joinCode}`
-    await vi.waitFor(() => expect(a.get('.phone').text()).toBe('Handy 2'))
+    await vi.waitFor(() => expect(a.get('.phone').text()).toBe('Gerät 2'))
 
     behaviour.phone = { number: 2, name: 'Ziel links' }
     await tapButton(a)
