@@ -55,10 +55,11 @@ catch (Exception e)
 app.MapHealthChecks("/health/live", new() { Predicate = _ => false });
 app.MapHealthChecks("/health/ready");
 
-// Used by the admin page to show the version and a settings error.
-app.MapGet("/api/status", () => new { Product = "RunnersDesk", Version = version, SettingsError = settings.LastError });
+// Used by the admin page to show the version and a settings error, and by the phones for the version in "Über RunnersDesk".
+app.MapGet("/api/status", () => new { Product = "RunnersDesk", Version = version, SettingsError = settings.LastError })
+    .RequireCors(TimingEndpoints.AppCorsPolicy);
 
-// Applies the CORS policies the endpoints ask for; only the phone endpoints have one (ADR 0018).
+// Applies the CORS policies the endpoints ask for; only those the phones use have one (ADR 0018).
 app.UseCors();
 // After CORS, so that a request the browser has to give up on does not wait.
 app.UseDatabaseGate();

@@ -213,6 +213,20 @@ describe('App', () => {
     expect(mark()).not.toBe(first)
   })
 
+  it('opens the dialog about the program from the header, never by itself', async () => {
+    stubServer()
+    const { app } = await open()
+    const dialog = () => app.get('dialog[aria-label="Über RunnersDesk"]')
+    expect(dialog().attributes('open')).toBeUndefined()
+
+    await app.get('header a[href="/settings"] + button').trigger('click')
+
+    expect(dialog().attributes('open')).toBeDefined()
+    // Its mark stays still: the movement belongs to the one in the header.
+    expect(dialog().get('svg').classes()).toContain('still')
+    expect(app.get('header .logo svg').classes()).not.toContain('still')
+  })
+
   it('opens the settings with their pages and marks the current one', async () => {
     stubServer()
     const { app } = await open('/settings')

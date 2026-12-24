@@ -3,6 +3,7 @@
 import { computed, onMounted, onUnmounted, ref, useTemplateRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
+import AboutDialog from './AboutDialog.vue'
 import AppIcon from './AppIcon.vue'
 import { provideBackups, useWhen } from './backups'
 import BrandMark from './BrandMark.vue'
@@ -83,6 +84,7 @@ onUnmounted(() => {
   clearInterval(clockTimer)
 })
 
+const about = useTemplateRef('about')
 const main = useTemplateRef('main')
 // The address changes without a new document, so nothing tells a screen reader or the keyboard that there is a new page.
 // Moving the focus does. The first page is left alone: there the browser starts at the top anyway.
@@ -113,6 +115,9 @@ watch(
     <RouterLink to="/settings" class="state settings" :aria-current="route.path.startsWith('/settings') ? 'true' : undefined">
       <AppIcon name="settings" :size="18" />{{ t('frame.settings') }}
     </RouterLink>
+    <button type="button" class="state" :aria-label="t('about.title')" aria-haspopup="dialog" @click="about?.open()">
+      <AppIcon name="info" :size="18" />{{ t('frame.about') }}
+    </button>
     <button
       type="button"
       class="icon"
@@ -146,6 +151,8 @@ watch(
     <p v-if="status" class="muted">{{ t('status.version', { version: status.version }) }}</p>
     <button type="button" popovertarget="help" popovertargetaction="hide">{{ t('frame.close') }}</button>
   </div>
+
+  <AboutDialog ref="about" />
 </template>
 
 <style scoped>
@@ -180,6 +187,12 @@ strong {
 }
 .settings {
   border-radius: 8px;
+}
+/* Looks like the links next to it. */
+button.state {
+  border: 0;
+  background: none;
+  font-weight: inherit;
 }
 .settings[aria-current] {
   background: var(--selected);
