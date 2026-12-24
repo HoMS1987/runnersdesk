@@ -2,6 +2,7 @@
   "pageTitle": "RunnersDesk timing",
   "heading": "RunnersDesk timing (test)",
   "header": {
+    "phone": "Phone {number}",
     "connected": "Connected",
     "disconnected": "No connection",
     "noAccess": "No access, please scan the QR code on the laptop",

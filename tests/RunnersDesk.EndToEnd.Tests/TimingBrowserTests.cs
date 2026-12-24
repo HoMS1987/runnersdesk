@@ -318,11 +318,21 @@ public sealed partial class TimingBrowserTests(BrowserFixture browser) : IClassF
         await Expect(laptop.Locator(".phones li")).ToHaveCountAsync(1);
         var second = await OpenPhoneAsync(await NewContextAsync(), server);
         await Expect(laptop.Locator(".phones li")).ToHaveCountAsync(2);
+        // Both sides show the same name, also after the laptop changed it.
+        await Expect(first.Locator(".phone")).ToHaveTextAsync("Handy 1");
+        await Expect(second.Locator(".phone")).ToHaveTextAsync("Handy 2");
+        var firstEntry = laptop.Locator(".phones li").Filter(new() { HasText = "Handy 1" });
+        await firstEntry.GetByRole(AriaRole.Button, new() { Name = "Umbenennen" }).ClickAsync();
+        await laptop.GetByRole(AriaRole.Textbox, new() { Name = "Name des Handys" }).FillAsync("Ziel links");
+        await laptop.Keyboard.PressAsync("Enter");
+        await Expect(first.Locator(".phone")).ToHaveTextAsync("Ziel links");
         await TapButton(first).ClickAsync();
-        var firstPhone = (await TimingApi.WaitForTapsAsync(server, 1)).Taps.Single().DeviceId.ToString()[^8..];
+        await TimingApi.WaitForTapsAsync(server, 1);
+        await Expect(laptop.Locator("tbody tr")).ToContainTextAsync(["Ziel links"]);
 
         laptop.Dialog += (_, dialog) => _ = dialog.AcceptAsync();
-        await laptop.Locator(".phones li").Filter(new() { HasText = firstPhone }).GetByRole(AriaRole.Button).ClickAsync();
+        await laptop.Locator(".phones li").Filter(new() { HasText = "Ziel links" })
+            .GetByRole(AriaRole.Button, new() { Name = "Trennen" }).ClickAsync();
 
         await Expect(laptop.Locator(".phones li")).ToHaveCountAsync(1);
         await TapButton(first).ClickAsync();

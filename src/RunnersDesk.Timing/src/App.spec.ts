@@ -24,6 +24,8 @@ interface Behaviour {
   offline?: boolean
   /** When true /api/clock answers like the real server. */
   clock?: boolean
+  /** What the server calls the phone; it says so on joining and with every upload. */
+  phone?: { number: number; name: string | null }
   /** False: the phone has no access until it joins with {@link joinCode}. */
   access?: boolean
 }
@@ -38,7 +40,7 @@ function stubServer(b: Behaviour = {}) {
     if (String(url).endsWith('/api/timing/join')) {
       const right = (JSON.parse(init!.body as string) as { code: string }).code === joinCode
       if (right) b.access = true
-      return json({ key: null }, right ? 200 : 403)
+      return json({ key: null, phone: b.phone }, right ? 200 : 403)
     }
     if (b.access === false) return new Response(null, { status: 401 })
     // Ends with, because the Android app puts the server address in front of the path.
@@ -50,10 +52,19 @@ function stubServer(b: Behaviour = {}) {
     }
     if (String(url).endsWith('/api/timing/log')) return new Response(null, { status: 204 })
     const ids = (JSON.parse(init!.body as string) as { events: { id: string }[] }).events.map((e) => e.id)
-    return b.upload ? b.upload(ids) : json({ stored: ids, rejected: [] })
+    return b.upload ? b.upload(ids) : json({ stored: ids, rejected: [], phone: b.phone })
   })
   vi.stubGlobal('fetch', fetchStub)
   return fetchStub
+}
+
+/** Minimal in-memory localStorage. */
+function memoryStorage(): Pick<Storage, 'getItem' | 'setItem'> {
+  const items = new Map<string, string>()
+  return {
+    getItem: (key) => items.get(key) ?? null,
+    setItem: (key, value) => void items.set(key, value),
+  }
 }
 
 describe('App', () => {
@@ -155,6 +166,27 @@ describe('App', () => {
     expect(a.get('.connection').text()).toBe('Verbunden · 0 offen')
     expect(a.find('form.join').exists()).toBe(false)
     expect(await logOf(a)).toMatch(/access\.state missing[\s\S]*access\.state wrongCode[\s\S]*access\.state ok/)
+  })
+
+  // The helper reads it out, so it has to be the same as on the laptop, also without a connection after a restart.
+  it('shows what the laptop calls this phone, follows a new name and remembers it', async () => {
+    const behaviour: Behaviour = { access: false, phone: { number: 2, name: null } }
+    stubServer(behaviour)
+    vi.stubGlobal('localStorage', memoryStorage())
+    const dbName = uniqueName()
+    let a = await open(dbName)
+    expect(a.find('.phone').exists()).toBe(false)
+    window.location.hash = `#c=${joinCode}`
+    await vi.waitFor(() => expect(a.get('.phone').text()).toBe('Handy 2'))
+
+    behaviour.phone = { number: 2, name: 'Ziel links' }
+    await tapButton(a)
+    await vi.waitFor(() => expect(a.get('.phone').text()).toBe('Ziel links'))
+
+    a.unmount()
+    behaviour.offline = true
+    a = await open(dbName)
+    expect(a.get('.phone').text()).toBe('Ziel links')
   })
 
   it('joins when the QR code opens the page that is already open', async () => {
@@ -663,15 +695,6 @@ describe('App in the Android app', () => {
     vi.unstubAllGlobals()
     vi.restoreAllMocks()
   })
-
-  /** Minimal in-memory localStorage. */
-  function memoryStorage(): Pick<Storage, 'getItem' | 'setItem'> {
-    const items = new Map<string, string>()
-    return {
-      getItem: (key) => items.get(key) ?? null,
-      setItem: (key, value) => void items.set(key, value),
-    }
-  }
 
   /** Backup in memory instead of the app's file; tests that need a failing one pass their own. */
   function memoryBackup(): EventBackup & { events: TimingEventDto[] } {

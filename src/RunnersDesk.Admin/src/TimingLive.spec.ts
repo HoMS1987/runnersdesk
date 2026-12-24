@@ -20,7 +20,7 @@ function overview(over: Record<string, unknown> = {}) {
       { id: 't2', deviceId: deviceA, seq: 2, wallTs: at(10, 0, 5, 340), receivedAt: at(10, 0, 6, 120), serverTime: at(10, 0, 5, 380), precision: 'Exact' },
       { id: 't1', deviceId: deviceA, seq: 1, wallTs: at(10, 0, 1, 990), receivedAt: at(10, 0, 3, 0), serverTime: at(10, 0, 2, 20), precision: 'Exact' },
     ],
-    devices: [{ deviceId: deviceA, tapCount: 2, lastOffsetMs: 30, lastRttMs: 41.6, lastContactAt: at(10, 0, 6), connected: true }],
+    devices: [{ deviceId: deviceA, tapCount: 2, lastOffsetMs: 30, lastRttMs: 41.6, lastContactAt: at(10, 0, 6), connected: true, number: null, name: null, kind: 'Other' }],
     now: at(10, 0, 7),
     ...over,
   }
@@ -121,7 +121,7 @@ describe('TimingLive', () => {
 
   it('lists connected phones only, with their last contact, which ages without a new answer', async () => {
     const phone = (deviceId: string, minutes: number, connected: boolean) =>
-      ({ deviceId, tapCount: 1, lastOffsetMs: null, lastRttMs: null, lastContactAt: at(12, 0, 0) - minutes * 60_000, connected })
+      ({ deviceId, tapCount: 1, lastOffsetMs: null, lastRttMs: null, lastContactAt: at(12, 0, 0) - minutes * 60_000, connected, number: null, name: null, kind: 'Other' })
     const third = '01a29992-3333-7000-8000-0000cccccccc'
     // The clock of the server differs from the one of this computer on purpose.
     vi.stubGlobal('fetch', vi.fn(() => answer({
@@ -132,12 +132,27 @@ describe('TimingLive', () => {
 
     const phones = () => wrapper.findAll('.phones li').map((li) => li.text())
     expect(phones()).toEqual([
-      expect.stringContaining('aaaaaaaa: 1 Zeit, gerade eben'),
-      expect.stringContaining('cccccccc: 1 Zeit, zuletzt vor 2 Std.'),
+      expect.stringContaining('aaaaaaaa anderes Gerät, 1 Zeit, gerade eben'),
+      expect.stringContaining('cccccccc anderes Gerät, 1 Zeit, zuletzt vor 2 Std.'),
     ])
     // The page brings the age up to date every 10 s.
     await vi.advanceTimersByTimeAsync(3 * 60_000 + 10_000)
     expect(phones()[0]).toContain('zuletzt vor 3 Min.')
+  })
+
+  // The number alone would not say whose times these are once a phone has a name.
+  it('calls a phone the same in the list of times, also after it was disconnected', async () => {
+    const phone = (deviceId: string, number: number, name: string | null) =>
+      ({ deviceId, tapCount: 1, lastOffsetMs: null, lastRttMs: null, lastContactAt: 0, connected: false, number, name, kind: 'Android' })
+    const tap = (id: string, deviceId: string) =>
+      ({ id, deviceId, seq: 1, wallTs: at(9, 0, 0), receivedAt: at(9, 0, 1), serverTime: null, precision: 'Unsynced' })
+    vi.stubGlobal('fetch', vi.fn(() => answer({
+      taps: [tap('x', deviceA), tap('y', deviceB)], devices: [phone(deviceA, 1, null), phone(deviceB, 2, 'Ziel links')], now: 0,
+    })))
+    const { wrapper } = mountLive()
+    await flushPromises()
+    expect(wrapper.findAll('tbody tr').map((row) => row.find('td').text())).toEqual(['Handy 1', 'Ziel links'])
+    expect(wrapper.text()).toContain('Ziel links: 1 Zeit, Uhr nicht abgeglichen')
   })
 
   it('says when no phone is connected and shows one as soon as it joins', async () => {
@@ -147,11 +162,11 @@ describe('TimingLive', () => {
     await settle()
     expect(wrapper.text()).toContain('Noch kein Handy verbunden')
 
-    devices = [{ deviceId: deviceA, tapCount: 0, lastOffsetMs: null, lastRttMs: null, lastContactAt: at(9, 0, 0), connected: true }]
+    devices = [{ deviceId: deviceA, tapCount: 0, lastOffsetMs: null, lastRttMs: null, lastContactAt: at(9, 0, 0), connected: true, number: 1, name: null, kind: 'Android' }]
     fake.phonesChanged()
     await flushPromises()
 
-    expect(wrapper.get('.phones li').text()).toContain('aaaaaaaa: 0 Zeiten, gerade eben')
+    expect(wrapper.get('.phones li').text()).toContain('Handy 1 Android, 0 Zeiten, gerade eben')
   })
 
   it('disconnects a phone only after the question was answered with yes', async () => {
@@ -164,13 +179,13 @@ describe('TimingLive', () => {
     const { wrapper } = mountLive()
     await settle()
 
-    await wrapper.get('.phones button').trigger('click')
+    await wrapper.get('.phones .disconnect').trigger('click')
     expect(confirm.mock.calls[0][0]).toContain('aaaaaaaa')
     expect(deleted()).toEqual([])
 
     confirm.mockReturnValue(true)
     const before = fetch.mock.calls.length
-    await wrapper.get('.phones button').trigger('click')
+    await wrapper.get('.phones .disconnect').trigger('click')
     await flushPromises()
     expect(deleted()).toEqual([`/api/timing/phones/${deviceA}`])
     expect(fetch.mock.calls.length).toBe(before + 2)
@@ -182,7 +197,7 @@ describe('TimingLive', () => {
     vi.stubGlobal('confirm', () => true)
     const { wrapper } = mountLive()
     await settle()
-    await wrapper.get('.phones button').trigger('click')
+    await wrapper.get('.phones .disconnect').trigger('click')
     await flushPromises()
     expect(wrapper.text().includes('konnte nicht getrennt werden')).toBe(shown)
   })

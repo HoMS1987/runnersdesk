@@ -9,6 +9,7 @@ Stand: 24.12.2026. **[E]** = vom Eigentümer entschieden, **[V]** = Vorschlag, *
 - Wer nicht scannen kann, tippt denselben Code ein: zehn Zeichen.
 - Jedes Handy bekommt beim Verbinden einen eigenen Schlüssel. Ein neuer Code sperrt deshalb niemanden aus, und ein einzelnes Handy lässt sich trennen.
 - Bis es die Anmeldung gibt, sieht jeder den QR-Code, der die Hauptseite öffnen kann. Vorher gehört RunnersDesk deshalb nur in ein vertrautes Netz.
+- Jedes Handy bekommt beim Verbinden eine Nummer, die am Laptop und am Handy steht. Am Laptop kann man ihm einen Namen geben.
 - Die Android-App öffnet sich über einen Knopf auf der Seite, die der QR-Code zeigt. Eine Kamera in der App ist nicht nötig.
 - Der Eigentümer hat am 24.12.2026 alle vier Fragen entschieden (Abschnitt „Entscheidungen“).
 
@@ -42,7 +43,8 @@ Heute tippt der Helfer eine Adresse ein, und der Server nimmt Zeiten von jedem a
 │  [ Neuer Code ]                              │
 ├──────────────────────────────────────────────┤
 │ Verbundene Handys                            │
-│  …a1b2c3d4   12 Zeiten   gerade eben [Trennen]│
+│  Ziel links, Android, 12 Zeiten, gerade eben │
+│                      [Umbenennen] [Trennen]  │
 └──────────────────────────────────────────────┘
 ```
 
@@ -63,6 +65,17 @@ Heute tippt der Helfer eine Adresse ein, und der Server nimmt Zeiten von jedem a
 - **In der App** wird der Schlüssel gespeichert und bei jeder Anfrage mitgeschickt (`Authorization`), weil die Seite dort nicht vom Server kommt.
 - **Geschützt** sind Zeiten senden, Uhrabgleich und Protokoll des Handys. Ohne gültigen Schlüssel antwortet der Server mit 401. Für das Handy ist das ein Fehlversuch wie jeder andere, die Zeiten bleiben auf „gespeichert“.
 - **Adresse im QR-Code:** Ist die Seite am Laptop über eine Netzadresse oder einen Namen geöffnet, wird genau diese verwendet. Ist sie über `localhost` geöffnet, schlägt der Server die Adressen seiner Netzwerke vor, zuerst die mit Verbindung zum Router. Bei mehreren gibt es eine Auswahl.
+
+## Namen der Handys
+
+Vom Eigentümer am 24.12.2026 entschieden **[E]**:
+
+- Beim ersten Verbinden bekommt das Handy die nächste freie Nummer: „Handy 1“, „Handy 2“. Sie steht am Laptop und oben in der Zeitnahme, der Helfer kann sie vorlesen. Am Handy gibt es keinen zusätzlichen Schritt.
+- Am Laptop lässt sich das Handy umbenennen, zum Beispiel in „Ziel links“. Der Name erscheint kurz danach auch am Handy und steht in der Liste der Zeiten. Zwei Handys dürfen nicht gleich heißen.
+- Nummer und Name bleiben beim Trennen und erneuten Scannen erhalten. Eine Nummer wird nie ein zweites Mal vergeben, sonst stünden Zeiten unter dem falschen Handy. Mit den Veranstaltungen können die Nummern je Veranstaltung wieder bei 1 beginnen.
+- Dazu steht die Geräteart, etwa „Android“ oder „iPhone“. Das genaue Modell verraten iPhones nie und Chrome auf Android über einfaches HTTP nicht.
+- Die Web-App auf dem iPhone-Home-Bildschirm hat einen eigenen Speicher und meldet sich deshalb als neues Gerät. Sie übernimmt Nummer und Namen mit dem Zugang.
+- Das Eingabefeld schlägt einen Ort oder eine Aufgabe vor, denn der Name eines Helfers wäre ein Personendatum. Ins Protokoll kommt nur die Nummer.
 
 ## Was schiefgehen kann
 
@@ -129,3 +142,4 @@ Vom Eigentümer am 24.12.2026:
 2. Die App öffnet sich vorerst über „In der App öffnen“, ein Scanner in der App kommt später **[E]**.
 3. Keine eigene Schutzmaßnahme für die Anzeige des QR-Codes, solange RunnersDesk nur im vertrauten Netz läuft. Die Anmeldung löst das vor dem ersten Release **[E]**.
 4. Der Code gilt vorerst, bis jemand „Neuer Code“ drückt. Ein Ablauf kommt mit den Veranstaltungen dazu **[E]**.
+5. Handys bekommen automatisch eine Nummer und lassen sich am Laptop umbenennen **[E]**.

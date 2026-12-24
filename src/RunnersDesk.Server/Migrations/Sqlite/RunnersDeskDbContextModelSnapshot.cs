@@ -48,6 +48,27 @@ namespace RunnersDesk.Server.Migrations.Sqlite
                     b.ToTable("JoinCodes");
                 });
 
+            modelBuilder.Entity("RunnersDesk.Server.Timing.Phone", b =>
+                {
+                    b.Property<Guid>("DeviceId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Name")
+                        .HasMaxLength(40)
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("Number")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("DeviceId");
+
+                    b.ToTable("Phones");
+                });
+
             modelBuilder.Entity("RunnersDesk.Server.Timing.PhoneAccess", b =>
                 {
                     b.Property<Guid>("Id")

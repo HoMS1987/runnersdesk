@@ -53,6 +53,27 @@ namespace RunnersDesk.Server.Migrations.Postgres
                     b.ToTable("JoinCodes");
                 });
 
+            modelBuilder.Entity("RunnersDesk.Server.Timing.Phone", b =>
+                {
+                    b.Property<Guid>("DeviceId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("Name")
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)");
+
+                    b.Property<int>("Number")
+                        .HasColumnType("integer");
+
+                    b.HasKey("DeviceId");
+
+                    b.ToTable("Phones");
+                });
+
             modelBuilder.Entity("RunnersDesk.Server.Timing.PhoneAccess", b =>
                 {
                     b.Property<Guid>("Id")

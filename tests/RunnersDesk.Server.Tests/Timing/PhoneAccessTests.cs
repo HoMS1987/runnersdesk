@@ -24,12 +24,34 @@ public abstract class PhoneAccessTests
     /// <summary>A server with an empty database of the kind under test.</summary>
     protected abstract Task<ServerFactory> CreateServerAsync();
 
-    private sealed record DeviceAnswer(Guid DeviceId, int TapCount, double LastContactAt, bool Connected);
+    private sealed record DeviceAnswer(
+        Guid DeviceId, int TapCount, double LastContactAt, bool Connected, int? Number, string? Name, string Kind);
+
+    private sealed record UploadAnswer(PhoneAccessClient.LabelAnswer? Phone);
 
     private sealed record OverviewAnswer(List<DeviceAnswer> Devices, double Now);
 
     /// <summary>Uploads one tap and returns the status.</summary>
     private static async Task<HttpStatusCode> SendTapAsync(HttpClient client, Guid deviceId, long seq = 1)
+    {
+        using var response = await PostTapAsync(client, deviceId, seq);
+        return response.StatusCode;
+    }
+
+    /// <summary>Uploads one tap and returns what the server calls the phone.</summary>
+    private static async Task<PhoneAccessClient.LabelAnswer?> SendTapForLabelAsync(HttpClient client, Guid deviceId, long seq = 1)
+    {
+        using var response = await PostTapAsync(client, deviceId, seq);
+        return (await response.Content.ReadFromJsonAsync<UploadAnswer>(Token))!.Phone;
+    }
+
+    private static async Task<HttpStatusCode> RenameAsync(HttpClient client, int number, string? name)
+    {
+        using var response = await client.PutAsJsonAsync($"/api/timing/phones/{number}/name", new { name }, Token);
+        return response.StatusCode;
+    }
+
+    private static Task<HttpResponseMessage> PostTapAsync(HttpClient client, Guid deviceId, long seq)
     {
         var tap = new
         {
@@ -42,8 +64,7 @@ public abstract class PhoneAccessTests
             wallTs = 1_700_000_000_000d,
             payload = (object?)null,
         };
-        using var response = await client.PostAsJsonAsync("/api/timing/events", new { events = new[] { tap } }, Token);
-        return response.StatusCode;
+        return client.PostAsJsonAsync("/api/timing/events", new { events = new[] { tap } }, Token);
     }
 
     private static async Task<OverviewAnswer> GetOverviewAsync(HttpClient client) =>
@@ -261,10 +282,109 @@ public abstract class PhoneAccessTests
         clock.Advance(TimeSpan.FromMinutes(1));
         var heard = await GetOverviewAsync(client);
 
-        silent.Devices.Should().ContainSingle().Which.Should().Be(new DeviceAnswer(DeviceA, 0, joinedAt, true));
+        silent.Devices.Should().ContainSingle().Which.Should().Be(new DeviceAnswer(DeviceA, 0, joinedAt, true, 1, null, "Other"));
         silent.Now.Should().Be(joinedAt + 60_000);
-        heard.Devices.Should().ContainSingle().Which.Should().Be(new DeviceAnswer(DeviceA, 1, joinedAt + 60_000, true));
+        heard.Devices.Should().ContainSingle().Which.Should().Be(new DeviceAnswer(DeviceA, 1, joinedAt + 60_000, true, 1, null, "Other"));
         heard.Now.Should().Be(joinedAt + 120_000);
+    }
+
+    // Numbers count up and are never used again, or times would appear under the wrong phone.
+    [Fact]
+    public async Task Number_StaysWithThePhoneAndIsNeverReused()
+    {
+        using var factory = await CreateServerAsync();
+        using var client = factory.CreateClient();
+
+        (await client.JoinAsync(DeviceA)).Should().Be(new PhoneAccessClient.LabelAnswer(1, null));
+        (await client.JoinAsync(DeviceB)).Number.Should().Be(2);
+        await DisconnectAsync(client, DeviceB);
+        (await client.JoinAsync(Guid.CreateVersion7())).Number.Should().Be(3);
+        (await client.JoinAsync(DeviceB)).Number.Should().Be(2);
+        (await SendTapForLabelAsync(client, DeviceB))!.Number.Should().Be(2);
+    }
+
+    // Everyone scans at the same moment before the race; two phones with one number could not be told apart.
+    [Fact]
+    public async Task Join_ManyAtOnce_GivesEveryPhoneItsOwnNumber()
+    {
+        using var factory = await CreateServerAsync();
+        using var laptop = factory.CreateClient();
+        var code = await laptop.GetCodeAsync();
+
+        var numbers = await Task.WhenAll(Enumerable.Range(0, 8).Select(async _ =>
+        {
+            using var phone = factory.CreateClient();
+            using var response = await phone.PostJoinAsync(code, Guid.CreateVersion7());
+            return (await response.Content.ReadFromJsonAsync<PhoneAccessClient.JoinAnswer>(Token))!.Phone.Number;
+        }));
+
+        numbers.Should().BeEquivalentTo(Enumerable.Range(1, 8));
+    }
+
+    [Fact]
+    public async Task Rename_ReachesLaptopAndPhoneAndSurvivesDisconnecting()
+    {
+        using var factory = await CreateServerAsync();
+        using var first = factory.CreateClient();
+        using var second = factory.CreateClient();
+        await first.JoinAsync(DeviceA);
+        await second.JoinAsync(DeviceB);
+        await SendTapAsync(first, DeviceA);
+
+        (await RenameAsync(second, 1, "  Ziel links ")).Should().Be(HttpStatusCode.NoContent);
+
+        (await SendTapForLabelAsync(first, DeviceA, 2)).Should().Be(new PhoneAccessClient.LabelAnswer(1, "Ziel links"));
+        await DisconnectAsync(second, DeviceA);
+        var devices = (await GetOverviewAsync(second)).Devices;
+        devices.Select(d => (d.DeviceId, d.Number, d.Name)).Should().Equal((DeviceA, 1, "Ziel links"), (DeviceB, 2, null));
+        (await first.JoinAsync(DeviceA)).Name.Should().Be("Ziel links");
+        await RenameAsync(second, 1, " ");
+        (await SendTapForLabelAsync(first, DeviceA, 3))!.Name.Should().BeNull("an empty name means the number again");
+    }
+
+    [Fact]
+    public async Task Rename_RefusesUnknownPhoneAndTooLongName()
+    {
+        using var factory = await CreateServerAsync();
+        using var client = factory.CreateClient();
+        await client.JoinAsync(DeviceA);
+
+        (await RenameAsync(client, 2, "Ziel")).Should().Be(HttpStatusCode.NotFound);
+        (await RenameAsync(client, 1, new string('x', 41))).Should().Be(HttpStatusCode.BadRequest);
+        (await RenameAsync(client, 1, new string('x', 40))).Should().Be(HttpStatusCode.NoContent);
+    }
+
+    // The home screen app on the iPhone is the same phone for the people at the finish line.
+    [Fact]
+    public async Task ChangedDeviceId_KeepsNumberNameAndKind()
+    {
+        using var factory = await CreateServerAsync();
+        using var phone = factory.CreateClient();
+        await phone.JoinAsync(DeviceA, "IPhone");
+        await SendTapAsync(phone, DeviceA);
+        await RenameAsync(phone, 1, "Ziel links");
+
+        (await SendTapForLabelAsync(phone, DeviceB)).Should().Be(new PhoneAccessClient.LabelAnswer(1, "Ziel links"));
+
+        await RenameAsync(phone, 1, "Ziel rechts");
+        (await GetOverviewAsync(phone)).Devices.Should().HaveCount(2)
+            .And.OnlyContain(d => d.Number == 1 && d.Name == "Ziel rechts" && d.Kind == "IPhone");
+        (await phone.JoinAsync(Guid.CreateVersion7())).Number.Should().Be(2);
+    }
+
+    [Theory]
+    [InlineData("Android", "Android")]
+    [InlineData("Toaster", "Other")]
+    [InlineData("99", "Other")]
+    [InlineData(null, "Other")]
+    public async Task Kind_IsShownIfKnown(string? sent, string shown)
+    {
+        using var factory = await CreateServerAsync();
+        using var client = factory.CreateClient();
+
+        await client.JoinAsync(DeviceA, sent);
+
+        (await GetOverviewAsync(client)).Devices.Single().Kind.Should().Be(shown);
     }
 
     // A restart of the laptop during the race must not throw the phones out.

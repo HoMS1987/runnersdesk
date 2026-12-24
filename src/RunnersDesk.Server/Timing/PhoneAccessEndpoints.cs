@@ -8,11 +8,22 @@ namespace RunnersDesk.Server.Timing;
 /// <param name="KeyInBody">
 /// True for the Android app. Its page does not come from the server, so it cannot use the cookie and keeps the key itself.
 /// </param>
-public sealed record JoinRequest(string? Code, Guid? DeviceId, bool KeyInBody);
+/// <param name="Kind">Name of a <see cref="PhoneKind"/>; anything else counts as <see cref="PhoneKind.Other"/>.</param>
+public sealed record JoinRequest(string? Code, Guid? DeviceId, bool KeyInBody, string? Kind);
+
+/// <summary>What a phone is called, so that it can show the same as the laptop.</summary>
+/// <param name="Number">Its number.</param>
+/// <param name="Name">Its name; null while it goes by the number.</param>
+public sealed record PhoneLabel(int Number, string? Name);
+
+/// <summary>Body of PUT /api/timing/phones/{number}/name.</summary>
+/// <param name="Name">The new name; empty to go by the number again.</param>
+public sealed record RenameRequest(string? Name);
 
 /// <summary>Answer of POST /api/timing/join.</summary>
 /// <param name="Key">The key for the Android app; null in a browser, where scripts must not see it.</param>
-public sealed record JoinResponse(string? Key);
+/// <param name="Phone">What the phone is called.</param>
+public sealed record JoinResponse(string? Key, PhoneLabel Phone);
 
 /// <summary>Answer of GET /api/timing/join-code: what the laptop needs to show the QR code.</summary>
 /// <param name="Code">The current code.</param>
@@ -62,18 +73,20 @@ internal static class PhoneAccessEndpoints
                 return Results.BadRequest();
             }
 
-            if (await store.JoinAsync(request.Code, deviceId, ct).ConfigureAwait(false) is not { } key)
+            // A number would be taken as a value of the enumeration; IsDefined sorts out the undefined ones.
+            var kind = Enum.TryParse<PhoneKind>(request.Kind, out var named) && Enum.IsDefined(named) ? named : PhoneKind.Other;
+            if (await store.JoinAsync(request.Code, deviceId, kind, ct).ConfigureAwait(false) is not var (key, phone))
             {
                 TimingLog.JoinRefused(logger, deviceId);
                 // Not 401, which tells a phone that its key is missing.
                 return Results.StatusCode(StatusCodes.Status403Forbidden);
             }
 
-            TimingLog.PhoneJoined(logger, deviceId);
+            TimingLog.PhoneJoined(logger, deviceId, phone.Number);
             await NotifyAsync(hub, logger).ConfigureAwait(false);
             if (request.KeyInBody)
             {
-                return Results.Ok(new JoinResponse(key));
+                return Results.Ok(new JoinResponse(key, new(phone.Number, phone.Name)));
             }
 
             // A cookie and not local storage: on the iPhone only cookies move along when the page is put on the home
@@ -87,8 +100,31 @@ internal static class PhoneAccessEndpoints
                 MaxAge = CookieLifetime,
                 Path = "/",
             });
-            return Results.Ok(new JoinResponse(null));
+            return Results.Ok(new JoinResponse(null, new(phone.Number, phone.Name)));
         }).RequireCors(TimingEndpoints.AppCorsPolicy);
+
+        app.MapPut("/api/timing/phones/{number:int}/name", async (
+            int number,
+            RenameRequest request,
+            PhoneAccessStore store,
+            IHubContext<TimingHub> hub,
+            ILogger<TimingHub> logger,
+            CancellationToken ct) =>
+        {
+            var name = request.Name?.Trim();
+            if (name?.Length > Phone.NameMaxLength)
+            {
+                return Results.BadRequest();
+            }
+
+            if (!await store.RenameAsync(number, string.IsNullOrEmpty(name) ? null : name, ct).ConfigureAwait(false))
+            {
+                return Results.NotFound();
+            }
+
+            await NotifyAsync(hub, logger).ConfigureAwait(false);
+            return Results.NoContent();
+        });
 
         app.MapDelete("/api/timing/phones/{deviceId:guid}", async (
             Guid deviceId, PhoneAccessStore store, IHubContext<TimingHub> hub, ILogger<TimingHub> logger, CancellationToken ct) =>

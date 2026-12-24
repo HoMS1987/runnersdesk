@@ -1,5 +1,6 @@
 import type { EventType, UploadResponse } from './contract'
 import type { EventStore } from './eventStore'
+import { readPhoneLabel, type PhoneLabel } from './phoneLabel'
 import { apiUrl } from './serverAddress'
 
 /** Largest number of events in one upload request (Spec 6.2). */
@@ -40,6 +41,8 @@ export interface BatchResult {
   storedTaps: number[]
   /** Events the server refused, with its reason. */
   rejected: { seq: number; type: EventType; reason: string }[]
+  /** What the laptop calls this phone; null if the answer does not say. */
+  label: PhoneLabel | null
 }
 
 /** The outbox of the phone: uploads saved events until the server confirms them (Spec 6.2). */
@@ -122,7 +125,7 @@ export function createSender(options: SenderOptions): Sender {
     }
     // A rejected entry without a string id cannot be matched to an event. Skip just that entry: throwing
     // would discard the valid `stored` ids as well, and the phone would resend events the server already has.
-    return { stored, rejected: rejected.filter((r) => r && typeof r.id === 'string') }
+    return { stored, rejected: rejected.filter((r) => r && typeof r.id === 'string'), phone: b?.phone }
   }
 
   /**
@@ -180,6 +183,7 @@ export function createSender(options: SenderOptions): Sender {
           const e = byId.get(id)
           return e ? [{ seq: e.seq, type: e.type, reason: String(reason) }] : []
         }),
+        label: readPhoneLabel(result.phone),
       })
     } catch {
       // Intentionally ignored: a failing listener must not turn a stored batch into a failed one.
