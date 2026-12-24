@@ -1,8 +1,34 @@
 {
-  "pageTitle": "RunnersDesk",
+  "pageTitle": "{page} – RunnersDesk",
+  "frame": {
+    "navigation": "Hauptbereiche",
+    "toOverview": "RunnersDesk, zur Übersicht",
+    "devices": "Kein Gerät verbunden | {count} Gerät verbunden | {count} Geräte verbunden",
+    "time": "{time} Uhr",
+    "toDark": "Zur dunklen Ansicht wechseln",
+    "toLight": "Zur hellen Ansicht wechseln",
+    "help": "Hilfe zu dieser Seite",
+    "close": "Schließen"
+  },
+  "pages": {
+    "overview": {
+      "title": "Übersicht",
+      "help": "Hier steht, was noch zu tun ist, mit einem Knopf zur passenden Seite. Links wechselst du jederzeit zwischen den Bereichen."
+    },
+    "timing": {
+      "title": "Zeitnahme",
+      "help": "Mit dem QR-Code verbindest du Handys und Tablets. Ihre Zeiten erscheinen hier von selbst. Ist ein Gerät ohne Verbindung, speichert es weiter und sendet später."
+    }
+  },
+  "overview": {
+    "toDo": "Noch zu tun",
+    "nothingToDo": "Nichts zu tun.",
+    "noDevice": "Noch kein Gerät verbunden",
+    "noDeviceHint": "Zeiten kommen von einem Handy oder Tablet",
+    "connectDevice": "Gerät verbinden"
+  },
   "status": {
     "version": "Version {version}",
-    "connecting": "Verbinde mit dem Server …",
     "retrying": "Keine Verbindung zum Server. Neuer Versuch läuft …",
     "settingsError": "Fehler in den Einstellungen: {message}"
   },
@@ -50,7 +76,7 @@
     "disconnectFailed": "Das Gerät konnte nicht getrennt werden. Bitte noch einmal versuchen."
   },
   "live": {
-    "heading": "Zeitnahme (Test)",
+    "heading": "Eingegangene Zeiten",
     "loadFailed": "Liste konnte nicht geladen werden",
     "empty": "Noch keine Zeiten",
     "device": "{device}: {taps}, {clock}",

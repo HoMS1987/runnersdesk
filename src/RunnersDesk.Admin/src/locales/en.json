@@ -1,8 +1,34 @@
 {
-  "pageTitle": "RunnersDesk",
+  "pageTitle": "{page} – RunnersDesk",
+  "frame": {
+    "navigation": "Main areas",
+    "toOverview": "RunnersDesk, to the overview",
+    "devices": "No device connected | {count} device connected | {count} devices connected",
+    "time": "{time}",
+    "toDark": "Switch to dark mode",
+    "toLight": "Switch to light mode",
+    "help": "Help for this page",
+    "close": "Close"
+  },
+  "pages": {
+    "overview": {
+      "title": "Overview",
+      "help": "This page shows what is still to do, with a button to the right page. On the left you can switch between the areas at any time."
+    },
+    "timing": {
+      "title": "Timing",
+      "help": "Use the QR code to connect phones and tablets. Their times appear here by themselves. A device without a connection keeps saving and sends later."
+    }
+  },
+  "overview": {
+    "toDo": "Still to do",
+    "nothingToDo": "Nothing to do.",
+    "noDevice": "No device connected yet",
+    "noDeviceHint": "Times come from a phone or tablet",
+    "connectDevice": "Connect a device"
+  },
   "status": {
     "version": "Version {version}",
-    "connecting": "Connecting to the server …",
     "retrying": "No connection to the server. Trying again …",
     "settingsError": "Error in the settings: {message}"
   },
@@ -50,7 +76,7 @@
     "disconnectFailed": "The device could not be disconnected. Please try again."
   },
   "live": {
-    "heading": "Timing (test)",
+    "heading": "Received times",
     "loadFailed": "The list could not be loaded",
     "empty": "No times yet",
     "device": "{device}: {taps}, {clock}",

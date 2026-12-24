@@ -30,6 +30,9 @@ const clock = {
   hourCycle: 'h23',
 } as const
 
+/** Time of day without seconds. */
+const time = { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' } as const
+
 /** Difference between two clocks in seconds, always with a sign. */
 const offset = { minimumFractionDigits: 2, maximumFractionDigits: 2, signDisplay: 'always' } as const
 
@@ -40,14 +43,13 @@ export const i18n = createI18n({
   fallbackLocale: 'en',
   // The type makes the build fail when English misses a text; the test compares both directions.
   messages: { de, en } satisfies Record<Language, typeof de>,
-  datetimeFormats: { de: { clock }, en: { clock } },
+  datetimeFormats: { de: { clock, time }, en: { clock, time } },
   numberFormats: { de: { offset }, en: { offset } },
 })
 
-/** Sets title and language of the document; screen readers choose their voice by the language. */
+/** Sets the language of the document; screen readers choose their voice by it. The router sets the title. */
 export function applyToDocument(): void {
   document.documentElement.lang = i18n.global.locale.value
-  document.title = i18n.global.t('pageTitle')
 }
 
 /**

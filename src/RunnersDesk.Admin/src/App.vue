@@ -1,8 +1,12 @@
 <script setup lang="ts">
-import { onMounted, onUnmounted, ref } from 'vue'
+/** The frame around every page: header with the state at a glance, navigation, and the help for the current page. */
+import { computed, onMounted, onUnmounted, ref, useTemplateRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import JoinCode from './JoinCode.vue'
-import TimingLive from './TimingLive.vue'
+import { useRoute } from 'vue-router'
+import AppIcon from './AppIcon.vue'
+import { mergeByNumber } from './devices'
+import { useTheme } from './theme'
+import { provideTiming, type HubLike } from './timing'
 
 /** Answer of GET /api/status (see Program.cs on the server). */
 interface Status {
@@ -13,7 +17,21 @@ interface Status {
   settingsError: string | null
 }
 
-const { t } = useI18n()
+/** Component props. */
+const props = defineProps<{
+  /** Creates the hub connection; defaults to the real one. Tests inject a fake. */
+  connect?: () => HubLike
+}>()
+
+const { t, d } = useI18n()
+const route = useRoute()
+const { theme, toggle } = useTheme()
+const { overview, clockAhead } = provideTiming(props.connect)
+
+/** The devices that may send times; null until the server has answered. */
+const connectedDevices = computed(
+  () => overview.value && mergeByNumber(overview.value.devices).filter((device) => device.connected).length,
+)
 
 // The browser often opens before the server is ready, and the server can be away for a moment;
 // keep asking until it answers.
@@ -40,26 +58,222 @@ async function loadStatus() {
   }
 }
 
-onMounted(loadStatus)
+/** How often the clock in the header is brought up to date; it shows minutes. */
+const clockIntervalMs = 1000
+/** Clock of this computer. */
+const now = ref(Date.now())
+let clockTimer: ReturnType<typeof setInterval> | undefined
+
+onMounted(() => {
+  void loadStatus()
+  clockTimer = setInterval(() => (now.value = Date.now()), clockIntervalMs)
+})
 // Without this a closed page would keep polling.
-onUnmounted(() => clearTimeout(retry))
+onUnmounted(() => {
+  clearTimeout(retry)
+  clearInterval(clockTimer)
+})
+
+const main = useTemplateRef('main')
+// The address changes without a new document, so nothing tells a screen reader or the keyboard that there is a new page.
+// Moving the focus does. The first page is left alone: there the browser starts at the top anyway.
+watch(
+  // Undefined until the router has found the first page.
+  () => (route.matched.length ? route.path : undefined),
+  (_, before) => {
+    if (before !== undefined) main.value?.focus()
+  },
+  { flush: 'post' },
+)
 </script>
 
 <template>
-  <main>
-    <h1>RunnersDesk</h1>
-    <p v-if="status">{{ t('status.version', { version: status.version }) }}</p>
-    <p v-else-if="failed">{{ t('status.retrying') }}</p>
-    <p v-else>{{ t('status.connecting') }}</p>
+  <header>
+    <RouterLink to="/" class="logo" :aria-label="t('frame.toOverview')">
+      <svg aria-hidden="true" width="36" height="36" viewBox="0 0 100 100">
+        <g transform="translate(10.1 -1) skewX(-10)">
+          <path d="M54 62 74 71 66 85" />
+          <path d="M12 17H55a22.5 22.5 0 0 1 0 45H33L28 85" />
+          <path class="accent" d="M26 31H55a8.5 8.5 0 0 1 0 17H35" />
+        </g>
+      </svg>
+    </RouterLink>
+    <strong>RunnersDesk</strong>
+    <RouterLink v-if="connectedDevices !== null" to="/timing" class="state">
+      <AppIcon name="device" :size="18" />{{ t('frame.devices', connectedDevices) }}
+    </RouterLink>
+    <span class="state clock">{{ t('frame.time', { time: d(now + clockAhead, 'time') }) }}</span>
+    <button
+      type="button"
+      class="icon"
+      :aria-label="t(theme === 'dark' ? 'frame.toLight' : 'frame.toDark')"
+      :title="t(theme === 'dark' ? 'frame.toLight' : 'frame.toDark')"
+      @click="toggle"
+    >
+      <!-- Shows where the button leads, not where we are. -->
+      <AppIcon :name="theme === 'dark' ? 'sun' : 'moon'" />
+    </button>
+    <button type="button" class="icon help" popovertarget="help" :aria-label="t('frame.help')" :title="t('frame.help')">
+      <span aria-hidden="true">?</span>
+    </button>
+  </header>
+
+  <nav :aria-label="t('frame.navigation')">
+    <RouterLink to="/"><AppIcon name="overview" />{{ t('pages.overview.title') }}</RouterLink>
+    <RouterLink to="/timing"><AppIcon name="timing" />{{ t('pages.timing.title') }}</RouterLink>
+  </nav>
+
+  <main ref="main" tabindex="-1">
+    <p v-if="failed" role="alert">{{ t('status.retrying') }}</p>
     <p v-if="status?.settingsError" role="alert">{{ t('status.settingsError', { message: status.settingsError }) }}</p>
+    <RouterView />
   </main>
-  <JoinCode />
-  <!-- Raw live list of timing events below the status page (Spec 6.4) -->
-  <TimingLive />
+
+  <!-- The browser closes it by itself on Escape and on a click elsewhere. -->
+  <div v-if="route.meta.page" id="help" popover role="dialog" aria-labelledby="help-title">
+    <h2 id="help-title">{{ t(`pages.${route.meta.page}.title`) }}</h2>
+    <p>{{ t(`pages.${route.meta.page}.help`) }}</p>
+    <p v-if="status" class="muted">{{ t('status.version', { version: status.version }) }}</p>
+    <button type="button" popovertarget="help" popovertargetaction="hide">{{ t('frame.close') }}</button>
+  </div>
 </template>
 
 <style scoped>
+header {
+  grid-area: header;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 52px;
+  padding: 0 1rem 0 1.25rem;
+  background: var(--surface);
+}
+strong {
+  flex: 1;
+  margin-left: 0.5rem;
+  font-size: 1.125rem;
+  font-weight: 700;
+}
+.logo {
+  display: flex;
+}
+.logo svg {
+  fill: none;
+  stroke: var(--mark);
+  stroke-width: 8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.logo .accent {
+  stroke: var(--accent);
+}
+.state {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 44px;
+  padding: 0 0.625rem;
+  color: var(--muted);
+  font-size: 0.9375rem;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.clock {
+  font-variant-numeric: tabular-nums;
+}
+.icon {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--muted);
+}
+.help span {
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  width: 34px;
+  height: 34px;
+  border: 2px solid var(--primary);
+  border-radius: 50%;
+  color: var(--primary);
+  font-size: 1.125rem;
+  font-weight: 700;
+}
+
+nav {
+  grid-area: nav;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  box-sizing: border-box;
+  width: 100px;
+  padding: 10px 6px;
+  border-right: 1px solid var(--line);
+}
+nav a {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 64px;
+  border-radius: 8px;
+  color: var(--muted);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  text-decoration: none;
+}
+nav a[aria-current='page'] {
+  background: var(--selected);
+  color: var(--text);
+  font-weight: 650;
+}
+
 main {
-  padding: 1rem;
+  grid-area: main;
+  overflow: auto;
+  padding: 1rem 2rem 1.5rem;
+}
+/* It only gets the focus from the script after a change of the page, never by the Tab key. */
+main:focus {
+  outline: none;
+}
+
+[popover] {
+  inset: 60px 1rem auto auto;
+  box-sizing: border-box;
+  width: min(380px, calc(100vw - 2rem));
+  margin: 0;
+  padding: 1.25rem;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--background);
+  color: var(--text);
+  box-shadow: var(--shadow);
+}
+[popover] h2 {
+  margin-top: 0;
+}
+
+/* Narrow windows and strong magnification: navigation above the page, and the page scrolls as a whole. */
+@media (max-width: 720px) {
+  header {
+    flex-wrap: wrap;
+  }
+  nav {
+    flex-direction: row;
+    width: auto;
+    border-right: 0;
+    border-bottom: 1px solid var(--line);
+  }
+  nav a {
+    flex: 1;
+  }
+  main {
+    padding: 1rem;
+  }
 }
 </style>

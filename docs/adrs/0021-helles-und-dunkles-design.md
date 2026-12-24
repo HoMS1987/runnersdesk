@@ -21,6 +21,8 @@ praller Sonne, beim Abendlauf. Laptops und Handys haben meist schon ein helles o
 - Die Wahl wird pro Gerät und Browser gespeichert, nicht pro Verein oder Benutzerkonto.
 - Ausdrucke und PDFs sind immer hell.
 
+Ergänzt am 24.12.2026 **[E]**: In der Verwaltung wechselt ein einzelner Knopf mit Sonne oder Mond zwischen hell und dunkel. Wer damit zum Design des Geräts zurückkehrt, folgt wieder dem Gerät. Die drei Einstellungen bleiben für die Seite „Für mich“ vorgesehen.
+
 ## Konsequenzen
 
 - Farben werden nur über Design-Variablen verwendet, nie fest im Code. Das passt zu den Vereinsfarben.

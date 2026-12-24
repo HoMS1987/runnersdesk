@@ -139,7 +139,7 @@ Details und Quellen: [tech-analyse.md](../tech-analyse.md), Abschnitt 1 und 2.
   Keine datenbankspezifischen SQL-Befehle in der Fachlogik **[V]**.
 - **Verwaltungsoberfläche:** Vue 3 mit TypeScript und Vite **[E]** (wie im
   workoutcalendar, [ADR 0005](../adrs/0005-vue-fuer-die-verwaltungsoberflaeche.md)). Fachlogik gehört ins
-  Backend, die Oberfläche bleibt einfach **[V]**. UI-Bibliothek offen, Kriterium: OSI-Lizenz, gute Barrierefreiheit **[O]**.
+  Backend, die Oberfläche bleibt einfach **[V]**. Eigene Bausteine mit eigenem CSS, die schwierigen auf Grundlage von Reka UI ([ADR 0042](../adrs/0042-rahmen-der-verwaltung.md)) **[E]**, 24.12.2026.
 - **Zeitnahme-App:** eigene, minimale Web-App mit kleinem Ladevolumen, getrennt vom
   Verwaltungs-Frontend **[V]**. Gemeinsame TypeScript-Typen erlaubt.
 - **Echtzeit:** SignalR für Zeitnahme, Uhrabgleich und Live-Anzeigen **[V]**; Fallback per
@@ -625,7 +625,6 @@ Wie im Projekt workoutcalendar **[E]**:
 ## 9. Dem Umsetzenden überlassen
 
 - Projektstruktur, Schichtung, Bibliotheken innerhalb der Lizenzvorgabe
-- UI-Bibliothek für Vue (mit Begründung als ADR)
 - Konkretes Verschlüsselungsverfahren für Felder (z. B. AES-GCM), Argon2id-Parameter
 - Port-Wahl. Logging ist entschieden
   ([ADR 0026](../adrs/0026-protokollierung-mit-serilog.md)).

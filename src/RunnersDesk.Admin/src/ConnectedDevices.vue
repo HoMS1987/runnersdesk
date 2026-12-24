@@ -136,16 +136,24 @@ async function rename(number: number): Promise<void> {
 </template>
 
 <style scoped>
-section {
-  padding: 1rem;
+h2 {
+  margin-top: 0;
+}
+ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
 li {
-  margin-bottom: 0.5rem;
+  display: flow-root;
+  padding: 0.5rem 0;
+  border-bottom: 1px solid var(--line);
 }
 button {
   margin-left: 0.5rem;
 }
 small {
   display: block;
+  color: var(--muted);
 }
 </style>

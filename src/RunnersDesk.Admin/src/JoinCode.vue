@@ -146,13 +146,13 @@ const shownCode = computed(() => view.value?.code.replace(/^(.{5})/, '$1-') ?? '
 </template>
 
 <style scoped>
-section {
-  padding: 1rem;
+h2 {
+  margin-top: 0;
 }
 .join {
   display: flex;
   flex-wrap: wrap;
-  gap: 1rem;
+  gap: 0 1rem;
 }
 svg {
   width: 16rem;
@@ -160,6 +160,7 @@ svg {
   shape-rendering: crispEdges;
 }
 .typed {
+  margin: 0.25rem 0;
   font-family: ui-monospace, monospace;
   font-size: 1.25rem;
 }

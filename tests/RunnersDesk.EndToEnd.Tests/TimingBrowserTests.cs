@@ -289,8 +289,8 @@ public sealed partial class TimingBrowserTests(BrowserFixture browser) : IClassF
         var (server, directory) = await StartServerAsync();
         var phone = await OpenPhoneAsync(await NewContextAsync(), server);
         var admin = await (await NewContextAsync()).NewPageAsync();
-        await admin.GotoAsync(server.BaseAddress.ToString());
-        await Expect(admin.GetByRole(AriaRole.Heading, new() { Name = "Zeitnahme (Test)" })).ToBeVisibleAsync();
+        await admin.GotoAsync(new Uri(server.BaseAddress, "timing").ToString());
+        await Expect(admin.GetByRole(AriaRole.Heading, new() { Name = "Eingegangene Zeiten" })).ToBeVisibleAsync();
         await Expect(admin.GetByText("Noch keine Zeiten")).ToBeVisibleAsync();
 
         var port = server.Port;
@@ -332,6 +332,44 @@ public sealed partial class TimingBrowserTests(BrowserFixture browser) : IClassF
         perDevice.Should().OnlyContain(g => g.Count() == 3);
     }
 
+    // The frame of the admin interface: an address inside it works directly and after a reload, which only the real server
+    // proves, and the chosen design stays. At the finish line there is no internet, so nothing may come from elsewhere.
+    [Fact]
+    public async Task Admin_KeepsPageAndDesign_WithoutInternet()
+    {
+        var (server, _) = await StartServerAsync();
+        var laptop = await (await NewContextAsync(new() { ColorScheme = ColorScheme.Light })).NewPageAsync();
+        var elsewhere = new List<string>();
+        laptop.Request += (_, request) =>
+        {
+            if (new Uri(request.Url).Authority != server.BaseAddress.Authority)
+            {
+                elsewhere.Add(request.Url);
+            }
+        };
+        await laptop.GotoAsync(new Uri(server.BaseAddress, "timing").ToString());
+        await Expect(laptop.GetByRole(AriaRole.Heading, new() { Name = "Zeitnahme", Exact = true })).ToBeVisibleAsync();
+        await Expect(laptop.Locator("body")).ToHaveCSSAsync("background-color", "rgb(255, 255, 255)");
+
+        await laptop.GetByRole(AriaRole.Button, new() { Name = "Zur dunklen Ansicht wechseln" }).ClickAsync();
+        await Expect(laptop.Locator("body")).ToHaveCSSAsync("background-color", "rgb(16, 18, 24)");
+        await laptop.ReloadAsync();
+
+        await Expect(laptop.GetByRole(AriaRole.Heading, new() { Name = "Zeitnahme", Exact = true })).ToBeVisibleAsync();
+        await Expect(laptop.Locator("body")).ToHaveCSSAsync("background-color", "rgb(16, 18, 24)");
+        await Expect(laptop.GetByRole(AriaRole.Button, new() { Name = "Zur hellen Ansicht wechseln" })).ToBeVisibleAsync();
+
+        var help = laptop.Locator("#help");
+        await Expect(help).ToBeHiddenAsync();
+        await laptop.GetByRole(AriaRole.Button, new() { Name = "Hilfe zu dieser Seite" }).ClickAsync();
+        await Expect(help).ToBeVisibleAsync();
+        await laptop.Keyboard.PressAsync("Escape");
+        await Expect(help).ToBeHiddenAsync();
+        (await laptop.EvaluateAsync<bool>("document.fonts.ready.then(() => document.fonts.check('16px \"Archivo Variable\"'))"))
+            .Should().BeTrue("the font comes with the program");
+        elsewhere.Should().BeEmpty();
+    }
+
     // Design "Handy per QR-Code verbinden": the laptop shows the code, the phone joins, and disconnecting it neither
     // loses a time nor touches the second phone.
     [Fact]
@@ -339,7 +377,7 @@ public sealed partial class TimingBrowserTests(BrowserFixture browser) : IClassF
     {
         var (server, _) = await StartServerAsync();
         var laptop = await (await NewContextAsync()).NewPageAsync();
-        await laptop.GotoAsync(server.BaseAddress.ToString());
+        await laptop.GotoAsync(new Uri(server.BaseAddress, "timing").ToString());
         await Expect(laptop.GetByText("Handy oder Tablet verbinden")).ToBeVisibleAsync();
         await Expect(laptop.GetByText("Noch kein Gerät verbunden")).ToBeVisibleAsync();
         var address = await TimingApi.GetJoinAddressAsync(server);
@@ -388,7 +426,7 @@ public sealed partial class TimingBrowserTests(BrowserFixture browser) : IClassF
     {
         var (server, _) = await StartServerAsync();
         var laptop = await (await NewContextAsync()).NewPageAsync();
-        await laptop.GotoAsync(server.BaseAddress.ToString());
+        await laptop.GotoAsync(new Uri(server.BaseAddress, "timing").ToString());
         var phone = await OpenPhoneAsync(await NewContextAsync(new()
         {
             UserAgent = "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Mobile Safari/537.36",
