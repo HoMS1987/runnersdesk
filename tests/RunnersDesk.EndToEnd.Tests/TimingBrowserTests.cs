@@ -111,6 +111,49 @@ public sealed partial class TimingBrowserTests(BrowserFixture browser) : IClassF
         await TimingApi.WaitForTapsAsync(server, 5);
     }
 
+    // The way a volunteer goes, with the dialog and the field for files of a real browser: the state comes back, the time
+    // taken since is sent again by the phone, and the changed limits are in the file and still there after a reload.
+    [Fact]
+    public async Task BackupPage_BacksUpRestoresAndKeepsChangedLimits()
+    {
+        var (server, directory) = await StartServerAsync();
+        var phone = await OpenPhoneAsync(await NewContextAsync(), server);
+        var laptop = await (await NewContextAsync()).NewPageAsync();
+        await laptop.GotoAsync(server.BaseAddress.ToString());
+        await laptop.GetByRole(AriaRole.Link, new() { Name = "Zur Sicherung" }).ClickAsync();
+        await laptop.GetByRole(AriaRole.Button, new() { Name = "Jetzt sichern" }).ClickAsync();
+        await Expect(laptop.GetByRole(AriaRole.Status)).ToContainTextAsync("Gesichert und geprüft.");
+        var download = await laptop.RunAndWaitForDownloadAsync(() =>
+            laptop.GetByRole(AriaRole.Link, new() { NameRegex = new("^Sicherung von heute.* herunterladen$") }).First.ClickAsync());
+        var file = Path.Combine(directory, download.SuggestedFilename);
+        await download.SaveAsAsync(file);
+        await TapButton(phone).ClickAsync();
+        await TimingApi.WaitForTapsAsync(server, 1);
+
+        await laptop.GetByLabel("Aus Datei …").SetInputFilesAsync(file);
+        var dialog = laptop.GetByRole(AriaRole.Dialog, new() { NameRegex = new("wiederherstellen") });
+        await Expect(dialog.GetByRole(AriaRole.Button, new() { Name = "Abbrechen" })).ToBeFocusedAsync();
+        await laptop.Keyboard.PressAsync("Escape");
+        await Expect(dialog).ToBeHiddenAsync();
+        (await TimingApi.GetAsync(server)).Taps.Should().ContainSingle("nothing is restored without a yes");
+
+        await laptop.GetByLabel("Aus Datei …").SetInputFilesAsync(file);
+        var restored = laptop.WaitForResponseAsync(r => r.Url.EndsWith("/api/backups/restore", StringComparison.Ordinal));
+        await dialog.GetByRole(AriaRole.Button, new() { Name = "Wiederherstellen" }).ClickAsync();
+        (await restored).Status.Should().Be(204);
+        await Expect(laptop.GetByRole(AriaRole.Status)).ToContainTextAsync("ist wiederhergestellt.");
+        await TimingApi.WaitForTapsAsync(server, 1);
+
+        await laptop.GetByRole(AriaRole.Link, new() { Name = "Aufbewahrung" }).ClickAsync();
+        await laptop.GetByLabel("Aufheben für").FillAsync("45");
+        await laptop.GetByRole(AriaRole.Button, new() { Name = "Speichern" }).ClickAsync();
+        await Expect(laptop.GetByRole(AriaRole.Status)).ToContainTextAsync("Gespeichert.");
+        await laptop.ReloadAsync();
+        await Expect(laptop.GetByLabel("Aufheben für")).ToHaveValueAsync("45");
+        (await File.ReadAllTextAsync(Path.Combine(directory, "runnersdesk.toml"), TestContext.Current.CancellationToken))
+            .Should().Contain("keep_days = 45");
+    }
+
     /// <summary>The list entries of the phone with the given status word.</summary>
     private static ILocator Entries(IPage page, string status) => page.Locator("li").Filter(new() { HasText = status });
 

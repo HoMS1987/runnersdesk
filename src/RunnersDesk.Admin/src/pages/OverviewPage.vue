@@ -3,27 +3,40 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import AppIcon from '../AppIcon.vue'
+import { useBackups, useWhen } from '../backups'
 import { useTiming } from '../timing'
 
 const { t } = useI18n()
-const { overview } = useTiming()
+const { overview: timing } = useTiming()
+const { overview: backups, loadFailed: backupsUnknown } = useBackups()
+const { when } = useWhen()
 
-/** Without a device no times can arrive. Unknown (null) until the server has answered. */
-const noDevice = computed(() => overview.value && !overview.value.devices.some((device) => device.connected))
+/** What is to do, the most urgent first. */
+const tasks = computed(() => {
+  const found = []
+  if (backups.value?.failed) found.push({ key: 'backupFailed', to: '/settings/backup' })
+  // Without a device no times can arrive.
+  if (timing.value && !timing.value.devices.some((device) => device.connected)) found.push({ key: 'noDevice', to: '/timing' })
+  if (backups.value?.copyDue) found.push({ key: backups.value.copiedAt ? 'copyOld' : 'copyMissing', to: '/settings/backup' })
+  return found
+})
+
+/** "Nothing to do" is only true once everything has been asked. */
+const known = computed(() => timing.value && (backups.value || backupsUnknown.value))
 </script>
 
 <template>
   <h1>{{ t('pages.overview.title') }}</h1>
-  <template v-if="noDevice !== null">
+  <template v-if="tasks.length || known">
     <h2>{{ t('overview.toDo') }}</h2>
-    <ul v-if="noDevice">
-      <li>
+    <ul v-if="tasks.length">
+      <li v-for="task in tasks" :key="task.key">
         <span class="warning"><AppIcon name="warning" :size="18" /></span>
         <span class="text">
-          <strong>{{ t('overview.noDevice') }}</strong>
-          <span class="muted">{{ t('overview.noDeviceHint') }}</span>
+          <strong>{{ t(`overview.${task.key}.title`) }}</strong>
+          <span class="muted">{{ t(`overview.${task.key}.hint`, { when: backups?.copiedAt ? when(backups.copiedAt) : '' }) }}</span>
         </span>
-        <RouterLink to="/timing" class="button">{{ t('overview.connectDevice') }}</RouterLink>
+        <RouterLink :to="task.to" class="button">{{ t(`overview.${task.key}.action`) }}</RouterLink>
       </li>
     </ul>
     <p v-else class="muted">{{ t('overview.nothingToDo') }}</p>
@@ -49,14 +62,5 @@ li {
   flex: 1;
   flex-wrap: wrap;
   gap: 0 0.625rem;
-}
-.warning {
-  display: grid;
-  place-items: center;
-  width: 30px;
-  height: 30px;
-  border-radius: 6px;
-  background: var(--warning-surface);
-  color: var(--warning-text);
 }
 </style>

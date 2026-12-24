@@ -112,8 +112,8 @@ public sealed class ResilientTomlConfigurationProviderTests : IDisposable
     [InlineData("", "[backup]\nkeep_days = 7\nmax_size_mb = 90\n")]
     [InlineData("[server]\nport = 5090", "[server]\nport = 5090\n\n[backup]\nkeep_days = 7\nmax_size_mb = 90\n")]
     [InlineData(
-        "# mine\r\n[backup] # USB\r\n  keep_days=30   # a month\r\n\r\n[other]\r\nkeep_days = 1\r\n",
-        "# mine\r\n[backup] # USB\r\nmax_size_mb = 90\r\n  keep_days=7   # a month\r\n\r\n[other]\r\nkeep_days = 1\r\n")]
+        "# mine\r\n[backup] # USB\r\n  keep_days=30   # a month\r\n\r\n[other]\r\nkeep_days = 1\r\nmax_size_mb = 2\r\n",
+        "# mine\r\n[backup] # USB\r\nmax_size_mb = 90\r\n  keep_days=7   # a month\r\n\r\n[other]\r\nkeep_days = 1\r\nmax_size_mb = 2\r\n")]
     public void TrySave_ChangesOnlyTheGivenValues(string before, string after)
     {
         File.WriteAllText(FilePath, before);

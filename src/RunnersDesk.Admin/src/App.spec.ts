@@ -17,12 +17,18 @@ function device(over: Record<string, unknown> = {}) {
   return { deviceId: 'a', tapCount: 0, lastOffsetMs: null, lastRttMs: null, lastContactAt: 0, connected: true, number: 1, name: null, kind: 'Android', ...over }
 }
 
+/** The backups as the server lists them. */
+function backups(over: Record<string, unknown> = {}) {
+  return { supported: true, backups: [], checkedAt: null, failed: false, copiedAt: null, copyDue: false, atServer: true, drives: [], ...over }
+}
+
 /** Answers every address of the server; `statusAnswer` decides what GET /api/status gives. */
-function stubServer(statusAnswer: () => Promise<Response> = () => answer(status), devices: unknown[] = [], now = 0) {
+function stubServer(statusAnswer: () => Promise<Response> = () => answer(status), devices: unknown[] = [], now = 0, backupState = backups()) {
   const asked = vi.fn(statusAnswer)
   vi.stubGlobal('fetch', vi.fn((url: string) => {
     if (url === '/api/timing/events') return answer({ taps: [], devices, now })
     if (url === '/api/timing/join-code') return answer({ code: 'K7QF2M9XPT', port: 5080, addresses: [] })
+    if (url === '/api/backups') return answer(backupState)
     return asked()
   }))
   return asked
@@ -143,6 +149,65 @@ describe('App', () => {
 
     await vi.advanceTimersByTimeAsync(30_000)
     expect(app.get('.clock').text()).toBe('09:08 Uhr')
+  })
+
+  it.each([
+    [{ checkedAt: new Date(2026, 11, 24, 9, 7).getTime() }, 'Gesichert 09:07'],
+    [{ backups: [{ name: 'a', createdAt: new Date(2026, 11, 23, 18, 42).getTime(), size: 1 }] }, 'Gesichert 23.12.2026'],
+    [{}, 'Noch nicht gesichert'],
+    [{ failed: true, checkedAt: 1 }, 'Sicherung fehlgeschlagen'],
+  ])('tells in the header when the data was backed up: %j', async (state, text) => {
+    const now = new Date(2026, 11, 24, 10, 0).getTime()
+    vi.setSystemTime(now)
+    stubServer(undefined, [], now, backups(state))
+
+    const { app, router } = await open()
+    const link = app.get('header a.backup')
+    expect(link.text()).toBe(text)
+    await link.trigger('click')
+    await flushPromises()
+
+    expect(router.currentRoute.value.path).toBe('/settings/backup')
+    expect(app.get('header [aria-current="true"]').text()).toBe('Einstellungen')
+  })
+
+  it('has no backups in the header with a database the operator backs up', async () => {
+    stubServer(undefined, [], 0, backups({ supported: false }))
+
+    const { app } = await open('/settings/backup')
+
+    expect(app.find('header a.backup').exists()).toBe(false)
+    expect(app.get('main').text()).toContain('Dort sichert sie der Betreiber.')
+  })
+
+  it.each([
+    [{ failed: true }, 'Die letzte Sicherung ist fehlgeschlagen'],
+    [{ copyDue: true }, 'Noch keine Kopie auf einem USB-Stick'],
+    [{ copyDue: true, copiedAt: new Date(2026, 10, 20, 18, 0).getTime() }, 'Letzte Kopie: 20.11.2026, 18:00'],
+  ])('reminds of backups on the overview: %j', async (state, text) => {
+    const now = new Date(2026, 11, 24, 10, 0).getTime()
+    vi.setSystemTime(now)
+    stubServer(undefined, [device()], now, backups(state))
+
+    const { app } = await open()
+
+    expect(app.findAll('main li')).toHaveLength(1)
+    expect(app.get('main li').text()).toContain(text)
+    expect(app.get('main li a').attributes('href')).toBe('/settings/backup')
+  })
+
+  it('opens the settings with their pages and marks the current one', async () => {
+    stubServer()
+    const { app } = await open('/settings')
+    const current = () => app.get('main nav [aria-current="page"]').text()
+    expect(current()).toBe('Sicherungen')
+
+    await app.get('main nav a[href="/settings/backup/retention"]').trigger('click')
+    await flushPromises()
+
+    expect(current()).toBe('Aufbewahrung')
+    expect(app.get('main h1').text()).toBe('Aufbewahrung')
+    expect(document.title).toBe('Aufbewahrung – RunnersDesk')
   })
 
   // A click on a link loads no new document, so without this nothing tells a screen reader that the page is another one.

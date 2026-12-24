@@ -21,51 +21,45 @@ Heute gibt es nur eine Kopie vor einem Update der Datenbank ([ADR 0035](../adrs/
 ## Nicht-Ziele
 
 - Keine Sicherung in eine Cloud und keine Zugangsdaten für fremde Speicher.
-- Keine Einstellung für den Zeitpunkt. Dauer und Größe stehen nur in `runnersdesk.toml`, dort muss niemand hinein **[E]**.
+- Keine Einstellung für den Zeitpunkt **[V]**.
 - Kein Wiederherstellen einzelner Veranstaltungen oder Personen, immer der ganze Stand.
 - Vorerst kein Format, das von der Datenbank unabhängig ist. Es kommt mit dem Umzug vom Laptop auf den Server, wenn das Datenmodell steht **[E]**.
 - Keine Sicherung der Demo-Datenbank ([oberflaeche.md](../oberflaeche.md)).
 
 ## Ablauf
 
-Die Karte steht im Bereich „Sicherung“, die erste Zeile auch in der Übersicht:
+Die Seite „Sicherungen“ steht in den Einstellungen im Bereich „Sicherung“. Ist eine Kopie fällig oder eine Sicherung fehlgeschlagen, steht das auch in der Übersicht. Die Kopfzeile zeigt immer, wann zuletzt gesichert wurde.
 
 ```
-┌──────────────────────────────────────────────────┐
-│ Sicherung                                        │
-│                                                  │
-│  Letzte Sicherung: heute, 14:00 Uhr              │
-│  Letzte Kopie auf USB-Stick: vor 34 Tagen        │
-│                                                  │
-│  ! Bitte einen USB-Stick anstecken und eine      │
-│    Kopie anlegen.                                │
-│                                                  │
-│  [ Auf USB-Stick kopieren ]  [ Herunterladen ]   │
-│                                                  │
-│  Wiederherstellen                                │
-│   heute, 14:00 Uhr       2,1 MB  [Wiederherst.]  │
-│   heute, 13:00 Uhr       2,0 MB  [Wiederherst.]  │
-│   gestern, 18:00 Uhr     1,8 MB  [Wiederherst.]  │
-│   [ Datei auswählen ]                            │
-└──────────────────────────────────────────────────┘
+┌───────────────┬────────────────────────────────────────────────────────────┐
+│ Sicherung   ^ │ Sicherungen                                                │
+│ > Sicherungen │                                                            │
+│   Aufbewahrung│ Letzte Sicherung     ✓ heute, 14:00    [ Jetzt sichern ]   │
+│               │ Kopie auf USB-Stick  ! 20.11.2026      [ Auf Stick kop. ]  │
+│               │                                                            │
+│               │ Wiederherstellen                       [ Aus Datei … ]     │
+│               │ Heute, 14:00      2,1 MB   Herunterladen  Wiederherstellen │
+│               │ Heute, 13:00      2,0 MB   Herunterladen  Wiederherstellen │
+│               │ Gestern, 18:00    1,8 MB   Herunterladen  Wiederherstellen │
+└───────────────┴────────────────────────────────────────────────────────────┘
 ```
 
 **Automatisch:** Niemand muss etwas tun. Schlägt eine Sicherung fehl, zum Beispiel weil die Festplatte voll ist, steht das oben in der Übersicht. Die Zeitnahme läuft weiter.
 
-**USB-Stick:** Anstecken, „Auf USB-Stick kopieren“ antippen, fertig. Das Programm erstellt dafür eine frische Sicherung und prüft die Kopie auf dem Stick. Bei mehreren Sticks gibt es eine Auswahl. Ist die Seite nicht am Laptop selbst geöffnet, bleibt „Herunterladen“.
+**USB-Stick:** Anstecken, „Auf Stick kopieren“ antippen, fertig. Das Programm erstellt dafür eine frische Sicherung und prüft die Kopie auf dem Stick. Bei mehreren Sticks gibt es eine Auswahl. Ist die Seite nicht am Laptop selbst geöffnet, bleibt „Herunterladen“.
 
 **Erinnerung:** Sie erscheint, wenn sich seit der letzten Kopie etwas geändert hat und diese älter als 30 Tage ist **[E]**. Gibt es noch keine Kopie, erscheint sie, sobald ein Gerät verbunden oder ein Verein angelegt ist. Später kommt der Abschluss einer Veranstaltung als Anlass dazu **[E]**. Sie steht in der Übersicht und unterbricht nichts.
 
 **Wiederherstellen:** Das Programm zeigt, von wann die Sicherung ist, und fragt nach. Danach sichert es den aktuellen Stand und tauscht die Daten aus. Das dauert meist weniger als eine Sekunde, bei sehr großen Datenbanken einige Sekunden. Wer sich vertan hat, stellt die eben angelegte Sicherung wieder her.
 
-**Neuer Laptop:** RunnersDesk starten, Stick anstecken, Datei auswählen.
+**Neuer Laptop:** RunnersDesk starten, Stick anstecken, „Aus Datei …“ wählen.
 
 ## Wie es funktioniert
 
 - **Eine Sicherung ist eine Datei:** eine vollständige Kopie der Datenbank im Ordner `backups`. Sie entsteht wie heute vor einem Update mit `VACUUM INTO`, während das Programm läuft. Das nimmt auch auf, was noch nicht in der Hauptdatei steht, und lässt gelöschte Inhalte weg ([SQLite](https://www.sqlite.org/lang_vacuum.html)).
 - **Erst prüfen, dann zählen:** Die Datei heißt `.partial`, bis sie vollständig und geprüft ist (`integrity_check` und `foreign_key_check`). Danach wird sie gepackt (gzip) und noch einmal zurückgelesen und verglichen. Eine abgebrochene Kopie gilt nie als Sicherung.
 - **Aufräumen:** Von heute bleiben alle, von früheren Tagen je die letzte, höchstens 30 Tage. Sind alle zusammen größer als 500 MB, fallen die ältesten zuerst weg, die neuesten drei bleiben aber immer. Das gilt auch für die Kopien vor Updates. Die neueste Sicherung löscht das Programm nie, egal wie alt sie ist: Sie zeigt den aktuellen Stand, also auch alles, was inzwischen gelöscht wurde.
-- **Einstellen:** `keep_days` und `max_size_mb` im Abschnitt `[backup]` von `runnersdesk.toml`. Eine Änderung gilt ab der nächsten Sicherung. Ist ein Wert unbrauchbar, etwa 0, gilt die Vorgabe.
+- **Einstellen:** Dauer und Größe lassen sich in der Oberfläche unter Einstellungen › Sicherung › Aufbewahrung ändern **[E]**. Das Programm schreibt sie als `keep_days` und `max_size_mb` in den Abschnitt `[backup]` von `runnersdesk.toml` und lässt den Rest der Datei, wie er ist. Eine Änderung gilt ab der nächsten Sicherung, damit ein Tippfehler nicht sofort etwas löscht. Ist ein Wert in der Datei unbrauchbar, etwa 0, gilt die Vorgabe; mehr als 3650 Tage oder 1 TB zählen als dieser Höchstwert. Hat der Betreiber die Werte über Umgebungsvariablen gesetzt, sind sie nur zu sehen.
 - **Größe, gemessen mit erzeugten Daten am 24.12.2026:** 5 Läufe mit je 400 Läufern und 5 Handys ergeben 21 MB, gepackt 6 MB. 12 Läufe mit je 1000 Läufern und 10 Handys ergeben 155 MB, gepackt 42 MB. Fast alles davon sind Uhrabgleiche.
 - **Nur bei Änderungen:** Zwei Kopien desselben Inhalts sind Byte für Byte gleich (ausprobiert am 24.12.2026). Das Programm vergleicht die neue Kopie mit der letzten Sicherung und verwirft sie, wenn sie gleich ist.
 - **Wiederherstellen ohne Neustart:** Das Programm prüft die gewählte Datei, bringt sie auf den Stand der aktuellen Version und legt sie fertig bereit. Dann lässt es laufende Anfragen zu Ende gehen, neue warten kurz. In dieser Pause sichert es den aktuellen Stand und tauscht die Datei aus. Der im Entwurf vorgesehene Neustart ist damit nicht nötig.
@@ -79,7 +73,7 @@ Die Karte steht im Bereich „Sicherung“, die erste Zeile auch in der Übersic
 ## Datenschutz
 
 - Namen und Kontaktdaten sind auch in der Sicherung verschlüsselt. Jahrgang, Verein und Zeiten sind lesbar. Ein verlorener Stick ist deshalb ein Datenschutzvorfall, der zu bewerten ist (keine Rechtsberatung).
-- Wer gelöscht wurde, steht noch bis zu 30 Tage in den automatischen Sicherungen. Kopien auf Sticks kann das Programm nicht löschen; die Seite weist beim Kopieren darauf hin.
+- Wer gelöscht wurde, steht noch bis zu 30 Tage in den automatischen Sicherungen, bei längerer Aufbewahrung entsprechend länger. Kopien auf Sticks kann das Programm nicht löschen. Auf beides weist die Hilfe der Seiten hin.
 - Nach dem Wiederherstellen werden bekannte Löschungen noch einmal angewendet ([ADR 0019](../adrs/0019-einfaches-loeschkonzept.md)). Dafür liest das Programm sie aus dem Stand, der ersetzt wird. Auf einem neuen Laptop kennt es sie nicht und prüft stattdessen die Fristen. Gebaut wird das mit den Personendaten.
 - [ADR 0019](../adrs/0019-einfaches-loeschkonzept.md) sieht vor, Zeiten auf Handys nach der Übertragung zu löschen. Das passt nur zum erneuten Senden, wenn sie bis zum Abschluss der Veranstaltung bleiben **[V]**. Heute löscht das Handy nichts.
 
@@ -147,7 +141,7 @@ Entwurf und Umsetzung kommen zusammen in einen PR **[E]**. Der Rahmen der Oberfl
 
 Vom Eigentümer am 24.12.2026 **[E]**:
 
-1. **Wann und wie viele:** beim Start und stündlich bei Änderungen. Von heute bleiben alle, von früheren Tagen je eine, 30 Tage lang und zusammen höchstens 500 MB. Dauer und Größe sind einstellbar.
+1. **Wann und wie viele:** beim Start und stündlich bei Änderungen. Von heute bleiben alle, von früheren Tagen je eine, 30 Tage lang und zusammen höchstens 500 MB. Dauer und Größe sind einstellbar, auch in der Oberfläche.
 2. **USB-Stick:** erinnern und mit einem Klick kopieren.
 3. **Format:** zuerst die geprüfte Kopie der Datenbank. Das unabhängige Archiv kommt mit dem Umzug auf einen Server.
 4. **PostgreSQL:** Der Betreiber sichert selbst, mit einer Anleitung von uns. Das Chart von TrueCharts kann das schon.
