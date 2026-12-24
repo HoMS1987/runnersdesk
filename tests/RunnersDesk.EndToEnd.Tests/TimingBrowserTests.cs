@@ -154,6 +154,31 @@ public sealed partial class TimingBrowserTests(BrowserFixture browser) : IClassF
             .Should().Contain("keep_days = 45");
     }
 
+    // Only a real browser runs the animation: once and briefly on opening and on a click, and not at all for people who have
+    // turned movement off.
+    [Fact]
+    public async Task Admin_MarkRunsInOnce_ButNotWithReducedMotion()
+    {
+        var (server, _) = await StartServerAsync();
+        var moving = await (await NewContextAsync(new() { ReducedMotion = ReducedMotion.NoPreference })).NewPageAsync();
+        var still = await (await NewContextAsync(new() { ReducedMotion = ReducedMotion.Reduce })).NewPageAsync();
+        foreach (var page in new[] { moving, still })
+        {
+            // One that runs in a loop never tells an end.
+            await page.AddInitScriptAsync("window.ended = 0; addEventListener('animationend', () => window.ended++)");
+            await page.GotoAsync(server.BaseAddress.ToString());
+            await Expect(page.Locator(".logo svg")).ToBeVisibleAsync();
+        }
+
+        // The two lanes and the leg.
+        await moving.WaitForFunctionAsync("() => window.ended === 3");
+
+        await moving.Locator(".logo").ClickAsync();
+        await still.Locator(".logo").ClickAsync();
+        await moving.WaitForFunctionAsync("() => window.ended === 6");
+        (await still.EvaluateAsync<int>("() => window.ended")).Should().Be(0);
+    }
+
     /// <summary>The list entries of the phone with the given status word.</summary>
     private static ILocator Entries(IPage page, string status) => page.Locator("li").Filter(new() { HasText = status });
 

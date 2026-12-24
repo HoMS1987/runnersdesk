@@ -10,8 +10,7 @@ für die Oberfläche sind ein Vorschlag **[V]** und werden mit den ersten Ansich
 - Die Android-App nutzt ein adaptives Icon auf Dunkelblau `#14206B` mit einfarbiger Ebene für Android 13 und neuer.
 - Zwei ähnliche Bildmarken wurden geprüft; eine Verwechslung ist nach eigener Einschätzung unwahrscheinlich, keine
   Rechtsberatung (Abschnitt „Ähnliche Marken“).
-- Die kurze Animation der Website gefällt dem Eigentümer **[E]**; in der Software höchstens beim Start und auf der
-  Live-Anzeige, nie in der Zeitnahme **[V]**.
+- Die kurze Animation der Website läuft auch in der Verwaltung, aber nur zu bestimmten Anlässen **[E]**, nie in der Zeitnahme **[V]** (Abschnitt „Animation“).
 - Die Farbwerte für helles und dunkles Design sind ein Vorschlag **[V]** und erreichen mindestens WCAG AA.
 - Die Verwaltung nutzt die Schrift Archivo **[E]**, für die Zeitnahme ist die Schrift offen **[O]**.
 
@@ -86,14 +85,19 @@ Auf der [Website](../website/) laufen die beiden Bahnen vom linken Fensterrand e
 gefällt das **[E]**, 19.12.2026. Umgesetzt ist es nur mit SVG und CSS, siehe `website/index.html` und
 `website/style.css`.
 
-Ideen für die Software **[V]**:
+In der Verwaltung laufen die Bahnen im Icon oben links ein, umgesetzt in `src/RunnersDesk.Admin/src/BrandMark.vue`. Das geschieht nur zu diesen Anlässen **[E]**, 24.12.2026:
 
-- beim Start der Anwendung
-- auf der Live-Anzeige, wenn jemand ins Ziel kommt
+- beim Öffnen der Seite
+- beim Klick auf das Icon, der zur Übersicht führt
+- wenn etwas Wichtiges geschafft ist: nach „Jetzt sichern“ und nach dem Wiederherstellen, später z. B. nach dem Abschluss einer Veranstaltung
+
+Von selbst, etwa alle paar Minuten, läuft sie nicht: Bewegung am Rand lenkt beim Prüfen von Nummern und Zeiten ab.
+
+Idee **[V]**: auf der Live-Anzeige, wenn jemand ins Ziel kommt.
 
 Dabei gilt:
 
-- Die Animation ist kurz (auf der Website rund 1,6 Sekunden) und läuft einmal, nicht in Schleife.
+- Die Animation ist kurz (auf der Website rund 1,6 Sekunden, in der Verwaltung rund 1,1) und läuft einmal, nicht in Schleife.
 - Sie hält niemanden auf: Bedienung und Zeitnahme warten nie darauf. In der Zeitnahme-App selbst gibt es sie nicht.
 - Wer auf dem Gerät Animationen reduziert hat (`prefers-reduced-motion`), sieht sofort das fertige Zeichen.
 

@@ -5,6 +5,7 @@ import { useI18n } from 'vue-i18n'
 import AppIcon from '../AppIcon.vue'
 import { useBackups, useWhen, type BackupView, type Drive } from '../backups'
 import { megabytes } from '../i18n'
+import { runMark } from '../mark'
 import StatusMessage from '../StatusMessage.vue'
 
 const { t, n } = useI18n()
@@ -63,7 +64,11 @@ async function run(what: 'backup' | 'copy' | 'restore', send: () => Promise<Resp
     const response = await send()
     if (response.status === 409) problem.value = `refused.${((await response.json()) as { reason: string }).reason}`
     else if (!response.ok) throw new Error(`HTTP ${response.status}`)
-    else message.value = done
+    else {
+      message.value = done
+      // A copy is less than a backup; the message is enough for it.
+      if (what !== 'copy') runMark()
+    }
   } catch {
     problem.value = `failed.${what}`
   }
