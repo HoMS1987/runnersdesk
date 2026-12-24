@@ -185,6 +185,23 @@ describe('BackupsPage', () => {
     expect(page.get('[role="status"]').text()).toBe('Stand „gestern, 18:42“ ist wiederhergestellt.')
   })
 
+  // The browser tells that a dialog was closed only some time after Escape. Who opens it again before that must not end up with
+  // a button that does nothing.
+  it('restores also if the last closing is told only after the dialog was opened again', async () => {
+    const page = await open()
+    await click(page, 'Stand von heute, 09:07 wiederherstellen')
+    const dialog = page.get('dialog')
+    ;(dialog.element as HTMLDialogElement).open = false
+    await click(page, 'Stand von gestern, 18:42 wiederherstellen')
+    await dialog.trigger('close')
+
+    expect(dialog.text()).toContain('Stand „gestern, 18:42“ wiederherstellen?')
+    await dialog.get('button.primary').trigger('click')
+    await flushPromises()
+
+    expect(sent).toEqual([['POST', '/api/backups/restore', { name: yesterday.name }]])
+  })
+
   it.each([
     [409, { reason: 'Invalid' }, 'Diese Datei ist keine Sicherung'],
     [409, { reason: 'Newer' }, 'Bitte zuerst RunnersDesk aktualisieren'],
