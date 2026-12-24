@@ -21,6 +21,8 @@ defineProps<{
 .entry {
   grid-area: 1 / 1 / -1 / -1;
   display: grid;
+  /* Not wider than the window, whatever is inside. */
+  grid-template-columns: minmax(0, 1fr);
   overflow: auto;
 }
 .card {

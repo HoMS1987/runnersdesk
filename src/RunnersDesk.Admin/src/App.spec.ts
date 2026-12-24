@@ -330,6 +330,17 @@ describe('App, signing in', () => {
     expect(vi.mocked(fetch).mock.calls.map(([url]) => url)).toEqual(['/api/session'])
   })
 
+  // Whoever closes the browser before the key is on paper has to come back to it.
+  it('asks for the recovery key before anything else', async () => {
+    stubServer()
+    current = session({ needsRecoveryKey: true })
+
+    const { app } = await open('/timing')
+
+    expect(app.get('h1').text()).toBe('Schlüssel für den Notfall')
+    expect(app.find('header').exists()).toBe(false)
+  })
+
   it('signs in with the password alone if there is one user, and opens the page that was asked for', async () => {
     stubServer()
     current = without('SignedOut')

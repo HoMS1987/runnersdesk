@@ -1,7 +1,7 @@
 import { fileURLToPath } from 'node:url'
 import vue from '@vitejs/plugin-vue'
 import { defineConfig } from 'vitest/config'
-import { about } from '../../build/web/about.mts'
+import { about, passwordList } from '../../build/web/about.mts'
 
 // The server listens on port 5080 by default (setting server:port in runnersdesk.toml); during development Vite forwards API and SignalR calls to it.
 const server = 'http://localhost:5080'
@@ -13,6 +13,7 @@ export default defineConfig({
     vue(),
     // For the dialog "Über RunnersDesk". This page is delivered with the server, so it also lists the server's libraries.
     about({
+      others: [passwordList()],
       root: import.meta.dirname,
       serverAssets: fileURLToPath(new URL('../RunnersDesk.Server/obj/project.assets.json', import.meta.url)),
     }),

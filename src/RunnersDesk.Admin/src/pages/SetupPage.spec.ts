@@ -74,7 +74,9 @@ describe('SetupPage', () => {
   it.each([
     ['', '', 0],
     ['kurz', 'Zu kurz.', 1],
-    ['passwort1', 'Schwach.', 1],
+    // Hard to guess for its length, but the server will refuse it.
+    ['kX9#mP2', 'Zu kurz.', 1],
+    ['passwort1', 'Schwach. Andere könnten so an die Namen der Läufer kommen.', 1],
     ['hallo laufen', 'Gut.', 3],
     ['läufer mögen warmen tee', 'Sehr gut.', 4],
   ])('shows how strong „%s“ is', async (password, text, bars) => {

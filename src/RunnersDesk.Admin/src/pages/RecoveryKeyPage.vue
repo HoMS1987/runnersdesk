@@ -152,5 +152,13 @@ async function confirm(): Promise<void> {
     background: #fff;
     color: #000;
   }
+  /* Also for people who use the dark design. */
+  :root:has(.sheet) body {
+    background: #fff;
+  }
+  body .sheet .key {
+    border-color: #000;
+    background: #fff;
+  }
 }
 </style>

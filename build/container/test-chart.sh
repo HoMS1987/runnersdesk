@@ -7,6 +7,7 @@ cluster="rd-chart-$$"
 # The operator version the owner's cluster runs
 operator=0.30.0
 work="$(mktemp -d)"
+cookies="$work/cookies"
 # A configuration of its own, so that no other cluster can be reached by mistake
 export KUBECONFIG="$work/kubeconfig"
 forward=""
@@ -55,10 +56,16 @@ for _ in $(seq 1 60); do
 done
 kubectl rollout status deployment/test-runnersdesk --timeout=5m || fail "the server did not become ready"
 connect
+# Forwarding makes this script look as if it ran beside the server. The image must not take that for the laptop at the finish line.
+[ "$(curl -s -o /dev/null -w '%{http_code}' http://localhost:5097/api/timing/join-code)" = 401 ] || fail "a stranger sees the code for joining"
+sign_in() { # <path> <json>
+  curl -sS -o /dev/null -m 30 -w '%{http_code}' -b "$cookies" -c "$cookies" -H 'Content-Type: application/json' -d "$2" "http://localhost:5097$1"
+}
+[ "$(sign_in /api/setup '{"club":"SV Musterdorf","user":"Alex","password":"warmer tee am ziel"}')" = 204 ] || fail "setting up the club failed"
 tap='{"events":[{"id":"01a29992-1111-7000-8000-0000aaaaaaaa","deviceId":"01a29992-2222-7000-8000-0000bbbbbbbb",
   "timeBase":"01a29992-3333-7000-8000-0000cccccccc","seq":1,"type":"Tap","monoTs":1,"wallTs":1700000000000,"payload":null}]}'
 # Joins like the Android app, which gets its key in the answer.
-join="{\"code\":\"$(curl -fsS http://localhost:5097/api/timing/join-code | jq -r .code)\",\"deviceId\":\"01a29992-2222-7000-8000-0000bbbbbbbb\",\"keyInBody\":true}"
+join="{\"code\":\"$(curl -fsS -b "$cookies" http://localhost:5097/api/timing/join-code | jq -r .code)\",\"deviceId\":\"01a29992-2222-7000-8000-0000bbbbbbbb\",\"keyInBody\":true}"
 key=$(curl -fsS -H 'Content-Type: application/json' -d "$join" http://localhost:5097/api/timing/join | jq -r .key)
 curl -fsS -H 'Content-Type: application/json' -H "Authorization: Bearer $key" -d "$tap" http://localhost:5097/api/timing/events \
   | jq -e '.stored | length == 1' > /dev/null || fail "the time was not stored"
@@ -78,5 +85,6 @@ echo "== New pod"
 kubectl delete pod -l app.kubernetes.io/name=runnersdesk,pod.name=main > /dev/null
 kubectl rollout status deployment/test-runnersdesk --timeout=3m || fail "the new pod did not become ready"
 connect
-curl -fsS http://localhost:5097/api/timing/events | jq -e '.taps | length == 1' > /dev/null || fail "the time is gone with the new pod"
+[ "$(sign_in /api/session '{"password":"warmer tee am ziel"}')" = 204 ] || fail "signing in at the new pod failed"
+curl -fsS -b "$cookies" http://localhost:5097/api/timing/events | jq -e '.taps | length == 1' > /dev/null || fail "the time is gone with the new pod"
 echo "The chart works."

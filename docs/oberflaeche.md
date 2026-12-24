@@ -41,13 +41,15 @@ Stand: 24.12.2026. Anforderungen an Aufbau und Verhalten der Verwaltungsoberflä
 - Wer von dort in eine Liste springt, sieht sie gleich passend gefiltert: „Nummern vergeben“ zeigt die Meldungen ohne
   Startnummer, „Liste ansehen“ die offenen Zahlungen **[E]**. Der gesetzte Filter ist sichtbar und lässt sich abwählen.
 - Läuferdatei und Einstellungen liegen außerhalb der Veranstaltung.
-- Verbundene Handys, noch nicht übertragene Zeiten und die letzte Sicherung sind immer sichtbar **[V]**. In der Kopfzeile führt ein Klick darauf zur passenden Seite.
+- Verbundene Handys, noch nicht übertragene Zeiten und die letzte Sicherung sind immer sichtbar **[V]**; die Sicherung nur für Angemeldete. In der Kopfzeile führt ein Klick darauf zur passenden Seite.
 - Das Icon von RunnersDesk steht immer ganz oben links. Das Vereinslogo kommt direkt daneben, mit dem Vereinsnamen anstelle des Schriftzugs „RunnersDesk“ **[E]**, 24.12.2026. Es kommt zusammen mit den Vereinsfarben (A-67):
   - Das Logo ist höchstens so hoch wie das Icon, breite Logos werden verkleinert. In schmalen Fenstern entfällt der Vereinsname.
   - Ist das Logo auf dunklem Grund schlecht zu erkennen, bekommt es eine helle Fläche.
   - „RunnersDesk“ bleibt im Fenstertitel und im Dialog „Über RunnersDesk“.
   - Auf Listen und der Live-Anzeige steht das Vereinslogo groß und das Icon von RunnersDesk klein am Rand.
-- Oben rechts wechselt ein Knopf mit Sonne oder Mond zwischen hell und dunkel **[E]**, 24.12.2026. Er zeigt, wohin er wechselt. Ohne eigene Wahl gilt die Einstellung des Geräts ([ADR 0021](adrs/0021-helles-und-dunkles-design.md)).
+- Oben rechts stehen nur Schloss, Menü ☰ und „?“ **[E]**, 24.12.2026. Das Schloss sperrt sofort. Im Menü stehen die angemeldete Person mit ihren Aufgaben, Einstellungen (Zahnrad), „Über RunnersDesk“ und Abmelden ([Entwurf zur Anmeldung](specs/2026-12-24-anmeldung-design.md)).
+- Gesperrt zeigt die Seite oben eine Leiste „Gesperrt. Zeiten laufen weiter, Namen sind ausgeblendet.“ mit dem Knopf „Entsperren“. Übersicht und Zeitnahme bleiben, Einstellungen und alles zum Ändern verschwinden **[E]**, 24.12.2026.
+- Zwischen hell und dunkel wechselt ein Eintrag mit Sonne oder Mond im Menü **[E]**, 24.12.2026. Er zeigt, wohin er wechselt. Ohne eigene Wahl gilt die Einstellung des Geräts ([ADR 0021](adrs/0021-helles-und-dunkles-design.md)).
 - Die Navigation zeigt nur Seiten, die es schon gibt **[E]**, 24.12.2026. Bis es Veranstaltungen gibt, sind das Übersicht und Zeitnahme ([ADR 0042](adrs/0042-rahmen-der-verwaltung.md)).
 
 ## Bildschirmgrößen
@@ -88,7 +90,7 @@ Auf dem Notebook klappen Details unter der angeklickten Zeile auf, statt die Lis
   jede Gewährleistung, siehe Lizenz.“; der Hinweis, dass Name und Logo nicht unter der Lizenz stehen; Knöpfe
   „Quellcode ansehen“ (Seite zur Version), „Lizenztext“ (mitgeliefert, auch offline) und „Verwendete Bibliotheken“
   (Liste mit Lizenzen, beim Bauen erzeugt). Er öffnet sich in der Zeitnahme über „ⓘ“ in der Kopfzeile, in der
-  Verwaltung neben den Einstellungen, und nie von selbst **[V]**. Skizze im Artifact „RunnersDesk Oberfläche Skizzen“.
+  Verwaltung über das Menü ☰, und nie von selbst **[V]**. Skizze im Artifact „RunnersDesk Oberfläche Skizzen“.
 - Einzelheiten zum Dialog „Über RunnersDesk“ **[V]**, 24.12.2026:
   - Lizenztext und Bibliotheken öffnen sich im selben Dialog, mit „Zurück“. „Schließen“ ist in jeder Ansicht zu sehen, ein Tipp genügt.
   - In der Zeitnahme läuft das Senden weiter, während der Dialog offen ist. Die Version des Servers fehlt einfach, wenn er nicht erreichbar ist.
@@ -110,7 +112,7 @@ Vorschläge **[V]**:
   abweichen **[E]**. Ändert der Verein den Ausgangswert, bleibt eine eigene Wahl erhalten.
 - Was Ergebnisse oder Daten betrifft, z. B. Altersklassen, Startgebühren und Löschfristen, stellt nur der Verein ein **[E]**.
 - Unter „Wertung“ stellt der Verein ein, wie Zeiten gerundet werden. Voreingestellt ist die Leichtathletikregel, das „?“ daneben erklärt sie **[E]** ([ADR 0037](adrs/0037-zeiten-runden-und-plaetze.md)).
-- Aufbau **[V]**: Die Einstellungen erreicht man oben rechts neben der Läuferdatei, weil beide außerhalb der Veranstaltung
+- Aufbau **[V]**: Die Einstellungen erreicht man oben rechts über das Menü ☰ **[E]**, 24.12.2026, weil sie außerhalb der Veranstaltung
   liegen. Links stehen die Bereiche „Für mich“, „Verein“, „Anzeige für alle“, „Wertung“, „Datenschutz“, „Benutzer“, „Sicherung“ und
   „Betrieb“. Je nach Rolle sind nur die passenden Bereiche zu sehen.
 - Ein Bereich kann Unterpunkte haben **[E]**, 24.12.2026. Sie klappen unter dem gewählten Bereich auf, immer nur in einem Bereich zugleich, damit die Spalte kurz bleibt. Ein Bereich mit nur einer Seite hat keine Unterpunkte.

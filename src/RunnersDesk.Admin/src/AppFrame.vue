@@ -94,6 +94,12 @@ const menu = useTemplateRef('menu')
 /** Closes the menu after a choice; a link does not do that by itself. */
 const closeMenu = () => menu.value?.hidePopover()
 
+/** Closes the menu first: that gives the focus back to its button, where the dialog returns it to in the end. */
+function openAbout(): void {
+  closeMenu()
+  about.value?.open()
+}
+
 /** What went wrong with locking or signing out. */
 const lockFailed = ref(false)
 
@@ -203,13 +209,13 @@ watch(
       <!-- Shows where the button leads, not where we are. -->
       <AppIcon :name="theme === 'dark' ? 'sun' : 'moon'" :size="20" />{{ t(theme === 'dark' ? 'frame.toLight' : 'frame.toDark') }}
     </button>
-    <button type="button" aria-haspopup="dialog" popovertarget="menu" popovertargetaction="hide" @click="about?.open()"><AppIcon name="info" :size="20" />{{ t('about.title') }}</button>
+    <button type="button" aria-haspopup="dialog" @click="openAbout"><AppIcon name="info" :size="20" />{{ t('about.title') }}</button>
     <button v-if="!locked" type="button" @click="end('/api/known-browser')"><AppIcon name="signOut" :size="20" />{{ t('frame.signOut') }}</button>
   </div>
 
   <dialog v-if="locked" ref="unlockDialog" aria-labelledby="unlock-title" @close="unlockForm++">
     <h2 id="unlock-title">{{ t('frame.unlock') }}</h2>
-    <SignInForm :key="unlockForm"><button type="button" @click="unlockDialog?.close()">{{ t('frame.cancel') }}</button></SignInForm>
+    <SignInForm :key="unlockForm" :action="t('frame.unlock')"><button type="button" @click="unlockDialog?.close()">{{ t('frame.cancel') }}</button></SignInForm>
   </dialog>
 
   <AboutDialog ref="about" />
@@ -310,7 +316,8 @@ main:focus {
 }
 
 #menu {
-  right: 3.75rem;
+  /* Below its button, on a phone as far as there is room. */
+  right: min(3.75rem, 100vw - 17.5rem);
   width: 17rem;
   padding: 0.5rem;
   background: var(--raised);

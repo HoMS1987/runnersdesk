@@ -67,6 +67,8 @@ Voreinstellung, siehe [ADR 0019](adrs/0019-einfaches-loeschkonzept.md):
 | 3 Jahre ohne Teilnahme | Die Software schlägt vor, die Namen zu löschen, Platz und Zeit bleiben |
 | Jemand fragt nach seinen Daten | „Daten ausgeben“ oder „Daten löschen“ bei der Person |
 
+Die Namen der Läufer sind verschlüsselt. Lesbar gespeichert sind dagegen der Name des Vereins und die Benutzernamen der Mitarbeitenden, weil das Programm sie vor dem Anmelden braucht. Ein Vorname oder eine Aufgabe wie „Meldestelle“ genügt als Benutzername.
+
 Die Fristen sind Vorschläge. Die Kassenübersicht kommt ohne Namen aus. Ihre Aufbewahrung als Beleg ist
 Sache des Vereins.
 

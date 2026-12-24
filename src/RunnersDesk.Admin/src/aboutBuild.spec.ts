@@ -2,7 +2,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { androidLibraries, createLibraryList, readVersion, serverLibraries, sourceRef, sourceUrl } from '../../../build/web/about.mts'
+import { androidLibraries, createLibraryList, npmPackage, passwordList, readVersion, serverLibraries, sourceRef, sourceUrl } from '../../../build/web/about.mts'
 
 /** What a target of project.assets.json says about a package that brings an assembly. */
 const delivered = (dependencies: Record<string, string> = {}) => ({ type: 'package', dependencies, runtime: { 'lib/net10.0/a.dll': {} } })
@@ -57,6 +57,15 @@ describe('about build step', () => {
     expect(sourceRef('1.2.3', { SOURCE_REF: '1.2.3-tag' }, () => 'commit')).toBe('1.2.3-tag')
     expect(sourceRef('1.2.3', {}, () => 'commit')).toBe('commit')
     expect(sourceRef('1.2.3', {}, noGit)).toBe('1.2.3')
+  })
+
+  it('names the authors also where a package forgets them, and those of the list of passwords', () => {
+    write('zxcvbn/package.json', JSON.stringify({ name: '@zxcvbn-ts/core', version: '1.0.0', license: 'MIT', author: 'Somebody' }))
+    write('other/package.json', JSON.stringify({ name: 'other', version: '1.0.0', license: 'MIT', author: { name: 'Somebody' } }))
+
+    expect(npmPackage(join(folder, 'zxcvbn')).texts[0]).toBe('Copyright (c) 2012-2016 Dan Wheeler and Dropbox, Inc.\nCopyright (c) 2021 @zxcvbn-ts')
+    expect(npmPackage(join(folder, 'other')).texts[0]).toBe('Copyright (c) Somebody')
+    expect(passwordList()).toMatchObject({ license: 'MIT', texts: ['Copyright (c) 2018 Daniel Miessler', expect.stringContaining('Permission is hereby granted')] })
   })
 
   it('lists the packages delivered with the server, with their own texts or the standard ones', () => {

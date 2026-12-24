@@ -4,6 +4,11 @@ import { onMounted, ref, useTemplateRef } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { send, useSession } from './session'
 
+defineProps<{
+  /** Text of the button, if it is not the usual one. */
+  action?: string
+}>()
+
 const { t } = useI18n()
 const { session, reload } = useSession()
 
@@ -71,7 +76,7 @@ async function signIn(): Promise<void> {
     <label for="password">{{ t('signIn.password') }}</label>
     <input id="password" ref="passwordField" v-model="password" type="password" name="password" autocomplete="current-password" :autofocus="!startsWithName" required />
     <div class="form-actions">
-      <button type="submit" class="primary" :disabled="busy">{{ t(busy ? 'signIn.busy' : 'signIn.action') }}</button>
+      <button type="submit" class="primary" :disabled="busy">{{ busy ? t('signIn.busy') : (action ?? t('signIn.action')) }}</button>
       <slot />
     </div>
   </form>

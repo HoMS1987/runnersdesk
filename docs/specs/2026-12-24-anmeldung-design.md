@@ -1,10 +1,10 @@
 # Anmeldung
 
-Stand: 24.12.2026. **[E]** = vom Eigentümer entschieden, **[V]** = Vorschlag, **[O]** = offen. Die Verschlüsselung dahinter regelt [ADR 0036](../adrs/0036-verfahren-der-verschluesselung.md).
+Stand: 24.12.2026. **[E]** = vom Eigentümer entschieden, **[V]** = Vorschlag, **[O]** = offen. Die Verschlüsselung dahinter regelt [ADR 0036](../adrs/0036-verfahren-der-verschluesselung.md), Cookies und Rechte [ADR 0043](../adrs/0043-anmeldung-mit-cookies-und-rechten.md).
 
 ## Auf einen Blick
 
-- Der Eigentümer hat den Entwurf am 24.12.2026 angenommen und Schritt 1 freigegeben (Einrichten, Anmelden, Sperren).
+- Der Eigentümer hat den Entwurf am 24.12.2026 angenommen. Schritt 1 ist umgesetzt (Einrichten, Anmelden, Sperren), Schritt 2 und 3 stehen noch aus.
 - Beim ersten Start legt der Verein seinen Namen, die erste Person und ein Passwort an und druckt einen Schlüssel für den Notfall.
 - Wer nicht angemeldet ist, sieht nur die Anmeldeseite. Sicherungen, Einstellungen und der QR-Code sind damit geschützt.
 - Ein Computer, an dem sich schon jemand angemeldet hat, bleibt bekannt: Ist er gesperrt, läuft die Zeitnahme weiter, nur die Namen fehlen.
@@ -147,8 +147,9 @@ Diese Tabelle zeigt den Zugriff nach Schritt 1 und 2. Die Unterschiede zwischen 
 - **Ende einer Anmeldung [V]:** Zwölf Stunden, nachdem die letzte Seite geschlossen wurde. Eine offene Seite meldet sich nie von selbst ab. Die Ruhesperre für den Server und die Ausnahme „Veranstaltung läuft“ kommen mit den Veranstaltungen.
 - **Jede Adresse des Servers ist gesperrt, solange sie nicht ausdrücklich freigegeben ist.** Ein Test geht alle Adressen durch und vergleicht sie mit der Tabelle oben. Eine neue Adresse ohne Eintrag lässt ihn scheitern.
 - **Laptop oder Server:** Davon hängen die Mindestlänge (8 oder 15 Zeichen **[E]**) und die Sonderstellung des Laptops ab. Das Programm hält sich für einen Laptop, bis der Betreiber es anders einstellt; Container-Image und Helm-Chart setzen „Server“ von selbst **[V]**. Hinter einem Reverse Proxy sähe sonst jeder Besucher wie der Laptop selbst aus.
-- **Wiederherstellen einer Sicherung** beendet alle Anmeldungen. Der Dialog sagt dann zusätzlich, dass die Passwörter vom Tag der Sicherung gelten. Auf einem leeren Programm geht es ohne Anmeldung, weil es nichts zu überschreiben gibt.
-- **Häufige Passwörter:** Der Server vergleicht mit einer mitgelieferten Liste, zum Beispiel aus [SecLists](https://github.com/danielmiessler/SecLists) (MIT). Die Anzeige der Stärke übernimmt [zxcvbn-ts](https://www.npmjs.com/package/@zxcvbn-ts/core) (MIT) mit deutschem und englischem Wörterbuch. Es wird nur beim Festlegen eines Passworts geladen. Wie groß das wird, ist noch zu messen **[O]**.
+- **Wiederherstellen einer Sicherung** beendet alle Anmeldungen. Der Dialog sagt dann zusätzlich, dass die Passwörter vom Tag der Sicherung gelten. Auf einem leeren Programm geht es ohne Anmeldung, weil es nichts zu überschreiben gibt. Leer heißt: kein Verein, keine Geräte und keine Zeiten.
+- **Häufige Passwörter:** Der Server vergleicht mit einer mitgelieferten Liste aus [SecLists](https://github.com/danielmiessler/SecLists) (MIT) mit rund 46.000 Passwörtern ab 8 Zeichen. Die Anzeige der Stärke übernimmt der Rechenkern von [zxcvbn-ts](https://www.npmjs.com/package/@zxcvbn-ts/core) (MIT) mit den 10.000 häufigsten Einträgen derselben Liste. Das sind 128 KB, gepackt 55 KB, und sie werden nur beim Festlegen eines Passworts geladen.
+- **Ohne die Wörterbücher von zxcvbn-ts [V]:** Die Pakete für Deutsch und Englisch nennen MIT, ihre Wortlisten stehen aber unter einer Datenbank-Lizenz (ODC-BY), und bei einer Liste ist keine Lizenz angegeben. Das passt nicht zur Vorgabe, nur von der OSI anerkannte Lizenzen zu verwenden. Statt der Wörterbücher zählt die Anzeige aneinandergereihte Wörter mit je 10.000 Möglichkeiten: Zwei Wörter sind „Gut“, drei „Sehr gut“.
 - **Tabellen:** `Users`, `KeyEnvelopes` (Hüllen für Passwort, Einladung und Notfall) und `KnownBrowsers`, alle einem Verein zugeordnet.
 
 ## Erster Start auf einem Server

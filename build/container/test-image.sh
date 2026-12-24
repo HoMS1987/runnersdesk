@@ -7,6 +7,7 @@ version="${2:?usage: test-image.sh <image> <version>}"
 # The same version as in PostgresServer.cs
 postgres=postgres:18.1-alpine
 id="rd-test-$$"
+cookies=$(mktemp)
 hardened=(--read-only --tmpfs /tmp --cap-drop ALL --security-opt no-new-privileges)
 
 cleanup() {
@@ -14,7 +15,7 @@ cleanup() {
   docker volume rm "$id" > /dev/null 2>&1 || true
   docker network rm "$id" > /dev/null 2>&1 || true
 }
-trap cleanup EXIT
+trap 'cleanup; rm -f "$cookies"' EXIT
 
 fail() {
   echo "::error::$1"
@@ -44,8 +45,15 @@ tap='{"events":[{"id":"01a29992-1111-7000-8000-0000aaaaaaaa","deviceId":"01a2999
   "timeBase":"01a29992-3333-7000-8000-0000cccccccc","seq":1,"type":"Tap","monoTs":1,"wallTs":1700000000000,"payload":null}]}'
 [ "$(curl -s -o /dev/null -w '%{http_code}' -H 'Content-Type: application/json' -d "$tap" "$(url /api/timing/events)")" = 401 ] \
   || fail "the server took a time from a phone that has not joined"
+# In a container nobody is known without a sign-in, and passwords need 15 characters.
+[ "$(code /api/timing/join-code)" = 401 ] || fail "a stranger sees the code for joining"
+sign_in() { # <path> <json>
+  curl -sS -o /dev/null -m 30 -w '%{http_code}' -b "$cookies" -c "$cookies" -H 'Content-Type: application/json' -d "$2" "$(url "$1")"
+}
+[ "$(sign_in /api/setup '{"club":"SV Musterdorf","user":"Alex","password":"warmer tee"}')" = 422 ] || fail "the server took a short password"
+[ "$(sign_in /api/setup '{"club":"SV Musterdorf","user":"Alex","password":"warmer tee am ziel"}')" = 204 ] || fail "setting up the club failed"
 # Joins like the Android app, which gets its key in the answer.
-join="{\"code\":\"$(curl -fsS "$(url /api/timing/join-code)" | jq -r .code)\",\"deviceId\":\"01a29992-2222-7000-8000-0000bbbbbbbb\",\"keyInBody\":true}"
+join="{\"code\":\"$(curl -fsS -b "$cookies" "$(url /api/timing/join-code)" | jq -r .code)\",\"deviceId\":\"01a29992-2222-7000-8000-0000bbbbbbbb\",\"keyInBody\":true}"
 key=$(curl -fsS -H 'Content-Type: application/json' -d "$join" "$(url /api/timing/join)" | jq -r .key)
 curl -fsS -H 'Content-Type: application/json' -H "Authorization: Bearer $key" -d "$tap" "$(url /api/timing/events)" \
   | jq -e '.stored | length == 1' > /dev/null \
@@ -55,7 +63,8 @@ docker stop -t 20 "$id" > /dev/null
 docker rm "$id" > /dev/null
 start_sqlite
 wait_for /health/ready 200 30
-curl -fsS "$(url /api/timing/events)" | jq -e '.taps | length == 1' > /dev/null || fail "the time is gone after replacing the container"
+[ "$(sign_in /api/session '{"password":"warmer tee am ziel"}')" = 204 ] || fail "signing in after replacing the container failed"
+curl -fsS -b "$cookies" "$(url /api/timing/events)" | jq -e '.taps | length == 1' > /dev/null || fail "the time is gone after replacing the container"
 docker rm -f "$id" > /dev/null
 
 echo "== PostgreSQL that starts after the server"

@@ -267,7 +267,7 @@
     "tip": "Tip: use four or five words. At least {minimum} characters.",
     "tooShort": "Too short.",
     "strength": {
-      "weak": "Weak.",
+      "weak": "Weak. Others could get at the names of the runners.",
       "medium": "Fair.",
       "good": "Good.",
       "veryGood": "Very good."

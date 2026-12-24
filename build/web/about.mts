@@ -127,11 +127,27 @@ function standardTexts(name: string, license: string, copyright: string | undefi
   return notice ? [notice, readText(file)] : [readText(file)]
 }
 
+/** Copyright notices of npm packages that forget to deliver their licence, taken from their source code. */
+const missingNotices: Record<string, string> = {
+  '@zxcvbn-ts/core': 'Copyright (c) 2012-2016 Dan Wheeler and Dropbox, Inc.\nCopyright (c) 2021 @zxcvbn-ts',
+}
+
+/**
+ * The common passwords that the server refuses and that the page for the setup rates with. It is data without a package,
+ * so nothing else would find it.
+ */
+export const passwordList = (): Library => ({
+  name: 'SecLists',
+  version: '2026.2',
+  license: 'MIT',
+  texts: standardTexts('SecLists', 'MIT', 'Copyright (c) 2018 Daniel Miessler'),
+})
+
 /**
  * Describes an npm package from its folder.
  * @param folder The folder of the package in node_modules.
  */
-function npmPackage(folder: string): Library {
+export function npmPackage(folder: string): Library {
   const { name, version, license, author } = JSON.parse(readText(join(folder, 'package.json'))) as {
     name: string
     version: string
@@ -139,7 +155,7 @@ function npmPackage(folder: string): Library {
     author?: string | { name: string }
   }
   const texts = textsIn(folder)
-  return { name, version, license, texts: texts.length ? texts : standardTexts(name, license, typeof author === 'object' ? author.name : author) }
+  return { name, version, license, texts: texts.length ? texts : standardTexts(name, license, missingNotices[name] ?? (typeof author === 'object' ? author.name : author)) }
 }
 
 /** The part of project.assets.json that is needed here. NuGet writes the file on every restore. */
@@ -284,6 +300,8 @@ export interface AboutOptions {
   root: string
   /** npm packages whose code gets into the result in another way than by an import, for example the service worker. */
   packages?: string[]
+  /** What is delivered without being a package. */
+  others?: Library[]
   /** project.assets.json of the server, if the app is delivered with it and shows its libraries. */
   serverAssets?: string
   /** Licence report of the Android app, if the page is built for it. */
@@ -302,7 +320,7 @@ interface BuildContext {
  * Vite plugin that delivers `license.txt` and `libraries.json` with the app and defines `__APP_VERSION__` and `__SOURCE_URL__`.
  * @remarks The development server has the licence but no list of libraries, because nothing is bundled there.
  */
-export function about({ root, packages = [], serverAssets, androidReport }: AboutOptions) {
+export function about({ root, packages = [], others = [], serverAssets, androidReport }: AboutOptions) {
   const license = (): string => readFileSync(join(repository, 'LICENSE'), 'utf8')
   return {
     name: 'runnersdesk:about',
@@ -338,6 +356,7 @@ export function about({ root, packages = [], serverAssets, androidReport }: Abou
         const list = createLibraryList([
           ...bundled.map(({ name, version, identifier: license, text }) => (text ? { name, version, license, texts: [text.replaceAll('\r\n', '\n')] } : npmPackage(join(root, 'node_modules', name)))),
           ...packages.map((name) => npmPackage(join(root, 'node_modules', name))),
+          ...others,
           ...optional(serverAssets, serverLibraries, 'the libraries of the server are known after "dotnet restore".'),
           ...optional(androidReport, androidLibraries, 'the libraries of the Android app are known after "./gradlew :app:checkLicense".'),
         ])

@@ -267,7 +267,7 @@
     "tip": "Tipp: Nimm vier bis fünf Wörter. Mindestens {minimum} Zeichen.",
     "tooShort": "Zu kurz.",
     "strength": {
-      "weak": "Schwach.",
+      "weak": "Schwach. Andere könnten so an die Namen der Läufer kommen.",
       "medium": "Mittel.",
       "good": "Gut.",
       "veryGood": "Sehr gut."

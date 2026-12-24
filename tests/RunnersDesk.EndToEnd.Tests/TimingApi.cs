@@ -19,6 +19,9 @@ public static class TimingApi
 {
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
 
+    /// <summary>Password of the only user in these tests.</summary>
+    public const string Password = "läufer mögen warmen tee";
+
     /// <summary>Fetches the current overview of stored taps.</summary>
     public static async Task<Overview> GetAsync(RunningServer server)
     {
@@ -87,26 +90,47 @@ public static class TimingApi
         throw new Xunit.Sdk.XunitException($"Tap {seq} should be {precision}, but it is {last ?? "missing"}.");
     }
 
-    /// <summary>Makes a backup like the button on the laptop and returns its name.</summary>
-    public static async Task<string> BackUpAsync(RunningServer server)
+    /// <summary>Sets up a club like the pages of the first start.</summary>
+    /// <returns>A client that is signed in; the caller disposes it.</returns>
+    public static async Task<HttpClient> SetUpClubAsync(RunningServer server)
     {
-        using var client = new HttpClient { BaseAddress = server.BaseAddress };
-        using var response = await client.PostAsync(new Uri("api/backups", UriKind.Relative), null, TestContext.Current.CancellationToken)
+        var client = new HttpClient { BaseAddress = server.BaseAddress };
+        await SendAsync(client.PostAsJsonAsync("api/setup", new { club = "SV Musterdorf", user = "Alex", password = Password }, TestContext.Current.CancellationToken))
             .ConfigureAwait(false);
+        using var shown = await client.PostAsync(new Uri("api/recovery-key", UriKind.Relative), null, TestContext.Current.CancellationToken).ConfigureAwait(false);
+        using var key = (await shown.Content.ReadFromJsonAsync<JsonDocument>(TestContext.Current.CancellationToken).ConfigureAwait(false))!;
+        var lastCharacters = key.RootElement.GetProperty("key").GetString()!.Replace("-", "", StringComparison.Ordinal)[^5..];
+        await SendAsync(client.PutAsJsonAsync("api/recovery-key", new { lastCharacters }, TestContext.Current.CancellationToken)).ConfigureAwait(false);
+        return client;
+    }
+
+    /// <summary>Signs in as the only user.</summary>
+    /// <param name="client">Keeps the cookies from now on.</param>
+    public static Task SignInAsync(HttpClient client) =>
+        SendAsync(client.PostAsJsonAsync("api/session", new { password = Password }, TestContext.Current.CancellationToken));
+
+    /// <summary>Waits for an answer and fails if it is not a success.</summary>
+    private static async Task SendAsync(Task<HttpResponseMessage> request)
+    {
+        using var response = await request.ConfigureAwait(false);
         response.EnsureSuccessStatusCode();
+    }
+
+    /// <summary>Makes a backup like the button on the laptop and returns its name.</summary>
+    /// <param name="client">A client that is signed in.</param>
+    public static async Task<string> BackUpAsync(HttpClient client)
+    {
+        await SendAsync(client.PostAsync(new Uri("api/backups", UriKind.Relative), null, TestContext.Current.CancellationToken)).ConfigureAwait(false);
         using var overview = await client.GetFromJsonAsync<JsonDocument>("api/backups", TestContext.Current.CancellationToken)
             .ConfigureAwait(false);
         return overview!.RootElement.GetProperty("backups")[0].GetProperty("name").GetString()!;
     }
 
-    /// <summary>Restores a backup like the button on the laptop.</summary>
-    public static async Task RestoreAsync(RunningServer server, string name)
-    {
-        using var client = new HttpClient { BaseAddress = server.BaseAddress };
-        using var response = await client.PostAsJsonAsync("api/backups/restore", new { name }, TestContext.Current.CancellationToken)
-            .ConfigureAwait(false);
-        response.EnsureSuccessStatusCode();
-    }
+    /// <summary>Restores a backup like the button on the laptop, which ends every session.</summary>
+    /// <param name="client">A client that is signed in.</param>
+    /// <param name="name">Name of the backup.</param>
+    public static Task RestoreAsync(HttpClient client, string name) =>
+        SendAsync(client.PostAsJsonAsync("api/backups/restore", new { name }, TestContext.Current.CancellationToken));
 
     /// <summary>Server clock in Unix milliseconds, derived the same way the server does.</summary>
     public static double NowMs() => (DateTimeOffset.UtcNow - DateTimeOffset.UnixEpoch).TotalMilliseconds;
