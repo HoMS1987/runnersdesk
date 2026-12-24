@@ -255,6 +255,12 @@ jobs:
           docker image inspect -f 'Image size: {{.Size}} bytes' runnersdesk:test
           bash build/container/test-image.sh runnersdesk:test "$version"
 
+      - name: Install the Helm chart into a test cluster
+        run: |
+          helm dependency build charts/runnersdesk
+          helm lint --strict charts/runnersdesk
+          bash build/container/test-chart.sh runnersdesk:test
+
       - uses: actions/upload-artifact@v7
         with:
           name: runnersdesk-container

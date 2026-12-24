@@ -95,6 +95,14 @@ docker build -t runnersdesk:test <dir>
 bash build/container/test-image.sh runnersdesk:test <version>
 ```
 
+### Helm chart (prototype)
+
+`charts/runnersdesk` installs the server on Kubernetes with PostgreSQL. It uses the `common` library of TrueCharts
+(ADR 0014) and needs the CloudNativePG operator in the cluster. Set your own database password
+(`dependencies.postgresql.depconfig.password`) before the first start,
+with letters and digits only. As long as RunnersDesk has no sign-in, do not give it
+an ingress that is reachable from the internet. CI installs the chart into a throwaway cluster on every full run.
+
 ### Browser tests
 
 The browser tests need Chromium once per machine, about 150 MB in your user profile (no autostart, no service).

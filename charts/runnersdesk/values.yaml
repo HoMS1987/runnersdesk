@@ -1,0 +1,52 @@
+image:
+  repository: ghcr.io/homs1987/runnersdesk
+  pullPolicy: IfNotPresent
+  tag: 0.1.0-alpha02
+
+service:
+  main:
+    ports:
+      main:
+        protocol: http
+        port: 5080
+
+workload:
+  main:
+    # The live list only reaches browsers connected to the same instance, so never run two at once
+    replicas: 1
+    strategy: Recreate
+    podSpec:
+      containers:
+        main:
+          env:
+            RUNNERSDESK_DATABASE__TYPE: postgresql
+            RUNNERSDESK_DATABASE__CONNECTION:
+              secretKeyRef:
+                expandObjectName: false
+                name: '{{ printf "%s-%s" .Release.Name "postgresqlcreds" }}'
+                key: npgsql
+          probes:
+            liveness:
+              type: http
+              path: /health/live
+            readiness:
+              type: http
+              path: /health/ready
+            startup:
+              type: http
+              path: /health/live
+
+persistence:
+  # Settings file runnersdesk.toml
+  data:
+    enabled: true
+    mountPath: /data
+
+dependencies:
+  postgresql:
+    enabled: true
+    depconfig:
+      postgresqlUsername: runnersdesk
+      postgresqlDatabase: runnersdesk
+      # Replace it with your own before the first start: letters and digits only, a ";" would break the connection
+      password: PLACEHOLDERPASSWORD
