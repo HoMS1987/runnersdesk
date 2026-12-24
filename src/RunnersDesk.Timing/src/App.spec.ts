@@ -1094,8 +1094,8 @@ describe('App in the Android app', () => {
     await vi.waitFor(() => expect(a.text()).toContain('Eine Erlaubnis fehlt noch'))
     expect(access.requestLocalAccess).not.toHaveBeenCalled()
 
-    await vi.waitFor(() => expect(calledUrls(fetchStub).some((url) => url.endsWith('/api/clock'))).toBe(true))
-    await flushPromises()
+    // Until the first measurement is done: a request to measure during it would only join it and send nothing new.
+    await vi.waitFor(() => expect(a.text()).toContain('Uhr: '))
     fetchStub.mockClear()
     access.state = 'granted'
     await a.get('button.allow-local').trigger('click')
