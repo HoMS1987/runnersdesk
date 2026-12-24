@@ -10,7 +10,7 @@ Stand: 24.12.2026. Entwurf, noch nicht freigegeben. **[E]** = vom Eigentümer en
 - Jedes Handy bekommt beim Verbinden einen eigenen Schlüssel. Ein neuer Code sperrt deshalb niemanden aus, und ein einzelnes Handy lässt sich trennen.
 - Den QR-Code zeigt nur der Laptop selbst. Sonst könnte ihn jeder im WLAN auf der Hauptseite abrufen, denn eine Anmeldung gibt es noch nicht.
 - Die Android-App öffnet sich über einen Knopf auf der Seite, die der QR-Code zeigt. Eine Kamera in der App ist nicht nötig.
-- Vier Entscheidungen des Eigentümers stehen aus (Abschnitt „Zu entscheiden“).
+- Drei von vier Fragen hat der Eigentümer am 24.12.2026 entschieden. Offen ist, wer den QR-Code sehen darf (Abschnitt „Entscheidungen“).
 
 ## Ziel
 
@@ -20,6 +20,7 @@ Heute tippt der Helfer eine Adresse ein, und der Server nimmt Zeiten von jedem a
 
 - Keine Bindung an Veranstaltung und Aufgabe. Beides gibt es im Programm noch nicht; der Zugang bekommt diese Angaben später dazu.
 - Keine Anmeldung für die Verwaltung. Sie kommt mit den Konten.
+- Kein Scanner in der Android-App. Der Eigentümer möchte ihn später **[E]**.
 - Kein QR-Code für das WLAN selbst und keine Auslieferung der App durch den Laptop ([ADR 0018](../adrs/0018-android-paket-als-zusatz.md)).
 - Kein Schutz gegen jemanden, der den Funkverkehr mitliest. Über einfaches HTTP im WLAN ist das nicht möglich ([ADR 0007](../adrs/0007-https-im-lokalen-netz.md)).
 
@@ -82,14 +83,14 @@ Heute tippt der Helfer eine Adresse ein, und der Server nimmt Zeiten von jedem a
 | Ansatz | Bewertung |
 |---|---|
 | A. Alle Handys benutzen denselben Code dauerhaft | am einfachsten, aber ein neuer Code trennt mitten im Lauf alle Handys |
-| **B. Code nur zum Verbinden, danach eigener Schlüssel je Handy** | **Vorschlag**: braucht eine Tabelle mehr, dafür bleiben die anderen Handys verbunden, wenn eines getrennt wird |
+| **B. Code nur zum Verbinden, danach eigener Schlüssel je Handy** | **gewählt [E]**: braucht eine Tabelle mehr, dafür bleiben die anderen Handys verbunden, wenn eines getrennt wird |
 
 **Android-App**
 
 | Ansatz | Bewertung |
 |---|---|
-| **A. Knopf „In der App öffnen“ auf der Seite** | **Vorschlag**: ein Tipp mehr, keine Kamera-Erlaubnis, kein zusätzlicher Scanner. Das übliche Verfahren in Chrome ([Doku](https://developer.chrome.com/docs/android/intents)); andere Browser sind zu testen |
-| B. Scanner in der App | ein Tipp weniger, wenn die App schon offen ist; braucht Kamera-Erlaubnis und eine Bibliothek, das offizielle Plugin bringt zwei Scanner mit. Lässt sich später ergänzen |
+| **A. Knopf „In der App öffnen“ auf der Seite** | **gewählt für den Anfang [E]**: ein Tipp mehr, keine Kamera-Erlaubnis, kein zusätzlicher Scanner. Das übliche Verfahren in Chrome ([Doku](https://developer.chrome.com/docs/android/intents)); andere Browser sind zu testen |
+| B. Scanner in der App | ein Tipp weniger, wenn die App schon offen ist; braucht Kamera-Erlaubnis und eine Bibliothek, das offizielle Plugin bringt zwei Scanner mit. Kommt später dazu **[E]** |
 
 **Wer den Code sieht**
 
@@ -120,9 +121,11 @@ Mit dem ersten PR nimmt der Server von der App `0.1.0-alpha02` keine Zeiten mehr
 4. Handy trennen, Zeit nehmen, neu scannen: Die Zeit kommt an.
 5. Surface per VPN als zweites Gerät: bleibt verbunden, wenn das Handy getrennt wird. Der QR-Code darf dort nicht erscheinen.
 
-## Zu entscheiden
+## Entscheidungen
 
-1. Eigener Schlüssel je Handy statt eines gemeinsamen Codes?
-2. „In der App öffnen“ statt eines Scanners in der App?
-3. QR-Code nur am Laptop selbst sichtbar, für den Testserver per Einstellung geöffnet?
-4. Der Code gilt, bis jemand „Neuer Code“ drückt. Ein Ablauf kommt erst mit den Veranstaltungen dazu?
+Vom Eigentümer am 24.12.2026:
+
+1. Jedes Handy bekommt einen eigenen Schlüssel **[E]**.
+2. Die App öffnet sich vorerst über „In der App öffnen“, ein Scanner in der App kommt später **[E]**.
+3. QR-Code nur am Laptop selbst sichtbar, für den Testserver per Einstellung geöffnet **[O]**.
+4. Der Code gilt vorerst, bis jemand „Neuer Code“ drückt. Ein Ablauf kommt mit den Veranstaltungen dazu **[E]**.
