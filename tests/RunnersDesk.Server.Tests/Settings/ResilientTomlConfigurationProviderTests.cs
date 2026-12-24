@@ -106,4 +106,54 @@ public sealed class ResilientTomlConfigurationProviderTests : IDisposable
         port.Should().Be("5092");
         provider.LastError.Should().BeNull();
     }
+
+    // The file belongs to the operator: comments, order and other values must survive a change made on the page.
+    [Theory]
+    [InlineData("", "[backup]\nkeep_days = 7\nmax_size_mb = 90\n")]
+    [InlineData("[server]\nport = 5090", "[server]\nport = 5090\n\n[backup]\nkeep_days = 7\nmax_size_mb = 90\n")]
+    [InlineData(
+        "# mine\r\n[backup] # USB\r\n  keep_days=30   # a month\r\n\r\n[other]\r\nkeep_days = 1\r\n",
+        "# mine\r\n[backup] # USB\r\nmax_size_mb = 90\r\n  keep_days=7   # a month\r\n\r\n[other]\r\nkeep_days = 1\r\n")]
+    public void TrySave_ChangesOnlyTheGivenValues(string before, string after)
+    {
+        File.WriteAllText(FilePath, before);
+        var provider = CreateProvider();
+        provider.Load();
+
+        provider.TrySave("backup", new Dictionary<string, int> { ["keep_days"] = 7, ["max_size_mb"] = 90 }).Should().BeTrue();
+
+        File.ReadAllText(FilePath).Should().Be(after);
+        provider.TryGet("backup:keep_days", out var days).Should().BeTrue();
+        days.Should().Be("7", "a change applies at once");
+        Directory.GetFiles(directory).Should().ContainSingle();
+    }
+
+    [Fact]
+    public void TrySave_WithoutFile_CreatesIt()
+    {
+        var provider = CreateProvider();
+        provider.Load();
+
+        provider.TrySave("backup", new Dictionary<string, int> { ["keep_days"] = 7 }).Should().BeTrue();
+
+        File.ReadAllText(FilePath).Should().Be("[backup]\nkeep_days = 7\n");
+    }
+
+    // An error by hand, spellings the simple editing does not know, and text that only looks like the section.
+    [Theory]
+    [InlineData("[server]\nport = = 1\n")]
+    [InlineData("backup.keep_days = 30\n")]
+    [InlineData("backup = { keep_days = 30 }\n")]
+    [InlineData("[note]\ntext = \"\"\"\n[backup]\nkeep_days = 30\n\"\"\"\n")]
+    public void TrySave_FileItCannotChangeSafely_LeavesItAlone(string before)
+    {
+        var provider = CreateProvider();
+        provider.Load();
+        File.WriteAllText(FilePath, before);
+
+        provider.TrySave("backup", new Dictionary<string, int> { ["keep_days"] = 7 }).Should().BeFalse();
+
+        File.ReadAllText(FilePath).Should().Be(before);
+        Directory.GetFiles(directory).Should().ContainSingle();
+    }
 }

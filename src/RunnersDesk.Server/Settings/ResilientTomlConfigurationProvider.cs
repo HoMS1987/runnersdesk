@@ -1,3 +1,5 @@
+using System.Globalization;
+using System.Text;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.FileProviders;
 using Microsoft.Extensions.Primitives;
@@ -19,6 +21,9 @@ public sealed class ResilientTomlConfigurationProvider : ConfigurationProvider, 
     private readonly string filePath;
     private readonly PhysicalFileProvider? fileProvider;
     private readonly IDisposable? watch;
+
+    // One at a time: two changes at once would each write back the other's old values.
+    private readonly Lock saving = new();
 
     // False until the first Load; tells a startup read (fail hard) from a reload (keep the old values).
     private bool loaded;
@@ -78,6 +83,64 @@ public sealed class ResilientTomlConfigurationProvider : ConfigurationProvider, 
 
             // Data stays untouched, so the last valid values remain in effect; /api/status shows the message.
             LastError = message;
+        }
+    }
+
+    /// <summary>Writes whole numbers to the file and applies them at once. Everything else in the file stays.</summary>
+    /// <param name="section">Section of the values.</param>
+    /// <param name="values">The new values by key.</param>
+    /// <returns>False if the file has an error or a form in which it cannot be changed safely; it is untouched then.</returns>
+    /// <exception cref="IOException">The file cannot be written.</exception>
+    /// <exception cref="UnauthorizedAccessException">The file is protected.</exception>
+    public bool TrySave(string section, IReadOnlyDictionary<string, int> values)
+    {
+        ArgumentNullException.ThrowIfNull(values);
+        lock (saving)
+        {
+            var before = File.Exists(filePath) ? File.ReadAllText(filePath) : "";
+            if (TomlText.Set(before, section, values) is not { } after || !IsSafe(before, after, section, values))
+            {
+                return false;
+            }
+
+            // Under another name first, so that a power cut leaves the old or the new file and never half of one.
+            var partial = filePath + ".partial";
+            try
+            {
+                File.WriteAllText(partial, after);
+                File.Move(partial, filePath, overwrite: true);
+            }
+            finally
+            {
+                File.Delete(partial);
+            }
+
+            // The watcher would do it too, but only a moment later, and whoever saved wants to see the new values.
+            Load();
+        }
+
+        OnReload();
+        return true;
+    }
+
+    /// <summary>Whether the new text differs in the given values and in nothing else.</summary>
+    private static bool IsSafe(string before, string after, string section, IReadOnlyDictionary<string, int> values)
+    {
+        try
+        {
+            var expected = Parse(Encoding.UTF8.GetBytes(before));
+            foreach (var (key, value) in values)
+            {
+                expected[$"{section}:{key}"] = value.ToString(CultureInfo.InvariantCulture);
+            }
+
+            var actual = Parse(Encoding.UTF8.GetBytes(after));
+            return actual.Count == expected.Count
+                && expected.All(pair => actual.TryGetValue(pair.Key, out var value) && value == pair.Value);
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            return false;
         }
     }
 
