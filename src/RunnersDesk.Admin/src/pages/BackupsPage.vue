@@ -82,7 +82,10 @@ const post = (path: string, body?: object) =>
 const backUp = () => run('backup', () => post(''), t('backups.done.backup'))
 const copy = (to: Drive) => run('copy', () => post('/copy', { root: to.root }), t('backups.done.copy', { drive: driveName(to) }))
 
-/** The restore that waits for a yes. */
+/**
+ * The restore the dialog asks about. It stays after the dialog was closed: the browser tells about the closing only some time
+ * later, and clearing it then would take away what a dialog opened again in the meantime asks about.
+ */
 const asked = ref<{ name: string; send: () => Promise<Response> } | null>(null)
 const dialog = useTemplateRef('dialog')
 
@@ -189,7 +192,7 @@ async function restore(): Promise<void> {
       </tbody>
     </table>
 
-    <dialog ref="dialog" aria-labelledby="restore-title" @close="asked = null">
+    <dialog ref="dialog" aria-labelledby="restore-title">
       <h2 id="restore-title">{{ t('backups.confirm.title', { name: asked?.name }) }}</h2>
       <p>{{ t('backups.confirm.lost') }}</p>
       <p>{{ t('backups.confirm.devices') }}</p>
