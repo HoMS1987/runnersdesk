@@ -1,5 +1,7 @@
 import { flushPromises, mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { defineComponent, h } from 'vue'
+import { provideTiming } from './timing'
 import TimingLive from './TimingLive.vue'
 
 // Test data only; no real club or runner data.
@@ -56,9 +58,13 @@ function fakeHub() {
   }
 }
 
-/** Mounts the component with an injected fake hub (the only test hook, Spec 6.4); returns wrapper and fake. */
+/** Mounts the list inside the connection the frame provides, with a fake hub (the only test hook, Spec 6.4). */
 function mountLive(fake = fakeHub()) {
-  const wrapper = mount(TimingLive, { props: { connect: () => fake.hub } })
+  const frame = defineComponent(() => {
+    provideTiming(() => fake.hub)
+    return () => h(TimingLive)
+  })
+  const wrapper = mount(frame)
   return { wrapper, fake }
 }
 
@@ -92,7 +98,7 @@ describe('TimingLive', () => {
     expect(rows[0].text()).toContain('10:00:05,3')
     expect(rows[0].text()).toContain('10:00:06,1')
     expect(rows[1].text()).toContain('10:00:02,0')
-    expect(wrapper.text()).toContain('Zeitnahme (Test)')
+    expect(wrapper.text()).toContain('Eingegangene Zeiten')
     for (const head of ['Gerät', 'Nr.', 'Zeit', 'Geräteuhr', 'Empfangen']) expect(wrapper.text()).toContain(head)
     expect(wrapper.text()).toContain('Gerät aaaaaaaa: 2 Zeiten, Uhr +0,03 s (Laufzeit 42 ms)')
   })

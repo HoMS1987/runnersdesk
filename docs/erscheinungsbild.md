@@ -1,6 +1,6 @@
 # Erscheinungsbild
 
-Stand: 19.12.2026. Icon und die Farbrichtung Dunkelblau mit Rot hat der Eigentümer ausgewählt **[E]**. Die Farbwerte
+Stand: 24.12.2026. Icon und die Farbrichtung Dunkelblau mit Rot hat der Eigentümer ausgewählt **[E]**. Die Farbwerte
 für die Oberfläche sind ein Vorschlag **[V]** und werden mit den ersten Ansichten überprüft.
 
 ## Auf einen Blick
@@ -13,7 +13,7 @@ für die Oberfläche sind ein Vorschlag **[V]** und werden mit den ersten Ansich
 - Die kurze Animation der Website gefällt dem Eigentümer **[E]**; in der Software höchstens beim Start und auf der
   Live-Anzeige, nie in der Zeitnahme **[V]**.
 - Die Farbwerte für helles und dunkles Design sind ein Vorschlag **[V]** und erreichen mindestens WCAG AA.
-- Die Schrift der Oberfläche ist offen **[O]**.
+- Die Verwaltung nutzt die Schrift Archivo **[E]**, für die Zeitnahme ist die Schrift offen **[O]**.
 
 ## Icon
 
@@ -116,4 +116,4 @@ Dabei gilt:
 
 ## Schrift
 
-Der Schriftzug im Vorschaubild und die Website nutzen Archivo (SIL Open Font License). Die Schrift der Oberfläche ist noch offen.
+Der Schriftzug im Vorschaubild und die Website nutzen Archivo (SIL Open Font License). Die Verwaltung nutzt sie ebenfalls **[E]**, 24.12.2026; sie liegt der Software bei und braucht kein Internet. Für die Zeitnahme ist die Schrift noch offen.

@@ -71,10 +71,9 @@ describe('i18n', () => {
     expect(i18n.global.n(offsetSeconds(30), 'offset')).toBe('+0.03')
   })
 
-  it('tells the document its language and title', () => {
+  it('tells the document its language', () => {
     i18n.global.locale.value = 'en'
     applyToDocument()
     expect(document.documentElement.lang).toBe('en')
-    expect(document.title).toBe(en.pageTitle)
   })
 })

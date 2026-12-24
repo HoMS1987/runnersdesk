@@ -1,9 +1,131 @@
+/* Colours and basic elements of the whole interface (docs/erscheinungsbild.md). Components use the variables only, so that
+   light and dark design (ADR 0021) and later the colours of a club need no change there. */
 :root {
-  font-family: system-ui, sans-serif;
-  line-height: 1.5;
+  /* The browser follows the device; the attribute is set by theme.ts when somebody chose the other design. */
   color-scheme: light dark;
+  --background: light-dark(#ffffff, #101218);
+  --surface: light-dark(#eef0f6, #1a1e2b);
+  --text: light-dark(#12151c, #f3f4f6);
+  --muted: light-dark(#565d70, #a9b0c2);
+  --line: light-dark(#d5d9e4, #313749);
+  --primary: light-dark(#14206b, #a9b8ff);
+  --on-primary: light-dark(#ffffff, #101218);
+  --accent: light-dark(#e8442a, #ff5a3c);
+  --mark: light-dark(#14206b, #ffffff);
+  --selected: light-dark(#e1e6fa, #28304f);
+  --warning-surface: light-dark(#fff0d2, #3b2d10);
+  --warning-text: light-dark(#714500, #ffd083);
+  --shadow: 0 12px 32px light-dark(rgb(18 21 28 / 22%), rgb(0 0 0 / 60%));
+
+  font-family: 'Archivo Variable', system-ui, sans-serif;
+  line-height: 1.4;
+}
+:root[data-theme='light'] {
+  color-scheme: light;
+}
+:root[data-theme='dark'] {
+  color-scheme: dark;
 }
 
 body {
   margin: 0;
+  background: var(--background);
+  color: var(--text);
+}
+
+/* The frame fills the window and only the page inside scrolls, so header and navigation stay in view. */
+#app {
+  display: grid;
+  grid-template: 'header header' auto 'nav main' minmax(0, 1fr) / auto minmax(0, 1fr);
+  height: 100dvh;
+}
+@media (max-width: 720px) {
+  #app {
+    grid-template: 'header' auto 'nav' auto 'main' 1fr / minmax(0, 1fr);
+    height: auto;
+    min-height: 100dvh;
+  }
+}
+
+h1 {
+  margin: 0 0 1rem;
+  font-size: 1.625rem;
+  font-weight: 750;
+  line-height: 1.1;
+}
+h2 {
+  margin: 1.25rem 0 0.5rem;
+  font-size: 1.125rem;
+  font-weight: 700;
+  line-height: 1.2;
+}
+a {
+  color: var(--primary);
+}
+.muted {
+  color: var(--muted);
+}
+
+/* 44 px is large enough for a finger on a tablet. */
+button,
+.button,
+input,
+select {
+  box-sizing: border-box;
+  min-height: 44px;
+  border: 1px solid var(--muted);
+  border-radius: 8px;
+  background: var(--background);
+  color: var(--text);
+  font: inherit;
+}
+button,
+.button {
+  padding: 0 1.125rem;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.button {
+  display: inline-flex;
+  align-items: center;
+  text-decoration: none;
+}
+input,
+select {
+  padding: 0 0.75rem;
+}
+button:hover,
+.button:hover {
+  background: var(--surface);
+}
+:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+
+table {
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+th,
+td {
+  height: 40px;
+  padding: 0 0.75rem 0 0;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+}
+th {
+  color: var(--muted);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+/* Problems get a colour of their own and always words; red stays the colour of the brand. */
+[role='alert'] {
+  margin: 0 0 1rem;
+  padding: 0.625rem 0.75rem;
+  border-radius: 8px;
+  background: var(--warning-surface);
+  color: var(--warning-text);
 }

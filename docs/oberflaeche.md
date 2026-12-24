@@ -1,6 +1,6 @@
 # Oberfläche
 
-Stand: 23.12.2026. Anforderungen an Aufbau und Verhalten der Verwaltungsoberfläche und der Zeitnahme am Handy und Tablet. Farben, Icon und Animation stehen in
+Stand: 24.12.2026. Anforderungen an Aufbau und Verhalten der Verwaltungsoberfläche und der Zeitnahme am Handy und Tablet. Farben, Icon und Animation stehen in
 [erscheinungsbild.md](erscheinungsbild.md). Kennzeichnung: **[E]** vom Eigentümer entschieden oder bestätigt,
 **[V]** Vorschlag, **[O]** offen.
 
@@ -41,7 +41,9 @@ Stand: 23.12.2026. Anforderungen an Aufbau und Verhalten der Verwaltungsoberflä
 - Wer von dort in eine Liste springt, sieht sie gleich passend gefiltert: „Nummern vergeben“ zeigt die Meldungen ohne
   Startnummer, „Liste ansehen“ die offenen Zahlungen **[E]**. Der gesetzte Filter ist sichtbar und lässt sich abwählen.
 - Läuferdatei und Einstellungen liegen außerhalb der Veranstaltung.
-- Verbundene Handys, noch nicht übertragene Zeiten und die letzte Sicherung sind immer sichtbar **[V]**.
+- Verbundene Handys, noch nicht übertragene Zeiten und die letzte Sicherung sind immer sichtbar **[V]**. In der Kopfzeile führt ein Klick darauf zur passenden Seite.
+- Oben rechts wechselt ein Knopf mit Sonne oder Mond zwischen hell und dunkel **[E]**, 24.12.2026. Er zeigt, wohin er wechselt. Ohne eigene Wahl gilt die Einstellung des Geräts ([ADR 0021](adrs/0021-helles-und-dunkles-design.md)).
+- Die Navigation zeigt nur Seiten, die es schon gibt **[E]**, 24.12.2026. Bis es Veranstaltungen gibt, sind das Übersicht und Zeitnahme ([ADR 0042](adrs/0042-rahmen-der-verwaltung.md)).
 
 ## Bildschirmgrößen
 
@@ -101,6 +103,7 @@ Vorschläge **[V]**:
 - Aufbau **[V]**: Die Einstellungen erreicht man oben rechts neben der Läuferdatei, weil beide außerhalb der Veranstaltung
   liegen. Links stehen die Bereiche „Für mich“, „Verein“, „Anzeige für alle“, „Wertung“, „Datenschutz“, „Benutzer“, „Sicherung“ und
   „Betrieb“. Je nach Rolle sind nur die passenden Bereiche zu sehen.
+- Ein Bereich kann Unterpunkte haben **[E]**, 24.12.2026. Sie klappen unter dem gewählten Bereich auf, immer nur in einem Bereich zugleich, damit die Spalte kurz bleibt. Ein Bereich mit nur einer Seite hat keine Unterpunkte.
 - „Für mich“ bietet je Wert „Wie Verein (…)“ und die eigenen Möglichkeiten an. Unter „Anzeige für alle“ steht bei jedem
   Ausgangswert, wie viele Personen eine eigene Wahl haben **[V]**.
 - „Benutzer“: Hier erhöht die Vereinsverwaltung die Mindestlänge für Passwörter und kann Vorgaben zu Groß- und Kleinbuchstaben, Zahlen und Sonderzeichen sowie einen regelmäßigen Wechsel einschalten. Daneben steht, warum beides nicht empfohlen ist **[E]** (A-112).
@@ -260,7 +263,7 @@ Teilnehmer und Meldungen werden getrennt gezählt.
 
 ## Skizzen
 
-[Klickbare Wegwerf-Skizzen](https://claude.ai/artifact/AP9EX1Dw9Yb8AxfZACDZPE) (nur für den Eigentümer sichtbar) zeigen Übersicht, Meldeliste,
+[Klickbare Wegwerf-Skizzen](https://claude.ai/artifact/AP9EX1Dw9Yb8AxfZACDZPE) (nur für den Eigentümer sichtbar) zeigen den Rahmen mit der Seite „Sicherung“, Übersicht, Meldeliste,
 Start und Abgleich am Ziel, hell und dunkel, für Notebook und großen Monitor. Sie sind kein Produktcode. Die Rückmeldungen dazu laufen noch. Die Seite „Handy“ zeigt
 die Zeitnahme am Ziel (Handy und Tablet), den Vorposten und das Rundenzählen beim Stundenlauf, die Seite „Einstellungen“ die Bereiche „Für mich“, „Verein“
 und „Betrieb“ (Laptop und Server).
