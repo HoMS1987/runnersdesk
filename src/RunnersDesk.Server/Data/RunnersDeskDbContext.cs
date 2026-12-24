@@ -37,7 +37,7 @@ public class RunnersDeskDbContext : DbContext
     public DbSet<TimingEvent> Events => Set<TimingEvent>();
 
     /// <summary>The phones that may send events.</summary>
-    public DbSet<PhoneAccess> PhoneAccesses => Set<PhoneAccess>();
+    public DbSet<DeviceAccess> DeviceAccesses => Set<DeviceAccess>();
 
     /// <summary>Numbers and names of the devices, also of disconnected ones.</summary>
     public DbSet<Device> Devices => Set<Device>();
@@ -85,7 +85,7 @@ public class RunnersDeskDbContext : DbContext
             e.Property(x => x.Type).HasConversion<string>();
         });
 
-        modelBuilder.Entity<PhoneAccess>(e =>
+        modelBuilder.Entity<DeviceAccess>(e =>
         {
             e.Property(x => x.Id).HasValueGenerator<UuidV7Generator>();
             // Looked up on every request of a phone.
@@ -106,7 +106,7 @@ public class RunnersDeskDbContext : DbContext
         modelBuilder.Entity<JoinCode>(e =>
         {
             e.Property(x => x.Id).ValueGeneratedNever();
-            e.Property(x => x.Code).HasMaxLength(PhoneAccessStore.CodeLength);
+            e.Property(x => x.Code).HasMaxLength(DeviceAccessStore.CodeLength);
         });
 
         // Last, so that it reaches every entity registered above and in derived contexts.

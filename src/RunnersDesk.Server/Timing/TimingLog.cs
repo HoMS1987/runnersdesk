@@ -5,10 +5,10 @@ internal static partial class TimingLog
 {
     /// <summary>
     /// Records an event the server did not store. Spec 6.3 asks for a log entry because this must not happen in
-    /// normal operation: a phone sent a malformed event or reused an id or sequence number.
+    /// normal operation: a device sent a malformed event or reused an id or sequence number.
     /// </summary>
     /// <param name="logger">The logger to write to.</param>
-    /// <param name="eventId">The id text exactly as the phone sent it, even if malformed; null only when the entry or its id is absent.</param>
+    /// <param name="eventId">The id text exactly as the device sent it, even if malformed; null only when the entry or its id is absent.</param>
     /// <param name="reason">Either <c>invalid</c> or <c>conflict</c>.</param>
     [LoggerMessage(Level = LogLevel.Warning, Message = "Rejected timing event {EventId}: {Reason}")]
     public static partial void Rejected(ILogger logger, string? eventId, string reason);
@@ -22,24 +22,24 @@ internal static partial class TimingLog
     [LoggerMessage(Level = LogLevel.Warning, Message = "Could not notify the open pages on the laptop")]
     public static partial void NotifyFailed(ILogger logger, Exception exception);
 
-    /// <summary>Records that a phone got access.</summary>
+    /// <summary>Records that a device got access.</summary>
     /// <param name="logger">The logger to write to.</param>
-    /// <param name="deviceId">The phone.</param>
+    /// <param name="deviceId">The device.</param>
     /// <param name="number">Its number on the laptop. The name is left out, because somebody may use the name of a person.</param>
-    [LoggerMessage(Level = LogLevel.Information, Message = "Phone {DeviceId} joined as number {Number}")]
-    public static partial void PhoneJoined(ILogger logger, Guid deviceId, int number);
+    [LoggerMessage(Level = LogLevel.Information, Message = "Device {DeviceId} joined as number {Number}")]
+    public static partial void DeviceJoined(ILogger logger, Guid deviceId, int number);
 
     /// <summary>Records an attempt to join with a wrong or replaced code. The code itself stays out of the log.</summary>
     /// <param name="logger">The logger to write to.</param>
-    /// <param name="deviceId">The phone.</param>
-    [LoggerMessage(Level = LogLevel.Warning, Message = "Phone {DeviceId} tried to join with a wrong code")]
+    /// <param name="deviceId">The device.</param>
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Device {DeviceId} tried to join with a wrong code")]
     public static partial void JoinRefused(ILogger logger, Guid deviceId);
 
-    /// <summary>Records that somebody ended the access of a phone.</summary>
+    /// <summary>Records that somebody ended the access of a device.</summary>
     /// <param name="logger">The logger to write to.</param>
-    /// <param name="deviceId">The phone.</param>
-    [LoggerMessage(Level = LogLevel.Information, Message = "Phone {DeviceId} was disconnected")]
-    public static partial void PhoneDisconnected(ILogger logger, Guid deviceId);
+    /// <param name="deviceId">The device.</param>
+    [LoggerMessage(Level = LogLevel.Information, Message = "Device {DeviceId} was disconnected")]
+    public static partial void DeviceDisconnected(ILogger logger, Guid deviceId);
 
     /// <summary>Records that the code for joining was replaced.</summary>
     /// <param name="logger">The logger to write to.</param>

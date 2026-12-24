@@ -1,18 +1,18 @@
 import { openDB } from 'idb'
 import { describe, expect, it, vi } from 'vitest'
-import { createPhoneLog, type PhoneLogOptions } from './phoneLog'
+import { createDeviceLog, type DeviceLogOptions } from './deviceLog'
 
 let counter = 0
 const uniqueName = () => `log-${Date.now()}-${counter++}`
 
 /** A log whose clock advances one second per entry, starting at 2026-12-21 09:00:00 UTC. */
-function createLog(options: PhoneLogOptions = {}) {
+function createLog(options: DeviceLogOptions = {}) {
   let time = Date.UTC(2026, 11, 21, 9) - 1000
-  return createPhoneLog({ name: uniqueName(), now: () => (time += 1000), ...options })
+  return createDeviceLog({ name: uniqueName(), now: () => (time += 1000), ...options })
 }
 
-// Proves the log on the phone (design 6.13): it survives a restart, stays small and can never disturb the times.
-describe('phoneLog', () => {
+// Proves the log on the device (design 6.13): it survives a restart, stays small and can never disturb the times.
+describe('deviceLog', () => {
   it('keeps the lines in order and across a restart', async () => {
     const name = uniqueName()
     const first = createLog({ name })

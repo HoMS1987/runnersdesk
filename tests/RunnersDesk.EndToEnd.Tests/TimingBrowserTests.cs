@@ -143,7 +143,7 @@ public sealed partial class TimingBrowserTests(BrowserFixture browser) : IClassF
 
     // Design 6.13: page and server agree on the format, and the lines reach the server without anyone asking for them.
     [Fact]
-    public async Task PhoneLog_ReachesServer()
+    public async Task DeviceLog_ReachesServer()
     {
         var (server, directory) = await StartServerAsync();
         var page = await (await NewContextAsync()).NewPageAsync();
@@ -162,7 +162,7 @@ public sealed partial class TimingBrowserTests(BrowserFixture browser) : IClassF
         await using var stream = new FileStream(file, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
         using var reader = new StreamReader(stream);
         var log = await reader.ReadToEndAsync(TestContext.Current.CancellationToken);
-        log.Should().MatchRegex(@"Phone \W?[0-9a-f-]{36}\W? #\d+ \S+ \S+ \S+ app\.started").And.MatchRegex(@"upload\.done #\d+");
+        log.Should().MatchRegex(@"Device \W?[0-9a-f-]{36}\W? #\d+ \S+ \S+ \S+ app\.started").And.MatchRegex(@"upload\.done #\d+");
     }
 
     // Case 2: the server stores the event but the answer is lost; the phone resends and must not create a second tap.
