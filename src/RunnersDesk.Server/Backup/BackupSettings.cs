@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Numerics;
 
 namespace RunnersDesk.Server.Backup;
 
@@ -13,6 +14,12 @@ internal sealed record BackupSettings(int KeepDays, int MaxMegabytes)
     /// <summary>Setting for <see cref="MaxMegabytes"/>.</summary>
     public const string MaxMegabytesKey = "backup:max_size_mb";
 
+    /// <summary>Largest <see cref="KeepDays"/>: ten years. A date much further back does not exist.</summary>
+    public const int KeepDaysLimit = 3650;
+
+    /// <summary>Largest <see cref="MaxMegabytes"/>: one terabyte.</summary>
+    public const int MaxMegabytesLimit = 1_000_000;
+
     /// <summary>The values when nothing is set.</summary>
     public static BackupSettings Default { get; } = new(30, 500);
 
@@ -26,18 +33,19 @@ internal sealed record BackupSettings(int KeepDays, int MaxMegabytes)
     {
         ArgumentNullException.ThrowIfNull(configuration);
         ArgumentNullException.ThrowIfNull(onInvalid);
-        return new(Value(KeepDaysKey, Default.KeepDays), Value(MaxMegabytesKey, Default.MaxMegabytes));
+        return new(Value(KeepDaysKey, Default.KeepDays, KeepDaysLimit), Value(MaxMegabytesKey, Default.MaxMegabytes, MaxMegabytesLimit));
 
-        int Value(string key, int fallback)
+        int Value(string key, int fallback, int limit)
         {
             if (configuration[key] is not { } text)
             {
                 return fallback;
             }
 
-            if (int.TryParse(text, NumberStyles.None, CultureInfo.InvariantCulture, out var value) && value > 0)
+            // Of any length: a number too large is meant as "keep everything", and the default would delete instead.
+            if (BigInteger.TryParse(text, NumberStyles.None, CultureInfo.InvariantCulture, out var value) && value > 0)
             {
-                return value;
+                return (int)BigInteger.Min(value, limit);
             }
 
             // Zero would delete every backup, so a typing error must not get through.
