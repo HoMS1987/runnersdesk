@@ -1,0 +1,35 @@
+namespace RunnersDesk.Server.SignIn;
+
+/// <summary>Something a signed-in person may do. Endpoints ask for a right and never for a task.</summary>
+public enum Right
+{
+    /// <summary>Rename and disconnect devices and make a new code for joining.</summary>
+    ManageDevices,
+
+    /// <summary>See when the data was backed up last.</summary>
+    SeeBackups,
+
+    /// <summary>Make, download, copy and restore backups and change how long they are kept.</summary>
+    ManageBackups,
+}
+
+/// <summary>The tasks a person can have in the club, each a list of rights. The only place that connects the two.</summary>
+/// <remarks>
+/// For another task add a name and its rights here and a name with an explanation to the texts of the interface. The names
+/// are stored with the users, so never rename one.
+/// </remarks>
+internal static class ClubTasks
+{
+    /// <summary>Runs the club in RunnersDesk and may do everything.</summary>
+    public const string Administration = "Administration";
+
+    private static readonly Dictionary<string, Right[]> Rights = new(StringComparer.Ordinal)
+    {
+        [Administration] = Enum.GetValues<Right>(),
+    };
+
+    /// <summary>All rights of a person.</summary>
+    /// <param name="tasks">Names of the tasks. An unknown one, from a newer version, gives no right.</param>
+    public static IReadOnlySet<Right> RightsOf(IEnumerable<string> tasks) =>
+        tasks.SelectMany(t => Rights.GetValueOrDefault(t) ?? []).ToHashSet();
+}

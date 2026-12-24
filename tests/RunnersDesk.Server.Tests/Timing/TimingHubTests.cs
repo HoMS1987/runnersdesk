@@ -2,6 +2,7 @@ using System.Net.Http.Json;
 using Microsoft.AspNetCore.Http.Connections;
 using Microsoft.AspNetCore.SignalR.Client;
 using Microsoft.AspNetCore.TestHost;
+using RunnersDesk.Server.Tests.SignIn;
 
 namespace RunnersDesk.Server.Tests.Timing;
 
@@ -110,6 +111,7 @@ public sealed class TimingHubTests
 
         await client.JoinAsync(DeviceId);
         (await changes.WaitAsync(ArrivalTimeout, TestContext.Current.CancellationToken)).Should().BeTrue("a phone joined");
+        await client.SetUpClubAsync();
         await client.DeleteAsync(new Uri($"/api/timing/devices/{DeviceId}", UriKind.Relative), TestContext.Current.CancellationToken);
         (await changes.WaitAsync(ArrivalTimeout, TestContext.Current.CancellationToken)).Should().BeTrue("it was disconnected");
     }

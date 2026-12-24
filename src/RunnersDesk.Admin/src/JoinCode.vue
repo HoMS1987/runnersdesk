@@ -5,6 +5,7 @@
 import { encode } from 'uqr'
 import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { useSession } from './session'
 
 /** An address of the computer the server runs on. */
 interface LocalAddress {
@@ -31,6 +32,7 @@ const props = defineProps<{
 }>()
 
 const { t } = useI18n()
+const { can } = useSession()
 
 /** Delay before another attempt after the code could not be loaded. */
 const retryAfterMs = 5000
@@ -137,7 +139,7 @@ const shownCode = computed(() => view.value?.code.replace(/^(.{5})/, '$1-') ?? '
           </select>
         </label>
       </p>
-      <p>
+      <p v-if="can('ManageDevices')">
         <button type="button" @click="request('POST')">{{ t('join.renew') }}</button>
         {{ t('join.renewHint') }}
       </p>

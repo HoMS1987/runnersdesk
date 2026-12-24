@@ -6,6 +6,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Time.Testing;
 using RunnersDesk.Server.Data;
 using RunnersDesk.Server.Tests.Data;
+using RunnersDesk.Server.Tests.SignIn;
 using RunnersDesk.Server.Timing;
 
 namespace RunnersDesk.Server.Tests.Timing;
@@ -47,6 +48,7 @@ public abstract class DeviceAccessTests
 
     private static async Task<HttpStatusCode> RenameAsync(HttpClient client, int number, string? name)
     {
+        await client.EnsureSignedInAsync();
         using var response = await client.PutAsJsonAsync($"/api/timing/devices/{number}/name", new { name }, Token);
         return response.StatusCode;
     }
@@ -72,6 +74,7 @@ public abstract class DeviceAccessTests
 
     private static async Task<HttpStatusCode> DisconnectAsync(HttpClient client, Guid deviceId)
     {
+        await client.EnsureSignedInAsync();
         using var response = await client.DeleteAsync(new Uri($"/api/timing/devices/{deviceId}", UriKind.Relative), Token);
         return response.StatusCode;
     }
@@ -203,6 +206,7 @@ public abstract class DeviceAccessTests
         var old = await phone.GetCodeAsync();
         await phone.JoinAsync(DeviceA);
 
+        await other.SetUpClubAsync();
         using var renewed = await other.PostAsync(new Uri("/api/timing/join-code", UriKind.Relative), null, Token);
         var code = (await renewed.Content.ReadFromJsonAsync<DeviceAccessClient.JoinCodeAnswer>(Token))!.Code;
 

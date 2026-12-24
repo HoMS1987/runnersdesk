@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.SignalR;
 using Microsoft.EntityFrameworkCore;
 using RunnersDesk.Server.Backup;
 using RunnersDesk.Server.Data;
+using RunnersDesk.Server.SignIn;
 
 namespace RunnersDesk.Server.Timing;
 
@@ -184,7 +185,7 @@ public static class TimingEndpoints
                         .OrderBy(d => d.Number ?? int.MaxValue),
                 ],
                 UnixMilliseconds(time));
-        });
+        }).AllowKnownBrowsers();
 
         // Spec 6.5: one clock-sync round trip. t1 is taken first and t2 last so the server's own processing
         // time is the only thing between them; the phone subtracts it from the round trip.
@@ -206,7 +207,7 @@ public static class TimingEndpoints
             }
 
             return Results.Ok(new ClockResponse(t0, t1, UnixMilliseconds(time)));
-        }).RequireCors(AppCorsPolicy);
+        }).RequireCors(AppCorsPolicy).AllowOpen();
 
         // Design 6.13: the log of a phone goes into the log of the server. Always 204 once the phone is known, so it
         // never sends lines again that the server cannot use.
@@ -222,6 +223,6 @@ public static class TimingEndpoints
         }).RequireCors(AppCorsPolicy).RequireDeviceAccess();
 
         // Spec 6.4: server to client news only; the hub has no methods a client could call.
-        app.MapHub<TimingHub>("/hubs/timing");
+        app.MapHub<TimingHub>("/hubs/timing").AllowKnownBrowsers();
     }
 }

@@ -9,7 +9,7 @@ write it as one word with a capital R and D.
 Requirements phase, with the technical frame started on 2026-12-21. The owner allowed the project frame (solution,
 build, CI) and a timing spike: phones record times offline and hand them to the laptop. On 2026-12-23 the owner also allowed three
 foundations that do not depend on the club's answers: the database foundation (SQLite and PostgreSQL, separation of
-clubs), the encryption of personal data and the age classes as pure calculation. On 2026-12-24 the owner allowed connecting phones by QR code (ADR 0040), backup and restore (ADR 0041), and the frame of the admin interface (ADR 0042). On the same day the owner also allowed rounding, places and duplicate times as pure calculation (ADR 0037). Do not build other domain features,
+clubs), the encryption of personal data and the age classes as pure calculation. On 2026-12-24 the owner allowed connecting phones by QR code (ADR 0040), backup and restore (ADR 0041), and the frame of the admin interface (ADR 0042). On the same day the owner also allowed rounding, places and duplicate times as pure calculation (ADR 0037), and step 1 of the sign-in: setup, sign-in and locking (ADR 0043, `docs/specs/2026-12-24-anmeldung-design.md`). Steps 2 and 3 need their own go-ahead. Do not build other domain features,
 screens or the domain data model until the first club has reviewed the requirements and the owner gives the go-ahead.
 
 All changes, whether code, documents or website, go through a branch and a pull request against `dev`. `main` holds

@@ -1,10 +1,10 @@
 using System.Data.Common;
-using System.Net;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.SignalR;
 using Microsoft.EntityFrameworkCore;
 using RunnersDesk.Server.Data;
 using RunnersDesk.Server.Settings;
+using RunnersDesk.Server.SignIn;
 using RunnersDesk.Server.Timing;
 
 namespace RunnersDesk.Server.Backup;
@@ -96,15 +96,14 @@ internal static class BackupEndpoints
     }
 
     /// <summary>Maps the endpoints for the laptop.</summary>
-    /// <remarks>Open to everyone in the network until there is a sign-in, like the other endpoints for the laptop
-    /// (ADR 0040).</remarks>
     /// <param name="app">The application.</param>
     /// <param name="settingsFile">The file changed limits are written to.</param>
     public static void MapBackups(this WebApplication app, ResilientTomlConfigurationProvider settingsFile)
     {
         MapLimits(app, settingsFile);
         app.MapGet(Prefix, async (
-            HttpContext http, IRemovableDrives drives, DatabaseGate gate, RunnersDeskDbContext db, TimeProvider time, CancellationToken ct) =>
+            HttpContext http, ServerMode mode, IRemovableDrives drives, DatabaseGate gate, RunnersDeskDbContext db, TimeProvider time,
+            CancellationToken ct) =>
         {
             if (http.RequestServices.GetService<Backups>() is not { } backups)
             {
@@ -113,7 +112,7 @@ internal static class BackupEndpoints
 
             var files = backups.List();
             var copy = backups.LastDriveCopy;
-            var atServer = IsAtServer(http.Connection);
+            var atServer = mode.IsAtLaptop(http.Connection);
             return new BackupOverview(
                 true,
                 [.. files.Select(f => new BackupView(f.Name, f.CreatedAt.ToUnixTimeMilliseconds(), f.Size))],
@@ -125,26 +124,26 @@ internal static class BackupEndpoints
                     : files is [var newest, ..] && newest.CreatedAt > copy.BackupFrom && time.GetUtcNow() - copy.At > CopyInterval,
                 atServer,
                 atServer ? drives.Find() : []);
-        });
+        }).AllowSignedIn(Right.SeeBackups, Exemption.Damaged);
 
         // The current state in any case: whoever asks for a backup wants to see one from now.
         app.MapPost(Prefix, (HttpContext http, ILogger<Backups> logger, CancellationToken ct) =>
-            RunAsync(http, logger, BackupLog.Failed, b => b.CreateAsync(onlyIfChanged: false, ct)));
+            RunAsync(http, logger, BackupLog.Failed, b => b.CreateAsync(onlyIfChanged: false, ct))).AllowSignedIn(Right.ManageBackups);
 
         app.MapGet(Prefix + "/{name}", (string name, HttpContext http) =>
             http.RequestServices.GetService<Backups>()?.Open(name) is { } file
                 ? Results.File(file, "application/gzip", name)
-                : Results.NotFound());
+                : Results.NotFound()).AllowSignedIn(Right.ManageBackups);
 
         app.MapPost(Prefix + "/copy", (
-            CopyRequest request, HttpContext http, IRemovableDrives drives, ILogger<Backups> logger, CancellationToken ct) =>
+            CopyRequest request, HttpContext http, ServerMode mode, IRemovableDrives drives, ILogger<Backups> logger, CancellationToken ct) =>
             // Compared with the drives that are there now, so that nobody can write to another folder.
-            IsAtServer(http.Connection) && drives.Find().Any(d => d.Root == request.Root)
+            mode.IsAtLaptop(http.Connection) && drives.Find().Any(d => d.Root == request.Root)
                 ? RunAsync(http, logger, BackupLog.CopyFailed, b => b.CopyToDriveAsync(request.Root!, ct))
-                : Task.FromResult(Results.NotFound()));
+                : Task.FromResult(Results.NotFound())).AllowSignedIn(Right.ManageBackups);
 
         app.MapPost(Prefix + "/restore", async (
-            RestoreRequest request, HttpContext http, IHubContext<TimingHub> hub, ILogger<Backups> logger, CancellationToken ct) =>
+            RestoreRequest request, HttpContext http, Sessions sessions, IHubContext<TimingHub> hub, ILogger<Backups> logger, CancellationToken ct) =>
         {
             if (http.RequestServices.GetService<Backups>() is not { } backups || backups.Open(request.Name ?? "") is not { } file)
             {
@@ -153,18 +152,20 @@ internal static class BackupEndpoints
 
             await using (file.ConfigureAwait(false))
             {
-                return await RestoreAsync(backups, file, hub, logger, ct).ConfigureAwait(false);
+                return await RestoreAsync(backups, file, http, sessions, hub, logger, ct).ConfigureAwait(false);
             }
-        });
+        }).AllowSignedIn(Right.ManageBackups, Exemption.Damaged);
 
         // PUT, so that a page from elsewhere cannot send it without the browser asking the server first.
         app.MapPut(Prefix + "/restore", async (
-            HttpContext http, IHubContext<TimingHub> hub, ILogger<Backups> logger, CancellationToken ct) =>
+            HttpContext http, Sessions sessions, IHubContext<TimingHub> hub, ILogger<Backups> logger, CancellationToken ct) =>
             http.RequestServices.GetService<Backups>() is { } backups
-                ? await RestoreAsync(backups, http.Request.Body, hub, logger, ct).ConfigureAwait(false)
+                ? await RestoreAsync(backups, http.Request.Body, http, sessions, hub, logger, ct).ConfigureAwait(false)
                 : Results.NotFound())
             // A backup can be larger than the 30 MB a request may have otherwise.
-            .WithMetadata(new DisableRequestSizeLimitAttribute());
+            .WithMetadata(new DisableRequestSizeLimitAttribute())
+            // A new laptop starts with the backup of the old one.
+            .AllowSignedIn(Right.ManageBackups, Exemption.NoData | Exemption.Damaged);
     }
 
     private static void MapLimits(WebApplication app, ResilientTomlConfigurationProvider settingsFile)
@@ -179,7 +180,7 @@ internal static class BackupEndpoints
             return new BackupLimits(
                 current.KeepDays, current.MaxMegabytes, BackupSettings.KeepDaysLimit, BackupSettings.MaxMegabytesLimit,
                 BackupSettings.IsFixed(configuration, settingsFile));
-        });
+        }).AllowSignedIn(Right.ManageBackups);
 
         // The new limits apply from the next backup on. Until then somebody who mistyped can correct it.
         app.MapPut(Prefix + "/limits", (LimitsRequest request, HttpContext http, ILogger<Backups> logger) =>
@@ -215,22 +216,16 @@ internal static class BackupEndpoints
 
             BackupLog.LimitsChanged(logger, settings.KeepDays, settings.MaxMegabytes);
             return Results.NoContent();
-        });
+        }).AllowSignedIn(Right.ManageBackups);
     }
 
-    /// <summary>Whether the page is open on the computer the server runs on.</summary>
-    /// <remarks>Without an address the request comes from inside the process, which only happens in tests.</remarks>
-    internal static bool IsAtServer(ConnectionInfo connection) =>
-        connection.RemoteIpAddress is not { } remote || IPAddress.IsLoopback(remote) || remote.Equals(connection.LocalIpAddress);
-
-    // Without devices and clubs there is nothing worth a USB drive, and the reminder would greet every new user.
+    // Without devices there is nothing worth a USB drive, and the reminder would greet every new club.
     private static async Task<bool> HasDataAsync(DatabaseGate gate, RunnersDeskDbContext db, CancellationToken cancellationToken)
     {
         using var inside = await gate.EnterAsync(cancellationToken).ConfigureAwait(false);
         try
         {
-            return await db.Devices.AnyAsync(cancellationToken).ConfigureAwait(false)
-                || await db.Clubs.AnyAsync(cancellationToken).ConfigureAwait(false);
+            return await db.Devices.AnyAsync(cancellationToken).ConfigureAwait(false);
         }
         catch (DbException)
         {
@@ -260,12 +255,13 @@ internal static class BackupEndpoints
     }
 
     private static async Task<IResult> RestoreAsync(
-        Backups backups, Stream file, IHubContext<TimingHub> hub, ILogger logger, CancellationToken cancellationToken)
+        Backups backups, Stream file, HttpContext http, Sessions sessions, IHubContext<TimingHub> hub, ILogger logger,
+        CancellationToken cancellationToken)
     {
         RestoreResult result;
         try
         {
-            result = await backups.RestoreAsync(file, cancellationToken).ConfigureAwait(false);
+            result = await backups.RestoreAsync(file, () => Access.IsStillAllowedAsync(http), cancellationToken).ConfigureAwait(false);
         }
         catch (Exception e) when (e is not OperationCanceledException)
         {
@@ -273,11 +269,19 @@ internal static class BackupEndpoints
             return Results.StatusCode(StatusCodes.Status500InternalServerError);
         }
 
+        if (result == RestoreResult.NotAllowed)
+        {
+            return Results.Unauthorized();
+        }
+
         if (result != RestoreResult.Done)
         {
             return Results.Conflict(new { Reason = result });
         }
 
+        // The backup has its own users and passwords, and maybe another data key.
+        sessions.EndAll();
+        await SignInEndpoints.NotifyAsync(hub, logger).ConfigureAwait(false);
         await DeviceAccessEndpoints.NotifyAsync(hub, logger).ConfigureAwait(false);
         return Results.NoContent();
     }

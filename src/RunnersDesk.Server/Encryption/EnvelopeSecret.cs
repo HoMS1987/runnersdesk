@@ -4,15 +4,15 @@ using System.Security.Cryptography;
 namespace RunnersDesk.Server.Encryption;
 
 /// <summary>What opens an envelope. The numbers are stored; never change or reuse one.</summary>
-internal enum EnvelopeKind : byte
+public enum EnvelopeKind : byte
 {
     /// <summary>The password of a user.</summary>
     Password = 1,
 
-    /// <summary>The printed <see cref="RecoveryKey"/> of the club.</summary>
+    /// <summary>The printed recovery key of the club.</summary>
     Recovery = 2,
 
-    /// <summary>The <see cref="InvitationSecret"/> of a link for a new user or a forgotten password.</summary>
+    /// <summary>The secret of a link for a new user or a forgotten password.</summary>
     Invitation = 3,
 }
 

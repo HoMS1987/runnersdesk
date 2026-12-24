@@ -84,8 +84,9 @@ function connectToServer(): HubLike {
 /**
  * Opens the connection while the calling component is mounted and offers the data to everything inside it.
  * @param connect Creates the hub connection. Tests pass a fake.
+ * @param onSession Called when this browser may be allowed something else than before.
  */
-export function provideTiming(connect: () => HubLike = connectToServer): Timing {
+export function provideTiming(connect: () => HubLike = connectToServer, onSession: () => void = () => {}): Timing {
   /** Last successfully loaded overview; kept while a later load fails. */
   const overview = ref<TimingOverview | null>(null)
   /** True after a failed load until the next successful one. */
@@ -113,6 +114,7 @@ export function provideTiming(connect: () => HubLike = connectToServer): Timing 
     const generation = ++loadGeneration
     try {
       const response = await fetch('/api/timing/events')
+      if (response.status === 401) onSession()
       // fetch only rejects on network errors; an error status must count as failure too.
       if (!response.ok) throw new Error(`HTTP ${response.status}`)
       const body = (await response.json()) as TimingOverview
@@ -149,17 +151,22 @@ export function provideTiming(connect: () => HubLike = connectToServer): Timing 
    */
   function scheduleRestart(): void {
     clearTimeout(restartTimer)
-    if (!disposed) restartTimer = setTimeout(startHub, restartAfterMs)
+    if (!disposed) restartTimer = setTimeout(() => startHub(true), restartAfterMs)
   }
 
-  /** Starts the connection and, if that fails, tries again in 5 s. */
-  async function startHub(): Promise<void> {
+  /**
+   * Starts the connection and, if that fails, tries again in 5 s.
+   * @param again Whether there was no connection for a while. The server may have been restarted then.
+   */
+  async function startHub(again = false): Promise<void> {
     if (disposed || !hub) return
     try {
       await hub.start()
       // The load on mount ran before the connection existed, so taps stored in between sent no signal. The
       // throttle turns this into a single catch-up load at most one second after the previous one.
       requestLoad()
+      // A restarted server has forgotten who was signed in.
+      if (again) onSession()
     } catch {
       scheduleRestart()
     }
@@ -171,7 +178,11 @@ export function provideTiming(connect: () => HubLike = connectToServer): Timing 
     // The message is only a signal; the data always comes from the GET so there is one source of truth.
     hub.on('EventsStored', requestLoad)
     hub.on('DevicesChanged', requestLoad)
-    hub.onreconnected(requestLoad)
+    hub.on('SessionChanged', onSession)
+    hub.onreconnected(() => {
+      requestLoad()
+      onSession()
+    })
     // After a final close nothing reconnects by itself.
     hub.onclose(scheduleRestart)
     void startHub()

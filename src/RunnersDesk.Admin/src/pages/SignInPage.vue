@@ -1,0 +1,25 @@
+<script setup lang="ts">
+/** The only page for a browser nobody has signed in on. */
+import { useI18n } from 'vue-i18n'
+import EntryCard from '../EntryCard.vue'
+import { useSession } from '../session'
+import SignInForm from '../SignInForm.vue'
+
+const { t } = useI18n()
+const { session } = useSession()
+</script>
+
+<template>
+  <EntryCard>
+    <h1>{{ t('pages.signIn.title') }}</h1>
+    <p class="muted lead">{{ session?.club }}</p>
+    <SignInForm />
+    <p class="hint later">{{ t('signIn.phones') }}</p>
+  </EntryCard>
+</template>
+
+<style scoped>
+.later {
+  margin-top: 1.5rem;
+}
+</style>

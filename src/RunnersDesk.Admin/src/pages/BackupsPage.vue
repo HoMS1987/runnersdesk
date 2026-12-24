@@ -6,11 +6,13 @@ import AppIcon from '../AppIcon.vue'
 import { useBackups, useWhen, type BackupView, type Drive } from '../backups'
 import { megabytes } from '../i18n'
 import { runMark } from '../mark'
+import { useSession } from '../session'
 import StatusMessage from '../StatusMessage.vue'
 
 const { t, n } = useI18n()
 const { overview, loadFailed, reload } = useBackups()
 const { when } = useWhen()
+const { notice } = useSession()
 
 /** While this page is open, a USB drive that is plugged in should show up without a click. */
 const driveIntervalMs = 5000
@@ -59,13 +61,15 @@ const problem = ref('')
  */
 async function run(what: 'backup' | 'copy' | 'restore', send: () => Promise<Response>, done: string): Promise<void> {
   busy.value = what
-  message.value = problem.value = ''
+  message.value = problem.value = notice.value = ''
   try {
     const response = await send()
     if (response.status === 409) problem.value = `refused.${((await response.json()) as { reason: string }).reason}`
     else if (!response.ok) throw new Error(`HTTP ${response.status}`)
     else {
-      message.value = done
+      // Restoring ends the session and with it this page, so its message lives outside.
+      if (what === 'restore') notice.value = done
+      else message.value = done
       // A copy is less than a backup; the message is enough for it.
       if (what !== 'copy') runMark()
     }
@@ -196,6 +200,7 @@ async function restore(): Promise<void> {
       <h2 id="restore-title">{{ t('backups.confirm.title', { name: asked?.name }) }}</h2>
       <p>{{ t('backups.confirm.lost') }}</p>
       <p>{{ t('backups.confirm.devices') }}</p>
+      <p>{{ t('backups.confirm.users') }}</p>
       <button type="button" class="primary" @click="restore">{{ t('backups.restore') }}</button>
       <!-- Has the focus first, so that Enter by habit changes nothing. -->
       <button type="button" autofocus @click="dialog?.close()">{{ t('backups.confirm.cancel') }}</button>
@@ -261,24 +266,7 @@ td.size {
   padding: 0;
   text-align: right;
 }
-dialog {
-  box-sizing: border-box;
-  width: min(520px, calc(100vw - 2rem));
-  padding: 1.5rem;
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  background: var(--background);
-  color: var(--text);
-  box-shadow: var(--shadow);
-}
-dialog h2 {
-  margin-top: 0;
-  overflow-wrap: anywhere;
-}
 dialog button {
   margin: 0.25rem 0.625rem 0 0;
-}
-dialog::backdrop {
-  background: rgb(8 10 16 / 50%);
 }
 </style>

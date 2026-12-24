@@ -22,10 +22,39 @@ function backups(over: Record<string, unknown> = {}) {
   return { supported: true, backups: [], checkedAt: null, failed: false, copiedAt: null, copyDue: false, atServer: true, drives: [], ...over }
 }
 
+/** What the server says about this browser; by default somebody who runs the club. */
+function session(over: Record<string, unknown> = {}) {
+  return {
+    state: 'SignedIn', club: 'SV Musterdorf', user: 'Alex', tasks: ['Administration'], rights: ['ManageDevices', 'SeeBackups', 'ManageBackups'],
+    needsRecoveryKey: false, asksForName: false, minimumPasswordLength: 8, passwordIsExposed: false, canRestore: false, ...over,
+  }
+}
+
+/** The browser after locking or for a stranger. */
+const without = (state: 'Locked' | 'SignedOut' | 'NewClub' | 'Damaged', over: Record<string, unknown> = {}) => session({ state, user: null, tasks: [], rights: [], ...over })
+
+/** What the server says about this browser from now on; the tests change it. */
+let current = session()
+/** Every request that is no GET, as `METHOD address`, with its body. */
+let sent: [string, unknown][] = []
+/** Status for these requests, by `METHOD address`. */
+let statuses: Record<string, number> = {}
+/** Changes the session when a request arrives, by `METHOD address`. */
+let effects: Record<string, () => void> = {}
+
 /** Answers every address of the server; `statusAnswer` decides what GET /api/status gives. */
 function stubServer(statusAnswer: () => Promise<Response> = () => answer(status), devices: unknown[] = [], now = 0, backupState = backups()) {
   const asked = vi.fn(statusAnswer)
-  vi.stubGlobal('fetch', vi.fn((url: string) => {
+  vi.stubGlobal('fetch', vi.fn((url: string, init?: RequestInit) => {
+    const request = `${init?.method} ${url}`
+    if (init?.method && init.method !== 'GET') {
+      sent.push([request, typeof init.body === 'string' ? JSON.parse(init.body) : undefined])
+      if ((statuses[request] ?? 204) < 400) effects[request]?.()
+      if (statuses[request]) return answer({ reason: 'Common' }, { status: statuses[request] })
+      if (request === 'POST /api/recovery-key') return answer({ key: '7KQ2-M9XD-4HTR-0PWN-C3VB-6ZFG-1JYE-5SA8-K' })
+      return Promise.resolve(new Response(null, { status: 204 }))
+    }
+    if (url === '/api/session') return answer(current)
     if (url === '/api/timing/events') return answer({ taps: [], devices, now })
     if (url === '/api/timing/join-code') return answer({ code: 'K7QF2M9XPT', port: 5080, addresses: [] })
     if (url === '/api/backups') return answer(backupState)
@@ -40,17 +69,24 @@ async function open(address = '/') {
   const history = createMemoryHistory()
   history.replace(address)
   const router = createAppRouter(history)
-  const hub = { on: () => {}, onreconnected: () => {}, onclose: () => {}, start: () => Promise.resolve(), stop: () => Promise.resolve() }
+  const messages: Record<string, () => void> = {}
+  const hub = { on: (name: string, handler: () => void) => { messages[name] = handler }, onreconnected: (handler: () => void) => { messages.reconnected = handler }, onclose: (handler: () => void) => { messages.closed = handler }, start: () => Promise.resolve(), stop: () => Promise.resolve() }
   const app = mount(App, { props: { connect: () => hub }, global: { plugins: [router] }, attachTo: document.body })
   await flushPromises()
-  return { app, router }
+  return { app, router, messages }
 }
 
 // Proves the frame around the pages: it shows the server status, retries until the server is there (the browser often
 // opens before the server is ready) and surfaces a settings error (ADR 0024).
 describe('App', () => {
   // Fake timers make the 2 s retry deterministic.
-  beforeEach(() => vi.useFakeTimers())
+  beforeEach(() => {
+    vi.useFakeTimers()
+    current = session()
+    sent = []
+    statuses = {}
+    effects = {}
+  })
   afterEach(() => {
     vi.useRealTimers()
     document.body.innerHTML = ''
@@ -168,7 +204,6 @@ describe('App', () => {
     await flushPromises()
 
     expect(router.currentRoute.value.path).toBe('/settings/backup')
-    expect(app.get('header [aria-current="true"]').text()).toBe('Einstellungen')
   })
 
   it('has no backups in the header with a database the operator backs up', async () => {
@@ -213,13 +248,13 @@ describe('App', () => {
     expect(mark()).not.toBe(first)
   })
 
-  it('opens the dialog about the program from the header, never by itself', async () => {
+  it('opens the dialog about the program from the menu, never by itself', async () => {
     stubServer()
     const { app } = await open()
     const dialog = () => app.get('dialog[aria-label="Über RunnersDesk"]')
     expect(dialog().attributes('open')).toBeUndefined()
 
-    await app.get('header a[href="/settings"] + button').trigger('click')
+    await app.findAll('#menu button').find((b) => b.text() === 'Über RunnersDesk')!.trigger('click')
 
     expect(dialog().attributes('open')).toBeDefined()
     // Its mark stays still: the movement belongs to the one in the header.
@@ -261,6 +296,283 @@ describe('App', () => {
     stubServer()
 
     const { app } = await open('/no/such/page')
+
+    expect(app.get('main h1').text()).toBe('Übersicht')
+  })
+})
+
+// Proves what somebody sees who is not signed in, has locked the computer or may not do everything (design "Anmeldung").
+describe('App, signing in', () => {
+  beforeEach(() => {
+    vi.useFakeTimers()
+    current = session()
+    sent = []
+    statuses = {}
+    effects = {}
+  })
+  afterEach(() => {
+    vi.useRealTimers()
+    document.body.innerHTML = ''
+  })
+
+  const lock = () => 'header [aria-label="Sperren"]'
+
+  it('shows a stranger nothing but the page for signing in, also on a deep address, and asks for nothing else', async () => {
+    stubServer(undefined, [device()])
+    current = without('SignedOut')
+
+    const { app } = await open('/settings/backup')
+
+    expect(app.get('h1').text()).toBe('Anmelden')
+    expect(document.title).toBe('Anmelden – RunnersDesk')
+    expect(app.text()).toContain('SV Musterdorf')
+    expect(app.find('header').exists()).toBe(false)
+    expect(vi.mocked(fetch).mock.calls.map(([url]) => url)).toEqual(['/api/session'])
+  })
+
+  // Whoever closes the browser before the key is on paper has to come back to it.
+  it('asks for the recovery key before anything else', async () => {
+    stubServer()
+    current = session({ needsRecoveryKey: true })
+
+    const { app } = await open('/timing')
+
+    expect(app.get('h1').text()).toBe('Schlüssel für den Notfall')
+    expect(app.find('header').exists()).toBe(false)
+  })
+
+  it('signs in with the password alone if there is one user, and opens the page that was asked for', async () => {
+    stubServer()
+    current = without('SignedOut')
+    effects['POST /api/session'] = () => (current = session())
+    const { app } = await open('/settings/backup')
+    expect(app.find('#user').exists()).toBe(false)
+    expect(document.activeElement).toBe(app.get('#password').element)
+
+    await app.get('#password').setValue('läufer mögen warmen tee')
+    await app.get('form').trigger('submit')
+    await flushPromises()
+
+    expect(sent).toEqual([['POST /api/session', { user: null, password: 'läufer mögen warmen tee' }]])
+    expect(app.get('main h1').text()).toBe('Sicherungen')
+    expect(document.title).toBe('Sicherungen – RunnersDesk')
+    expect(app.get('header strong').text()).toBe('SV Musterdorf')
+  })
+
+  it('asks for the name with several users and remembers the last one', async () => {
+    stubServer()
+    current = without('SignedOut', { asksForName: true })
+    const first = await open()
+    expect(document.activeElement).toBe(first.app.get('#user').element)
+    await first.app.get('#user').setValue('Kim')
+    await first.app.get('#password').setValue('geheim')
+    await first.app.get('form').trigger('submit')
+    await flushPromises()
+    expect(sent[0][1]).toEqual({ user: 'Kim', password: 'geheim' })
+    first.app.unmount()
+
+    const { app } = await open()
+
+    expect((app.get('#user').element as HTMLInputElement).value).toBe('Kim')
+    expect(document.activeElement).toBe(app.get('#password').element)
+    localStorage.clear()
+  })
+
+  it.each([
+    [false, 401, 'Das Passwort stimmt nicht.'],
+    [true, 401, 'Benutzername oder Passwort stimmt nicht.'],
+    [false, 503, 'Die Anmeldung hat nicht geklappt.'],
+  ])('says what went wrong (name asked: %s, status %i)', async (asksForName, status, text) => {
+    stubServer()
+    current = without('SignedOut', { asksForName })
+    statuses['POST /api/session'] = status
+    const { app } = await open()
+
+    await app.get('#password').setValue('falsch')
+    await app.get('form').trigger('submit')
+    await flushPromises()
+
+    expect(app.get('[role="alert"]').text()).toContain(text)
+    expect(app.get('button[type="submit"]').attributes('disabled')).toBeUndefined()
+  })
+
+  it('shows only the way to a backup while the database is damaged', async () => {
+    current = without('Damaged', { club: null, canRestore: true })
+    stubServer()
+
+    const { app } = await open('/timing')
+
+    expect(app.get('h1').text()).toBe('Die Daten sind beschädigt')
+    expect(document.title).toContain('Die Daten sind beschädigt')
+    expect(app.find('nav').exists()).toBe(false)
+  })
+
+  it.each(['SignedOut', 'NewClub'] as const)('warns on a connection others can read (%s)', async (state) => {
+    stubServer()
+    current = without(state, { passwordIsExposed: true })
+    const { app } = await open()
+    expect(app.get('.note').text()).toContain('nicht verschlüsselt')
+    app.unmount()
+
+    current = without(state)
+    expect((await open()).app.find('.note').exists()).toBe(false)
+  })
+
+  // A-113: locked, the computer goes on taking times; everything else is gone.
+  it('locks with one click, keeps timing and leaves the settings', async () => {
+    stubServer(undefined, [device()])
+    effects['DELETE /api/session'] = () => (current = without('Locked'))
+    const { app, router } = await open('/settings/backup')
+    expect(app.find('.locked').exists()).toBe(false)
+
+    await app.get(lock()).trigger('click')
+    await flushPromises()
+
+    expect(sent.map(([request]) => request)).toEqual(['DELETE /api/session'])
+    expect(app.get('.locked').text()).toContain('Gesperrt. Zeiten laufen weiter, Namen sind ausgeblendet.')
+    expect(router.currentRoute.value.path).toBe('/')
+    expect(app.find('header a.backup, header span.backup').exists()).toBe(false)
+    expect(app.find(lock()).exists()).toBe(false)
+    expect(app.get('header').text()).toContain('1 Gerät verbunden')
+    expect(app.get('#menu').text()).not.toMatch(/Einstellungen|Abmelden|Alex/)
+    expect(app.get('#menu').text()).toContain('Dunkles Design')
+
+    await router.push('/timing')
+    await flushPromises()
+    expect(app.get('main').text()).toContain('Gerät 1')
+    expect(app.get('main').text()).toContain('Handy oder Tablet verbinden')
+    expect(app.get('main').text()).not.toMatch(/Umbenennen|Trennen|Neuer Code/)
+    await router.push('/settings/backup')
+    await flushPromises()
+    expect(router.currentRoute.value.path).toBe('/')
+  })
+
+  // Whoever walks away after the click must not leave everything open without noticing.
+  it('says so if locking fails', async () => {
+    stubServer()
+    statuses['DELETE /api/session'] = 503
+    const { app } = await open()
+
+    await app.get(lock()).trigger('click')
+    await flushPromises()
+
+    expect(app.get('main [role="alert"]').text()).toContain('dieser Computer ist noch offen')
+  })
+
+  it('unlocks in a dialog, which forgets a typed password when it is closed', async () => {
+    stubServer()
+    current = without('Locked')
+    effects['POST /api/session'] = () => (current = session())
+    const { app } = await open('/timing')
+    const dialog = () => app.get('dialog[aria-labelledby="unlock-title"]')
+
+    await app.get('.locked button').trigger('click')
+    await flushPromises()
+    expect(dialog().attributes('open')).toBeDefined()
+    await dialog().get('#password').setValue('halb getippt')
+    await dialog().get('button[type="button"]').trigger('click')
+    await flushPromises()
+    expect(dialog().attributes('open')).toBeUndefined()
+    expect((dialog().get('#password').element as HTMLInputElement).value).toBe('')
+
+    await app.get('.locked button').trigger('click')
+    await flushPromises()
+    await dialog().get('#password').setValue('richtig')
+    await dialog().get('form').trigger('submit')
+    await flushPromises()
+
+    expect(sent.at(-1)).toEqual(['POST /api/session', { user: null, password: 'richtig' }])
+    expect(app.find('.locked').exists()).toBe(false)
+    expect(app.find('dialog[aria-labelledby="unlock-title"]').exists()).toBe(false)
+    expect(app.get('main h1').text()).toBe('Zeitnahme')
+    expect(app.find('header a.backup').exists()).toBe(true)
+  })
+
+  it('shows in the menu who is signed in, leads to the settings and signs out', async () => {
+    stubServer()
+    current = session({ tasks: ['Administration', 'Future'] })
+    effects['DELETE /api/known-browser'] = () => (current = without('SignedOut'))
+    const { app, router } = await open()
+    expect(app.get('#menu .who').text()).toContain('Alex')
+    expect(app.get('#menu .who').text()).toContain('Vereinsverwaltung, Future')
+    await app.get('#menu a').trigger('click')
+    await flushPromises()
+    expect(router.currentRoute.value.path).toBe('/settings/backup')
+
+    await app.findAll('#menu button').find((b) => b.text() === 'Abmelden')!.trigger('click')
+    await flushPromises()
+
+    expect(app.get('h1').text()).toBe('Anmelden')
+  })
+
+  // Tasks that come later see the state of the backup, but have no page for it.
+  it('shows only what the rights allow', async () => {
+    stubServer(undefined, [device()], 0, backups({ copyDue: true }))
+    current = session({ tasks: ['Results'], rights: ['SeeBackups'] })
+
+    const { app, router } = await open('/settings/backup')
+
+    expect(router.currentRoute.value.path).toBe('/')
+    expect(app.get('header span.backup').text()).toBe('Noch nicht gesichert')
+    expect(app.find('#menu a').exists()).toBe(false)
+    expect(app.get('main').text()).toContain('Nichts zu tun.')
+  })
+
+  it.each(['SessionChanged', 'EventsStored'])('notices that somebody locked in another window (%s)', async (message) => {
+    stubServer()
+    const { app, messages } = await open()
+    current = without('Locked')
+    const answered = vi.mocked(fetch).getMockImplementation()!
+    if (message === 'EventsStored') {
+      vi.mocked(fetch).mockImplementation((url, init) => (url === '/api/timing/events' ? answer({}, { status: 401 }) : answered(url, init)))
+    }
+
+    messages[message]()
+    await vi.advanceTimersByTimeAsync(1000)
+    await flushPromises()
+
+    expect(app.find('.locked').exists()).toBe(true)
+  })
+
+  // A restarted server has forgotten who was signed in. Which way the page finds back to it depends on the moment: the
+  // connection comes back by itself, or it is closed for good and started anew after five seconds.
+  it.each([['reconnected', 0], ['closed', 5000]])('notices a restart of the server (connection %s)', async (event, wait) => {
+    stubServer()
+    const { app, messages } = await open()
+    current = without('Locked')
+
+    messages[event]()
+    await vi.advanceTimersByTimeAsync(wait)
+    await flushPromises()
+
+    expect(app.find('.locked').exists()).toBe(true)
+  })
+
+  // The session ends 12 hours after the last page was closed, so an open one has to report.
+  it('tells the server every minute that the page is open, until it is closed', async () => {
+    stubServer()
+    const { app } = await open()
+    const asked = () => vi.mocked(fetch).mock.calls.filter(([url]) => url === '/api/session').length
+    expect(asked()).toBe(1)
+    await vi.advanceTimersByTimeAsync(180_000)
+    expect(asked()).toBe(4)
+
+    app.unmount()
+    await vi.advanceTimersByTimeAsync(180_000)
+
+    expect(asked()).toBe(4)
+  })
+
+  it('says that the server is away before it knows anything, and goes on by itself', async () => {
+    stubServer()
+    const answered = vi.mocked(fetch).getMockImplementation()!
+    vi.mocked(fetch).mockImplementation(() => answer({}, { status: 503 }))
+    const { app } = await open()
+    expect(app.get('[role="alert"]').text()).toContain('Keine Verbindung zum Server')
+
+    vi.mocked(fetch).mockImplementation(answered)
+    await vi.advanceTimersByTimeAsync(2000)
+    await flushPromises()
 
     expect(app.get('main h1').text()).toBe('Übersicht')
   })

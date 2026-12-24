@@ -20,6 +20,10 @@
   </ItemGroup>
 
   <ItemGroup>
+    <EmbeddedResource Include="SignIn\common-passwords.txt.gz" LogicalName="common-passwords.txt.gz" />
+  </ItemGroup>
+
+  <ItemGroup>
     <InternalsVisibleTo Include="RunnersDesk.Server.Tests" />
   </ItemGroup>
 

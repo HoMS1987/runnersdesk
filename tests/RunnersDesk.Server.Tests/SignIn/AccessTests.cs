@@ -1,0 +1,585 @@
+using System.Net;
+using System.Net.Http.Json;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Routing;
+using Microsoft.AspNetCore.TestHost;
+using Microsoft.Data.Sqlite;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using RunnersDesk.Server.Backup;
+using RunnersDesk.Server.Data;
+using RunnersDesk.Server.SignIn;
+using RunnersDesk.Server.Tests.Timing;
+
+namespace RunnersDesk.Server.Tests.SignIn;
+
+/// <summary>Proves that every endpoint is only for the visitors the design "Anmeldung" allows.</summary>
+public sealed class AccessTests : IDisposable
+{
+    private const string Tablet = "192.0.2.20";
+
+    // The table "Wer was darf" of the design. A new endpoint has to be entered here, so nobody forgets to decide who may use it.
+    private static readonly Dictionary<string, string> Expected = new()
+    {
+        ["GET /health/live"] = "Open",
+        ["GET /health/ready"] = "Open",
+        ["GET /t/{*path:nonfile}"] = "Open",
+        ["GET {*path:nonfile}"] = "Open",
+        // For devices, which show the key they got for joining.
+        ["POST /api/clock"] = "Open",
+        ["POST /api/timing/events"] = "Open",
+        ["POST /api/timing/join"] = "Open",
+        ["POST /api/timing/log"] = "Open",
+        ["GET /api/status"] = "Everyone",
+        ["GET /api/session"] = "Everyone",
+        ["POST /api/session"] = "Everyone",
+        ["DELETE /api/session"] = "Everyone",
+        ["DELETE /api/known-browser"] = "Everyone",
+        ["POST /api/setup"] = "Everyone",
+        ["GET /api/timing/events"] = "KnownBrowser",
+        ["GET /api/timing/join-code"] = "KnownBrowser",
+        ["* /hubs/timing"] = "KnownBrowser",
+        ["* /hubs/timing/negotiate"] = "KnownBrowser",
+        ["POST /api/timing/join-code"] = "SignedIn ManageDevices",
+        ["PUT /api/timing/devices/{number:int}/name"] = "SignedIn ManageDevices",
+        ["DELETE /api/timing/devices/{deviceId:guid}"] = "SignedIn ManageDevices",
+        ["GET /api/backups"] = "SignedIn SeeBackups, not if Damaged",
+        ["POST /api/backups"] = "SignedIn ManageBackups",
+        ["GET /api/backups/{name}"] = "SignedIn ManageBackups",
+        ["POST /api/backups/copy"] = "SignedIn ManageBackups",
+        ["POST /api/backups/restore"] = "SignedIn ManageBackups, not if Damaged",
+        ["PUT /api/backups/restore"] = "SignedIn ManageBackups, not if NoData, Damaged",
+        ["GET /api/backups/limits"] = "SignedIn ManageBackups",
+        ["PUT /api/backups/limits"] = "SignedIn ManageBackups",
+        ["POST /api/recovery-key"] = "SignedIn ManageBackups",
+        ["PUT /api/recovery-key"] = "SignedIn ManageBackups",
+    };
+
+    private readonly ServerFactory _factory = new();
+
+    private static CancellationToken Token => TestContext.Current.CancellationToken;
+
+    /// <summary>The endpoints only people with a right may use.</summary>
+    public static TheoryData<string> Protected => [.. Expected.Where(e => e.Value.StartsWith("SignedIn", StringComparison.Ordinal)).Select(e => e.Key)];
+
+    /// <summary>The endpoints a locked computer may use.</summary>
+    public static TheoryData<string> ForKnownBrowsers => [.. Expected.Where(e => e.Value == "KnownBrowser").Select(e => e.Key)];
+
+    public void Dispose() => _factory.Dispose();
+
+    [Fact]
+    public void EveryEndpoint_IsInTheTable()
+    {
+        var actual = _factory.Services.GetServices<EndpointDataSource>().SelectMany(s => s.Endpoints).OfType<RouteEndpoint>().SelectMany(e =>
+        {
+            var rule = e.Metadata.GetMetadata<AccessRule>();
+            var methods = e.Metadata.GetMetadata<HttpMethodMetadata>()?.HttpMethods
+                // Health checks and pages answer more methods than the one that matters.
+                ?? [e.RoutePattern.RawText!.Contains("hubs", StringComparison.Ordinal) ? "*" : "GET"];
+            return methods.Where(m => m != "HEAD").Select(m =>
+                KeyValuePair.Create($"{m} {e.RoutePattern.RawText}", $"{rule?.Audience} {rule?.Right}".Trim() + (rule is { Exemption: not Exemption.None and var exemption } ? $", not if {exemption}" : "")));
+        }).Distinct();
+
+        actual.Should().BeEquivalentTo(Expected);
+    }
+
+    // The table only helps if an endpoint without an entry is closed.
+    [Fact]
+    public async Task Endpoint_WithoutARule_IsClosedForEveryone()
+    {
+        var builder = WebApplication.CreateSlimBuilder();
+        builder.WebHost.UseTestServer();
+        builder.Services.AddScoped<Visitor>().AddSingleton<Sessions>().AddSingleton(TimeProvider.System).AddSingleton(new ServerMode(IsServer: false));
+        await using var app = builder.Build();
+        app.UseAccessRules();
+        app.MapGet("/forgotten", () => "secret");
+        app.MapGet("/known", () => "times").AllowKnownBrowsers();
+        await app.StartAsync(Token);
+        using var client = app.GetTestClient();
+
+        (await client.GetAsync(new Uri("/known", UriKind.Relative), Token)).StatusCode.Should().Be(HttpStatusCode.OK);
+        (await client.GetAsync(new Uri("/forgotten", UriKind.Relative), Token)).StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+    }
+
+    [Theory]
+    [MemberData(nameof(Protected))]
+    public async Task Protected_IsRefusedWithoutTheRight(string endpoint)
+    {
+        using var laptop = await _factory.CreateClient().SetUpClubAsync();
+        // A task this version does not know, as after going back from a newer one.
+        await _factory.Services.AddUserAsync("Kim", "kims sehr langes passwort", ["Future"]);
+        using var stranger = _factory.CreateClient().From(Tablet);
+        using var locked = _factory.CreateClient();
+        using var kim = _factory.CreateClient();
+        using var signIn = await kim.PostSignInAsync("Kim", "kims sehr langes passwort");
+        signIn.StatusCode.Should().Be(HttpStatusCode.NoContent);
+
+        (await SendAsync(stranger, endpoint)).Should().Be(HttpStatusCode.Unauthorized);
+        (await locked.GetStateAsync()).Should().Be("Locked");
+        (await SendAsync(locked, endpoint)).Should().Be(HttpStatusCode.Unauthorized);
+        (await SendAsync(kim, endpoint)).Should().Be(HttpStatusCode.Forbidden);
+        (await SendAsync(laptop, endpoint)).Should().NotBe(HttpStatusCode.Unauthorized).And.NotBe(HttpStatusCode.Forbidden);
+    }
+
+    [Theory]
+    [MemberData(nameof(ForKnownBrowsers))]
+    public async Task Timing_IsRefusedForStrangersOnly(string endpoint)
+    {
+        using var laptop = await _factory.CreateClient().SetUpClubAsync();
+        using var stranger = _factory.CreateClient().From(Tablet);
+        using var locked = _factory.CreateClient();
+
+        (await SendAsync(stranger, endpoint)).Should().Be(HttpStatusCode.Unauthorized);
+        (await SendAsync(locked, endpoint)).Should().NotBe(HttpStatusCode.Unauthorized);
+    }
+
+    // The people at the finish must not notice anything of locking or signing out.
+    [Fact]
+    public async Task Phone_NeedsNoSignIn()
+    {
+        using var laptop = _factory.CreateClient();
+        var code = await laptop.GetCodeAsync();
+        await laptop.SetUpClubAsync();
+        using var phone = _factory.CreateClient().From(Tablet);
+        using var joined = await phone.PostJoinAsync(code, Guid.CreateVersion7());
+        joined.StatusCode.Should().Be(HttpStatusCode.OK);
+        using var locking = await laptop.DeleteAsync(new Uri("/api/session", UriKind.Relative), Token);
+
+        using var answer = await phone.PostAsJsonAsync("/api/timing/events", new { events = Array.Empty<object>() }, Token);
+
+        answer.StatusCode.Should().Be(HttpStatusCode.OK);
+        (await SendAsync(phone, "GET /api/timing/events")).Should().Be(HttpStatusCode.Unauthorized, "a phone sees no list");
+    }
+
+    // The message quotes the settings file, which can hold a password.
+    [Fact]
+    public async Task SettingsError_IsHiddenFromStrangers()
+    {
+        using var laptop = await _factory.CreateClient().SetUpClubAsync();
+        using var stranger = _factory.CreateClient().From(Tablet);
+        await File.WriteAllTextAsync(Path.Combine(_factory.DataDirectory, "runnersdesk.toml"), "[server]\nport = = 1\n", Token);
+        for (var i = 0; !(await laptop.GetStringAsync(new Uri("/api/status", UriKind.Relative), Token)).Contains("toml", StringComparison.Ordinal); i++)
+        {
+            i.Should().BeLessThan(200, "the file is watched");
+            await Task.Delay(50, Token);
+        }
+
+        (await stranger.GetStringAsync(new Uri("/api/status", UriKind.Relative), Token)).Should().Contain("\"settingsError\":null");
+    }
+
+    // On a server everybody could look like the laptop, because a reverse proxy passes the requests on.
+    [Fact]
+    public async Task Server_KnowsNoLaptopAndWantsLongerPasswords()
+    {
+        await using var server = new ServerFactory(settings: new Dictionary<string, string> { [ServerMode.Key] = "server" });
+        using var client = server.CreateClient();
+        using var refused = await client.PostSetupAsync(password: "vierzehn-lang");
+        refused.StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity);
+        await client.SetUpClubAsync();
+        using var other = server.CreateClient();
+
+        (await other.GetStateAsync()).Should().Be("SignedOut");
+        (await SendAsync(other, "GET /api/timing/join-code")).Should().Be(HttpStatusCode.Unauthorized);
+        var overview = await client.GetFromJsonAsync<BackupOverview>("/api/backups", Token);
+        overview!.AtServer.Should().BeFalse();
+    }
+
+    [Fact]
+    public void Start_WithUnknownMode_FailsWithTheAllowedValues()
+    {
+        using var factory = new ServerFactory(settings: new Dictionary<string, string> { [ServerMode.Key] = "sever" });
+
+        var act = () => factory.CreateClient();
+
+        act.Should().Throw<InvalidOperationException>().WithMessage("*server:mode*sever*laptop*server*");
+    }
+
+    // A new laptop starts with the backup of the old one, afterwards the people and passwords of that day count.
+    [Fact]
+    public async Task Restore_OnANewComputer_NeedsNoSignInAndBringsTheUsers()
+    {
+        using var old = await _factory.CreateClient().SetUpClubAsync();
+        using var made = await old.PostAsync(new Uri("/api/backups", UriKind.Relative), null, Token);
+        var overview = await old.GetFromJsonAsync<BackupOverview>("/api/backups", Token);
+        var file = await old.GetByteArrayAsync(new Uri($"/api/backups/{overview!.Backups[0].Name}", UriKind.Relative), Token);
+        await using var next = new ServerFactory();
+        using var laptop = next.CreateClient().From(Tablet);
+
+        (await RestoreAsync(laptop, file)).Should().Be(HttpStatusCode.NoContent);
+
+        (await laptop.GetStateAsync()).Should().Be("SignedOut");
+        (await RestoreAsync(laptop, file)).Should().Be(HttpStatusCode.Unauthorized, "now there is something to overwrite");
+        await laptop.SignInAsync();
+        (await RestoreAsync(laptop, file)).Should().Be(HttpStatusCode.NoContent);
+        (await laptop.GetStateAsync()).Should().Be("SignedOut", "the backup does not know this browser, and its users may be others");
+    }
+
+    // An installation from before the sign-in has no club yet, but times that a stranger must not replace.
+    [Fact]
+    public async Task Restore_WithTimesButNoClub_NeedsASignIn()
+    {
+        using var laptop = _factory.CreateClient();
+        await laptop.JoinAsync();
+
+        (await RestoreAsync(laptop, [])).Should().Be(HttpStatusCode.Unauthorized);
+
+        (await laptop.GetStateAsync()).Should().Be("NewClub");
+        (await laptop.GetStringAsync(new Uri("/api/session", UriKind.Relative), Token)).Should().Contain("\"canRestore\":false");
+    }
+
+    // Damaged is when restoring is needed most.
+    [Fact]
+    public async Task DamagedDatabase_KeepsThePagesOpenForWhoIsSignedIn()
+    {
+        using var laptop = await _factory.CreateClient().SetUpClubAsync();
+        await DamageAsync();
+
+        (await laptop.GetStateAsync()).Should().Be("SignedIn");
+        (await SendAsync(laptop, "GET /api/backups")).Should().Be(HttpStatusCode.OK);
+    }
+
+    // After a restart nobody is signed in, and signing in needs the database that cannot be read. Whoever sits at the laptop
+    // could exchange its files anyway, so restoring works there; nobody else gets in.
+    [Fact]
+    public async Task DamagedDatabase_AtTheLaptop_IsRestoredWithoutASignIn()
+    {
+        using var laptop = await _factory.CreateClient().SetUpClubAsync();
+        using var made = await laptop.PostAsync(new Uri("/api/backups", UriKind.Relative), null, Token);
+        var name = (await laptop.GetFromJsonAsync<BackupOverview>("/api/backups", Token))!.Backups[0].Name;
+        using var tablet = _factory.CreateClient().From(Tablet);
+        await tablet.SignInAsync();
+        using var locking = await tablet.DeleteAsync(new Uri("/api/session", UriKind.Relative), Token);
+        using var visitor = _factory.CreateClient();
+        await DamageAsync();
+
+        foreach (var (client, canRestore) in new[] { (visitor, true), (tablet, false) })
+        {
+            (await client.GetStringAsync(new Uri("/api/session", UriKind.Relative), Token))
+                .Should().Contain("\"state\":\"Damaged\"").And.Contain(canRestore ? "\"canRestore\":true" : "\"canRestore\":false");
+        }
+
+        (await SendAsync(tablet, "GET /api/backups")).Should().Be(HttpStatusCode.Unauthorized);
+        (await SendAsync(tablet, "POST /api/backups/restore")).Should().Be(HttpStatusCode.Unauthorized);
+        (await RestoreAsync(tablet, [])).Should().Be(HttpStatusCode.Unauthorized);
+        (await SendAsync(visitor, "GET /api/backups/{name}")).Should().Be(HttpStatusCode.Unauthorized, "the names of the runners stay closed");
+        (await RestoreAsync(visitor, [])).Should().Be(HttpStatusCode.Conflict, "a file from a USB drive would be accepted");
+        (await SendAsync(visitor, "GET /api/backups")).Should().Be(HttpStatusCode.OK);
+        using var restored = await visitor.PostAsJsonAsync("/api/backups/restore", new { name }, Token);
+        restored.StatusCode.Should().Be(HttpStatusCode.NoContent);
+
+        (await visitor.GetStateAsync()).Should().Be("Locked");
+        (await SendAsync(visitor, "GET /api/backups")).Should().Be(HttpStatusCode.Unauthorized, "the way in is closed again");
+        await tablet.SignInAsync();
+    }
+
+    // The damage is usually in a few places only, and it shows after the next start, when nobody is signed in any more.
+    [Theory]
+    [InlineData("whole file")]
+    [InlineData("all but the first page")]
+    [InlineData("Clubs")]
+    [InlineData("Users")]
+    [InlineData("KeyEnvelopes")]
+    [InlineData("KnownBrowsers")]
+    // What only signing in uses.
+    [InlineData("IX_Users_ClubId_NameKey")]
+    [InlineData("IX_KnownBrowsers_KeyHash")]
+    // Can still be read, but the people are not in it any more.
+    [InlineData("IX_Users_ClubId_NameKey:emptied")]
+    // Nothing wrong with the file, but with what is in it.
+    [InlineData("UPDATE Users SET Tasks = 'broken'")]
+    [InlineData("UPDATE Users SET Id = 'broken'")]
+    // The start stops halfway, because an update comes at the same time and cannot make its backup.
+    [InlineData("DELETE FROM __EFMigrationsHistory WHERE MigrationId = (SELECT MAX(MigrationId) FROM __EFMigrationsHistory); TimingEvents")]
+    public async Task Damage_AfterARestart_LeadsToTheBackups(string where)
+    {
+        using var laptop = await _factory.CreateClient().SetUpClubAsync();
+        using var made = await laptop.PostAsync(new Uri("/api/backups", UriKind.Relative), null, Token);
+        var name = (await laptop.GetFromJsonAsync<BackupOverview>("/api/backups", Token))!.Backups[0].Name;
+        await DamageAsync(where);
+        await using var restarted = new ServerFactory(_factory.DataDirectory);
+        using var visitor = restarted.CreateClient();
+
+        (await visitor.GetStateAsync()).Should().Be("Damaged");
+        using var restored = await visitor.PostAsJsonAsync("/api/backups/restore", new { name }, Token);
+
+        restored.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        (await visitor.GetStateAsync()).Should().Be("Locked");
+        await visitor.SignInAsync();
+    }
+
+    // On a server nobody could use the page for restoring, and the platform has to see that something is wrong.
+    [Fact]
+    public async Task Damage_OnAServer_StopsTheStart()
+    {
+        using var laptop = await _factory.CreateClient().SetUpClubAsync();
+        await DamageAsync("whole file");
+        await using var server = new ServerFactory(_factory.DataDirectory, settings: new Dictionary<string, string> { [ServerMode.Key] = "server" });
+
+        var act = () => server.CreateClient();
+
+        act.Should().Throw<SqliteException>();
+    }
+
+    // Somebody signs in, starts restoring a large file and locks the page.
+    [Fact]
+    public async Task Restore_AfterLocking_IsRefused()
+    {
+        using var laptop = _factory.Server.CreateClient();
+        using var setup = await laptop.PostSetupAsync();
+        laptop.DefaultRequestHeaders.Add("Cookie", string.Join("; ", setup.Headers.GetValues("Set-Cookie").Select(c => c.Split(';')[0])));
+        var backup = await _factory.Services.GetRequiredService<Backups>().CreateAsync(onlyIfChanged: false, Token);
+        using var slow = new HeldContent(await laptop.GetByteArrayAsync(new Uri($"/api/backups/{backup.Name}", UriKind.Relative), Token));
+        var restoring = laptop.PutAsync(new Uri("/api/backups/restore", UriKind.Relative), slow, Token);
+        await WaitForUploadAsync();
+        using var locking = await laptop.DeleteAsync(new Uri("/api/session", UriKind.Relative), Token);
+        slow.Release();
+
+        using var answer = await restoring;
+
+        answer.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+    }
+
+    // A stranger could begin before the setup, send slowly and put another club in the place of the new one.
+    [Fact]
+    public async Task Restore_BegunBeforeTheSetup_DoesNotReplaceTheClub()
+    {
+        await using var elsewhere = new ServerFactory();
+        using var attacker = await elsewhere.CreateClient().SetUpClubAsync();
+        using var made = await attacker.PostAsync(new Uri("/api/backups", UriKind.Relative), null, Token);
+        var overview = await attacker.GetFromJsonAsync<BackupOverview>("/api/backups", Token);
+        var file = await attacker.GetByteArrayAsync(new Uri($"/api/backups/{overview!.Backups[0].Name}", UriKind.Relative), Token);
+        using var laptop = _factory.CreateClient();
+        // Straight from the server, because the usual client reads a file completely before it sends it.
+        using var stranger = _factory.Server.CreateClient().From(Tablet);
+        using var slow = new HeldContent(file);
+        var restoring = stranger.PutAsync(new Uri("/api/backups/restore", UriKind.Relative), slow, Token);
+        await WaitForUploadAsync();
+
+        await laptop.SetUpClubAsync();
+        using var backup = await laptop.PostAsync(new Uri("/api/backups", UriKind.Relative), null, Token).WaitAsync(TimeSpan.FromSeconds(5), Token);
+        backup.StatusCode.Should().Be(HttpStatusCode.NoContent, "a slow upload must not stop the backups");
+        slow.Release();
+
+        using var answer = await restoring;
+        answer.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+        (await laptop.GetStateAsync()).Should().Be("SignedIn");
+        Directory.GetFiles(_factory.DataDirectory, "*.restore*").Should().BeEmpty();
+    }
+
+    private async Task WaitForUploadAsync()
+    {
+        for (var i = 0; Directory.GetFiles(_factory.DataDirectory, "*.restore*").Length == 0; i++)
+        {
+            i.Should().BeLessThan(200, "the server takes the file");
+            await Task.Delay(50, Token);
+        }
+    }
+
+    // Whatever is damaged must not take the people with it who can still be read.
+    [Theory]
+    [InlineData("KnownBrowsers")]
+    [InlineData("IX_Users_ClubId_NameKey:emptied")]
+    [InlineData("IX_KeyEnvelopes_ClubId:emptied")]
+    [InlineData("UPDATE Users SET Tasks = 'broken' WHERE Name = 'Kim'")]
+    public async Task Restore_FromBeforeTheSignIn_KeepsThePeopleOfADamagedDatabase(string where)
+    {
+        using var laptop = _factory.CreateClient();
+        var old = await _factory.Services.GetRequiredService<Backups>().CreateAsync(onlyIfChanged: false, Token);
+        await laptop.SetUpClubAsync();
+        using (var scope = _factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<RunnersDeskDbContext>();
+            scope.ServiceProvider.GetRequiredService<CurrentClub>().ClubId = (await db.Clubs.SingleAsync(Token)).Id;
+            db.Users.Add(new User { Name = "Kim", NameKey = User.KeyOf("Kim"), Tasks = [] });
+            await db.SaveChangesAsync(Token);
+        }
+
+        await DamageAsync(where);
+        using var visitor = _factory.CreateClient();
+
+        using var restored = await visitor.PostAsJsonAsync("/api/backups/restore", new { old.Name }, Token);
+
+        restored.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        (await visitor.GetStateAsync()).Should().Be("Locked");
+        await visitor.SignInAsync();
+    }
+
+    // A club in which nobody can sign in would lock everybody out for good.
+    [Fact]
+    public async Task Restore_FromBeforeTheSignIn_WithoutReadablePeople_AsksForTheSetup()
+    {
+        using var laptop = _factory.CreateClient();
+        var old = await _factory.Services.GetRequiredService<Backups>().CreateAsync(onlyIfChanged: false, Token);
+        await laptop.SetUpClubAsync();
+        await DamageAsync("KeyEnvelopes");
+        using var visitor = _factory.CreateClient();
+
+        using var restored = await visitor.PostAsJsonAsync("/api/backups/restore", new { old.Name }, Token);
+
+        restored.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        (await visitor.GetStateAsync()).Should().Be("NewClub");
+    }
+
+    // The file itself is fine, so a backup is still made of it. It would lead straight back to the page for damaged data.
+    [Fact]
+    public async Task Restore_OfABackupNobodyCanSignInWith_IsRefused()
+    {
+        using var laptop = await _factory.CreateClient().SetUpClubAsync();
+        var backups = _factory.Services.GetRequiredService<Backups>();
+        var good = await backups.CreateAsync(onlyIfChanged: false, Token);
+        await DamageAsync("UPDATE Users SET Tasks = 'broken'");
+        var bad = await backups.CreateAsync(onlyIfChanged: false, Token);
+        bad.Name.Should().NotBe(good.Name);
+        using var visitor = _factory.CreateClient();
+
+        using var refused = await visitor.PostAsJsonAsync("/api/backups/restore", new { bad.Name }, Token);
+        using var restored = await visitor.PostAsJsonAsync("/api/backups/restore", new { good.Name }, Token);
+
+        refused.StatusCode.Should().Be(HttpStatusCode.Conflict);
+        restored.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        await visitor.SignInAsync();
+    }
+
+    // Otherwise a locked computer would lose its times and show the page for signing in while PostgreSQL restarts.
+    [Fact]
+    public async Task KnownBrowser_WhileTheDatabaseServerIsAway_IsNotTakenForAStranger()
+    {
+        var club = new CurrentClub();
+        await using var db = new PostgresDbContext(
+            new DbContextOptionsBuilder<PostgresDbContext>().UseNpgsql("Host=127.0.0.1;Port=1;Timeout=2").Options, club);
+        using var scope = _factory.Services.CreateScope();
+        var accounts = ActivatorUtilities.CreateInstance<Accounts>(scope.ServiceProvider, (RunnersDeskDbContext)db, club);
+
+        var act = () => accounts.IsKnownBrowserAsync(Sessions.NewKey(), Token);
+
+        await act.Should().ThrowAsync<InvalidOperationException>();
+    }
+
+    // The backup made before the update has no club. Without one, whoever comes first could take over the installation.
+    [Fact]
+    public async Task Restore_FromBeforeTheSignIn_KeepsTheClubAndItsPeople()
+    {
+        using var laptop = _factory.CreateClient();
+        await laptop.JoinAsync();
+        var old = await _factory.Services.GetRequiredService<Backups>().CreateAsync(onlyIfChanged: false, Token);
+        await laptop.SetUpClubAsync();
+        await _factory.Services.AddUserAsync("Kim", "kims sehr langes passwort", ["Future"]);
+        using var tablet = _factory.CreateClient().From(Tablet);
+        await tablet.SignInAsync();
+
+        using var restored = await laptop.PostAsJsonAsync("/api/backups/restore", new { old.Name }, Token);
+
+        restored.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        (await tablet.GetStateAsync()).Should().Be("Locked", "it is still known");
+        using var stranger = _factory.CreateClient().From(Tablet);
+        (await stranger.GetStateAsync()).Should().Be("SignedOut");
+        using var takeover = await stranger.PostSetupAsync();
+        takeover.StatusCode.Should().Be(HttpStatusCode.Conflict);
+        using var kim = await stranger.PostSignInAsync("Kim", "kims sehr langes passwort");
+        kim.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        await laptop.SignInAsync();
+        (await laptop.GetStringAsync(new Uri("/api/timing/events", UriKind.Relative), Token)).Should().Contain("\"connected\":true", "the devices are those of the backup");
+    }
+
+    /// <summary>
+    /// Damages the database: the first page of a table or an index (with ":emptied" it loses only its rows), "whole file", "all but the first page", or what a statement
+    /// does, optionally followed by a semicolon and a table.
+    /// </summary>
+    private async Task DamageAsync(string where = "all but the first page")
+    {
+        var database = Path.Combine(_factory.DataDirectory, "runnersdesk.db");
+        if (where.StartsWith("UPDATE", StringComparison.Ordinal) || where.StartsWith("DELETE", StringComparison.Ordinal))
+        {
+            var parts = where.Split("; ");
+            await using var connection = new SqliteConnection($"Data Source={database};Pooling=False;Foreign Keys=False");
+            await connection.OpenAsync(Token);
+            using var command = connection.CreateCommand();
+#pragma warning disable CA2100 // The statements are constants of this class.
+            command.CommandText = parts[0];
+#pragma warning restore CA2100
+            (await command.ExecuteNonQueryAsync(Token)).Should().Be(1);
+            if (parts is [_, var table])
+            {
+                await connection.CloseAsync();
+                await DamageAsync(table);
+            }
+
+            return;
+        }
+
+        SqliteFiles.Checkpoint(database);
+        var damaged = await File.ReadAllBytesAsync(database, Token);
+        if (where.Contains(' ', StringComparison.Ordinal))
+        {
+            var start = where == "whole file" ? 0 : 4096;
+            Array.Fill(damaged, (byte)0xff, start, damaged.Length - start);
+        }
+        else
+        {
+            await using var connection = new SqliteConnection($"Data Source={database};Pooling=False");
+            await connection.OpenAsync(Token);
+            using var command = connection.CreateCommand();
+            command.CommandText = "SELECT rootpage FROM sqlite_master WHERE name = $table";
+            command.Parameters.AddWithValue("$table", where.Split(':')[0]);
+            var start = (int)((long)(await command.ExecuteScalarAsync(Token))! - 1) * 4096;
+            if (where.EndsWith(":emptied", StringComparison.Ordinal))
+            {
+                // Header of an index page without rows, https://www.sqlite.org/fileformat.html#b_tree_pages
+                byte[] empty = [0x0a, 0, 0, 0, 0, 0x10, 0, 0];
+                empty.CopyTo(damaged, start);
+            }
+            else
+            {
+                Array.Fill(damaged, (byte)0xff, start, 4096);
+            }
+        }
+
+        await File.WriteAllBytesAsync(database, damaged, Token);
+    }
+
+    /// <summary>A file of which the last half only arrives after <see cref="Release"/>.</summary>
+    private sealed class HeldContent(byte[] file) : HttpContent
+    {
+        private readonly TaskCompletionSource _released = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        public void Release() => _released.TrySetResult();
+
+        protected override async Task SerializeToStreamAsync(Stream stream, TransportContext? context)
+        {
+            await stream.WriteAsync(file.AsMemory(0, file.Length / 2), Token);
+            await stream.FlushAsync(Token);
+            await _released.Task.WaitAsync(Token);
+            await stream.WriteAsync(file.AsMemory(file.Length / 2), Token);
+        }
+
+        protected override bool TryComputeLength(out long length)
+        {
+            length = file.Length;
+            return true;
+        }
+    }
+
+    private static async Task<HttpStatusCode> RestoreAsync(HttpClient client, byte[] file)
+    {
+        using var content = new ByteArrayContent(file);
+        using var response = await client.PutAsync(new Uri("/api/backups/restore", UriKind.Relative), content, Token);
+        return response.StatusCode;
+    }
+
+    /// <summary>Calls an endpoint of the table; what it does with the empty input is not of interest.</summary>
+    private static async Task<HttpStatusCode> SendAsync(HttpClient client, string endpoint)
+    {
+        var (method, path) = (endpoint.Split(' ')[0], endpoint.Split(' ')[1]);
+        using var request = new HttpRequestMessage(
+            method == "*" ? HttpMethod.Get : new HttpMethod(method),
+            path.Replace("{number:int}", "1", StringComparison.Ordinal).Replace("{deviceId:guid}", Guid.CreateVersion7().ToString(), StringComparison.Ordinal)
+                .Replace("{name}", "none", StringComparison.Ordinal));
+        if (method is "POST" or "PUT")
+        {
+            request.Content = JsonContent.Create(new { });
+        }
+
+        using var response = await client.SendAsync(request, Token);
+        return response.StatusCode;
+    }
+}

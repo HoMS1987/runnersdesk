@@ -1,0 +1,276 @@
+using System.Data.Common;
+using Microsoft.AspNetCore.SignalR;
+using RunnersDesk.Server.Backup;
+using RunnersDesk.Server.Data;
+using RunnersDesk.Server.Encryption;
+using RunnersDesk.Server.Timing;
+
+namespace RunnersDesk.Server.SignIn;
+
+/// <summary>What the admin page shows to this browser.</summary>
+public enum SignInState
+{
+    /// <summary>There is no club yet; the page for setting it up.</summary>
+    NewClub,
+
+    /// <summary>An unknown browser; only the page for signing in.</summary>
+    SignedOut,
+
+    /// <summary>Nobody can sign in, because the database is damaged; the page for restoring a backup.</summary>
+    Damaged,
+
+    /// <summary>Timing goes on without names.</summary>
+    Locked,
+
+    /// <summary>Everything the person may see.</summary>
+    SignedIn,
+}
+
+/// <summary>Answer of GET /api/session.</summary>
+/// <param name="State">What to show.</param>
+/// <param name="Club">Name of the club; null before the setup.</param>
+/// <param name="User">Name of the person who is signed in.</param>
+/// <param name="Tasks">Names of the tasks of that person.</param>
+/// <param name="Rights">What that person may do.</param>
+/// <param name="NeedsRecoveryKey">Whether the person has to print the recovery key of the club first.</param>
+/// <param name="AsksForName">Whether signing in needs a name, because the club has several users.</param>
+/// <param name="MinimumPasswordLength">Fewest characters of a new password.</param>
+/// <param name="PasswordIsExposed">Whether others in the network could read a password that is typed now.</param>
+/// <param name="CanRestore">Whether a backup can be restored without a sign-in: on a new computer, or at the laptop if the
+/// database is damaged.</param>
+public sealed record SessionView(
+    SignInState State, string? Club, string? User, IReadOnlyList<string> Tasks, IReadOnlyList<Right> Rights, bool NeedsRecoveryKey,
+    bool AsksForName, int MinimumPasswordLength, bool PasswordIsExposed, bool CanRestore);
+
+/// <summary>Body of POST /api/setup.</summary>
+/// <param name="Club">Name of the club.</param>
+/// <param name="User">Name for signing in.</param>
+/// <param name="Password">The new password.</param>
+public sealed record SetupRequest(string? Club, string? User, string? Password);
+
+/// <summary>Body of POST /api/session.</summary>
+/// <param name="User">Name; may be missing if the club has only one user.</param>
+/// <param name="Password">The password.</param>
+public sealed record SignInRequest(string? User, string? Password);
+
+/// <summary>Answer of POST /api/recovery-key.</summary>
+/// <param name="Key">The key for printing.</param>
+public sealed record RecoveryKeyView(string Key);
+
+/// <summary>Body of PUT /api/recovery-key.</summary>
+/// <param name="Key">The key the page shows, because by now there can be another one.</param>
+/// <param name="LastCharacters">Its last characters, typed from paper.</param>
+public sealed record RecoveryKeyConfirmation(string? Key, string? LastCharacters);
+
+/// <summary>Setting up the club, signing in, locking and signing out (design "Anmeldung").</summary>
+internal static class SignInEndpoints
+{
+    /// <summary>How many characters of the recovery key have to be typed.</summary>
+    private const int ConfirmedCharacters = 5;
+
+    /// <summary>Registers the services.</summary>
+    /// <param name="builder">The application builder with all settings loaded.</param>
+    public static void AddSignIn(this WebApplicationBuilder builder)
+    {
+        builder.Services.AddSingleton(ServerMode.Read(builder.Configuration));
+        builder.Services.AddSingleton<Sessions>();
+        // By a factory, because the number of parallel calculations is an optional parameter.
+        builder.Services.AddSingleton(_ => new PasswordKeyDerivation());
+        builder.Services.AddSingleton<KeyEnvelopes>();
+        builder.Services.AddSingleton(typeof(PasswordCost), PasswordCost.Default);
+        builder.Services.AddScoped<Accounts>();
+        builder.Services.AddScoped<Visitor>();
+    }
+
+    /// <summary>Maps the endpoints.</summary>
+    /// <param name="app">The application.</param>
+    public static void MapSignIn(this WebApplication app)
+    {
+        app.MapGet("/api/session", (HttpContext http, Visitor visitor, Accounts accounts, ServerMode mode, CancellationToken ct) =>
+            ViewAsync(http, visitor, accounts, mode, ct)).AllowEveryone();
+
+        app.MapPost("/api/setup", async (
+            SetupRequest request, HttpContext http, Accounts accounts, Sessions sessions, ServerMode mode, IHubContext<TimingHub> hub,
+            ILogger<Sessions> logger, CancellationToken ct) =>
+        {
+            var (club, user) = (request.Club?.Trim() ?? "", request.User?.Trim() ?? "");
+            if (club.Length is 0 or > Club.NameMaxLength || user.Length is 0 or > User.NameMaxLength || string.IsNullOrEmpty(request.Password))
+            {
+                return Results.BadRequest();
+            }
+
+            if (PasswordRules.Check(request.Password, mode.MinimumPasswordLength, user, club) is { } problem)
+            {
+                return Results.UnprocessableEntity(new { Reason = problem });
+            }
+
+            if (await accounts.SetUpAsync(club, user, request.Password, ct).ConfigureAwait(false) is not { } first)
+            {
+                return Results.Conflict();
+            }
+
+            SignInLog.SetUp(logger);
+            await StartAsync(http, accounts, sessions, first.Club, first.User, first.Key).ConfigureAwait(false);
+            await NotifyAsync(hub, logger).ConfigureAwait(false);
+            return Results.NoContent();
+        }).AllowEveryone();
+
+        app.MapPost("/api/session", async (
+            SignInRequest request, HttpContext http, Accounts accounts, Sessions sessions, IHubContext<TimingHub> hub,
+            ILogger<Sessions> logger, CancellationToken ct) =>
+        {
+            // The length keeps the calculation short; no password that long can exist.
+            if (string.IsNullOrEmpty(request.Password) || request.Password.Length > PasswordRules.MaximumLength * 2)
+            {
+                return Results.Unauthorized();
+            }
+
+            if (await accounts.SignInAsync(request.User, request.Password, ct).ConfigureAwait(false) is not { } found)
+            {
+                SignInLog.Refused(logger, http.Connection.RemoteIpAddress);
+                return Results.Unauthorized();
+            }
+
+            await StartAsync(http, accounts, sessions, found.Club, found.User, found.Key).ConfigureAwait(false);
+            await NotifyAsync(hub, logger).ConfigureAwait(false);
+            return Results.NoContent();
+        }).AllowEveryone();
+
+        // Locking. Without a right and also without a session, so that a second click does no harm.
+        app.MapDelete("/api/session", async (HttpContext http, Sessions sessions, IHubContext<TimingHub> hub, ILogger<Sessions> logger) =>
+        {
+            End(http, sessions);
+            await NotifyAsync(hub, logger).ConfigureAwait(false);
+            return Results.NoContent();
+        }).AllowEveryone();
+
+        // Signing out: the browser is unknown afterwards.
+        app.MapDelete("/api/known-browser", async (
+            HttpContext http, Accounts accounts, Sessions sessions, IHubContext<TimingHub> hub, ILogger<Sessions> logger, CancellationToken ct) =>
+        {
+            End(http, sessions);
+            if (http.Request.Cookies[SignInCookies.KnownBrowser] is { Length: > 0 } key)
+            {
+                await accounts.ForgetBrowserAsync(key, ct).ConfigureAwait(false);
+            }
+
+            SignInCookies.Delete(http, SignInCookies.KnownBrowser);
+            await NotifyAsync(hub, logger).ConfigureAwait(false);
+            return Results.NoContent();
+        }).AllowEveryone();
+
+        // Shows a new key. The old one stays valid until the new one is confirmed, so nobody is left without any.
+        app.MapPost("/api/recovery-key", (Visitor visitor, Sessions sessions) =>
+            new RecoveryKeyView(sessions.ShowRecoveryKey(visitor.Session!.ClubId).ToString())).AllowSignedIn(Right.ManageBackups);
+
+        app.MapPut("/api/recovery-key", async (
+            RecoveryKeyConfirmation request, Visitor visitor, Accounts accounts, Sessions sessions, ILogger<Sessions> logger, CancellationToken ct) =>
+        {
+            var session = visitor.Session!;
+            if (RecoveryKey.TryParse(request.Key) is not { } key)
+            {
+                return Results.BadRequest();
+            }
+
+            if (Compact(request.LastCharacters) != Compact(key.ToString())[^ConfirmedCharacters..])
+            {
+                return Results.UnprocessableEntity();
+            }
+
+            // Only a key made here. Otherwise it is fine if somebody else has confirmed the same one; any other sheet is worthless.
+            if (sessions.ShownRecoveryKey(session.ClubId)?.ToString() != key.ToString())
+            {
+                return await accounts.IsRecoveryKeyAsync(session, key, ct).ConfigureAwait(false) ? Results.NoContent() : Results.Conflict();
+            }
+
+            await accounts.SaveRecoveryKeyAsync(session, key, ct).ConfigureAwait(false);
+            sessions.ForgetRecoveryKey(session.ClubId);
+            SignInLog.RecoveryKeySaved(logger);
+            return Results.NoContent();
+        }).AllowSignedIn(Right.ManageBackups);
+    }
+
+    /// <summary>Tells open pages to ask for their state again. A failure must not undo what has happened.</summary>
+    /// <param name="hub">The hub.</param>
+    /// <param name="logger">Log for a failure.</param>
+    public static async Task NotifyAsync(IHubContext<TimingHub> hub, ILogger logger)
+    {
+        try
+        {
+            await hub.Clients.All.SendAsync(TimingHubMessages.SessionChanged, CancellationToken.None).ConfigureAwait(false);
+        }
+        catch (Exception e)
+        {
+            TimingLog.NotifyFailed(logger, e);
+        }
+    }
+
+    private static async Task<SessionView> ViewAsync(
+        HttpContext http, Visitor visitor, Accounts accounts, ServerMode mode, CancellationToken cancellationToken)
+    {
+        var exposed = !http.Request.IsHttps && !ServerMode.IsSameComputer(http.Connection);
+        if (visitor.Session is { } session)
+        {
+            return new(
+                SignInState.SignedIn, session.ClubName, session.UserName, session.Tasks, [.. session.Rights],
+                session.Rights.Contains(Right.ManageBackups) && await LacksRecoveryKeyAsync(accounts, cancellationToken).ConfigureAwait(false),
+                false, mode.MinimumPasswordLength, exposed, CanRestore: false);
+        }
+
+        // With PostgreSQL there are no backups of our own.
+        var hasBackups = http.RequestServices.GetService<Backups>() is not null;
+        if (await accounts.AreDamagedAsync(cancellationToken).ConfigureAwait(false))
+        {
+            return new(
+                SignInState.Damaged, null, null, [], [], false, false, mode.MinimumPasswordLength, exposed,
+                hasBackups && mode.IsAtLaptop(http.Connection));
+        }
+
+        var found = await accounts.FindClubAsync(cancellationToken).ConfigureAwait(false);
+        return new(
+            found is null ? SignInState.NewClub : visitor.IsKnown ? SignInState.Locked : SignInState.SignedOut,
+            found?.Club.Name, null, [], [], false, found is { HasOneUser: false }, mode.MinimumPasswordLength, exposed,
+            hasBackups && !await accounts.HasDataAsync(cancellationToken).ConfigureAwait(false));
+    }
+
+    private static async Task<bool> LacksRecoveryKeyAsync(Accounts accounts, CancellationToken cancellationToken)
+    {
+        try
+        {
+            return !await accounts.HasRecoveryKeyAsync(cancellationToken).ConfigureAwait(false);
+        }
+        catch (DbException)
+        {
+            // With a damaged database the pages must still open, because one of them restores a backup.
+            return false;
+        }
+    }
+
+    /// <summary>Signs a person in on this browser. Not cancelled halfway, because the session must not outlive its answer.</summary>
+    private static async Task StartAsync(HttpContext http, Accounts accounts, Sessions sessions, Club club, User user, DataKey key)
+    {
+        string browser;
+        try
+        {
+            browser = await accounts.RememberBrowserAsync(http.Request.Cookies[SignInCookies.KnownBrowser], CancellationToken.None).ConfigureAwait(false);
+        }
+        catch
+        {
+            key.Dispose();
+            throw;
+        }
+
+        sessions.End(http.Request.Cookies[SignInCookies.Session]);
+        SignInCookies.Set(http, SignInCookies.KnownBrowser, browser, Accounts.KnownBrowserLifetime);
+        SignInCookies.Set(http, SignInCookies.Session, sessions.Start(club.Name, user, key).Key);
+    }
+
+    private static void End(HttpContext http, Sessions sessions)
+    {
+        sessions.End(http.Request.Cookies[SignInCookies.Session]);
+        SignInCookies.Delete(http, SignInCookies.Session);
+    }
+
+    private static string Compact(string? key) =>
+        new([.. (key ?? "").ToUpperInvariant().Where(char.IsLetterOrDigit).Select(c => c switch { 'O' => '0', 'I' or 'L' => '1', _ => c })]);
+}

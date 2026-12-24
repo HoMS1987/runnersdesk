@@ -1,7 +1,7 @@
 namespace RunnersDesk.Server.Data;
 
 /// <summary>
-/// The club the current request works for. One instance per request; signing in will set it. While it is empty, no
+/// The club the current request works for. One instance per request, set from the session. While it is empty, no
 /// club data can be read or written (ADR 0010).
 /// </summary>
 public sealed class CurrentClub

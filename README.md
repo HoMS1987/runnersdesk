@@ -120,16 +120,26 @@ dotnet ef migrations add <Name> --context RunnersDeskDbContext -o Migrations/Sql
 dotnet ef migrations add <Name> --context PostgresDbContext -o Migrations/Postgres
 ```
 
+### Laptop or server
+
+At the first start the page asks for the name of the club, a user name and a password. By default RunnersDesk takes itself for a program on a laptop: whoever sits at that computer always sees the times, and passwords need 8 characters. On a server that nobody sits at, or behind a reverse proxy on the same computer, set the mode in `runnersdesk.toml`. Then no computer is known without a sign-in, and passwords need 15 characters. The container image does that by itself (ADR 0043).
+
+```toml
+[server]
+mode = "server"
+```
+
 ### Container
 
 The image for a server is built from `build/container` (ADR 0039). A release will publish it as
-`ghcr.io/homs1987/runnersdesk:<version>`; there is none yet. RunnersDesk has no sign-in so far, so run it only in a network
-you trust, never open to the internet.
+`ghcr.io/homs1987/runnersdesk:<version>`; there is none yet. It has a sign-in, but does not insist on HTTPS
+and does not slow down guessing yet, so run it only in a network you trust, never open to the internet.
 
 ```
 docker run -d --name runnersdesk -p 5080:5080 -v runnersdesk:/data ghcr.io/homs1987/runnersdesk:<version>
 ```
 
+- Whoever opens the page first sets up the club, so do that right after the first start.
 - Keep `/data` in a volume, also with PostgreSQL. The server runs as user 1654, which must be allowed to write there.
 - For PostgreSQL set `RUNNERSDESK_DATABASE__TYPE=postgresql` and `RUNNERSDESK_DATABASE__CONNECTION` (see above). The server
   waits about a minute for a database that is still starting.
@@ -151,7 +161,7 @@ bash build/container/test-image.sh runnersdesk:test <version>
 `charts/runnersdesk` installs the server on Kubernetes with PostgreSQL. It uses the `common` library of TrueCharts
 (ADR 0014) and needs the CloudNativePG operator in the cluster. Set your own database password
 (`dependencies.postgresql.depconfig.password`) before the first start,
-with letters and digits only. As long as RunnersDesk has no sign-in, do not give it
+with letters and digits only. As long as the sign-in is not made for the internet (see above), do not give it
 an ingress that is reachable from the internet. CI installs the chart into a throwaway cluster on every full run.
 
 ### Browser tests
@@ -174,8 +184,8 @@ set RUNNERSDESK_DATA=<data-dir>
 <dir>\RunnersDesk.Server.exe
 ```
 
-Allow the Windows firewall prompt for private networks; the server listens on port 5080. The admin page at
-`http://localhost:5080/` on the laptop shows a QR code; scan it with a phone in the same Wi-Fi. The server only takes times
+Allow the Windows firewall prompt for private networks; the server listens on port 5080. The page
+`http://localhost:5080/timing` on the laptop shows a QR code after the setup of the club; scan it with a phone in the same Wi-Fi. The server only takes times
 from phones that have joined this way (ADR 0040). A plain HTTP address is not a secure context, so in Edge for Android open
 `edge://flags/#unsafely-treat-insecure-origin-as-secure`, add `http://<LAN-IP>:5080`, enable the flag and restart the
 browser. The live list is on the admin page as well. The steps are in section 8 of

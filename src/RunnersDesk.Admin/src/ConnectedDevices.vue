@@ -3,6 +3,7 @@
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { mergeByNumber, useDeviceLabel, type DeviceView } from './devices'
+import { useSession } from './session'
 
 /** Component props. */
 const props = defineProps<{
@@ -20,6 +21,7 @@ const emit = defineEmits<{
 
 const { t } = useI18n()
 const label = useDeviceLabel()
+const { can } = useSession()
 
 /** Longest name the server takes. */
 const nameMaxLength = 40
@@ -109,7 +111,7 @@ async function rename(number: number): Promise<void> {
     <p v-if="problem" role="alert">{{ t(`devices.${problem}`) }}</p>
     <ul v-if="connected.length" class="devices">
       <li v-for="device in connected" :key="device.number ?? device.deviceId">
-        <form v-if="device.number !== null && editing === device.number" @submit.prevent="rename(device.number)" @keydown.esc="editing = null">
+        <form v-if="can('ManageDevices') && device.number !== null && editing === device.number" @submit.prevent="rename(device.number)" @keydown.esc="editing = null">
           <input
             v-model="nameInput"
             v-select
@@ -126,8 +128,8 @@ async function rename(number: number): Promise<void> {
         <template v-else>
           <strong>{{ label(device) }}</strong>
           {{ t('devices.details', { kind: t(`devices.kinds.${device.kind}`), taps: t('live.taps', device.tapCount), contact: lastContact(device) }) }}
-          <button v-if="device.number !== null" type="button" class="rename" @click="startRenaming(device)">{{ t('devices.rename') }}</button>
-          <button type="button" class="disconnect" @click="disconnect(device)">{{ t('devices.disconnect') }}</button>
+          <button v-if="can('ManageDevices') && device.number !== null" type="button" class="rename" @click="startRenaming(device)">{{ t('devices.rename') }}</button>
+          <button v-if="can('ManageDevices')" type="button" class="disconnect" @click="disconnect(device)">{{ t('devices.disconnect') }}</button>
         </template>
       </li>
     </ul>

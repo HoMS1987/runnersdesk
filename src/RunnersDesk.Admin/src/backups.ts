@@ -1,5 +1,5 @@
 /** The backups of the database, for the header, the overview and the settings (ADR 0041). */
-import { inject, onMounted, onUnmounted, provide, ref, type InjectionKey, type Ref } from 'vue'
+import { inject, onMounted, onUnmounted, provide, ref, watch, type InjectionKey, type Ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useTiming } from './timing'
 
@@ -55,8 +55,11 @@ const reloadIntervalMs = 60_000
 
 const backupsKey: InjectionKey<Backups> = Symbol('backups')
 
-/** Keeps the state up to date while the calling component is mounted and offers it to everything inside it. */
-export function provideBackups(): Backups {
+/**
+ * Keeps the state up to date while the calling component is mounted and offers it to everything inside it.
+ * @param allowed Whether the person may see the backups. Without that nothing is asked, and nothing stays from before.
+ */
+export function provideBackups(allowed: () => boolean): Backups {
   const overview = ref<BackupOverview | null>(null)
   const loadFailed = ref(false)
   let timer: ReturnType<typeof setInterval> | undefined
@@ -65,6 +68,11 @@ export function provideBackups(): Backups {
 
   async function reload(): Promise<void> {
     const mine = ++generation
+    if (!allowed()) {
+      overview.value = null
+      loadFailed.value = false
+      return
+    }
     try {
       const response = await fetch('/api/backups')
       if (!response.ok) throw new Error(`HTTP ${response.status}`)
@@ -77,6 +85,7 @@ export function provideBackups(): Backups {
     }
   }
 
+  watch(allowed, reload)
   onMounted(() => {
     void reload()
     timer = setInterval(reload, reloadIntervalMs)

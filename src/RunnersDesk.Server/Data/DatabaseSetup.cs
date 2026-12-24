@@ -28,6 +28,7 @@ public static class DatabaseSetup
     {
         ArgumentNullException.ThrowIfNull(builder);
         builder.Services.AddScoped<CurrentClub>();
+        builder.Services.AddSingleton<StartupDamage>();
 
         var provider = builder.Configuration[TypeKey] ?? Sqlite;
         if (IsSqlite(builder.Configuration))
