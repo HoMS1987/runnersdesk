@@ -1,5 +1,5 @@
 import { openDB, type DBSchema, type IDBPDatabase } from 'idb'
-import type { ClockSamplePayload, EventType, TimingEventDto } from './contract'
+import type { ClockSamplePayload, EventType, ServerState, TimingEventDto } from './contract'
 import type { EventBackup } from './eventBackup'
 import { newUuid } from './ids'
 
@@ -11,7 +11,10 @@ export type EventStatus = 'saved' | 'confirmed' | 'rejected'
 
 /** A timing event together with its upload state. */
 export interface StoredEvent extends TimingEventDto {
-  /** Upload state; only ever moves from `saved` to `confirmed` or `rejected` (Spec 6.2). */
+  /**
+   * Upload state; moves from `saved` to `confirmed` or `rejected` (Spec 6.2). Only {@link EventStore.noteServer} moves
+   * it back.
+   */
   status: EventStatus
 }
 
@@ -56,6 +59,14 @@ export interface EventStore {
   markConfirmed(ids: string[]): Promise<void>
   /** Marks events as permanently refused by the server. Unknown ids are ignored. */
   markRejected(ids: string[]): Promise<void>
+  /**
+   * Remembers which database a server uses. If a known server restored a backup since, all confirmed events become
+   * `saved` again, because the ones that arrived after the backup are missing there (ADR 0041).
+   *
+   * @returns How many events will be sent again.
+   * @remarks A server seen for the first time gets nothing that is already confirmed: the phone may be at another club.
+   */
+  noteServer(server: ServerState): Promise<number>
   /** Returns all events, newest `seq` first. */
   list(): Promise<StoredEvent[]>
   /** Counts events per status. */
@@ -73,6 +84,8 @@ interface DeviceRecord {
   deviceId: string
   /** The seq the next recorded event gets. */
   nextSeq: number
+  /** The last known `restore` of every server this phone has sent to, by its id. */
+  servers?: Record<string, string>
 }
 
 /** Schema of the IndexedDB database for idb's type checks. */
@@ -157,7 +170,7 @@ export async function openEventStore(name = 'runnersdesk-timing', options: Event
 function createStore(db: IDBPDatabase<TimingDb>, deviceId: string, options: EventStoreOptions): EventStore {
   /**
    * Moves the given `saved` events to `status` in one transaction. Ids not found and events that
-   * are already confirmed or rejected are left alone: both states are final (Spec 6.2).
+   * are already confirmed or rejected are left alone: no answer changes them any more (Spec 6.2).
    */
   async function setStatus(ids: string[], status: EventStatus): Promise<void> {
     const tx = db.transaction('events', 'readwrite')
@@ -220,6 +233,22 @@ function createStore(db: IDBPDatabase<TimingDb>, deviceId: string, options: Even
 
     markConfirmed: (ids) => setStatus(ids, 'confirmed'),
     markRejected: (ids) => setStatus(ids, 'rejected'),
+
+    async noteServer({ id, restore }) {
+      // Nearly every answer brings the known state, so look before locking the events for writing.
+      if ((await db.get('device', DEVICE_KEY))?.servers?.[id] === restore) return 0
+      // One transaction: a page closed halfway must neither forget the restore nor the events to send again.
+      const tx = db.transaction(['device', 'events'], 'readwrite')
+      const record = await tx.objectStore('device').get(DEVICE_KEY)
+      if (!record) throw new Error('Device record is missing in the event database.')
+      const known = record.servers?.[id]
+      await tx.objectStore('device').put({ ...record, servers: { ...record.servers, [id]: restore } }, DEVICE_KEY)
+      const events = tx.objectStore('events')
+      const again = known === undefined || known === restore ? [] : await events.index('status').getAll('confirmed')
+      await Promise.all(again.map((e) => events.put({ ...e, status: 'saved' })))
+      await tx.done
+      return again.length
+    },
 
     async list() {
       // The seq index is ascending; reverse for newest first.

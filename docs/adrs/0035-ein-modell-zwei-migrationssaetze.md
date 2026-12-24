@@ -28,10 +28,10 @@ Accepted
 
 - Jede Modelländerung braucht zwei Migrationen. Ein Test schlägt an, wenn eine fehlt.
 - Wer nach einem Update zur alten Version zurückkehrt, verliert, was seit dem Update erfasst wurde.
-- Die Kopien enthalten Personendaten (verschlüsselt, sobald es sie gibt) und werden bisher nicht gelöscht. Wie lange sie bleiben, ist mit der Datensicherung (Gesamtdesign, 6.9) und dem Löschkonzept (ADR 0019) zu klären.
+- Die Kopien enthalten Personendaten (verschlüsselt, sobald es sie gibt) und werden mit den übrigen Sicherungen aufgeräumt ([ADR 0041](0041-sicherung-als-gepruefte-kopie.md)).
 - Der Schutz richtet sich gegen Versehen im eigenen Code. Rohes SQL, das nicht über eine gefilterte Abfrage läuft, und `IgnoreQueryFilters` umgehen den Filter, Massenänderungen umgehen die Prüfung beim Schreiben. Beides gehört in jedem Review angesehen.
 - Die Tabelle der Vereine selbst ist nicht gefiltert, weil die Anmeldung sie braucht, bevor ein Verein gewählt ist.
 - Zeitnahme-Ereignisse haben noch keinen Verein. Das Handy kennt ihn bisher nicht; die Zuordnung kommt mit Veranstaltung und Einladungstoken.
-- Daten von SQLite nach PostgreSQL zu übernehmen, ist damit nicht gelöst. Dafür ist die Sicherung vorgesehen (Gesamtdesign, 6.9).
+- Daten von SQLite nach PostgreSQL zu übernehmen, ist damit nicht gelöst. Dafür kommt später ein eigenes Archiv ([ADR 0041](0041-sicherung-als-gepruefte-kopie.md)).
 
 Siehe auch: [ADR 0024](0024-konfigurationsdateien-in-toml.md), [Gesamtdesign](../specs/2026-12-18-gesamtdesign-design.md)

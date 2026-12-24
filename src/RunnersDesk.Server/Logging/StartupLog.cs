@@ -12,8 +12,8 @@ internal static partial class StartupLog
 
     /// <summary>Reports the copy made before the database is updated, so it can be found when someone wants to go back.</summary>
     /// <param name="logger">The logger to write to.</param>
-    /// <param name="file">Full path of the copy.</param>
-    [LoggerMessage(Level = LogLevel.Information, Message = "Copied the database to {File} before updating it")]
+    /// <param name="file">Name of the backup.</param>
+    [LoggerMessage(Level = LogLevel.Information, Message = "Backed up the database as {File} before updating it")]
     public static partial void BackedUp(ILogger logger, string file);
 
     /// <summary>Reports that the database server does not answer yet and the start is delayed.</summary>

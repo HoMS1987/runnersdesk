@@ -55,13 +55,62 @@ type = "postgresql"
 RUNNERSDESK_DATABASE__CONNECTION=Host=db;Database=runnersdesk;Username=runnersdesk;Password=<password>
 ```
 
-The server updates the database when it starts, forward only. Before that it copies a SQLite file to the folder `backups`
-in the data folder; back up PostgreSQL yourself before an update. An older version refuses to start on a database that a
+The server updates the database when it starts, forward only. Before that it backs up a SQLite file; back up PostgreSQL
+yourself before an update (see below). An older version refuses to start on a database that a
 newer one has changed.
 
 There is no transfer of existing data from one database to the other yet.
 
 Texts of the interface live only in `src/locales/de.json` and `src/locales/en.json` of each interface (ADR 0038). Add a text to both files; a test fails if one is missing or if a template contains fixed text.
+
+### Backups
+
+With SQLite the server backs up by itself: at the start, every hour if something has changed, and before an update. The backups are in the folder `backups` in the data folder, checked and compressed. All backups of today stay, of earlier days the last one each. The limits can be changed in `runnersdesk.toml` and apply without a restart (ADR 0041):
+
+```toml
+[backup]
+keep_days = 30
+max_size_mb = 500
+```
+
+A disk failure takes these backups along, so copy them elsewhere too. With Docker, back up the volume mounted at `/data`; the files in `backups` are complete at any time, the database file itself is not while the server runs.
+
+With PostgreSQL, the operator makes the backups:
+
+- **Kubernetes:** the `common` library of the chart can back up to object storage on a schedule. It needs the Barman Cloud plugin of CloudNativePG in the cluster. Schedules have six fields, the first is seconds:
+
+  ```yaml
+  credentials:
+    backup:
+      type: s3
+      url: https://s3.example.org
+      bucket: runnersdesk
+      accessKey: <key>
+      secretKey: <secret>
+      encrKey: <any text, the library insists on it>
+  dependencies:
+    postgresql:
+      operator:
+        backups:
+          enabled: true
+          credentials: backup
+          retentionPolicy: 30d
+          scheduledBackups:
+            - name: daily
+              schedule: "0 0 3 * * *"
+  ```
+
+- **Docker:** the PostgreSQL image brings no scheduled backup. Let the scheduler of the host run `pg_dump`, which is consistent while the server runs, and delete old files:
+
+  ```
+  docker exec <postgres-container> pg_dump -U runnersdesk -Fc runnersdesk > runnersdesk-$(date +%F).dump
+  ```
+
+After restoring a PostgreSQL backup, run this before you start RunnersDesk. It makes the phones send all their times again; without it, times that arrived after the backup are missing:
+
+```sql
+UPDATE "Installations" SET "RestoreId" = gen_random_uuid();
+```
 
 Each database has its own migrations. After a change to the model, create both, from `src/RunnersDesk.Server`:
 

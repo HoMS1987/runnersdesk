@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using RunnersDesk.Server.Backup;
 using RunnersDesk.Server.Logging;
 
 namespace RunnersDesk.Server.Data;
@@ -29,11 +30,11 @@ public static class DatabaseSetup
         builder.Services.AddScoped<CurrentClub>();
 
         var provider = builder.Configuration[TypeKey] ?? Sqlite;
-        if (provider.Equals(Sqlite, StringComparison.OrdinalIgnoreCase))
+        if (IsSqlite(builder.Configuration))
         {
             // Pooling off: a pooled connection would keep the file locked after the host has stopped.
             builder.Services.AddDbContext<RunnersDeskDbContext>(o =>
-                o.UseSqlite($"Data Source={Path.Combine(dataDirectory, "runnersdesk.db")};Pooling=False"));
+                o.UseSqlite($"Data Source={SqliteFile(dataDirectory)};Pooling=False"));
         }
         else if (provider.Equals(Postgres, StringComparison.OrdinalIgnoreCase))
         {
@@ -55,14 +56,15 @@ public static class DatabaseSetup
     }
 
     /// <summary>
-    /// Creates the database or brings it to the current schema, forward only (ADR 0035). A SQLite file is copied to the
-    /// folder <c>backups</c> next to it first; for PostgreSQL the operator makes the backup.
+    /// Creates the database or brings it to the current schema, forward only (ADR 0035). A SQLite file is backed up
+    /// first; for PostgreSQL the operator makes the backup.
     /// </summary>
     /// <param name="app">The built application.</param>
     /// <exception cref="InvalidOperationException">A newer version of RunnersDesk has already changed the database.</exception>
     public static async Task MigrateDatabaseAsync(this WebApplication app)
     {
         ArgumentNullException.ThrowIfNull(app);
+        app.Services.GetService<Backups>()?.CleanUp();
         // A scope of its own: the context is scoped and no request exists yet at startup.
         using var scope = app.Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<RunnersDeskDbContext>();
@@ -85,26 +87,26 @@ public static class DatabaseSetup
         // An empty list means a new database, which has nothing to lose.
         if (applied.Count > 0 && applied.Count < db.Database.GetMigrations().Count() && db.Database.IsSqlite())
         {
-            var time = scope.ServiceProvider.GetRequiredService<TimeProvider>();
-            var backup = await BackUpAsync(db, time).ConfigureAwait(false);
-            StartupLog.BackedUp(app.Logger, backup);
+            // If it fails, for example on a full disk, the exception stops the start and the database stays as it was.
+            var backup = await app.Services.GetRequiredService<Backups>().CreateAsync(onlyIfChanged: false, CancellationToken.None)
+                .ConfigureAwait(false);
+            StartupLog.BackedUp(app.Logger, backup.Name);
         }
 
         await db.Database.MigrateAsync().ConfigureAwait(false);
+        if (!await db.Installations.AnyAsync().ConfigureAwait(false))
+        {
+            db.Installations.Add(new() { ServerId = Guid.CreateVersion7(), RestoreId = Guid.CreateVersion7() });
+            await db.SaveChangesAsync().ConfigureAwait(false);
+        }
     }
 
-    // If the copy fails, for example on a full disk, the exception stops the start and the database stays as it was.
-    private static async Task<string> BackUpAsync(RunnersDeskDbContext db, TimeProvider time)
-    {
-        var directory = Path.Combine(Path.GetDirectoryName(db.Database.GetDbConnection().DataSource)!, "backups");
-        Directory.CreateDirectory(directory);
-        var file = Path.Combine(directory, $"runnersdesk-{time.GetLocalNow():yyyyMMdd-HHmmss}.db");
-        // Under another name until it is complete, so an interrupted copy is not taken for a usable one.
-        var partial = file + ".partial";
-        File.Delete(partial);
-        // Unlike a file copy, this includes what is still in the write-ahead log.
-        await db.Database.ExecuteSqlAsync($"VACUUM INTO {partial}").ConfigureAwait(false);
-        File.Move(partial, file);
-        return file;
-    }
+    /// <summary>Whether the settings ask for SQLite; an unknown value is reported by <see cref="AddDatabase"/>.</summary>
+    /// <param name="configuration">The settings.</param>
+    public static bool IsSqlite(IConfiguration configuration) =>
+        (configuration[TypeKey] ?? Sqlite).Equals(Sqlite, StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>The database file in the data directory.</summary>
+    /// <param name="dataDirectory">The data directory.</param>
+    public static string SqliteFile(string dataDirectory) => Path.Combine(dataDirectory, "runnersdesk.db");
 }

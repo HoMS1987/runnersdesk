@@ -38,6 +38,22 @@ namespace RunnersDesk.Server.Migrations.Postgres
                     b.ToTable("Clubs");
                 });
 
+            modelBuilder.Entity("RunnersDesk.Server.Data.Installation", b =>
+                {
+                    b.Property<int>("Id")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid>("RestoreId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("ServerId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("Installations");
+                });
+
             modelBuilder.Entity("RunnersDesk.Server.Timing.Device", b =>
                 {
                     b.Property<Guid>("DeviceId")

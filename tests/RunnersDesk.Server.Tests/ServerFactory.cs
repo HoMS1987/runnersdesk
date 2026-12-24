@@ -1,5 +1,7 @@
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
+using RunnersDesk.Server.Backup;
 
 namespace RunnersDesk.Server.Tests;
 
@@ -9,8 +11,10 @@ namespace RunnersDesk.Server.Tests;
 /// </summary>
 /// <param name="dataDirectory">An existing data directory to reopen; null for a new one.</param>
 /// <param name="settings">Settings beyond the data directory, for example another database.</param>
+/// <param name="automaticBackup">Whether the hourly backup runs. Off, so that it neither slows every test down nor makes
+/// files a test does not expect.</param>
 public sealed class ServerFactory(
-    string? dataDirectory = null, IReadOnlyDictionary<string, string>? settings = null) : WebApplicationFactory<Program>
+    string? dataDirectory = null, IReadOnlyDictionary<string, string>? settings = null, bool automaticBackup = false) : WebApplicationFactory<Program>
 {
     // Only a directory the factory created itself is deleted; a passed-in one belongs to the test.
     private readonly bool _ownsDataDirectory = dataDirectory is null;
@@ -49,6 +53,12 @@ public sealed class ServerFactory(
         foreach (var (key, value) in Settings)
         {
             builder.UseSetting(key, value);
+        }
+
+        if (!automaticBackup)
+        {
+            builder.ConfigureTestServices(services => services.Remove(
+                services.SingleOrDefault(s => s.ImplementationType == typeof(BackupSchedule))!));
         }
     }
 

@@ -1,0 +1,34 @@
+# 0041. Sicherung als geprüfte Kopie der SQLite-Datenbank
+
+Datum: 2026-12-24
+
+## Status
+
+Accepted
+
+## Kontext
+
+Eine Sicherung soll sich mit einem Klick erstellen und wiederherstellen lassen (A-94) und zusätzlich von selbst entstehen (A-118). Zeiten dürfen dabei nicht verloren gehen. Ein Handy sendet eine bestätigte Zeit aber nie wieder: Nach dem Einspielen einer älteren Sicherung fehlen am Laptop Zeiten, die nur noch die Handys haben.
+
+## Entscheidung
+
+Vom Eigentümer am 24.12.2026 entschieden sind Zeitpunkt, Aufbewahrung, USB-Stick, Format und PostgreSQL. Die Einzelheiten stehen im [Design](../specs/2026-12-24-sicherung-design.md).
+
+- Eine Sicherung ist eine vollständige Kopie der SQLite-Datenbank (`VACUUM INTO`), geprüft und mit gzip gepackt, im Ordner `backups` neben der Datenbank.
+- Sie entsteht beim Start, stündlich und vor jedem Update. Beim Start und stündlich nur, wenn sich der Inhalt geändert hat.
+- Von heute bleiben alle, von früheren Tagen je die letzte. `backup.keep_days` (30) und `backup.max_size_mb` (500) begrenzen das und gelten ohne Neustart. Die neueste bleibt immer, gegen die Größe die neuesten drei.
+- Beim Wiederherstellen wird die neue Datenbank vollständig vorbereitet, dann warten Anfragen, der aktuelle Stand wird gesichert und die Datei in einem Schritt getauscht. Der Server startet nicht neu.
+- Der Server hat eine feste Kennung und eine zweite, die nach jedem Wiederherstellen neu ist. Beide stehen in der Antwort auf jede Übertragung. Ein Handy, das den Server kennt und eine neue zweite Kennung sieht, sendet alle bestätigten Ereignisse noch einmal.
+- PostgreSQL sichert der Betreiber. Das ersetzt den CronJob aus [ADR 0014](0014-server-betrieb-docker-helm.md).
+
+## Konsequenzen
+
+- Künftige Tabellen sind ohne weiteres Zutun gesichert.
+- Mit einer solchen Sicherung lässt sich nicht von SQLite zu PostgreSQL umziehen. Dafür kommt später ein Archiv, das von der Datenbank unabhängig ist.
+- Alles, was die Datenbank im laufenden Betrieb benutzt, muss durch `DatabaseGate`. Für Anfragen unter `/api` geschieht das von selbst; ein neuer Hintergrunddienst muss es selbst tun.
+- Spielt der Betreiber eine PostgreSQL-Sicherung ein, muss er die zweite Kennung mit einem SQL-Befehl ändern (README). Sonst senden die Handys nichts noch einmal.
+- Bis es eine Anmeldung gibt, kann jeder im Netzwerk Sicherungen herunterladen und einspielen, wie die übrigen Funktionen des Laptops ([ADR 0040](0040-zugang-der-handys-per-qr-code.md)). Die Anmeldung muss vor dem ersten Release da sein.
+- Wer gelöscht wurde, steht bis zu 30 Tage in älteren Sicherungen und unbegrenzt in Kopien auf Sticks ([ADR 0019](0019-einfaches-loeschkonzept.md)).
+- [ADR 0019](0019-einfaches-loeschkonzept.md) sieht vor, Kopien auf Handys nach der Übertragung zu löschen. Zeitnahme-Ereignisse müssen dort bis zum Abschluss der Veranstaltung bleiben, sonst können die Handys sie nicht noch einmal senden.
+
+Siehe auch: [ADR 0035](0035-ein-modell-zwei-migrationssaetze.md), [Gesamtdesign](../specs/2026-12-18-gesamtdesign-design.md)

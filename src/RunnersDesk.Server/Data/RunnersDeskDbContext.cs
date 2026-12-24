@@ -45,6 +45,9 @@ public class RunnersDeskDbContext : DbContext
     /// <summary>The code for joining; at most one row.</summary>
     public DbSet<JoinCode> JoinCodes => Set<JoinCode>();
 
+    /// <summary>What identifies this database to the phones; exactly one row.</summary>
+    public DbSet<Installation> Installations => Set<Installation>();
+
     /// <summary>The current club. EF Core reads it for each query, so the filter follows a change.</summary>
     private Guid? CurrentClubId => _currentClub.ClubId;
 
@@ -108,6 +111,8 @@ public class RunnersDeskDbContext : DbContext
             e.Property(x => x.Id).ValueGeneratedNever();
             e.Property(x => x.Code).HasMaxLength(DeviceAccessStore.CodeLength);
         });
+
+        modelBuilder.Entity<Installation>(e => e.Property(x => x.Id).ValueGeneratedNever());
 
         // Last, so that it reaches every entity registered above and in derived contexts.
         var configure = typeof(RunnersDeskDbContext).GetMethod(

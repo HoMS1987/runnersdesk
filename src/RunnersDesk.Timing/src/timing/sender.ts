@@ -1,4 +1,4 @@
-import type { EventType, UploadResponse } from './contract'
+import type { EventType, ServerState, UploadResponse } from './contract'
 import type { EventStore } from './eventStore'
 import { readDeviceLabel, type DeviceLabel } from './deviceLabel'
 import { apiUrl } from './serverAddress'
@@ -43,6 +43,14 @@ export interface BatchResult {
   rejected: { seq: number; type: EventType; reason: string }[]
   /** What the laptop calls this phone; null if the answer does not say. */
   label: DeviceLabel | null
+  /** How many events go out again because the server restored a backup; usually 0. */
+  sentAgain: number
+}
+
+/** Takes the state of the server from an answer, or null if it holds none (server before version 0.1.0-alpha03). */
+function readServerState(value: unknown): ServerState | null {
+  const { id, restore } = (value ?? {}) as Partial<ServerState>
+  return typeof id === 'string' && typeof restore === 'string' ? { id, restore } : null
 }
 
 /** The outbox of the phone: uploads saved events until the server confirms them (Spec 6.2). */
@@ -125,7 +133,7 @@ export function createSender(options: SenderOptions): Sender {
     }
     // A rejected entry without a string id cannot be matched to an event. Skip just that entry: throwing
     // would discard the valid `stored` ids as well, and the phone would resend events the server already has.
-    return { stored, rejected: rejected.filter((r) => r && typeof r.id === 'string'), device: b?.device }
+    return { stored, rejected: rejected.filter((r) => r && typeof r.id === 'string'), device: b?.device, server: b?.server }
   }
 
   /**
@@ -173,6 +181,9 @@ export function createSender(options: SenderOptions): Sender {
     const inBatch = new Set(batch.map((e) => e.id))
     const stored = result.stored.filter((id) => inBatch.has(id))
     const rejected = result.rejected.map((r) => r.id).filter((id) => inBatch.has(id))
+    // First, so that the events of this answer, which the restored database has, are confirmed and not sent again.
+    const server = readServerState(result.server)
+    const sentAgain = server ? await store.noteServer(server) : 0
     await store.markConfirmed(stored)
     await store.markRejected(rejected)
     try {
@@ -184,6 +195,7 @@ export function createSender(options: SenderOptions): Sender {
           return e ? [{ seq: e.seq, type: e.type, reason: String(reason) }] : []
         }),
         label: readDeviceLabel(result.device),
+        sentAgain,
       })
     } catch {
       // Intentionally ignored: a failing listener must not turn a stored batch into a failed one.
