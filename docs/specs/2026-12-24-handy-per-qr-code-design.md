@@ -116,9 +116,10 @@ Mit dem ersten PR nimmt der Server von der App `0.1.0-alpha02` keine Zeiten mehr
 
 1. Honor mit Browser: scannen und Zeit nehmen.
 2. Honor mit App: scannen, „In der App öffnen“, Zeit nehmen. Mit Chrome und Edge.
-3. iPhone über die HTTPS-Adresse des Clusters: scannen, auf den Home-Bildschirm legen, dort eine Zeit nehmen. Das prüft das Cookie.
-4. Handy trennen, Zeit nehmen, neu scannen: Die Zeit kommt an.
-5. Surface per VPN als zweites Gerät: bleibt verbunden, wenn das Handy getrennt wird.
+3. Handy trennen, Zeit nehmen, neu scannen: Die Zeit kommt an.
+4. Surface per VPN als zweites Gerät: bleibt verbunden, wenn das Handy getrennt wird.
+
+**Erst im WLAN zu Hause, ab 27.12.:** iPhone über die HTTPS-Adresse des Clusters scannen lassen, die Seite auf den Home-Bildschirm legen, dort eine Zeit nehmen. Das prüft das Cookie. Per VPN geht es mit diesem iPhone nicht.
 
 ## Entscheidungen
 
