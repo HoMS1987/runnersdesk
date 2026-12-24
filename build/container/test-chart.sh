@@ -60,6 +60,17 @@ tap='{"events":[{"id":"01a29992-1111-7000-8000-0000aaaaaaaa","deviceId":"01a2999
 curl -fsS -H 'Content-Type: application/json' -d "$tap" http://localhost:5097/api/timing/events \
   | jq -e '.stored | length == 1' > /dev/null || fail "the time was not stored"
 
+echo "== Behind an ingress"
+# The ingress ends TLS and names the original protocol in a header; the log shows which one the server believes in.
+curl -fsS -H 'X-Forwarded-Proto: https' http://localhost:5097/api/status > /dev/null
+for _ in $(seq 1 5); do
+  # Not "grep -q": it would end early and fail the pipe through pipefail
+  kubectl logs deployment/test-runnersdesk -c test-runnersdesk | grep 'Request finished .* GET https://.*/api/status' > /dev/null && break
+  sleep 1
+done
+kubectl logs deployment/test-runnersdesk -c test-runnersdesk | grep 'Request finished .* GET https://.*/api/status' > /dev/null \
+  || fail "the server does not notice that the ingress was called with https"
+
 echo "== New pod"
 kubectl delete pod -l app.kubernetes.io/name=runnersdesk,pod.name=main > /dev/null
 kubectl rollout status deployment/test-runnersdesk --timeout=3m || fail "the new pod did not become ready"

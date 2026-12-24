@@ -24,6 +24,8 @@ sind nicht verschlüsselt, Personendaten dagegen schon ([ADR 0009](0009-verschlu
   einer festen Zahl von Tagen gelöscht. Server: Ausgabe auf die Konsole, das Sammeln übernimmt die Plattform.
 - Welche Stufe protokolliert wird, regeln die Filter von `Microsoft.Extensions.Logging` aus dem Abschnitt `[logging]` in
   `runnersdesk.toml`. Sie gelten ohne Neustart.
+- Bestandene Zustandsabfragen einer Container-Plattform (`/health/…`) werden nicht protokolliert, weil sie alle paar
+  Sekunden kommen. Warnungen und Fehler daraus bleiben (ergänzt am 24.12.2026).
 - In Logs stehen keine Personendaten: keine Namen, Geburtsdaten, Kontaktdaten oder Vereinsschlüssel. Erlaubt sind IDs,
   Startnummern, Gerätenamen und technische Angaben. Ein Test sichert das für die Stellen ab, die mit Personendaten
   arbeiten.

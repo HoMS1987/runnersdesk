@@ -23,6 +23,8 @@ betreibt einen Kubernetes-Cluster mit Talos und nutzt TrueCharts.
 
 Ergänzt am 24.12.2026 **[E]**: Das Chart entsteht zuerst im privaten Repository von RunnersDesk unter `charts/runnersdesk` und wird auf dem Cluster des Eigentümers erprobt. Der Beitrag bei TrueCharts folgt später, dort zuerst im Bereich `incubator`.
 
+Ergänzt am 24.12.2026: Hinter dem Ingress erfährt der Server das ursprüngliche Protokoll und die Adresse des Aufrufers nur aus den Kopfzeilen `X-Forwarded-Proto` und `X-Forwarded-For`. Das Chart schaltet das Auswerten mit `ASPNETCORE_FORWARDEDHEADERS_ENABLED` ein. Der Server glaubt dann jedem Absender, deshalb darf sein Port nur über den Ingress erreichbar sein. Bei der lokalen Installation bleibt es aus.
+
 ## Konsequenzen
 
 - Gepflegter Rahmen durch TrueCharts, aber Abhängigkeit von dessen Regeln und Review.
