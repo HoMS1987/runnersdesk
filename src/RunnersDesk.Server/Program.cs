@@ -1,5 +1,6 @@
 using RunnersDesk.Server;
 using System.Reflection;
+using RunnersDesk.Server.Backup;
 using RunnersDesk.Server.Data;
 using RunnersDesk.Server.Logging;
 using RunnersDesk.Server.Settings;
@@ -24,6 +25,7 @@ builder.WebHost.UseUrls($"http://*:{port}");
 builder.AddRunnersDeskLogging(dataDirectory);
 builder.AddDatabase(dataDirectory);
 builder.AddTiming();
+builder.AddBackups(dataDirectory);
 builder.Services.AddHealthChecks().AddCheck<DatabaseHealthCheck>("database");
 
 var app = builder.Build();
@@ -58,7 +60,10 @@ app.MapGet("/api/status", () => new { Product = "RunnersDesk", Version = version
 
 // Applies the CORS policies the endpoints ask for; only the phone endpoints have one (ADR 0018).
 app.UseCors();
+// After CORS, so that a request the browser has to give up on does not wait.
+app.UseDatabaseGate();
 app.MapTiming();
+app.MapBackups();
 
 // The admin interface is served at the root; the timing app for phones lives under /t/ (Spec 6.6).
 // Both fallbacks can match a /t/ URL; routing prefers the more specific /t/ template, not the mapping order.

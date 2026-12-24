@@ -1,0 +1,216 @@
+using System.Data.Common;
+using System.Net;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.SignalR;
+using Microsoft.EntityFrameworkCore;
+using RunnersDesk.Server.Data;
+using RunnersDesk.Server.Timing;
+
+namespace RunnersDesk.Server.Backup;
+
+/// <summary>One backup in the list.</summary>
+/// <param name="Name">File name; identifies it.</param>
+/// <param name="CreatedAt">Unix milliseconds.</param>
+/// <param name="Size">Size in bytes.</param>
+public sealed record BackupView(string Name, long CreatedAt, long Size);
+
+/// <summary>Answer of GET /api/backups.</summary>
+/// <param name="Supported">False with PostgreSQL, which its operator backs up; everything else is empty then.</param>
+/// <param name="Backups">All backups, the newest first.</param>
+/// <param name="CheckedAt">When the newest backup was last compared with the data, in Unix milliseconds.</param>
+/// <param name="Failed">Whether the last attempt failed.</param>
+/// <param name="CopiedAt">Last copy to a USB drive in Unix milliseconds; null if there was none.</param>
+/// <param name="CopyDue">Whether to remind of a copy to a USB drive.</param>
+/// <param name="AtServer">Whether the page is open on the computer the server runs on; only there a USB drive helps.</param>
+/// <param name="Drives">USB drives at this computer.</param>
+public sealed record BackupOverview(
+    bool Supported, IReadOnlyList<BackupView> Backups, long? CheckedAt, bool Failed, long? CopiedAt, bool CopyDue,
+    bool AtServer, IReadOnlyList<RemovableDrive> Drives);
+
+/// <summary>Body of POST /api/backups/copy.</summary>
+/// <param name="Root">The drive, as in <see cref="BackupOverview.Drives"/>.</param>
+public sealed record CopyRequest(string? Root);
+
+/// <summary>Body of POST /api/backups/restore.</summary>
+/// <param name="Name">The backup, as in <see cref="BackupOverview.Backups"/>.</param>
+public sealed record RestoreRequest(string? Name);
+
+/// <summary>Registers and maps everything around backups (ADR 0041).</summary>
+internal static class BackupEndpoints
+{
+    /// <summary>A copy older than this is due again if something has changed since.</summary>
+    public static readonly TimeSpan CopyInterval = TimeSpan.FromDays(30);
+
+    private const string Prefix = "/api/backups";
+
+    /// <summary>Registers the services. With PostgreSQL there are no <see cref="Backups"/>.</summary>
+    /// <param name="builder">The application builder with all settings loaded.</param>
+    /// <param name="dataDirectory">Folder of the database.</param>
+    public static void AddBackups(this WebApplicationBuilder builder, string dataDirectory)
+    {
+        builder.Services.AddSingleton<DatabaseGate>();
+        builder.Services.AddSingleton<IRemovableDrives, RemovableDrives>();
+        if (DatabaseSetup.IsSqlite(builder.Configuration))
+        {
+            builder.Services.AddSingleton(services =>
+                ActivatorUtilities.CreateInstance<Backups>(services, DatabaseSetup.SqliteFile(dataDirectory)));
+            builder.Services.AddHostedService<BackupSchedule>();
+        }
+    }
+
+    /// <summary>Lets requests that use the database wait while it is replaced.</summary>
+    /// <remarks>
+    /// Left out: the endpoints for backups, because restoring would wait for itself; the hub, whose requests last as long
+    /// as the page is open; and the clock, which enters by itself so that the waiting is not measured.
+    /// </remarks>
+    public static void UseDatabaseGate(this WebApplication app)
+    {
+        var gate = app.Services.GetRequiredService<DatabaseGate>();
+        app.Use(async (context, next) =>
+        {
+            var path = context.Request.Path;
+            if ((!path.StartsWithSegments("/api") && !path.StartsWithSegments("/health/ready"))
+                || path.StartsWithSegments(Prefix) || path.StartsWithSegments("/api/clock"))
+            {
+                await next(context).ConfigureAwait(false);
+                return;
+            }
+
+            using var inside = await gate.EnterAsync(context.RequestAborted).ConfigureAwait(false);
+            await next(context).ConfigureAwait(false);
+        });
+    }
+
+    /// <summary>Maps the endpoints for the laptop.</summary>
+    /// <remarks>Open to everyone in the network until there is a sign-in, like the other endpoints for the laptop
+    /// (ADR 0040).</remarks>
+    public static void MapBackups(this WebApplication app)
+    {
+        app.MapGet(Prefix, async (
+            HttpContext http, IRemovableDrives drives, DatabaseGate gate, RunnersDeskDbContext db, TimeProvider time, CancellationToken ct) =>
+        {
+            if (http.RequestServices.GetService<Backups>() is not { } backups)
+            {
+                return new BackupOverview(false, [], null, false, null, false, false, []);
+            }
+
+            var files = backups.List();
+            var copy = backups.LastDriveCopy;
+            var atServer = IsAtServer(http.Connection);
+            return new BackupOverview(
+                true,
+                [.. files.Select(f => new BackupView(f.Name, f.CreatedAt.ToUnixTimeMilliseconds(), f.Size))],
+                backups.CheckedAt?.ToUnixTimeMilliseconds(),
+                backups.Failed,
+                copy?.At.ToUnixTimeMilliseconds(),
+                copy is null
+                    ? await HasDataAsync(gate, db, ct).ConfigureAwait(false)
+                    : files is [var newest, ..] && newest.CreatedAt > copy.BackupFrom && time.GetUtcNow() - copy.At > CopyInterval,
+                atServer,
+                atServer ? drives.Find() : []);
+        });
+
+        // The current state in any case: whoever asks for a backup wants to see one from now.
+        app.MapPost(Prefix, (HttpContext http, ILogger<Backups> logger, CancellationToken ct) =>
+            RunAsync(http, logger, BackupLog.Failed, b => b.CreateAsync(onlyIfChanged: false, ct)));
+
+        app.MapGet(Prefix + "/{name}", (string name, HttpContext http) =>
+            http.RequestServices.GetService<Backups>()?.Open(name) is { } file
+                ? Results.File(file, "application/gzip", name)
+                : Results.NotFound());
+
+        app.MapPost(Prefix + "/copy", (
+            CopyRequest request, HttpContext http, IRemovableDrives drives, ILogger<Backups> logger, CancellationToken ct) =>
+            // Compared with the drives that are there now, so that nobody can write to another folder.
+            IsAtServer(http.Connection) && drives.Find().Any(d => d.Root == request.Root)
+                ? RunAsync(http, logger, BackupLog.CopyFailed, b => b.CopyToDriveAsync(request.Root!, ct))
+                : Task.FromResult(Results.NotFound()));
+
+        app.MapPost(Prefix + "/restore", async (
+            RestoreRequest request, HttpContext http, IHubContext<TimingHub> hub, ILogger<Backups> logger, CancellationToken ct) =>
+        {
+            if (http.RequestServices.GetService<Backups>() is not { } backups || backups.Open(request.Name ?? "") is not { } file)
+            {
+                return Results.NotFound();
+            }
+
+            await using (file.ConfigureAwait(false))
+            {
+                return await RestoreAsync(backups, file, hub, logger, ct).ConfigureAwait(false);
+            }
+        });
+
+        // PUT, so that a page from elsewhere cannot send it without the browser asking the server first.
+        app.MapPut(Prefix + "/restore", async (
+            HttpContext http, IHubContext<TimingHub> hub, ILogger<Backups> logger, CancellationToken ct) =>
+            http.RequestServices.GetService<Backups>() is { } backups
+                ? await RestoreAsync(backups, http.Request.Body, hub, logger, ct).ConfigureAwait(false)
+                : Results.NotFound())
+            // A backup can be larger than the 30 MB a request may have otherwise.
+            .WithMetadata(new DisableRequestSizeLimitAttribute());
+    }
+
+    /// <summary>Whether the page is open on the computer the server runs on.</summary>
+    /// <remarks>Without an address the request comes from inside the process, which only happens in tests.</remarks>
+    internal static bool IsAtServer(ConnectionInfo connection) =>
+        connection.RemoteIpAddress is not { } remote || IPAddress.IsLoopback(remote) || remote.Equals(connection.LocalIpAddress);
+
+    // Without devices and clubs there is nothing worth a USB drive, and the reminder would greet every new user.
+    private static async Task<bool> HasDataAsync(DatabaseGate gate, RunnersDeskDbContext db, CancellationToken cancellationToken)
+    {
+        using var inside = await gate.EnterAsync(cancellationToken).ConfigureAwait(false);
+        try
+        {
+            return await db.Devices.AnyAsync(cancellationToken).ConfigureAwait(false)
+                || await db.Clubs.AnyAsync(cancellationToken).ConfigureAwait(false);
+        }
+        catch (DbException)
+        {
+            // A damaged database is when the list of backups is needed most, so it must not depend on it.
+            return false;
+        }
+    }
+
+    private static async Task<IResult> RunAsync(
+        HttpContext http, ILogger logger, Action<ILogger, Exception> log, Func<Backups, Task> work)
+    {
+        if (http.RequestServices.GetService<Backups>() is not { } backups)
+        {
+            return Results.NotFound();
+        }
+
+        try
+        {
+            await work(backups).ConfigureAwait(false);
+            return Results.NoContent();
+        }
+        catch (Exception e) when (e is not OperationCanceledException)
+        {
+            log(logger, e);
+            return Results.StatusCode(StatusCodes.Status500InternalServerError);
+        }
+    }
+
+    private static async Task<IResult> RestoreAsync(
+        Backups backups, Stream file, IHubContext<TimingHub> hub, ILogger logger, CancellationToken cancellationToken)
+    {
+        RestoreResult result;
+        try
+        {
+            result = await backups.RestoreAsync(file, cancellationToken).ConfigureAwait(false);
+        }
+        catch (Exception e) when (e is not OperationCanceledException)
+        {
+            BackupLog.RestoreFailed(logger, e);
+            return Results.StatusCode(StatusCodes.Status500InternalServerError);
+        }
+
+        if (result != RestoreResult.Done)
+        {
+            return Results.Conflict(new { Reason = result });
+        }
+
+        await DeviceAccessEndpoints.NotifyAsync(hub, logger).ConfigureAwait(false);
+        return Results.NoContent();
+    }
+}

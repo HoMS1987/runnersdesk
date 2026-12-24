@@ -169,7 +169,7 @@ internal static class DeviceAccessEndpoints
         new(code, configuration.GetValue("server:port", ServerHost.DefaultPort), LocalAddresses.Find());
 
     /// <summary>Tells open pages on the laptop to reload the list. A failure must not undo what is already saved.</summary>
-    private static async Task NotifyAsync(IHubContext<TimingHub> hub, ILogger logger)
+    public static async Task NotifyAsync(IHubContext<TimingHub> hub, ILogger logger)
     {
         try
         {

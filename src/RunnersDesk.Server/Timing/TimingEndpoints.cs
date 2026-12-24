@@ -1,5 +1,8 @@
 using System.Text.Json.Serialization;
 using Microsoft.AspNetCore.SignalR;
+using Microsoft.EntityFrameworkCore;
+using RunnersDesk.Server.Backup;
+using RunnersDesk.Server.Data;
 
 namespace RunnersDesk.Server.Timing;
 
@@ -19,6 +22,11 @@ public enum Precision
 /// <summary>Body of POST /api/timing/events.</summary>
 /// <param name="Events">The events to store; null is treated like an empty list.</param>
 public sealed record UploadRequest(List<TimingEventDto>? Events);
+
+/// <summary>Which database the server uses; a phone sends everything again when <paramref name="Restore"/> changes.</summary>
+/// <param name="Id">See <see cref="Installation.ServerId"/>.</param>
+/// <param name="Restore">See <see cref="Installation.RestoreId"/>.</param>
+public sealed record ServerState(Guid Id, Guid Restore);
 
 /// <summary>One tap in the live list.</summary>
 /// <param name="Id">Event id.</param>
@@ -112,6 +120,7 @@ public static class TimingEndpoints
             HttpContext http,
             DeviceAccessStore access,
             EventStore store,
+            RunnersDeskDbContext db,
             IHubContext<TimingHub> hub,
             ILogger<TimingHub> logger,
             CancellationToken ct) =>
@@ -147,6 +156,8 @@ public static class TimingEndpoints
                 result.Stored,
                 result.Rejected,
                 Device = device is null ? null : new DeviceLabel(device.Number, device.Name),
+                // Tells the phone when the database was restored and may lack times it has already confirmed (ADR 0041).
+                Server = await db.Installations.Select(i => new ServerState(i.ServerId, i.RestoreId)).SingleAsync(ct).ConfigureAwait(false),
             };
         }).RequireCors(AppCorsPolicy).RequireDeviceAccess();
 
@@ -177,9 +188,10 @@ public static class TimingEndpoints
 
         // Spec 6.5: one clock-sync round trip. t1 is taken first and t2 last so the server's own processing
         // time is the only thing between them; the phone subtracts it from the round trip.
-        app.MapPost("/api/clock", async (ClockRequest request, HttpContext http, TimeProvider time) =>
+        app.MapPost("/api/clock", async (ClockRequest request, HttpContext http, DatabaseGate gate, TimeProvider time) =>
         {
             var t1 = UnixMilliseconds(time);
+            using var inside = await gate.EnterAsync(http.RequestAborted).ConfigureAwait(false);
             // Checked after t1 and not by RequireDeviceAccess: the database query would count as network time in one
             // direction only and shift the measured clock.
             if (!await DeviceAccessEndpoints.HasDeviceAccessAsync(http).ConfigureAwait(false))

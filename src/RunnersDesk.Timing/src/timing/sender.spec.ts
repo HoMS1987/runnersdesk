@@ -66,6 +66,31 @@ describe('sender', () => {
     expect(server.fetchStub.mock.calls[0][0]).toBe('http://192.168.1.20:5080/api/timing/events')
   })
 
+  // The laptop was set back to a backup: everything it confirmed before goes out once more, in the same pass.
+  it('sends everything again when the server restored a backup', async () => {
+    let restore = 'r1'
+    const received: string[][] = []
+    const fetchStub = vi.fn(async (_url: unknown, init?: RequestInit) => {
+      const ids = (JSON.parse(init!.body as string) as UploadRequest).events.map((e) => e.id)
+      received.push(ids)
+      return json({ stored: ids, rejected: [], server: { id: 'laptop', restore } })
+    })
+    const batches: number[] = []
+    const old = [await store.record(tap()), await store.record(tap())].map((e) => e.id)
+    sender = createSender({ store, fetch: fetchStub as unknown as typeof fetch, onBatch: (b) => batches.push(b.sentAgain) })
+    sender.trigger()
+    await settle()
+
+    restore = 'r2'
+    const next = await store.record(tap())
+    sender.trigger()
+    await settle()
+
+    expect(received).toEqual([old, [next.id], old])
+    expect(batches).toEqual([0, 2, 0])
+    expect(await store.counts()).toEqual({ saved: 0, confirmed: 3, rejected: 0 })
+  })
+
   // Basic path: everything open goes out in one request, without the local status field.
   it('sends all pending events in one request and confirms them', async () => {
     const server = okServer()

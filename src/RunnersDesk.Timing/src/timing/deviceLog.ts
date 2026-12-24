@@ -18,6 +18,7 @@ export type LogCode =
   | 'upload.done'
   | 'upload.failed'
   | 'upload.rejected'
+  | 'upload.again'
   | 'clock.synced'
   | 'clock.jumped'
   | 'storage.failed'

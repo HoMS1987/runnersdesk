@@ -299,8 +299,9 @@ function noteNetwork(): void {
 }
 
 /** Notes uploaded taps and refusals. Clock samples go out every 10 s and would push everything else out. */
-function noteBatch({ storedTaps, rejected, label }: BatchResult): void {
+function noteBatch({ storedTaps, rejected, label, sentAgain }: BatchResult): void {
   onLabel(label)
+  if (sentAgain > 0) log.add('upload.again', `${sentAgain} events, the server restored a backup`)
   if (storedTaps.length > 0) log.add('upload.done', storedTaps.map((seq) => `#${seq}`).join(' '))
   for (const r of rejected) log.add('upload.rejected', `${r.type} #${r.seq}: ${r.reason}`)
 }

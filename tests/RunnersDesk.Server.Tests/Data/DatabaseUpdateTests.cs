@@ -1,3 +1,4 @@
+using System.IO.Compression;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
@@ -55,7 +56,14 @@ public sealed class DatabaseUpdateTests : IDisposable
 
         Start();
 
-        await using var copy = Open(Backups.Should().ContainSingle().Which);
+        var unpacked = Path.Combine(_directory, "unpacked.db");
+        await using (var backup = new GZipStream(File.OpenRead(Backups.Should().ContainSingle().Which), CompressionMode.Decompress))
+        await using (var target = File.Create(unpacked))
+        {
+            await backup.CopyToAsync(target, Token);
+        }
+
+        await using var copy = Open(unpacked);
         (await copy.Database.GetAppliedMigrationsAsync(Token)).Should().Equal(FirstMigration);
         (await copy.Events.SingleAsync(Token)).Seq.Should().Be(7);
         await using var updated = Open(DatabaseFile);
@@ -63,7 +71,7 @@ public sealed class DatabaseUpdateTests : IDisposable
         (await updated.Events.SingleAsync(Token)).Seq.Should().Be(7);
     }
 
-    // Otherwise every start on the race day would leave another file with personal data.
+    // The copy before an update is not needed; the regular backup is a matter of BackupTests.
     [Fact]
     public void Start_NothingToUpdate_MakesNoCopy()
     {

@@ -80,6 +80,37 @@ public sealed partial class TimingBrowserTests(BrowserFixture browser) : IClassF
     /// <summary>The big "Zeit" button; the exact name keeps it apart from any other text containing the word.</summary>
     private static ILocator TapButton(IPage page) => page.GetByRole(AriaRole.Button, new() { Name = "Zeit", Exact = true });
 
+    // A confirmed time is never sent again on its own. After an older state was restored it is only on the phone, so the
+    // phone has to notice; twice the same backup must work as well. The second phone keeps its access meanwhile.
+    [Fact]
+    public async Task RestoredBackup_PhoneSendsWhatIsMissingAgain()
+    {
+        var (server, _) = await StartServerAsync();
+        var page = await OpenPhoneAsync(await NewContextAsync(), server);
+        var other = await OpenPhoneAsync(await NewContextAsync(), server);
+        await TapButton(page).ClickAsync();
+        await TapButton(other).ClickAsync();
+        await TimingApi.WaitForTapsAsync(server, 2);
+        var backup = await TimingApi.BackUpAsync(server);
+        await TapButton(page).ClickAsync();
+        await TapButton(page).ClickAsync();
+        await TimingApi.WaitForTapsAsync(server, 4);
+        await Expect(Entries(page, "übertragen")).ToHaveCountAsync(3);
+
+        for (var i = 0; i < 2; i++)
+        {
+            await TimingApi.RestoreAsync(server, backup);
+
+            // Nobody touches the phone: its next clock measurement brings the news.
+            var taps = (await TimingApi.WaitForTapsAsync(server, 4)).Taps;
+            taps.Select(t => (t.DeviceId, t.Seq)).Should().OnlyHaveUniqueItems();
+            await Expect(Entries(page, "übertragen")).ToHaveCountAsync(3);
+        }
+
+        await TapButton(other).ClickAsync();
+        await TimingApi.WaitForTapsAsync(server, 5);
+    }
+
     /// <summary>The list entries of the phone with the given status word.</summary>
     private static ILocator Entries(IPage page, string status) => page.Locator("li").Filter(new() { HasText = status });
 
