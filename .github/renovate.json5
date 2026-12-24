@@ -25,6 +25,8 @@
         '@microsoft/signalr',
         'dotnet-ef',
         'Serilog.Extensions.Logging',
+        // Its major version follows Entity Framework Core.
+        'Npgsql.EntityFrameworkCore.PostgreSQL',
       ],
       allowedVersions: '!/^\\d*[13579]\\./',
     },
@@ -33,6 +35,14 @@
       matchManagers: ['github-actions'],
       matchDepNames: ['dotnet-sdk'],
       allowedVersions: '!/^\\d*[13579]\\./',
+    },
+    {
+      // global.json names the oldest SDK that can build the project, not the one in use; newer ones are accepted. Raising it
+      // would only lock out computers with an older SDK.
+      description: 'Leave the minimum SDK in global.json alone',
+      matchManagers: ['nuget'],
+      matchFileNames: ['global.json'],
+      enabled: false,
     },
     {
       // vue-tsc 3.4.4 does not start with TypeScript 7: the package no longer exports lib/tsc. Remove this rule once
