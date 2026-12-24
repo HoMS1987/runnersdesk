@@ -23,7 +23,7 @@ const lines = computed(() => {
 })
 const today = d(Date.now(), 'date')
 
-/** Asks for a new key. One that was shown before without being confirmed is worthless. */
+/** Asks for the key. The server gives the same one to everybody in the club until somebody confirms it. */
 async function load(): Promise<void> {
   problem.value = ''
   try {
@@ -59,7 +59,8 @@ async function confirm(): Promise<void> {
   try {
     const response = await send('PUT', '/api/recovery-key', { lastCharacters: typed.value })
     if (response.status === 422) problem.value = 'wrong'
-    else if (!response.ok) throw new Error(`HTTP ${response.status}`)
+    // 409: somebody else has just confirmed the same key.
+    else if (!response.ok && response.status !== 409) throw new Error(`HTTP ${response.status}`)
     else await reload()
   } catch {
     problem.value = 'failed'
@@ -81,7 +82,7 @@ async function confirm(): Promise<void> {
         <button type="button" class="primary icon" @click="print"><AppIcon name="print" :size="18" />{{ t('recovery.print') }}</button>
         <button type="button" @click="save">{{ t('recovery.save') }}</button>
       </div>
-      <form @submit.prevent="confirm">
+      <form class="stacked" @submit.prevent="confirm">
         <label for="last">{{ t('recovery.last') }}</label>
         <div class="check">
           <input id="last" v-model="typed" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="12" aria-describedby="last-hint" required />

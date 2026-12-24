@@ -2,3 +2,5 @@
 *.cmd text eol=crlf
 # Shell scripts need LF, also in a Windows checkout.
 *.sh text eol=lf
+# Becomes part of the interface as it is, which has to be the same on every computer.
+src/RunnersDesk.Admin/src/common-passwords.txt text eol=lf

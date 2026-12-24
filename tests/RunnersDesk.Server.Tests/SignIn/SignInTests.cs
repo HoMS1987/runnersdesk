@@ -372,11 +372,9 @@ public abstract class SignInTests : IAsyncLifetime
     {
         using var laptop = await _server.CreateClient().SetUpClubAsync();
         (await ConfirmAsync(laptop, "12345")).Should().Be(HttpStatusCode.Conflict, "none was shown yet");
-        var lost = await CreateRecoveryKeyAsync(laptop);
         var key = await CreateRecoveryKeyAsync(laptop);
-        key.Should().NotBe(lost);
 
-        (await ConfirmAsync(laptop, LastOf(lost))).Should().Be(HttpStatusCode.UnprocessableEntity);
+        (await ConfirmAsync(laptop, LastOf(RecoveryKey.Create().ToString()))).Should().Be(HttpStatusCode.UnprocessableEntity);
         (await ConfirmAsync(laptop, "")).Should().Be(HttpStatusCode.UnprocessableEntity);
         (await ViewAsync(laptop)).NeedsRecoveryKey.Should().BeTrue();
         // As people type it: small letters and spaces.
@@ -384,7 +382,38 @@ public abstract class SignInTests : IAsyncLifetime
 
         (await ViewAsync(laptop)).NeedsRecoveryKey.Should().BeFalse();
         (await OpensAsync(key)).Should().BeTrue();
-        (await OpensAsync(lost)).Should().BeFalse();
+    }
+
+    // Two people can have the page open, or one person two tabs. If each saw another key, a sheet that was printed and filed
+    // could be worthless without anybody noticing.
+    [Fact]
+    public async Task RecoveryKey_IsTheSameEverywhereUntilItIsConfirmed()
+    {
+        using var laptop = await _server.CreateClient().SetUpClubAsync();
+        using var tablet = _server.CreateClient().From(Tablet);
+        await tablet.SignInAsync();
+        var key = await CreateRecoveryKeyAsync(laptop);
+
+        (await CreateRecoveryKeyAsync(laptop)).Should().Be(key, "a second tab");
+        (await CreateRecoveryKeyAsync(tablet)).Should().Be(key, "a second computer");
+        (await ConfirmAsync(laptop, LastOf(key))).Should().Be(HttpStatusCode.NoContent);
+        (await ConfirmAsync(tablet, LastOf(key))).Should().Be(HttpStatusCode.Conflict, "it is done");
+
+        (await OpensAsync(key)).Should().BeTrue();
+        (await CreateRecoveryKeyAsync(tablet)).Should().NotBe(key);
+    }
+
+    // A key nobody confirmed must not wait in memory for whoever signs in next.
+    [Fact]
+    public async Task RecoveryKey_ThatWasNotConfirmed_IsForgottenWithTheLastSession()
+    {
+        using var laptop = await _server.CreateClient().SetUpClubAsync();
+        var key = await CreateRecoveryKeyAsync(laptop);
+        using var locking = await laptop.DeleteAsync(new Uri("/api/session", UriKind.Relative), Token);
+        await laptop.SignInAsync();
+
+        (await ConfirmAsync(laptop, LastOf(key))).Should().Be(HttpStatusCode.Conflict);
+        (await CreateRecoveryKeyAsync(laptop)).Should().NotBe(key);
     }
 
     // The key has neither O nor I nor L, because they look like digits on paper.
@@ -395,13 +424,13 @@ public abstract class SignInTests : IAsyncLifetime
     public async Task RecoveryKey_AcceptsLettersThatLookLikeDigits(char printed, char typed)
     {
         using var laptop = await _server.CreateClient().SetUpClubAsync();
-        string last;
-        do
+        // One key in seven ends with such a digit. Only a confirmed key makes room for another.
+        var last = LastOf(await CreateRecoveryKeyAsync(laptop));
+        while (!last.Contains(printed))
         {
-            // One key in seven ends with such a digit.
+            await ConfirmAsync(laptop, last);
             last = LastOf(await CreateRecoveryKeyAsync(laptop));
         }
-        while (!last.Contains(printed));
 
         (await ConfirmAsync(laptop, last.Replace(printed, typed))).Should().Be(HttpStatusCode.NoContent);
     }
@@ -449,6 +478,19 @@ public abstract class SignInTests : IAsyncLifetime
         rows.Should().Contain("Alex");
         rows.Should().NotContainAny(secrets);
         _factory.ReadLog().Should().Contain("A sign-in from").And.NotContainAny(secrets).And.NotContain("Alex");
+    }
+
+    [Fact]
+    public async Task SignIn_NotesWhenItWas()
+    {
+        using var laptop = await _server.CreateClient().SetUpClubAsync();
+        _clock.Advance(TimeSpan.FromHours(1));
+
+        await laptop.SignInAsync();
+
+        using var scope = _server.Services.CreateScope();
+        var user = await scope.ServiceProvider.GetRequiredService<RunnersDeskDbContext>().Users.IgnoreQueryFilters().SingleAsync(Token);
+        user.LastSignInAt.Should().Be(_clock.GetUtcNow().ToUnixTimeMilliseconds());
     }
 
     // The clubs' own rows must stay apart, also for the tables of the sign-in.

@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { rate } from './strength'
 
 // The display has to be honest where people usually fool themselves: words with a digit, names, keyboard rows, dates.
@@ -18,6 +18,15 @@ describe('rate', () => {
     ['kX9#mP2$vLq8', 4],
   ] as const)('rates „%s“ with %i', (password, expected) => {
     expect(rate(password, [])).toBe(expected)
+  })
+
+  // Git writes the list with other line ends there, unless told otherwise.
+  it('knows the common passwords also in a Windows checkout', async () => {
+    vi.resetModules()
+    vi.doMock('./common-passwords.txt?raw', () => ({ default: 'passwort1\r\nhandball\r\n' }))
+    const windows = await import('./strength')
+
+    expect(windows.rate('Passwort1', [])).toBeLessThanOrEqual(1)
   })
 
   it('takes the names for easy to guess, also with capital letters', () => {

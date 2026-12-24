@@ -6,8 +6,8 @@ export type Right = 'ManageDevices' | 'SeeBackups' | 'ManageBackups'
 
 /** Answer of GET /api/session. */
 export interface SessionView {
-  /** NewClub = nothing is set up; SignedOut = unknown browser; Locked = times without names; SignedIn = everything allowed. */
-  state: 'NewClub' | 'SignedOut' | 'Locked' | 'SignedIn'
+  /** NewClub = nothing is set up; Damaged = nobody can sign in, a backup has to be restored; SignedOut = unknown browser; Locked = times without names; SignedIn = everything allowed. */
+  state: 'NewClub' | 'Damaged' | 'SignedOut' | 'Locked' | 'SignedIn'
   /** Name of the club; null before the setup. */
   club: string | null
   /** Name of the person who is signed in. */
@@ -24,7 +24,7 @@ export interface SessionView {
   minimumPasswordLength: number
   /** Others in the network could read a password that is typed now. */
   passwordIsExposed: boolean
-  /** A backup can be restored without signing in, because there are no data yet. */
+  /** A backup can be restored without signing in: there are no data yet, or they are damaged and this is the laptop itself. */
   canRestore: boolean
 }
 

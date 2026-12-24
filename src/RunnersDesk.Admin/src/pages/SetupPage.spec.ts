@@ -198,6 +198,8 @@ describe('RecoveryKeyPage', () => {
 
   it.each([
     [204, null, 1],
+    // Somebody else has confirmed the same key on another computer.
+    [409, null, 1],
     [422, 'Das sind nicht die letzten fünf Zeichen.', 0],
     [500, 'Das hat nicht geklappt.', 1],
   ])('goes on only after the last characters were right (%i)', async (status, text, reloads) => {
@@ -211,6 +213,7 @@ describe('RecoveryKeyPage', () => {
 
     expect(JSON.parse(fetched.mock.calls[0][1].body as string)).toEqual({ lastCharacters: '5sa8k' })
     if (text) expect(page.get('[role="alert"]').text()).toContain(text)
+    else expect(page.find('[role="alert"]').exists()).toBe(false)
     expect(reload).toHaveBeenCalledTimes(reloads)
     // The same key stays, so that nobody has to print again after a typing error.
     expect(page.get('.key').text()).toContain('7KQ2')

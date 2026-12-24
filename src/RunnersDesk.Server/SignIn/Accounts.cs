@@ -1,5 +1,7 @@
 using System.Security.Cryptography;
+using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
+using RunnersDesk.Server.Backup;
 using RunnersDesk.Server.Data;
 using RunnersDesk.Server.Encryption;
 
@@ -30,12 +32,41 @@ internal sealed class Accounts(
     public Task<bool> HasClubAsync(CancellationToken cancellationToken) => db.Clubs.AnyAsync(cancellationToken);
 
     /// <summary>Whether there is anything a restored backup would replace.</summary>
-    /// <remarks>Without a club there can still be devices and times, from a version without a sign-in.</remarks>
+    /// <remarks>Without a club there can still be devices and times, from a version without a sign-in. A damaged database counts as
+    /// data, because something was there.</remarks>
     /// <param name="cancellationToken">Cancels the request.</param>
-    public async Task<bool> HasDataAsync(CancellationToken cancellationToken) =>
-        await HasClubAsync(cancellationToken).ConfigureAwait(false)
-        || await db.Devices.AnyAsync(cancellationToken).ConfigureAwait(false)
-        || await db.Events.AnyAsync(cancellationToken).ConfigureAwait(false);
+    public async Task<bool> HasDataAsync(CancellationToken cancellationToken)
+    {
+        try
+        {
+            return await HasClubAsync(cancellationToken).ConfigureAwait(false)
+                || await db.Devices.AnyAsync(cancellationToken).ConfigureAwait(false)
+                || await db.Events.AnyAsync(cancellationToken).ConfigureAwait(false);
+        }
+        catch (SqliteException e) when (SqliteFiles.IsDamage(e))
+        {
+            return true;
+        }
+    }
+
+    /// <summary>Whether nobody can sign in because the database is damaged.</summary>
+    /// <remarks>Reads the tables completely, because the damage can be anywhere in them. They have a few rows per person.</remarks>
+    /// <param name="cancellationToken">Cancels the request.</param>
+    public async Task<bool> AreDamagedAsync(CancellationToken cancellationToken)
+    {
+        try
+        {
+            await db.Clubs.AsNoTracking().LoadAsync(cancellationToken).ConfigureAwait(false);
+            await db.Users.IgnoreQueryFilters([RunnersDeskDbContext.ClubFilter]).AsNoTracking().LoadAsync(cancellationToken).ConfigureAwait(false);
+            await db.KeyEnvelopes.IgnoreQueryFilters([RunnersDeskDbContext.ClubFilter]).AsNoTracking().LoadAsync(cancellationToken).ConfigureAwait(false);
+            await db.KnownBrowsers.IgnoreQueryFilters([RunnersDeskDbContext.ClubFilter]).AsNoTracking().LoadAsync(cancellationToken).ConfigureAwait(false);
+            return false;
+        }
+        catch (SqliteException e) when (SqliteFiles.IsDamage(e))
+        {
+            return true;
+        }
+    }
 
     /// <summary>The club, and whether it has only one user, who then need not type a name; null before the setup.</summary>
     /// <param name="cancellationToken">Cancels the request.</param>
@@ -138,8 +169,8 @@ internal sealed class Accounts(
             return null;
         }
 
+        // Saved by RememberBrowserAsync. Saving here could fail while nobody owns the open key yet, and it would stay in memory.
         user.LastSignInAt = Now;
-        await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
         return (club, user, key);
     }
 
@@ -170,15 +201,23 @@ internal sealed class Accounts(
     /// <summary>Whether somebody has signed in on the browser before.</summary>
     /// <param name="key">The key from the cookie.</param>
     /// <param name="cancellationToken">Cancels the request.</param>
-    public Task<bool> IsKnownBrowserAsync(string key, CancellationToken cancellationToken)
+    public async Task<bool> IsKnownBrowserAsync(string key, CancellationToken cancellationToken)
     {
         var (hash, oldest) = (Sessions.Hash(key), OldestSignIn);
-        // Asked before a club is chosen; the key is random and belongs to one club only.
-        return db.KnownBrowsers.IgnoreQueryFilters([RunnersDeskDbContext.ClubFilter])
-            .AnyAsync(b => b.KeyHash == hash && b.SignedInAt >= oldest, cancellationToken);
+        try
+        {
+            // Asked before a club is chosen; the key is random and belongs to one club only.
+            return await db.KnownBrowsers.IgnoreQueryFilters([RunnersDeskDbContext.ClubFilter])
+                .AnyAsync(b => b.KeyHash == hash && b.SignedInAt >= oldest, cancellationToken).ConfigureAwait(false);
+        }
+        catch (SqliteException e) when (SqliteFiles.IsDamage(e))
+        {
+            // Otherwise the page could not even say that the database is damaged.
+            return false;
+        }
     }
 
-    /// <summary>Remembers the browser somebody has signed in on.</summary>
+    /// <summary>Remembers the browser somebody has signed in on, and saves when that was.</summary>
     /// <param name="key">The key the browser has already, if any.</param>
     /// <param name="cancellationToken">Cancels the request.</param>
     /// <returns>The new key for the cookie.</returns>

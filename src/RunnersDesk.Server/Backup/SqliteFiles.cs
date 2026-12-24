@@ -23,6 +23,9 @@ internal enum RestoreResult
 
     /// <summary>The database was in use all the time or is just being restored. Nothing was changed.</summary>
     Busy,
+
+    /// <summary>Whoever sent the backup may no longer restore it. Nothing was changed.</summary>
+    NotAllowed,
 }
 
 /// <summary>Copying and checking SQLite files.</summary>
@@ -31,6 +34,10 @@ internal static class SqliteFiles
     // SQLITE_CORRUPT and SQLITE_NOTADB, https://www.sqlite.org/rescode.html
     private const int Corrupt = 11;
     private const int NotADatabase = 26;
+
+    /// <summary>Whether an error means that the file is damaged, and not only busy or out of reach.</summary>
+    /// <param name="error">The error of SQLite.</param>
+    public static bool IsDamage(SqliteException error) => error.SqliteErrorCode is Corrupt or NotADatabase;
 
     /// <summary>Writes the current content of a database to a new file, also while the database is in use.</summary>
     /// <param name="database">The database.</param>
@@ -52,7 +59,7 @@ internal static class SqliteFiles
                 command.ExecuteNonQuery();
             }
         }
-        catch (SqliteException e) when (e.SqliteErrorCode is Corrupt or NotADatabase)
+        catch (SqliteException e) when (IsDamage(e))
         {
             throw new DatabaseDamagedException("The database is damaged.", e);
         }
@@ -81,7 +88,7 @@ internal static class SqliteFiles
             using var broken = links.ExecuteReader();
             return !broken.Read();
         }
-        catch (SqliteException e) when (e.SqliteErrorCode is Corrupt or NotADatabase)
+        catch (SqliteException e) when (IsDamage(e))
         {
             return false;
         }
@@ -99,9 +106,7 @@ internal static class SqliteFiles
     /// either the old or the new database, never something in between.</remarks>
     public static async Task<RestoreResult> PrepareAsync(string file, Installation? fallback, CancellationToken cancellationToken)
     {
-        // The migration opens and closes the file several times; pooling would keep it locked.
-        var options = new DbContextOptionsBuilder<RunnersDeskDbContext>().UseSqlite(ConnectionString(file, SqliteOpenMode.ReadWrite));
-        var db = new RunnersDeskDbContext(options.Options, new CurrentClub());
+        var db = OpenContext(file, new CurrentClub());
         await using (db.ConfigureAwait(false))
         {
             var applied = (await db.Database.GetAppliedMigrationsAsync(cancellationToken).ConfigureAwait(false)).ToList();
@@ -132,6 +137,49 @@ internal static class SqliteFiles
         return RestoreResult.Done;
     }
 
+    /// <summary>Copies the club and its people into a prepared backup that has none, because it is from before the sign-in.</summary>
+    /// <remarks>Without a club, whoever opens the page first could set one up and take over the installation. If the current
+    /// database is too damaged for that, the times count more, and the club has to be set up again.</remarks>
+    /// <param name="database">The current database.</param>
+    /// <param name="file">The backup that takes its place.</param>
+    public static async Task KeepPeopleAsync(string database, string file)
+    {
+        var currentClub = new CurrentClub();
+        var target = OpenContext(file, currentClub);
+        await using (target.ConfigureAwait(false))
+        {
+            if (await target.Clubs.AnyAsync().ConfigureAwait(false))
+            {
+                return;
+            }
+
+            var source = OpenContext(database, currentClub);
+            await using (source.ConfigureAwait(false))
+            {
+                try
+                {
+                    // One club per installation for now, see Accounts.
+                    if (await source.Clubs.AsNoTracking().FirstOrDefaultAsync().ConfigureAwait(false) is not { } club)
+                    {
+                        return;
+                    }
+
+                    currentClub.ClubId = club.Id;
+                    target.Add(club);
+                    target.AddRange(await source.Users.AsNoTracking().ToListAsync().ConfigureAwait(false));
+                    target.AddRange(await source.KeyEnvelopes.AsNoTracking().ToListAsync().ConfigureAwait(false));
+                    target.AddRange(await source.KnownBrowsers.AsNoTracking().ToListAsync().ConfigureAwait(false));
+                }
+                catch (SqliteException e) when (IsDamage(e))
+                {
+                    return;
+                }
+            }
+
+            await target.SaveChangesAsync().ConfigureAwait(false);
+        }
+    }
+
     /// <summary>Moves everything from the write-ahead log into the database file, which removes the log.</summary>
     /// <remarks>A log left behind would be applied to the file that takes its place
     /// (https://www.sqlite.org/howtocorrupt.html, section 1.4).</remarks>
@@ -145,6 +193,10 @@ internal static class SqliteFiles
 
     /// <summary>The files SQLite keeps next to a database in use.</summary>
     public static IEnumerable<string> SideFiles(string database) => [database + "-wal", database + "-shm"];
+
+    // Without pooling, which would keep the file locked after its last use.
+    private static RunnersDeskDbContext OpenContext(string file, CurrentClub club) =>
+        new(new DbContextOptionsBuilder<RunnersDeskDbContext>().UseSqlite(ConnectionString(file, SqliteOpenMode.ReadWrite)).Options, club);
 
     private static SqliteConnection Open(string file, SqliteOpenMode mode)
     {

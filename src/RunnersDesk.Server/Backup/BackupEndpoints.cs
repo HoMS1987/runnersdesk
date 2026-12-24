@@ -124,7 +124,7 @@ internal static class BackupEndpoints
                     : files is [var newest, ..] && newest.CreatedAt > copy.BackupFrom && time.GetUtcNow() - copy.At > CopyInterval,
                 atServer,
                 atServer ? drives.Find() : []);
-        }).AllowSignedIn(Right.SeeBackups);
+        }).AllowSignedIn(Right.SeeBackups, Exemption.Damaged);
 
         // The current state in any case: whoever asks for a backup wants to see one from now.
         app.MapPost(Prefix, (HttpContext http, ILogger<Backups> logger, CancellationToken ct) =>
@@ -152,20 +152,20 @@ internal static class BackupEndpoints
 
             await using (file.ConfigureAwait(false))
             {
-                return await RestoreAsync(backups, file, sessions, hub, logger, ct).ConfigureAwait(false);
+                return await RestoreAsync(backups, file, http, sessions, hub, logger, ct).ConfigureAwait(false);
             }
-        }).AllowSignedIn(Right.ManageBackups);
+        }).AllowSignedIn(Right.ManageBackups, Exemption.Damaged);
 
         // PUT, so that a page from elsewhere cannot send it without the browser asking the server first.
         app.MapPut(Prefix + "/restore", async (
             HttpContext http, Sessions sessions, IHubContext<TimingHub> hub, ILogger<Backups> logger, CancellationToken ct) =>
             http.RequestServices.GetService<Backups>() is { } backups
-                ? await RestoreAsync(backups, http.Request.Body, sessions, hub, logger, ct).ConfigureAwait(false)
+                ? await RestoreAsync(backups, http.Request.Body, http, sessions, hub, logger, ct).ConfigureAwait(false)
                 : Results.NotFound())
             // A backup can be larger than the 30 MB a request may have otherwise.
             .WithMetadata(new DisableRequestSizeLimitAttribute())
             // A new laptop starts with the backup of the old one.
-            .AllowSignedIn(Right.ManageBackups, orNoData: true);
+            .AllowSignedIn(Right.ManageBackups, Exemption.NoData | Exemption.Damaged);
     }
 
     private static void MapLimits(WebApplication app, ResilientTomlConfigurationProvider settingsFile)
@@ -255,17 +255,23 @@ internal static class BackupEndpoints
     }
 
     private static async Task<IResult> RestoreAsync(
-        Backups backups, Stream file, Sessions sessions, IHubContext<TimingHub> hub, ILogger logger, CancellationToken cancellationToken)
+        Backups backups, Stream file, HttpContext http, Sessions sessions, IHubContext<TimingHub> hub, ILogger logger,
+        CancellationToken cancellationToken)
     {
         RestoreResult result;
         try
         {
-            result = await backups.RestoreAsync(file, cancellationToken).ConfigureAwait(false);
+            result = await backups.RestoreAsync(file, () => Access.IsStillAllowedAsync(http), cancellationToken).ConfigureAwait(false);
         }
         catch (Exception e) when (e is not OperationCanceledException)
         {
             BackupLog.RestoreFailed(logger, e);
             return Results.StatusCode(StatusCodes.Status500InternalServerError);
+        }
+
+        if (result == RestoreResult.NotAllowed)
+        {
+            return Results.Unauthorized();
         }
 
         if (result != RestoreResult.Done)

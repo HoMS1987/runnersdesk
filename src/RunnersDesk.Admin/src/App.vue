@@ -1,10 +1,11 @@
 <script setup lang="ts">
-/** Decides what this browser gets to see: setting up the club, signing in, or the interface with its frame. */
+/** Decides what this browser gets to see: setting up the club, signing in, restoring a damaged database, or the interface with its frame. */
 import { computed, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
 import AppFrame from './AppFrame.vue'
 import EntryCard from './EntryCard.vue'
+import DamagedPage from './pages/DamagedPage.vue'
 import RecoveryKeyPage from './pages/RecoveryKeyPage.vue'
 import SetupPage from './pages/SetupPage.vue'
 import SignInPage from './pages/SignInPage.vue'
@@ -24,6 +25,7 @@ const { session, failed, notice } = provideSession()
 /** The page before the interface; null for the interface itself. */
 const entry = computed(() => {
   if (session.value?.state === 'NewClub') return 'setup'
+  if (session.value?.state === 'Damaged') return 'damaged'
   if (session.value?.state === 'SignedOut') return 'signIn'
   return session.value?.needsRecoveryKey ? 'recovery' : null
 })
@@ -43,6 +45,7 @@ watch(
     <p v-if="failed" role="alert">{{ t('status.retrying') }}</p>
   </EntryCard>
   <SetupPage v-else-if="entry === 'setup'" />
+  <DamagedPage v-else-if="entry === 'damaged'" />
   <SignInPage v-else-if="entry === 'signIn'" />
   <RecoveryKeyPage v-else-if="entry === 'recovery'" />
   <AppFrame v-else :connect="connect" />

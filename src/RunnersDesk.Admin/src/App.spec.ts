@@ -31,7 +31,7 @@ function session(over: Record<string, unknown> = {}) {
 }
 
 /** The browser after locking or for a stranger. */
-const without = (state: 'Locked' | 'SignedOut' | 'NewClub', over: Record<string, unknown> = {}) => session({ state, user: null, tasks: [], rights: [], ...over })
+const without = (state: 'Locked' | 'SignedOut' | 'NewClub' | 'Damaged', over: Record<string, unknown> = {}) => session({ state, user: null, tasks: [], rights: [], ...over })
 
 /** What the server says about this browser from now on; the tests change it. */
 let current = session()
@@ -394,6 +394,17 @@ describe('App, signing in', () => {
 
     expect(app.get('[role="alert"]').text()).toContain(text)
     expect(app.get('button[type="submit"]').attributes('disabled')).toBeUndefined()
+  })
+
+  it('shows only the way to a backup while the database is damaged', async () => {
+    current = without('Damaged', { club: null, canRestore: true })
+    stubServer()
+
+    const { app } = await open('/timing')
+
+    expect(app.get('h1').text()).toBe('Die Daten sind beschädigt')
+    expect(document.title).toContain('Die Daten sind beschädigt')
+    expect(app.find('nav').exists()).toBe(false)
   })
 
   it.each(['SignedOut', 'NewClub'] as const)('warns on a connection others can read (%s)', async (state) => {

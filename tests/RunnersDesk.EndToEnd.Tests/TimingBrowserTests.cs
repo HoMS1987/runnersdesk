@@ -681,7 +681,10 @@ public sealed partial class TimingBrowserTests(BrowserFixture browser) : IClassF
         await Expect(second.Locator(".device")).ToHaveTextAsync("Gerät 2");
         var firstEntry = laptop.Locator(".devices li").Filter(new() { HasText = "Gerät 1" });
         await firstEntry.GetByRole(AriaRole.Button, new() { Name = "Umbenennen" }).ClickAsync();
-        await laptop.GetByRole(AriaRole.Textbox, new() { Name = "Name des Geräts" }).FillAsync("Ziel links");
+        var nameField = laptop.GetByRole(AriaRole.Textbox, new() { Name = "Name des Geräts" });
+        var save = await laptop.GetByRole(AriaRole.Button, new() { Name = "Speichern" }).BoundingBoxAsync();
+        save!.Y.Should().BeLessThan((await nameField.BoundingBoxAsync())!.Y + 20, "the buttons stand beside the field and not below it");
+        await nameField.FillAsync("Ziel links");
         await laptop.Keyboard.PressAsync("Enter");
         await Expect(first.Locator(".device")).ToHaveTextAsync("Ziel links");
         await TapButton(first).ClickAsync();

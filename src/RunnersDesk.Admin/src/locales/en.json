@@ -61,6 +61,9 @@
     },
     "recovery": {
       "title": "Emergency key"
+    },
+    "damaged": {
+      "title": "The data are damaged"
     }
   },
   "overview": {
@@ -134,12 +137,12 @@
       "lost": "What was changed after it will no longer be visible. The current state is backed up first, so you can go back.",
       "devices": "Devices send times taken after it once more by themselves. Devices connected only after it have to scan the QR code again.",
       "cancel": "Cancel",
-      "users": "Afterwards you sign in again. The users and passwords of the day of the backup apply."
+      "users": "Afterwards you sign in again. The users and passwords of the day of the backup apply. If there were none yet, the current ones stay."
     },
     "done": {
       "backup": "Backed up and checked.",
       "copy": "Copied to {drive} and checked. Keep the drive away from the computer.",
-      "restore": "“{name}” has been restored. The passwords of the day of the backup apply.",
+      "restore": "“{name}” has been restored. Please sign in again.",
       "restoreHere": "“{name}” has been restored. Sign in with a password of the day of the backup."
     },
     "failed": {
@@ -284,6 +287,12 @@
       "Common": "This password is used very often or is your name. Please choose another one."
     }
   },
+  "damaged": {
+    "lead": "RunnersDesk can no longer read its data, for example after a power cut. Restore a backup, preferably the newest one.",
+    "phones": "Devices send times taken after that again by themselves. The damaged data are kept.",
+    "choose": "Restore state from",
+    "elsewhere": "This only works directly at the computer RunnersDesk runs on. On a server its operator does it."
+  },
   "recovery": {
     "lead": "If nobody knows a password any more, this is the only way to the names. Keep it with the papers of the club, not at the computer.",
     "print": "Print",
@@ -292,7 +301,7 @@
     "lastHint": "This proves that the key is on paper.",
     "done": "Done",
     "retry": "Try again",
-    "wrong": "Those are not the last five characters. Please look at the printed sheet. It only counts while this page is open.",
+    "wrong": "Those are not the last five characters. Please look at the newest printed sheet.",
     "failed": "That did not work. Please try again.",
     "loadFailed": "The key could not be created.",
     "fileName": "runnersdesk-emergency-key.txt",

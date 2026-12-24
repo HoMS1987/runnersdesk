@@ -5,9 +5,23 @@ namespace RunnersDesk.Server.SignIn;
 
 /// <summary>Who may use an endpoint. Every endpoint needs one; without it nobody gets in.</summary>
 /// <param name="Audience">Who gets in.</param>
-/// <param name="Right">The right a signed-in person needs; only with <see cref="Audience.SignedIn"/> and
-/// <see cref="Audience.SignedInOrNoData"/>.</param>
-internal sealed record AccessRule(Audience Audience, Right? Right = null);
+/// <param name="Right">The right a signed-in person needs; only with <see cref="Audience.SignedIn"/>.</param>
+/// <param name="Exemption">When a sign-in is not needed; only with <see cref="Audience.SignedIn"/>.</param>
+internal sealed record AccessRule(Audience Audience, Right? Right = null, Exemption Exemption = Exemption.None);
+
+/// <summary>Situations in which nobody can sign in, but a backup has to be restored.</summary>
+[Flags]
+internal enum Exemption
+{
+    /// <summary>A sign-in is always needed.</summary>
+    None = 0,
+
+    /// <summary>There are no data at all: a new computer gets the backup of the old one.</summary>
+    NoData = 1,
+
+    /// <summary>The database is damaged. Only at the laptop itself, where the files could be exchanged by hand as well.</summary>
+    Damaged = 2,
+}
 
 /// <summary>Groups of visitors, each with more trust than the one before.</summary>
 internal enum Audience
@@ -22,10 +36,7 @@ internal enum Audience
     /// <summary>Browsers somebody has signed in on before, and the laptop itself: whatever timing needs, but no names (A-113).</summary>
     KnownBrowser,
 
-    /// <summary>People who are signed in and have the right, and everyone as long as there are no data at all.</summary>
-    SignedInOrNoData,
-
-    /// <summary>People who are signed in and have the right.</summary>
+    /// <summary>People who are signed in and have the right; see <see cref="Exemption"/> for the way out.</summary>
     SignedIn,
 }
 
@@ -57,10 +68,20 @@ internal static class Access
     /// <summary>Lets signed-in people with a right use an endpoint.</summary>
     /// <param name="builder">The endpoint.</param>
     /// <param name="right">The right; null if being signed in is enough.</param>
-    /// <param name="orNoData">Whether everyone may use it as long as there is nothing that could get lost.</param>
-    public static T AllowSignedIn<T>(this T builder, Right? right = null, bool orNoData = false)
-        where T : IEndpointConventionBuilder =>
-        builder.With(new(orNoData ? Audience.SignedInOrNoData : Audience.SignedIn, right));
+    /// <param name="exemption">When it works without a sign-in.</param>
+    public static T AllowSignedIn<T>(this T builder, Right? right = null, Exemption exemption = Exemption.None)
+        where T : IEndpointConventionBuilder => builder.With(new(Audience.SignedIn, right, exemption));
+
+    /// <summary>
+    /// Whether a request that got in may still go on. Without a sign-in that can change while a large file arrives: the club
+    /// may have been set up by then.
+    /// </summary>
+    /// <remarks>Does not enter the database gate, because the caller has closed it.</remarks>
+    /// <param name="http">The request.</param>
+    public static async Task<bool> IsStillAllowedAsync(HttpContext http) =>
+        http.RequestServices.GetRequiredService<Visitor>().Session is not null
+        || await IsExemptAsync(http, http.GetEndpoint()!.Metadata.GetRequiredMetadata<AccessRule>().Exemption, http.RequestServices.GetRequiredService<Accounts>())
+            .ConfigureAwait(false);
 
     /// <summary>Finds out who sent a request and refuses it if the endpoint is not for that visitor.</summary>
     /// <remarks>
@@ -101,8 +122,8 @@ internal static class Access
         {
             Audience.Everyone => true,
             Audience.KnownBrowser => visitor.IsKnown,
-            Audience.SignedIn => signedIn,
-            Audience.SignedInOrNoData => signedIn || !await HasDataAsync(http).ConfigureAwait(false),
+            Audience.SignedIn => signedIn || (rule.Exemption != Exemption.None
+                && await InDatabaseAsync(http, a => IsExemptAsync(http, rule.Exemption, a)).ConfigureAwait(false)),
             _ => false,
         };
         return allowed ? null
@@ -127,7 +148,10 @@ internal static class Access
         return visitor;
     }
 
-    private static Task<bool> HasDataAsync(HttpContext http) => InDatabaseAsync(http, a => a.HasDataAsync(http.RequestAborted));
+    private static async Task<bool> IsExemptAsync(HttpContext http, Exemption exemption, Accounts accounts) =>
+        (exemption.HasFlag(Exemption.Damaged) && http.RequestServices.GetRequiredService<ServerMode>().IsAtLaptop(http.Connection)
+            && await accounts.AreDamagedAsync(http.RequestAborted).ConfigureAwait(false))
+        || (exemption.HasFlag(Exemption.NoData) && !await accounts.HasDataAsync(http.RequestAborted).ConfigureAwait(false));
 
     private static async Task<bool> InDatabaseAsync(HttpContext http, Func<Accounts, Task<bool>> question)
     {

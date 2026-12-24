@@ -7,7 +7,7 @@ import commonPasswords from './common-passwords.txt?raw'
 /** From 0, guessed at once, to 4, out of reach. The steps of zxcvbn: 10^3, 10^6, 10^8 and 10^10 guesses. */
 export type Strength = 0 | 1 | 2 | 3 | 4
 
-const zxcvbn = new ZxcvbnFactory({ dictionary: { passwords: commonPasswords.trimEnd().split('\n') } })
+const zxcvbn = new ZxcvbnFactory({ dictionary: { passwords: commonPasswords.trimEnd().split(/\r?\n/) } })
 
 /** Guesses for one everyday word as a power of ten: people choose from about 10,000. */
 const wordExponent = 4

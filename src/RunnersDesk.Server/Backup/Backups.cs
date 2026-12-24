@@ -21,6 +21,9 @@ internal sealed class Backups(
 
     private const string Unfinished = ".partial";
 
+    // Next to the database, so that moving it into place is a single step.
+    private const string Staged = ".restore";
+
     /// <summary>How long requests in progress may take before restoring gives up.</summary>
     private static readonly TimeSpan GateTimeout = TimeSpan.FromSeconds(10);
 
@@ -104,24 +107,22 @@ internal sealed class Backups(
 
     /// <summary>Replaces the database with a backup. The current state is backed up first.</summary>
     /// <param name="source">The backup, compressed or not.</param>
+    /// <param name="isStillAllowed">Asked right before the database is replaced, while nobody else can use it. The file can take
+    /// a long time to arrive, and what was true at the start may have changed.</param>
     /// <param name="cancellationToken">Cancels it as long as nothing was changed.</param>
-    public async Task<RestoreResult> RestoreAsync(Stream source, CancellationToken cancellationToken)
+    public async Task<RestoreResult> RestoreAsync(Stream source, Func<Task<bool>> isStillAllowed, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(source);
-        // Held to the end, so that no backup is made of a database that is about to go. Taken before the gate, in the
-        // same order as in CreateAsync; the other way round both could wait for each other.
-        if (!await _lock.WaitAsync(GateTimeout, cancellationToken).ConfigureAwait(false))
-        {
-            return RestoreResult.Busy;
-        }
-
-        var staged = databaseFile + ".restore";
+        ArgumentNullException.ThrowIfNull(isStillAllowed);
+        // A name of its own, because several files can arrive at the same time.
+        var staged = $"{databaseFile}{Staged}-{Guid.NewGuid():N}";
         try
         {
+            // Without the lock: a file that arrives slowly must not stop the backups.
             var result = await StageAsync(source, staged, cancellationToken).ConfigureAwait(false);
             if (result == RestoreResult.Done)
             {
-                result = await ReplaceAsync(staged).ConfigureAwait(false);
+                result = await ReplaceAsync(staged, isStillAllowed, cancellationToken).ConfigureAwait(false);
             }
 
             if (result == RestoreResult.Done)
@@ -138,14 +139,17 @@ internal sealed class Backups(
         finally
         {
             DeleteWithSideFiles(staged);
-            _lock.Release();
         }
     }
 
     /// <summary>Removes what an interrupted run left behind. Only at startup, when nothing else is running.</summary>
     public void CleanUp()
     {
-        DeleteWithSideFiles(databaseFile + ".restore");
+        foreach (var file in Directory.EnumerateFiles(Path.GetDirectoryName(databaseFile)!, Path.GetFileName(databaseFile) + Staged + "*"))
+        {
+            File.Delete(file);
+        }
+
         if (Directory.Exists(_folder))
         {
             foreach (var file in Directory.EnumerateFiles(_folder, "*" + Unfinished))
@@ -342,8 +346,27 @@ internal sealed class Backups(
         }
     }
 
+    private async Task<RestoreResult> ReplaceAsync(string staged, Func<Task<bool>> isStillAllowed, CancellationToken cancellationToken)
+    {
+        // Held to the end, so that no backup is made of a database that is about to go. Taken before the gate, in the
+        // same order as in CreateAsync; the other way round both could wait for each other.
+        if (!await _lock.WaitAsync(GateTimeout, cancellationToken).ConfigureAwait(false))
+        {
+            return RestoreResult.Busy;
+        }
+
+        try
+        {
+            return await ReplaceLockedAsync(staged, isStillAllowed).ConfigureAwait(false);
+        }
+        finally
+        {
+            _lock.Release();
+        }
+    }
+
     // Not cancelled from here on: a closed browser window must not stop it halfway.
-    private async Task<RestoreResult> ReplaceAsync(string staged)
+    private async Task<RestoreResult> ReplaceLockedAsync(string staged, Func<Task<bool>> isStillAllowed)
     {
         using var closed = await gate.CloseAsync(GateTimeout).ConfigureAwait(false);
         if (closed is null)
@@ -351,6 +374,12 @@ internal sealed class Backups(
             return RestoreResult.Busy;
         }
 
+        if (!await isStillAllowed().ConfigureAwait(false))
+        {
+            return RestoreResult.NotAllowed;
+        }
+
+        await SqliteFiles.KeepPeopleAsync(databaseFile, staged).ConfigureAwait(false);
         return await Task.Run(() =>
         {
             try

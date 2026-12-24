@@ -212,12 +212,12 @@ dialog::backdrop {
 }
 
 /* One field below the other, as on the pages before the interface. */
-form > label {
+.stacked > label {
   display: block;
   margin: 0.9rem 0 0.3rem;
   font-weight: 650;
 }
-form > input {
+.stacked > input {
   width: 100%;
 }
 .field > input {

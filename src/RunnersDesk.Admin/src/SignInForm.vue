@@ -66,7 +66,7 @@ async function signIn(): Promise<void> {
 </script>
 
 <template>
-  <form @submit.prevent="signIn">
+  <form class="stacked" @submit.prevent="signIn">
     <p v-if="session?.passwordIsExposed" class="note">{{ t('signIn.exposed') }}</p>
     <p v-if="problem" role="alert">{{ t(`signIn.${problem}`) }}</p>
     <template v-if="session?.asksForName">

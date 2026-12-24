@@ -61,6 +61,9 @@
     },
     "recovery": {
       "title": "Schlüssel für den Notfall"
+    },
+    "damaged": {
+      "title": "Die Daten sind beschädigt"
     }
   },
   "overview": {
@@ -134,12 +137,12 @@
       "lost": "Was danach geändert wurde, ist dann nicht mehr zu sehen. Vorher wird der aktuelle Stand gesichert, du kannst also zurück.",
       "devices": "Zeiten, die danach genommen wurden, senden die Geräte von selbst noch einmal. Geräte, die erst danach verbunden wurden, müssen den QR-Code neu scannen.",
       "cancel": "Abbrechen",
-      "users": "Danach meldest du dich neu an. Es gelten die Benutzer und Passwörter vom Tag der Sicherung."
+      "users": "Danach meldest du dich neu an. Es gelten die Benutzer und Passwörter vom Tag der Sicherung. Gab es damals noch keine, bleiben die jetzigen."
     },
     "done": {
       "backup": "Gesichert und geprüft.",
       "copy": "Auf {drive} kopiert und geprüft. Bewahre den Stick getrennt vom Computer auf.",
-      "restore": "Stand „{name}“ ist wiederhergestellt. Es gelten die Passwörter vom Tag der Sicherung.",
+      "restore": "Stand „{name}“ ist wiederhergestellt. Melde dich neu an.",
       "restoreHere": "Stand „{name}“ ist wiederhergestellt. Melde dich mit einem Passwort vom Tag der Sicherung an."
     },
     "failed": {
@@ -284,6 +287,12 @@
       "Common": "Dieses Passwort wird sehr oft benutzt oder ist dein Name. Bitte wähle ein anderes."
     }
   },
+  "damaged": {
+    "lead": "RunnersDesk kann seine Daten nicht mehr lesen, zum Beispiel nach einem Stromausfall. Stelle eine Sicherung wieder her, am besten die neueste.",
+    "phones": "Zeiten, die danach genommen wurden, senden die Geräte von selbst noch einmal. Die beschädigten Daten werden aufgehoben.",
+    "choose": "Stand wiederherstellen von",
+    "elsewhere": "Das geht nur direkt an dem Computer, auf dem RunnersDesk läuft. Auf einem Server macht es der Betreiber."
+  },
   "recovery": {
     "lead": "Ist kein Passwort mehr bekannt, kommt ihr nur damit an die Namen. Bewahrt ihn bei den Vereinsunterlagen auf, nicht am Computer.",
     "print": "Drucken",
@@ -292,7 +301,7 @@
     "lastHint": "So ist sicher, dass der Schlüssel auf Papier steht.",
     "done": "Fertig",
     "retry": "Noch einmal versuchen",
-    "wrong": "Das sind nicht die letzten fünf Zeichen. Schau bitte auf dem Ausdruck nach. Er gilt nur, solange diese Seite offen ist.",
+    "wrong": "Das sind nicht die letzten fünf Zeichen. Schau bitte auf dem neuesten Ausdruck nach.",
     "failed": "Das hat nicht geklappt. Bitte noch einmal versuchen.",
     "loadFailed": "Der Schlüssel konnte nicht erstellt werden.",
     "fileName": "runnersdesk-notfallschluessel.txt",

@@ -30,9 +30,6 @@ internal sealed class Session(string clubName, User user, DataKey dataKey)
     /// <summary>Opens the personal data of the club.</summary>
     public DataKey DataKey { get; } = dataKey;
 
-    /// <summary>A recovery key that was shown but not confirmed yet; it is stored only then.</summary>
-    public RecoveryKey? ShownRecoveryKey { get; set; }
-
     /// <summary>When the browser sent something last.</summary>
     public DateTimeOffset SeenAt { get; set; }
 }
@@ -47,6 +44,9 @@ internal sealed class Sessions : IDisposable
     private static readonly TimeSpan CleanUpInterval = TimeSpan.FromMinutes(10);
 
     private readonly ConcurrentDictionary<string, Session> _sessions = new();
+
+    // By club. A key that was shown but not confirmed yet; it is stored only then.
+    private readonly ConcurrentDictionary<Guid, RecoveryKey> _shownRecoveryKeys = new();
     private readonly TimeProvider _time;
     private readonly ITimer _cleanUp;
 
@@ -85,6 +85,19 @@ internal sealed class Sessions : IDisposable
         session.SeenAt = now;
         return session;
     }
+
+    /// <summary>The recovery key to print, the same for everybody in the club until somebody confirms it.</summary>
+    /// <remarks>With a key for each page, a sheet that was printed and filed could be worthless without anybody noticing.</remarks>
+    /// <param name="clubId">The club.</param>
+    public RecoveryKey ShowRecoveryKey(Guid clubId) => _shownRecoveryKeys.GetOrAdd(clubId, _ => RecoveryKey.Create());
+
+    /// <summary>The recovery key that waits for its confirmation; null if there is none.</summary>
+    /// <param name="clubId">The club.</param>
+    public RecoveryKey? ShownRecoveryKey(Guid clubId) => _shownRecoveryKeys.GetValueOrDefault(clubId);
+
+    /// <summary>Forgets the recovery key that was shown, so that the next one is new.</summary>
+    /// <param name="clubId">The club.</param>
+    public void ForgetRecoveryKey(Guid clubId) => _shownRecoveryKeys.TryRemove(clubId, out _);
 
     /// <summary>Ends a session, if there is one.</summary>
     /// <param name="key">The key from the cookie.</param>
@@ -135,6 +148,10 @@ internal sealed class Sessions : IDisposable
         if (_sessions.TryRemove(hash, out var session))
         {
             session.DataKey.Dispose();
+            if (_sessions.Values.All(s => s.ClubId != session.ClubId))
+            {
+                ForgetRecoveryKey(session.ClubId);
+            }
         }
     }
 }

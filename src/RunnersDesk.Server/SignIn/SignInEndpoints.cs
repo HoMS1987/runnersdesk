@@ -16,6 +16,9 @@ public enum SignInState
     /// <summary>An unknown browser; only the page for signing in.</summary>
     SignedOut,
 
+    /// <summary>Nobody can sign in, because the database is damaged; the page for restoring a backup.</summary>
+    Damaged,
+
     /// <summary>Timing goes on without names.</summary>
     Locked,
 
@@ -33,7 +36,8 @@ public enum SignInState
 /// <param name="AsksForName">Whether signing in needs a name, because the club has several users.</param>
 /// <param name="MinimumPasswordLength">Fewest characters of a new password.</param>
 /// <param name="PasswordIsExposed">Whether others in the network could read a password that is typed now.</param>
-/// <param name="CanRestore">Whether a backup can be restored without a sign-in, on a new computer.</param>
+/// <param name="CanRestore">Whether a backup can be restored without a sign-in: on a new computer, or at the laptop if the
+/// database is damaged.</param>
 public sealed record SessionView(
     SignInState State, string? Club, string? User, IReadOnlyList<string> Tasks, IReadOnlyList<Right> Rights, bool NeedsRecoveryKey,
     bool AsksForName, int MinimumPasswordLength, bool PasswordIsExposed, bool CanRestore);
@@ -155,18 +159,14 @@ internal static class SignInEndpoints
         }).AllowEveryone();
 
         // Shows a new key. The old one stays valid until the new one is confirmed, so nobody is left without any.
-        app.MapPost("/api/recovery-key", (Visitor visitor) =>
-        {
-            var key = RecoveryKey.Create();
-            visitor.Session!.ShownRecoveryKey = key;
-            return new RecoveryKeyView(key.ToString());
-        }).AllowSignedIn(Right.ManageBackups);
+        app.MapPost("/api/recovery-key", (Visitor visitor, Sessions sessions) =>
+            new RecoveryKeyView(sessions.ShowRecoveryKey(visitor.Session!.ClubId).ToString())).AllowSignedIn(Right.ManageBackups);
 
         app.MapPut("/api/recovery-key", async (
-            RecoveryKeyConfirmation request, Visitor visitor, Accounts accounts, ILogger<Sessions> logger, CancellationToken ct) =>
+            RecoveryKeyConfirmation request, Visitor visitor, Accounts accounts, Sessions sessions, ILogger<Sessions> logger, CancellationToken ct) =>
         {
             var session = visitor.Session!;
-            if (session.ShownRecoveryKey is not { } shown)
+            if (sessions.ShownRecoveryKey(session.ClubId) is not { } shown)
             {
                 return Results.Conflict();
             }
@@ -177,7 +177,7 @@ internal static class SignInEndpoints
             }
 
             await accounts.SaveRecoveryKeyAsync(session, shown, ct).ConfigureAwait(false);
-            session.ShownRecoveryKey = null;
+            sessions.ForgetRecoveryKey(session.ClubId);
             SignInLog.RecoveryKeySaved(logger);
             return Results.NoContent();
         }).AllowSignedIn(Right.ManageBackups);
@@ -210,12 +210,20 @@ internal static class SignInEndpoints
                 false, mode.MinimumPasswordLength, exposed, CanRestore: false);
         }
 
+        // With PostgreSQL there are no backups of our own.
+        var hasBackups = http.RequestServices.GetService<Backups>() is not null;
+        if (await accounts.AreDamagedAsync(cancellationToken).ConfigureAwait(false))
+        {
+            return new(
+                SignInState.Damaged, null, null, [], [], false, false, mode.MinimumPasswordLength, exposed,
+                hasBackups && mode.IsAtLaptop(http.Connection));
+        }
+
         var found = await accounts.FindClubAsync(cancellationToken).ConfigureAwait(false);
         return new(
             found is null ? SignInState.NewClub : visitor.IsKnown ? SignInState.Locked : SignInState.SignedOut,
             found?.Club.Name, null, [], [], false, found is { HasOneUser: false }, mode.MinimumPasswordLength, exposed,
-            // With PostgreSQL there are no backups of our own.
-            http.RequestServices.GetService<Backups>() is not null && !await accounts.HasDataAsync(cancellationToken).ConfigureAwait(false));
+            hasBackups && !await accounts.HasDataAsync(cancellationToken).ConfigureAwait(false));
     }
 
     private static async Task<bool> LacksRecoveryKeyAsync(Accounts accounts, CancellationToken cancellationToken)
