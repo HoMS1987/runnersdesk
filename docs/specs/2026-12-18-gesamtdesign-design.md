@@ -22,8 +22,8 @@ korrigierbar, **[O]** = offen.
   ein Verein seine Daten verliert (Abschnitt 3).
 - Gewählt ist .NET 10 mit ASP.NET Core, EF Core und Vue 3 in einem Prozess; die Zeitnahme ist eine eigene, schlanke
   Web-App für die Handys **[E]** (Abschnitte 5 und 6.1).
-- Dieselbe Software läuft lokal auf dem Laptop am Ziel mit SQLite und als Server mit Docker und Helm
-  **[E]** (Abschnitt 6.2).
+- Dieselbe Software läuft lokal auf dem Laptop am Ziel mit SQLite und als Server mit Docker und Helm,
+  zunächst für einen Verein, später auch für mehrere **[E]** (Abschnitte 6.2 und 6.2.1).
 - Personendaten werden mit einem Schlüssel des Vereins verschlüsselt, bevor sie in die Datenbank gehen
   **[E]** (Abschnitt 6.8).
 - Ein Laptop leiht sich eine Veranstaltung vom Server aus und lädt die Änderungen danach wieder hoch
@@ -146,7 +146,7 @@ Details und Quellen: [tech-analyse.md](../tech-analyse.md), Abschnitt 1 und 2.
   HTTP-Batch-Upload, wenn die Verbindung abreißt.
 - **Mandanten:** Jeder Verein ist ein eigener Bereich, auch lokal **[V]**. Ein Server kann
   mehrere Vereine getrennt verwalten. Alle Tabellen mit Vereinsbezug tragen eine Vereins-ID,
-  durchgesetzt über einen globalen Abfragefilter in EF Core **[V]**.
+  durchgesetzt über einen globalen Abfragefilter in EF Core **[V]**. Was dafür noch fehlt, steht in 6.2.1.
 - **Sprachen:** Oberfläche Deutsch und Englisch von Anfang an (i18n mit `vue-i18n`, [ADR 0038](../adrs/0038-uebersetzungen-mit-vue-i18n.md)), weitere Sprachen später,
   z. B. Polnisch **[V]**. Texte stehen nur in Übersetzungsdateien. Der übrige Code liefert Kürzel und Werte, keine
   fertigen Texte **[V]**.
@@ -193,6 +193,38 @@ flowchart TB
   der Datenbank **[V]**. Änderungen werden wenn möglich zur Laufzeit übernommen **[E]**; Port, Datenbank und Ordner
   erst nach einem Neustart **[V]**. In der Oberfläche unter Einstellungen › Betrieb: lokal änderbar, die Oberfläche
   schreibt dann die Datei und meldet „Neustart nötig“, wo das zutrifft; auf dem Server nur zur Ansicht **[E]**.
+
+### 6.2.1 Mehrere Vereine auf einem Server
+
+Zunächst gilt: ein Verein je Installation. Mehrere Vereine auf einem Server bleiben möglich **[E]**, 24.12.2026. Gebaut wird das erst, wenn ein zweiter Verein es braucht.
+
+**Vorbereitet:** Mit Schritt 1 der [Anmeldung](2026-12-24-anmeldung-design.md) sind Benutzer, Passwort-Hüllen und bekannte Computer je Verein getrennt, und jeder Verein hat einen eigenen Datenschlüssel. Selbst bei einem Fehler in der Trennung wären die Namen eines anderen Vereins nicht lesbar.
+
+**Zwei Regeln [E]**, 24.12.2026:
+
+- Neue Tabellen mit Vereinsdaten bekommen immer eine Vereins-ID ([ADR 0010](../adrs/0010-verein-als-mandant.md)).
+- Es gibt zwei Arten von Sicherung:
+
+| | Umfang | Wer | Wofür |
+|---|---|---|---|
+| Sicherung des Servers | alle Vereine | Betreiber | Ausfall des Servers |
+| Vereinsarchiv | ein Verein, unabhängig von der Datenbank | Vereinsverwaltung | eigene Sicherung, Umzug vom Laptop auf den Server und zurück |
+
+**Vereinsarchiv [V]:**
+
+- Personendaten bleiben darin verschlüsselt. Benutzer und Hüllen gehören dazu, danach gelten also die Passwörter vom Tag des Archivs.
+- Das Wiederherstellen ersetzt nur die Daten dieses Vereins, in einem Schritt. Ein Archiv, das Daten eines anderen Vereins ändern würde, lehnt der Server ab.
+- Abgemeldet werden nur die Personen dieses Vereins, und nur seine Handys senden ihre Zeiten noch einmal.
+- Bei mehreren Vereinen darf die Vereinsverwaltung die Sicherung des ganzen Servers weder herunterladen noch einspielen. Dafür braucht es ein eigenes Recht beim Betreiber.
+
+**Was sonst noch fehlt:**
+
+- Geräte, Zeiten, Zugänge der Handys und der Code zum Verbinden haben noch keine Vereins-ID. Solange es nur einen Verein gibt, lässt sie sich mit einer Migration nachtragen, am besten zusammen mit dem Datenmodell der Veranstaltungen.
+- Meldungen an offene Seiten gehen heute an alle. Sie müssen je Verein getrennt werden.
+- Benutzernamen sind nur innerhalb eines Vereins eindeutig. Vor dem Anmelden muss deshalb feststehen, um welchen Verein es geht, am einfachsten über eine eigene Adresse je Verein **[V]**.
+- Weitere Vereine legt das Betreiberkonto an. Es kann keine Personendaten öffnen ([ADR 0036](../adrs/0036-verfahren-der-verschluesselung.md)).
+
+**Bis dahin** bekommt jeder Verein eine eigene Installation, also einen eigenen Container mit eigener Datenbank und Adresse. Mit SQLite hat er damit auch seine eigene Sicherung. Für wenige Vereine kann das auf Dauer die einfachere Lösung sein **[V]**.
 
 ### 6.3 Datenmodell (Skizze) [V]
 
@@ -462,7 +494,7 @@ Quellen: [tech-analyse.md](../tech-analyse.md), Abschnitt 3.3.
 
 - Eingebaute Funktion „Sicherung erstellen“ und „Wiederherstellen“ **[E]**.
 - Automatische Sicherung mit Erinnerung an die Kopie auf einen USB-Stick **[E]**, 23.12.2026 (A-118). Sie entsteht beim Start und stündlich bei Änderungen; aufgehoben wird 30 Tage lang und bis 500 MB, beides einstellbar **[E]**, 24.12.2026 ([Design](2026-12-24-sicherung-design.md), [ADR 0041](../adrs/0041-sicherung-als-gepruefte-kopie.md)).
-- Eine Sicherung ist zunächst eine geprüfte Kopie der SQLite-Datenbank **[E]**. Ein Format, das von der Datenbank unabhängig ist (Archiv mit Daten und Vorlagen), kommt mit dem Umzug Laptop → Server. Personendaten bleiben in beiden verschlüsselt.
+- Eine Sicherung ist zunächst eine geprüfte Kopie der SQLite-Datenbank **[E]**. Sie enthält die ganze Datenbank und passt deshalb nur, solange es einen Verein je Installation gibt. Ein Format, das von der Datenbank unabhängig ist (Archiv mit Daten und Vorlagen), kommt mit dem Umzug Laptop → Server und wird je Verein gebaut **[E]**, 24.12.2026 (6.2.1). Personendaten bleiben in beiden verschlüsselt.
 - Nach dem Wiederherstellen senden die Handys alle Zeiten noch einmal, damit keine fehlt.
 - Nach dem Wiederherstellen werden bekannte Löschungen erneut angewendet **[V]**.
 - Ordnerkopie der portablen Version nur bei beendetem Programm sicher; die Oberfläche weist darauf

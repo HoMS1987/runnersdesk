@@ -23,7 +23,7 @@ Heute gibt es nur eine Kopie vor einem Update der Datenbank ([ADR 0035](../adrs/
 - Keine Sicherung in eine Cloud und keine Zugangsdaten für fremde Speicher.
 - Keine Einstellung für den Zeitpunkt **[V]**.
 - Kein Wiederherstellen einzelner Veranstaltungen oder Personen, immer der ganze Stand.
-- Vorerst kein Format, das von der Datenbank unabhängig ist. Es kommt mit dem Umzug vom Laptop auf den Server, wenn das Datenmodell steht **[E]**.
+- Vorerst kein Format, das von der Datenbank unabhängig ist. Es kommt mit dem Umzug vom Laptop auf den Server, wenn das Datenmodell steht **[E]**, und umfasst dann genau einen Verein ([Gesamtdesign](2026-12-18-gesamtdesign-design.md), 6.2.1).
 - Keine Sicherung der Demo-Datenbank ([oberflaeche.md](../oberflaeche.md)).
 
 ## Ablauf
