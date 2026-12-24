@@ -19,5 +19,5 @@ internal static class TimingHubMessages
     public const string EventsStored = "EventsStored";
 
     /// <summary>Sent after a phone joined, was renamed or was disconnected; it has no arguments.</summary>
-    public const string PhonesChanged = "PhonesChanged";
+    public const string DevicesChanged = "DevicesChanged";
 }

@@ -28,7 +28,7 @@ internal sealed class PhoneAccessStore(RunnersDeskDbContext db, TimeProvider tim
     private static readonly SemaphoreSlim CodeLock = new(1, 1);
 
     // Finding the next number and using it must not interleave either.
-    private static readonly SemaphoreSlim PhoneLock = new(1, 1);
+    private static readonly SemaphoreSlim DeviceLock = new(1, 1);
 
     /// <summary>Returns the current code and creates the first one.</summary>
     public async Task<string> GetCodeAsync(CancellationToken cancellationToken)
@@ -67,8 +67,8 @@ internal sealed class PhoneAccessStore(RunnersDeskDbContext db, TimeProvider tim
     /// <returns>
     /// The key, which is not stored and cannot be read again, and what the phone is called; null if the code is wrong.
     /// </returns>
-    public async Task<(string Key, Phone Phone)?> JoinAsync(
-        string? code, Guid deviceId, PhoneKind kind, CancellationToken cancellationToken)
+    public async Task<(string Key, Device Device)?> JoinAsync(
+        string? code, Guid deviceId, DeviceKind kind, CancellationToken cancellationToken)
     {
         var current = await GetCodeAsync(cancellationToken).ConfigureAwait(false);
         var given = new string([.. (code ?? "").Where(c => !char.IsWhiteSpace(c) && c != '-')]).ToUpperInvariant();
@@ -88,10 +88,10 @@ internal sealed class PhoneAccessStore(RunnersDeskDbContext db, TimeProvider tim
             JoinedAt = time.GetUtcNow().ToUnixTimeMilliseconds(),
         });
         await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
-        var phone = await GetOrAddPhoneAsync(deviceId, deviceId, cancellationToken).ConfigureAwait(false);
-        phone.Kind = kind;
+        var device = await GetOrAddDeviceAsync(deviceId, deviceId, cancellationToken).ConfigureAwait(false);
+        device.Kind = kind;
         await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
-        return (key, phone);
+        return (key, device);
     }
 
     /// <summary>Whether the key belongs to a phone that has access.</summary>
@@ -114,8 +114,8 @@ internal sealed class PhoneAccessStore(RunnersDeskDbContext db, TimeProvider tim
     /// <param name="key">A key with access.</param>
     /// <param name="deviceId">The phone named in the upload.</param>
     /// <param name="cancellationToken">Cancels the request.</param>
-    /// <returns>The phone; null if the access ended while the upload was running.</returns>
-    public async Task<Phone?> NoteDeviceAsync(string key, Guid deviceId, CancellationToken cancellationToken)
+    /// <returns>The device; null if the access ended while the upload was running.</returns>
+    public async Task<Device?> NoteDeviceAsync(string key, Guid deviceId, CancellationToken cancellationToken)
     {
         var hash = Hash(key);
         var access = await db.PhoneAccesses.AsNoTracking()
@@ -125,19 +125,19 @@ internal sealed class PhoneAccessStore(RunnersDeskDbContext db, TimeProvider tim
             return null;
         }
 
-        var phone = await GetOrAddPhoneAsync(deviceId, access.DeviceId, cancellationToken).ConfigureAwait(false);
+        var device = await GetOrAddDeviceAsync(deviceId, access.DeviceId, cancellationToken).ConfigureAwait(false);
         if (access.DeviceId != deviceId)
         {
             await db.PhoneAccesses.Where(a => a.KeyHash == hash)
                 .ExecuteUpdateAsync(a => a.SetProperty(x => x.DeviceId, deviceId), cancellationToken).ConfigureAwait(false);
         }
 
-        return phone;
+        return device;
     }
 
     /// <summary>All phones that ever joined.</summary>
-    public async Task<IReadOnlyDictionary<Guid, Phone>> PhonesAsync(CancellationToken cancellationToken) =>
-        await db.Phones.AsNoTracking().ToDictionaryAsync(p => p.DeviceId, cancellationToken).ConfigureAwait(false);
+    public async Task<IReadOnlyDictionary<Guid, Device>> DevicesAsync(CancellationToken cancellationToken) =>
+        await db.Devices.AsNoTracking().ToDictionaryAsync(p => p.DeviceId, cancellationToken).ConfigureAwait(false);
 
     /// <summary>Names a phone.</summary>
     /// <param name="number">Number of the phone.</param>
@@ -145,7 +145,7 @@ internal sealed class PhoneAccessStore(RunnersDeskDbContext db, TimeProvider tim
     /// <param name="cancellationToken">Cancels the request.</param>
     /// <returns>False if there is no such phone.</returns>
     public async Task<bool> RenameAsync(int number, string? name, CancellationToken cancellationToken) =>
-        await db.Phones.Where(p => p.Number == number)
+        await db.Devices.Where(p => p.Number == number)
             .ExecuteUpdateAsync(p => p.SetProperty(x => x.Name, name), cancellationToken).ConfigureAwait(false) > 0;
 
     /// <summary>Ends the access of a phone. Its events stay.</summary>
@@ -167,38 +167,38 @@ internal sealed class PhoneAccessStore(RunnersDeskDbContext db, TimeProvider tim
     /// the same phone.
     /// </param>
     /// <param name="cancellationToken">Cancels the request.</param>
-    private async Task<Phone> GetOrAddPhoneAsync(Guid deviceId, Guid earlierId, CancellationToken cancellationToken)
+    private async Task<Device> GetOrAddDeviceAsync(Guid deviceId, Guid earlierId, CancellationToken cancellationToken)
     {
-        if (await db.Phones.FindAsync([deviceId], cancellationToken).ConfigureAwait(false) is { } known)
+        if (await db.Devices.FindAsync([deviceId], cancellationToken).ConfigureAwait(false) is { } known)
         {
             return known;
         }
 
-        await PhoneLock.WaitAsync(cancellationToken).ConfigureAwait(false);
+        await DeviceLock.WaitAsync(cancellationToken).ConfigureAwait(false);
         try
         {
             // Another request of the same phone may have been faster.
-            var phone = await db.Phones.FindAsync([deviceId], cancellationToken).ConfigureAwait(false);
-            if (phone is null)
+            var device = await db.Devices.FindAsync([deviceId], cancellationToken).ConfigureAwait(false);
+            if (device is null)
             {
-                var earlier = await db.Phones.FindAsync([earlierId], cancellationToken).ConfigureAwait(false);
-                var highest = await db.Phones.MaxAsync(p => (int?)p.Number, cancellationToken).ConfigureAwait(false) ?? 0;
-                phone = new Phone
+                var earlier = await db.Devices.FindAsync([earlierId], cancellationToken).ConfigureAwait(false);
+                var highest = await db.Devices.MaxAsync(p => (int?)p.Number, cancellationToken).ConfigureAwait(false) ?? 0;
+                device = new Device
                 {
                     DeviceId = deviceId,
                     Number = earlier?.Number ?? highest + 1,
                     Name = earlier?.Name,
-                    Kind = earlier?.Kind ?? PhoneKind.Other,
+                    Kind = earlier?.Kind ?? DeviceKind.Other,
                 };
-                db.Phones.Add(phone);
+                db.Devices.Add(device);
                 await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
             }
 
-            return phone;
+            return device;
         }
         finally
         {
-            PhoneLock.Release();
+            DeviceLock.Release();
         }
     }
 

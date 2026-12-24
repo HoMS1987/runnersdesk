@@ -38,12 +38,12 @@ public sealed record TapView(
 /// <param name="LastRttMs">Round trip of its latest sample; null if it has none.</param>
 /// <param name="LastContactAt">Server clock as Unix milliseconds when the phone last sent events or joined.</param>
 /// <param name="Connected">Whether the phone has access, that is, may send events.</param>
-/// <param name="Number">Number of the phone; null for one that sent its events before phones had to join.</param>
+/// <param name="Number">Number of the device; null for one that sent its events before phones had to join.</param>
 /// <param name="Name">Name given on the laptop; null if there is none.</param>
 /// <param name="Kind">Kind of device.</param>
 public sealed record DeviceView(
     Guid DeviceId, int TapCount, double? LastOffsetMs, double? LastRttMs, double LastContactAt, bool Connected = false,
-    int? Number = null, string? Name = null, PhoneKind Kind = PhoneKind.Other);
+    int? Number = null, string? Name = null, DeviceKind Kind = DeviceKind.Other);
 
 /// <summary>Answer of GET /api/timing/events: everything the live list shows.</summary>
 /// <param name="Taps">All taps, newest first.</param>
@@ -117,11 +117,11 @@ public static class TimingEndpoints
             CancellationToken ct) =>
         {
             var result = await store.AppendAsync(request.Events ?? [], ct).ConfigureAwait(false);
-            Phone? phone = null;
+            Device? device = null;
             if (request.Events?.FirstOrDefault()?.DeviceId is { } sender && Guid.TryParse(sender, out var deviceId)
                 && deviceId != Guid.Empty)
             {
-                phone = await phones.NoteDeviceAsync(PhoneAccessEndpoints.KeyOf(http.Request)!, deviceId, ct).ConfigureAwait(false);
+                device = await phones.NoteDeviceAsync(PhoneAccessEndpoints.KeyOf(http.Request)!, deviceId, ct).ConfigureAwait(false);
             }
 
             // Spec 6.4: tell the admin interface after the commit, so a client that reloads the list on the
@@ -146,7 +146,7 @@ public static class TimingEndpoints
             {
                 result.Stored,
                 result.Rejected,
-                Phone = phone is null ? null : new PhoneLabel(phone.Number, phone.Name),
+                Device = device is null ? null : new DeviceLabel(device.Number, device.Name),
             };
         }).RequireCors(AppCorsPolicy).RequirePhoneAccess();
 
@@ -156,7 +156,7 @@ public static class TimingEndpoints
         {
             var events = await store.ListAsync(ct).ConfigureAwait(false);
             var joined = await phones.ConnectedDevicesAsync(ct).ConfigureAwait(false);
-            var names = await phones.PhonesAsync(ct).ConfigureAwait(false);
+            var names = await phones.DevicesAsync(ct).ConfigureAwait(false);
             var known = ClockConversion.Devices(events);
             // A phone that has joined shows up at once, before its first event.
             var silent = joined.Keys.Except(known.Select(d => d.DeviceId)).Select(d => new DeviceView(d, 0, null, null, 0));
@@ -167,8 +167,8 @@ public static class TimingEndpoints
                         .Select(d => joined.TryGetValue(d.DeviceId, out var joinedAt)
                             ? d with { Connected = true, LastContactAt = Math.Max(d.LastContactAt, joinedAt) }
                             : d)
-                        .Select(d => names.TryGetValue(d.DeviceId, out var phone)
-                            ? d with { Number = phone.Number, Name = phone.Name, Kind = phone.Kind }
+                        .Select(d => names.TryGetValue(d.DeviceId, out var device)
+                            ? d with { Number = device.Number, Name = device.Name, Kind = device.Kind }
                             : d)
                         .OrderBy(d => d.Number ?? int.MaxValue),
                 ],

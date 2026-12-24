@@ -19,7 +19,7 @@
     "renew": "New code",
     "renewHint": "Connected devices stay connected."
   },
-  "phones": {
+  "devices": {
     "heading": "Connected devices",
     "none": "No device connected yet",
     "numbered": "Device {number}",
@@ -31,7 +31,8 @@
       "IPhone": "iPhone",
       "IPad": "iPad",
       "Windows": "Windows",
-      "Mac": "Mac"
+      "Mac": "Mac",
+      "Linux": "Linux"
     },
     "rename": "Rename",
     "nameLabel": "Name of the device",
@@ -61,7 +62,7 @@
       "device": "Device",
       "number": "No.",
       "time": "Time",
-      "phoneClock": "Device clock",
+      "deviceClock": "Device clock",
       "received": "Received"
     }
   }

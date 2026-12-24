@@ -19,7 +19,7 @@ import { createLocalNetworkAccess, isLocalServer, type LocalAccessState, type Lo
 import { createNetworkBinding, type NetworkBinding } from './timing/networkBinding'
 import { createPhoneLog, describeError, type PhoneLog } from './timing/phoneLog'
 import { createLogSender, type LogSender } from './timing/logSender'
-import { detectPhoneKind, loadPhoneLabel, savePhoneLabel, type PhoneLabel } from './timing/phoneLabel'
+import { detectDeviceKind, loadDeviceLabel, saveDeviceLabel, type DeviceLabel } from './timing/deviceLabel'
 import { createSender, type BatchResult, type Sender } from './timing/sender'
 import { isNativeApp, loadServerAddress, normalizeServerAddress, saveServerAddress } from './timing/serverAddress'
 import { createScreenWakeLock, type WakeLockState } from './timing/wakeLock'
@@ -102,17 +102,17 @@ let access: Access | undefined
 /** Whether the server takes times from this phone. */
 const accessState = ref<AccessState>('unknown')
 /** What the laptop calls this phone; null before it joined for the first time. */
-const phoneLabel = ref<PhoneLabel | null>(loadPhoneLabel())
+const deviceLabel = ref<DeviceLabel | null>(loadDeviceLabel())
 /** Shown at the top, so that the helper can tell the laptop which phone this is. */
-const phoneName = computed(() =>
-  phoneLabel.value ? (phoneLabel.value.name ?? t('header.phone', { number: phoneLabel.value.number })) : null,
+const deviceName = computed(() =>
+  deviceLabel.value ? (deviceLabel.value.name ?? t('header.device', { number: deviceLabel.value.number })) : null,
 )
 
 /** Shows and keeps a new name; the server repeats the known one with every upload. */
-function onLabel(label: PhoneLabel | null): void {
-  if (!label || (label.number === phoneLabel.value?.number && label.name === phoneLabel.value.name)) return
-  phoneLabel.value = label
-  savePhoneLabel(label)
+function onLabel(label: DeviceLabel | null): void {
+  if (!label || (label.number === deviceLabel.value?.number && label.name === deviceLabel.value.name)) return
+  deviceLabel.value = label
+  saveDeviceLabel(label)
 }
 
 /** Text in the field for typing the code. */
@@ -422,7 +422,7 @@ function startNetwork(): void {
   loggedOffset = null
   log.add('server.set', serverForLog())
   const { deviceId } = store
-  access = createAccess({ deviceId, kind: detectPhoneKind(navigator), baseUrl, onChange: onAccessChange, onLabel })
+  access = createAccess({ deviceId, kind: detectDeviceKind(navigator), baseUrl, onChange: onAccessChange, onLabel })
   const { fetch } = access
   sender = createSender({ store, baseUrl, fetch, onChange: onNetworkChange, onBatch: noteBatch })
   sampler = createClockSampler({ store, timeBase, sender, baseUrl, fetch, onChange: onNetworkChange })
@@ -566,7 +566,7 @@ onUnmounted(() => {
     <h1>{{ t('heading') }}</h1>
 
     <header>
-      <p v-if="phoneName" class="phone">{{ phoneName }}</p>
+      <p v-if="deviceName" class="device">{{ deviceName }}</p>
       <p class="connection">{{ connectionLine }} · {{ t('header.open', { count: openTaps }) }}</p>
       <p v-if="rejectedTaps > 0" role="alert">{{ t('header.rejected', rejectedTaps) }}</p>
       <!-- Android app only: the time is saved, but its second copy outside the WebView is missing. -->
@@ -674,7 +674,7 @@ header p {
   margin: 0.25rem 0;
 }
 
-.phone {
+.device {
   font-weight: bold;
 }
 

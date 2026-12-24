@@ -50,7 +50,7 @@ function fakeHub() {
   return {
     hub,
     signal: () => handlers.get('EventsStored')?.(1),
-    phonesChanged: () => handlers.get('PhonesChanged')?.(),
+    devicesChanged: () => handlers.get('DevicesChanged')?.(),
     reconnect: () => reconnected(),
     close: () => closed(),
   }
@@ -130,7 +130,7 @@ describe('TimingLive', () => {
     const { wrapper } = mountLive()
     await settle()
 
-    const phones = () => wrapper.findAll('.phones li').map((li) => li.text())
+    const phones = () => wrapper.findAll('.devices li').map((li) => li.text())
     expect(phones()).toEqual([
       expect.stringContaining('aaaaaaaa Art unbekannt, 1 Zeit, gerade eben'),
       expect.stringContaining('cccccccc Art unbekannt, 1 Zeit, zuletzt vor 2 Std.'),
@@ -163,10 +163,10 @@ describe('TimingLive', () => {
     expect(wrapper.text()).toContain('Noch kein Gerät verbunden')
 
     devices = [{ deviceId: deviceA, tapCount: 0, lastOffsetMs: null, lastRttMs: null, lastContactAt: at(9, 0, 0), connected: true, number: 1, name: null, kind: 'Android' }]
-    fake.phonesChanged()
+    fake.devicesChanged()
     await flushPromises()
 
-    expect(wrapper.get('.phones li').text()).toContain('Gerät 1 Android, 0 Zeiten, gerade eben')
+    expect(wrapper.get('.devices li').text()).toContain('Gerät 1 Android, 0 Zeiten, gerade eben')
   })
 
   it('disconnects a phone only after the question was answered with yes', async () => {
@@ -179,15 +179,15 @@ describe('TimingLive', () => {
     const { wrapper } = mountLive()
     await settle()
 
-    await wrapper.get('.phones .disconnect').trigger('click')
+    await wrapper.get('.devices .disconnect').trigger('click')
     expect(confirm.mock.calls[0][0]).toContain('aaaaaaaa')
     expect(deleted()).toEqual([])
 
     confirm.mockReturnValue(true)
     const before = fetch.mock.calls.length
-    await wrapper.get('.phones .disconnect').trigger('click')
+    await wrapper.get('.devices .disconnect').trigger('click')
     await flushPromises()
-    expect(deleted()).toEqual([`/api/timing/phones/${deviceA}`])
+    expect(deleted()).toEqual([`/api/timing/devices/${deviceA}`])
     expect(fetch.mock.calls.length).toBe(before + 2)
   })
 
@@ -197,7 +197,7 @@ describe('TimingLive', () => {
     vi.stubGlobal('confirm', () => true)
     const { wrapper } = mountLive()
     await settle()
-    await wrapper.get('.phones .disconnect').trigger('click')
+    await wrapper.get('.devices .disconnect').trigger('click')
     await flushPromises()
     expect(wrapper.text().includes('konnte nicht getrennt werden')).toBe(shown)
   })

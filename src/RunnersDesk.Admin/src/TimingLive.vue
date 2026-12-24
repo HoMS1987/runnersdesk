@@ -2,9 +2,9 @@
 import { HubConnectionBuilder } from '@microsoft/signalr'
 import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import ConnectedPhones from './ConnectedPhones.vue'
+import ConnectedDevices from './ConnectedDevices.vue'
 import { offsetSeconds } from './i18n'
-import { usePhoneLabel, type DeviceView } from './phones'
+import { useDeviceLabel, type DeviceView } from './devices'
 
 /** Precision of a server time (Spec 6.4): Exact = measured clock, Approximate = estimated, Unsynced = no clock sample. */
 type Precision = 'Exact' | 'Approximate' | 'Unsynced'
@@ -155,7 +155,7 @@ onMounted(() => {
   hub = (props.connect ?? connectToServer)()
   // The message is only a signal; the data always comes from the GET so there is one source of truth.
   hub.on('EventsStored', requestLoad)
-  hub.on('PhonesChanged', requestLoad)
+  hub.on('DevicesChanged', requestLoad)
   hub.onreconnected(requestLoad)
   // After a final close nothing reconnects by itself.
   hub.onclose(scheduleRestart)
@@ -170,10 +170,10 @@ onUnmounted(() => {
   void hub?.stop()
 })
 
-const label = usePhoneLabel()
+const label = useDeviceLabel()
 
 /** What the phone of a tap is called. The server lists every phone that has sent something. */
-function phoneOf(tap: TapView): string {
+function deviceOf(tap: TapView): string {
   return label(overview.value?.devices.find((device) => device.deviceId === tap.deviceId) ?? { ...tap, number: null, name: null })
 }
 
@@ -200,7 +200,7 @@ const hasTaps = computed(() => (overview.value?.taps.length ?? 0) > 0)
 </script>
 
 <template>
-  <ConnectedPhones v-if="overview" :devices="overview.devices" :now="overview.now" @changed="requestLoad" />
+  <ConnectedDevices v-if="overview" :devices="overview.devices" :now="overview.now" @changed="requestLoad" />
   <section>
     <h2>{{ t('live.heading') }}</h2>
     <p v-if="loadFailed" role="alert">{{ t('live.loadFailed') }}</p>
@@ -213,13 +213,13 @@ const hasTaps = computed(() => (overview.value?.taps.length ?? 0) > 0)
           <th>{{ t('live.columns.device') }}</th>
           <th>{{ t('live.columns.number') }}</th>
           <th>{{ t('live.columns.time') }}</th>
-          <th>{{ t('live.columns.phoneClock') }}</th>
+          <th>{{ t('live.columns.deviceClock') }}</th>
           <th>{{ t('live.columns.received') }}</th>
         </tr>
       </thead>
       <tbody>
         <tr v-for="tap in overview!.taps" :key="tap.id">
-          <td>{{ phoneOf(tap) }}</td>
+          <td>{{ deviceOf(tap) }}</td>
           <td>{{ tap.seq }}</td>
           <td>{{ formatServerTime(tap) }}</td>
           <td>{{ d(tap.wallTs, 'clock') }}</td>

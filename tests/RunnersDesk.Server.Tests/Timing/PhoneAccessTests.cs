@@ -27,7 +27,7 @@ public abstract class PhoneAccessTests
     private sealed record DeviceAnswer(
         Guid DeviceId, int TapCount, double LastContactAt, bool Connected, int? Number, string? Name, string Kind);
 
-    private sealed record UploadAnswer(PhoneAccessClient.LabelAnswer? Phone);
+    private sealed record UploadAnswer(PhoneAccessClient.LabelAnswer? Device);
 
     private sealed record OverviewAnswer(List<DeviceAnswer> Devices, double Now);
 
@@ -42,12 +42,12 @@ public abstract class PhoneAccessTests
     private static async Task<PhoneAccessClient.LabelAnswer?> SendTapForLabelAsync(HttpClient client, Guid deviceId, long seq = 1)
     {
         using var response = await PostTapAsync(client, deviceId, seq);
-        return (await response.Content.ReadFromJsonAsync<UploadAnswer>(Token))!.Phone;
+        return (await response.Content.ReadFromJsonAsync<UploadAnswer>(Token))!.Device;
     }
 
     private static async Task<HttpStatusCode> RenameAsync(HttpClient client, int number, string? name)
     {
-        using var response = await client.PutAsJsonAsync($"/api/timing/phones/{number}/name", new { name }, Token);
+        using var response = await client.PutAsJsonAsync($"/api/timing/devices/{number}/name", new { name }, Token);
         return response.StatusCode;
     }
 
@@ -72,7 +72,7 @@ public abstract class PhoneAccessTests
 
     private static async Task<HttpStatusCode> DisconnectAsync(HttpClient client, Guid deviceId)
     {
-        using var response = await client.DeleteAsync(new Uri($"/api/timing/phones/{deviceId}", UriKind.Relative), Token);
+        using var response = await client.DeleteAsync(new Uri($"/api/timing/devices/{deviceId}", UriKind.Relative), Token);
         return response.StatusCode;
     }
 
@@ -315,7 +315,7 @@ public abstract class PhoneAccessTests
         {
             using var phone = factory.CreateClient();
             using var response = await phone.PostJoinAsync(code, Guid.CreateVersion7());
-            return (await response.Content.ReadFromJsonAsync<PhoneAccessClient.JoinAnswer>(Token))!.Phone.Number;
+            return (await response.Content.ReadFromJsonAsync<PhoneAccessClient.JoinAnswer>(Token))!.Device.Number;
         }));
 
         numbers.Should().BeEquivalentTo(Enumerable.Range(1, 8));
@@ -374,6 +374,7 @@ public abstract class PhoneAccessTests
 
     [Theory]
     [InlineData("Android", "Android")]
+    [InlineData("Linux", "Linux")]
     [InlineData("Toaster", "Other")]
     [InlineData("99", "Other")]
     [InlineData(null, "Other")]

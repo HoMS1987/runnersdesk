@@ -10,7 +10,7 @@ internal static class PhoneAccessClient
     public sealed record JoinCodeAnswer(string Code, int Port);
 
     /// <summary>The key as the Android app gets it.</summary>
-    public sealed record JoinAnswer(string? Key, LabelAnswer Phone);
+    public sealed record JoinAnswer(string? Key, LabelAnswer Device);
 
     /// <summary>What a phone is called.</summary>
     public sealed record LabelAnswer(int Number, string? Name);
@@ -36,6 +36,6 @@ internal static class PhoneAccessClient
         response.EnsureSuccessStatusCode();
         var answer = await response.Content.ReadFromJsonAsync<JoinAnswer>(TestContext.Current.CancellationToken);
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", answer!.Key);
-        return answer.Phone;
+        return answer.Device;
     }
 }

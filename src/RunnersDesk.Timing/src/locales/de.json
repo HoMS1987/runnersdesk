@@ -2,7 +2,7 @@
   "pageTitle": "RunnersDesk Zeitnahme",
   "heading": "RunnersDesk Zeitnahme (Test)",
   "header": {
-    "phone": "Gerät {number}",
+    "device": "Gerät {number}",
     "connected": "Verbunden",
     "disconnected": "Keine Verbindung",
     "noAccess": "Kein Zugang, bitte den QR-Code am Laptop scannen",

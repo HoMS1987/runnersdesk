@@ -53,7 +53,7 @@ describe('access', () => {
   })
 
   it('passes on what the laptop calls the phone, and joins even if the answer does not say', async () => {
-    const answers = [new Response(JSON.stringify({ key: null, phone: { number: 2, name: 'Ziel links' } })), new Response('{')]
+    const answers = [new Response(JSON.stringify({ key: null, device: { number: 2, name: 'Ziel links' } })), new Response('{')]
     vi.stubGlobal('fetch', vi.fn(async () => answers.shift()!))
     const onLabel = vi.fn()
     const access = createAccess({ deviceId: 'phone', kind: 'Android', onLabel })

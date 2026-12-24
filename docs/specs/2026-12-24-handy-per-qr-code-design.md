@@ -74,7 +74,7 @@ Vom Eigentümer am 24.12.2026 entschieden **[E]**:
 - Am Laptop lässt sich das Handy umbenennen, zum Beispiel in „Ziel links“. Der Name erscheint kurz danach auch am Handy und steht in der Liste der Zeiten. Zwei Handys dürfen nicht gleich heißen.
 - Nummer und Name bleiben beim Trennen und erneuten Scannen erhalten. Eine Nummer wird nie ein zweites Mal vergeben, sonst stünden Zeiten unter dem falschen Handy. Mit den Veranstaltungen können die Nummern je Veranstaltung wieder bei 1 beginnen.
 - Die Oberfläche sagt „Gerät“, weil auch Tablets und Notebooks Zeiten nehmen. Nur die Überschrift am QR-Code nennt „Handy oder Tablet“, damit sofort klar ist, was gemeint ist.
-- Dazu steht die Geräteart, etwa „Android“ oder „iPhone“. Das genaue Modell verraten iPhones nie und Chrome auf Android über einfaches HTTP nicht.
+- Dazu steht die Geräteart, etwa „Android“ oder „iPhone“. Das genaue Modell verraten iPhones nie und Chrome auf Android über einfaches HTTP nicht. Größere Android-Tablets melden sich in Chrome als Linux; der Touchscreen verrät, was es ist.
 - Die Web-App auf dem iPhone-Home-Bildschirm hat einen eigenen Speicher und meldet sich deshalb als neues Gerät. Sie übernimmt Nummer und Namen mit dem Zugang.
 - Das Eingabefeld schlägt einen Ort oder eine Aufgabe vor, denn der Name eines Helfers wäre ein Personendatum. Ins Protokoll kommt nur die Nummer.
 

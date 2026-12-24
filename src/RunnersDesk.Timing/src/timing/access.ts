@@ -2,7 +2,7 @@
  * Access of this phone to the server (design "Handy per QR-Code verbinden"): the phone sends the code from the QR code
  * once and gets a key of its own. In the browser the key is a cookie that no script can read, so this file never sees it.
  */
-import { readPhoneLabel, type PhoneKind, type PhoneLabel } from './phoneLabel'
+import { readDeviceLabel, type DeviceKind, type DeviceLabel } from './deviceLabel'
 import { apiUrl } from './serverAddress'
 
 /** Path for joining. */
@@ -40,13 +40,13 @@ export interface AccessOptions {
   /** Id of this phone. */
   deviceId: string
   /** Kind of this device, shown on the laptop. */
-  kind: PhoneKind
+  kind: DeviceKind
   /** Server address in the Android app; omitted in the browser. */
   baseUrl?: string
   /** Called after every change of {@link Access.state}. */
   onChange?: () => void
   /** Called when joining told what the phone is called. */
-  onLabel?: (label: PhoneLabel) => void
+  onLabel?: (label: DeviceLabel) => void
 }
 
 /** Joins the server and watches whether it still accepts the phone. */
@@ -78,7 +78,7 @@ export function createAccess({ deviceId, kind, baseUrl = '', onChange, onLabel }
     const controller = (request = new AbortController())
     const timeout = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS)
     let status = 0
-    let label: PhoneLabel | null = null
+    let label: DeviceLabel | null = null
     try {
       const response = await globalThis.fetch(apiUrl(baseUrl, JOIN_URL), {
         method: 'POST',
@@ -87,7 +87,7 @@ export function createAccess({ deviceId, kind, baseUrl = '', onChange, onLabel }
         signal: controller.signal,
       })
       status = response.status
-      if (response.ok) label = readPhoneLabel(((await response.json().catch(() => null)) as { phone?: unknown } | null)?.phone)
+      if (response.ok) label = readDeviceLabel(((await response.json().catch(() => null)) as { device?: unknown } | null)?.device)
     } catch {
       // Out of reach: normal while the phone is not in the right Wi-Fi yet.
     } finally {
