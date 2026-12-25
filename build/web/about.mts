@@ -213,8 +213,9 @@ function nugetPackage(name: string, version: string, folder: string, files: stri
 /**
  * The NuGet packages and the .NET runtime that are delivered with the server.
  * @param file Path of project.assets.json of the server.
+ * @param desktopFile The same of the program for Windows, which is delivered with the server for Windows only.
  */
-export function serverLibraries(file: string): Library[] {
+export function serverLibraries(file: string, desktopFile?: string): Library[] {
   const assets = JSON.parse(readText(file)) as ProjectAssets
   const [[frameworkName, framework]] = Object.entries(assets.project.frameworks)
   const folderOf = (path: string): string => {
@@ -246,8 +247,14 @@ export function serverLibraries(file: string): Library[] {
   })
 
   // Our packages for Windows and Linux bring .NET along (ADR 0013); NuGet then knows exactly which.
-  const runtimes = (framework.downloadDependencies ?? [])
-    .filter(({ name }) => /^Microsoft\.(NETCore|AspNetCore)\.App\.Runtime\./.test(name))
+  const downloads = [...(framework.downloadDependencies ?? [])]
+  // The program with the symbol near the clock adds the part of .NET for windows.
+  if (desktopFile && existsSync(desktopFile) && downloads.some(({ name }) => name.endsWith('.Runtime.win-x64'))) {
+    const desktop = JSON.parse(readText(desktopFile)) as ProjectAssets
+    downloads.push(...Object.values(desktop.project.frameworks).flatMap(({ downloadDependencies }) => downloadDependencies ?? []).filter(({ name }) => name.includes('.WindowsDesktop.')))
+  }
+  const runtimes = downloads
+    .filter(({ name }) => /^Microsoft\.(NETCore|AspNetCore|WindowsDesktop)\.App\.Runtime\./.test(name))
     .map(({ name, version: range }) => {
       const version = /[^[,\]\s]+/.exec(range)![0]
       const folder = folderOf(join(name.toLowerCase(), version))
@@ -304,6 +311,8 @@ export interface AboutOptions {
   others?: Library[]
   /** project.assets.json of the server, if the app is delivered with it and shows its libraries. */
   serverAssets?: string
+  /** project.assets.json of the program for Windows. */
+  desktopAssets?: string
   /** Licence report of the Android app, if the page is built for it. */
   androidReport?: string
 }
@@ -320,7 +329,7 @@ interface BuildContext {
  * Vite plugin that delivers `license.txt` and `libraries.json` with the app and defines `__APP_VERSION__` and `__SOURCE_URL__`.
  * @remarks The development server has the licence but no list of libraries, because nothing is bundled there.
  */
-export function about({ root, packages = [], others = [], serverAssets, androidReport }: AboutOptions) {
+export function about({ root, packages = [], others = [], serverAssets, desktopAssets, androidReport }: AboutOptions) {
   const license = (): string => readFileSync(join(repository, 'LICENSE'), 'utf8')
   return {
     name: 'runnersdesk:about',
@@ -357,7 +366,7 @@ export function about({ root, packages = [], others = [], serverAssets, androidR
           ...bundled.map(({ name, version, identifier: license, text }) => (text ? { name, version, license, texts: [text.replaceAll('\r\n', '\n')] } : npmPackage(join(root, 'node_modules', name)))),
           ...packages.map((name) => npmPackage(join(root, 'node_modules', name))),
           ...others,
-          ...optional(serverAssets, serverLibraries, 'the libraries of the server are known after "dotnet restore".'),
+          ...optional(serverAssets, (file) => serverLibraries(file, desktopAssets), 'the libraries of the server are known after "dotnet restore".'),
           ...optional(androidReport, androidLibraries, 'the libraries of the Android app are known after "./gradlew :app:checkLicense".'),
         ])
         delete bundle[librariesFile]
