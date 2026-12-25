@@ -3,7 +3,6 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Net.NetworkInformation;
 using System.Net.Sockets;
-using Microsoft.AspNetCore.SignalR.Client;
 using RunnersDesk.Server.Backup;
 using RunnersDesk.Server.Start;
 using RunnersDesk.Server.Tests.SignIn;
@@ -157,18 +156,6 @@ public sealed class RunnersDeskServerTests : IDisposable
         response.StatusCode.Should().Be(HttpStatusCode.Accepted);
         await server.Stopped.WaitAsync(TimeSpan.FromSeconds(10), Token);
         (await ReachesAsync(IPAddress.Loopback)).Should().BeFalse();
-    }
-
-    /// <summary>An open page connects again as soon as the server closes its connection, and must not keep it from ending.</summary>
-    [Fact]
-    public async Task Stop_WithAnOpenPage_TakesNoTime()
-    {
-        await using RunnersDeskServer server = await StartAsync(Open());
-        await using HubConnection page = new HubConnectionBuilder().WithUrl(new Uri(server.Address, "hubs/timing"))
-            .WithAutomaticReconnect(Enumerable.Repeat(TimeSpan.Zero, 1000).ToArray()).Build();
-        await page.StartAsync(Token);
-
-        await server.StopAsync(Token).WaitAsync(TimeSpan.FromSeconds(10), Token);
     }
 
     /// <summary>Whoever starts RunnersDesk again right away would otherwise land on a page that does not answer.</summary>

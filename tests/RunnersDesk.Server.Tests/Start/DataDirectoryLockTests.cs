@@ -99,11 +99,13 @@ public sealed class DataDirectoryLockTests : IDisposable
     }
 
     [Fact]
-    public void WaitFor_OneThatStays_EndsAfterAWhile()
+    public async Task WaitFor_OneThatStays_EndsAfterAWhile()
     {
         using DataDirectoryLock? first = DataDirectoryLock.TryTake(_directory);
 
-        DataDirectoryLock.WaitFor(_directory, TimeSpan.FromMilliseconds(300)).Should().BeNull();
+        Task<DataDirectoryLock?> waiting = Task.Run(() => DataDirectoryLock.WaitFor(_directory, TimeSpan.FromMilliseconds(300)), TestContext.Current.CancellationToken);
+
+        (await waiting.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken)).Should().BeNull();
     }
 
     [Fact]

@@ -36,6 +36,35 @@ public sealed class QuitTests : IDisposable
         await wait.Should().ThrowAsync<OperationCanceledException>();
     }
 
+    /// <summary>
+    /// The server closes the connections of open pages when it ends, and they connect again within milliseconds. Each of them would keep it
+    /// from ending for 30 seconds. Checked by the answer, because whether a page is fast enough is a matter of luck.
+    /// </summary>
+    [Fact]
+    public async Task WhileEnding_OpenPagesCannotConnectAgain()
+    {
+        HttpClient laptop = await _factory.CreateClient().SetUpClubAsync();
+        (await laptop.PostAsync("/hubs/timing/negotiate?negotiateVersion=1", null, Token)).StatusCode.Should().Be(HttpStatusCode.OK);
+
+        // Stays in the moment in which the server has begun to end, but still listens.
+        using ManualResetEventSlim go = new();
+        IHostApplicationLifetime lifetime = _factory.Services.GetRequiredService<IHostApplicationLifetime>();
+        using CancellationTokenRegistration hold = lifetime.ApplicationStopping.Register(() => go.Wait(TimeSpan.FromSeconds(20)));
+        Task ending = Task.Run(lifetime.StopApplication, Token);
+        try
+        {
+            SpinWait.SpinUntil(() => lifetime.ApplicationStopping.IsCancellationRequested, TimeSpan.FromSeconds(10)).Should().BeTrue();
+
+            (await laptop.PostAsync("/hubs/timing/negotiate?negotiateVersion=1", null, Token)).StatusCode.Should().Be(HttpStatusCode.ServiceUnavailable);
+            (await laptop.GetAsync("/api/session", Token)).StatusCode.Should().Be(HttpStatusCode.OK, "everything else is still answered");
+        }
+        finally
+        {
+            go.Set();
+            await ending;
+        }
+    }
+
     /// <summary>Whoever passes by a locked laptop must not end the timing.</summary>
     [Fact]
     public async Task AtTheLaptop_Locked_IsRefused()
