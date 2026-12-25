@@ -471,8 +471,12 @@ function createStore(
         const tx = db.transaction(['device', 'events'], 'readwrite')
         const server = serverOf(await tx.objectStore('device').get(DEVICE_KEY))
         // The clock measurements go along; without them the times would be less exact.
-        const taken = (await tx.objectStore('events').index('status').getAll('saved'))
-          .filter((e) => isHeld(e, server) && dayOf(e) === day).map((e) => ({ ...e, server }))
+        // Those from before midnight too.
+        const waiting = (await tx.objectStore('events').index('status').getAll('saved')).filter((e) => isHeld(e, server))
+        const ofDay = waiting.filter((e) => dayOf(e) === day)
+        const timeBases = new Set(ofDay.filter((e) => e.type === 'Tap').map((e) => e.timeBase))
+        const taken = waiting.filter((e) => ofDay.includes(e) || (e.type === 'ClockSample' && timeBases.has(e.timeBase)))
+          .map((e) => ({ ...e, server }))
         await Promise.all(taken.map((e) => tx.objectStore('events').put(e)))
         await tx.done
         return taken

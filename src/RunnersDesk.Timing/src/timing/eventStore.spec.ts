@@ -196,6 +196,20 @@ describe('eventStore', () => {
     store.close()
   })
 
+  // A run past midnight: without the measurements of the evening before, the times would be less exact.
+  it('takes the clock measurements of the day before along when the times need them', async () => {
+    const store = await openEventStore(uniqueName())
+    const at = (day: number, hour: number) => ({ ...tap(), timeBase: `base ${day > 6 ? 'night' : 'old'}`, wallTs: new Date(2026, 5, day, hour).getTime() })
+    const unrelated = await store.record({ ...at(6, 12), type: 'ClockSample' })
+    const [sample, late] = [await store.record({ ...at(7, 23), type: 'ClockSample' }), await store.record(at(8, 0))]
+    await store.noteServer({ id: 'laptop', restore: 'r1' })
+    await store.noteServer({ id: 'other', restore: 'x1' })
+    await store.takeOverHeld((await store.held()).ask!.day)
+    expect(ids(await store.pending(10))).toEqual([sample.id, late.id])
+    expect(ids(await store.pending(10))).not.toContain(unrelated.id)
+    store.close()
+  })
+
   // The storage is full: what is for the other club must not go to this one because that could not be written down.
   it('holds times back even if it cannot store that the phone has left the server', async () => {
     const store = await openEventStore(uniqueName())

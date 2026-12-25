@@ -1242,6 +1242,34 @@ describe('App in the Android app', () => {
     expect(arrived(other)).toEqual([])
   })
 
+  // The next question has the same buttons in the same place, and nothing takes its answer back.
+  it('does not answer the question about another day with the second tap of a double tap', async () => {
+    const dbName = uniqueName()
+    const store = await openEventStore(dbName)
+    await store.noteServer({ id: 'laptop', restore: 'r1' })
+    for (const day of [7, 14]) {
+      await store.record({ type: 'Tap', timeBase: 'old', monoTs: day, wallTs: new Date(2026, 5, day, 12).getTime(), payload: null })
+    }
+    store.close()
+    stubServer({ appKey: 'secret', upload: (ids) => json({ stored: ids, rejected: [], server: { id: 'other', restore: 'x1' } }) })
+    const a = await open({ dbName })
+    openLink!(otherLink)
+    await vi.waitFor(() => expect(a.get('aside.held').text()).toContain('14.06.'))
+
+    await a.get('button.keep-held').trigger('click')
+    await vi.waitFor(() => expect(a.get('aside.held').text()).toContain('07.06.'))
+    await a.get('button.send-held').trigger('click')
+    await new Promise((resolve) => setTimeout(resolve, 100))
+    expect(a.get('aside.held').text()).toContain('07.06.')
+
+    // Whoever has read it can answer.
+    await vi.waitFor(async () => {
+      if (a.find('button.keep-held').exists()) await a.get('button.keep-held').trigger('click')
+      expect(a.find('aside.held').exists()).toBe(false)
+    }, { timeout: 3000, interval: 100 })
+    expect(a.get('.kept').text()).toContain('2 Zeiten')
+  })
+
   // The clock is measured while the storage is still busy. That answer must not make the app forget the code it has just scanned.
   it('joins with a scanned code although its key still works and the storage is slow', async () => {
     const fetchStub = stubServer({ appKey: 'secret' })

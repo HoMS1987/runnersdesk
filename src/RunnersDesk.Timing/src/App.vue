@@ -422,10 +422,19 @@ async function leaveServer(): Promise<void> {
   }
 }
 
+/** After an answer, how long a tap does not count as one for the next question; nobody reads faster than that. */
+const HELD_PAUSE_MS = 1000
+
+/** When the last question was answered, on the monotonic clock. */
+let heldAnsweredAt = -Infinity
+
 /** Does what the helper decided about the times for another laptop or club. */
 async function decideHeld(send: boolean): Promise<void> {
   const day = held.value?.ask?.day
   if (!store || day === undefined) return
+  // The question about another day comes at once and has its buttons in the same place, so a double tap would answer both.
+  if (monoNow() - heldAnsweredAt < HELD_PAUSE_MS) return
+  heldAnsweredAt = monoNow()
   try {
     await (send ? store.takeOverHeld(day) : store.keepHeld(day))
     log.add(send ? 'upload.takenOver' : 'upload.kept')
