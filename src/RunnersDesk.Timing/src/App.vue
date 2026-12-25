@@ -77,7 +77,7 @@ interface Row {
 /** The dialog behind "ⓘ". It only lies above the page; everything below keeps running. */
 const about = useTemplateRef('about')
 
-/** Taps that are for another laptop or club, and whether somebody decided to leave them on the phone; null without any. */
+/** Taps that are for another laptop or club, and which of them to ask about; null without any. */
 const held = ref<HeldTaps | null>(null)
 
 const rows = ref<Row[]>([])
@@ -405,7 +405,8 @@ function joinInBrowser(code: string): void {
   usedCode.value = code
   // The app may have been installed since.
   appMissing.value = false
-  void leaveServer().then(() => access?.join(code))
+  void leaveServer()
+  access?.join(code)
 }
 
 /**
@@ -423,9 +424,10 @@ async function leaveServer(): Promise<void> {
 
 /** Does what the helper decided about the times for another laptop or club. */
 async function decideHeld(send: boolean): Promise<void> {
-  if (!store) return
+  const day = held.value?.ask?.day
+  if (!store || day === undefined) return
   try {
-    await (send ? store.takeOverHeld() : store.keepHeld())
+    await (send ? store.takeOverHeld(day) : store.keepHeld(day))
     log.add(send ? 'upload.takenOver' : 'upload.kept')
   } catch (error) {
     // The question stays on the page, so the helper can answer it again.
@@ -613,7 +615,7 @@ function startNetwork(): void {
   if (!store || serverBase.value === null) return
   const baseUrl = serverBase.value
   // Before anything reads from the store, so that nothing goes out in between.
-  const left = moved || order ? leaveServer() : Promise.resolve()
+  if (moved || order) void leaveServer()
   moved = false
   // Another server: its connection and clock are news again.
   loggedConnection = null
@@ -638,7 +640,7 @@ function startNetwork(): void {
   const { join } = access
   const waiting = order
   // By then the helper may have chosen another server.
-  if (waiting?.server === baseUrl) void left.then(() => order === waiting && join(waiting.code, waiting.sameDeviceAs))
+  if (waiting?.server === baseUrl) join(waiting.code, waiting.sameDeviceAs)
 }
 
 /** The network came back: send what is open and measure the clock again (the sampler checks the time base itself). */
@@ -775,6 +777,7 @@ onUnmounted(() => {
       </div>
       <p v-if="deviceName" class="device">{{ deviceName }}</p>
       <p class="connection">{{ connectionLine }} · {{ t('header.open', { count: waitingTaps }) }}</p>
+      <p v-if="held && !held.ask" class="kept">{{ t('header.kept', held.taps.length) }}</p>
       <p v-if="rejectedTaps > 0" role="alert">{{ t('header.rejected', rejectedTaps) }}</p>
       <!-- Android app only: the time is saved, but its second copy outside the WebView is missing. -->
       <p v-if="backupProblem" role="alert">{{ t(`backup.${backupProblem}`) }}</p>
@@ -807,9 +810,9 @@ onUnmounted(() => {
     </p>
 
     <!-- Below the button as well. New times go out meanwhile, so nobody has to answer in the middle of a race. -->
-    <aside v-if="held && !held.decided" class="hint held" role="status">
+    <aside v-if="held?.ask" class="hint held" role="status">
       <p>
-        {{ t('held.text', { from: d(held.taps[0].wallTs, 'dayAndTime'), to: d(held.taps.at(-1)!.wallTs, 'dayAndTime') }, held.taps.length) }}
+        {{ t('held.text', { from: d(held.ask.taps[0].wallTs, 'dayAndTime'), to: d(held.ask.taps.at(-1)!.wallTs, 'timeOfDay') }, held.ask.taps.length) }}
       </p>
       <button type="button" class="send-held" @click="decideHeld(true)">{{ t('held.send') }}</button>
       <button type="button" class="keep-held" @click="decideHeld(false)">{{ t('held.keep') }}</button>
@@ -827,8 +830,9 @@ onUnmounted(() => {
 
     <!-- Browser on Android only: the QR code always opens the browser first. -->
     <aside v-if="appLink" class="hint">
-      <!-- Android soon stops a page in the background, so its times should be on their way before the helper leaves it. -->
-      <p v-if="waitingTaps > 0">{{ t('openApp.waiting') }}</p>
+      <!-- Android soon stops a page in the background, so its times should be on their way before the helper leaves it. The app
+           has a storage of its own and knows nothing of them. -->
+      <p v-if="waitingTaps > 0 || held?.ask">{{ t('openApp.waiting') }}</p>
       <template v-else>
         <p>{{ t('openApp.text') }}</p>
         <a class="open-app" :href="appLink">{{ t('openApp.button') }}</a>

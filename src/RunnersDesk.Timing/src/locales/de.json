@@ -7,6 +7,7 @@
     "disconnected": "Keine Verbindung",
     "noAccess": "Kein Zugang, bitte den QR-Code am Laptop scannen",
     "open": "{count} offen",
+    "kept": "{count} Zeit wartet auf einen anderen Laptop | {count} Zeiten warten auf einen anderen Laptop",
     "rejected": "{count} Zeit vom Server abgelehnt | {count} Zeiten vom Server abgelehnt",
     "clock": "Uhr: {offset} s (Laufzeit {roundTrip} ms)",
     "clockUnsynced": "Uhr nicht abgeglichen",
@@ -66,7 +67,7 @@
     "failed": "{count} Zeit noch nicht gespeichert: {times}. Das Gerät versucht es weiter. Bitte die Seite nicht schließen und die Uhrzeit notieren. | {count} Zeiten noch nicht gespeichert: {times}. Das Gerät versucht es weiter. Bitte die Seite nicht schließen und die Uhrzeiten notieren."
   },
   "held": {
-    "text": "{count} Zeit auf diesem Gerät ist noch nicht übertragen ({from} Uhr) und war für einen anderen Laptop oder Verein. Gehört sie zu diesem Lauf? | {count} Zeiten auf diesem Gerät sind noch nicht übertragen ({from} bis {to} Uhr) und waren für einen anderen Laptop oder Verein. Gehören sie zu diesem Lauf?",
+    "text": "{count} Zeit auf diesem Gerät ({from} Uhr) war für einen anderen Laptop oder Verein und ist dort vielleicht nicht angekommen. Gehört sie zu diesem Lauf? | {count} Zeiten auf diesem Gerät ({from} bis {to} Uhr) waren für einen anderen Laptop oder Verein und sind dort vielleicht nicht angekommen. Gehören sie zu diesem Lauf?",
     "send": "Ja, hierher senden",
     "keep": "Nein, nicht senden",
     "afterwards": "Bei „Nein“ bleiben sie auf dem Gerät und werden übertragen, sobald es sich wieder mit dem anderen Laptop verbindet. Neue Zeiten gehen immer hierher."
@@ -75,7 +76,7 @@
     "saved": "gespeichert",
     "confirmed": "übertragen",
     "rejected": "abgelehnt",
-    "held": "nicht übertragen, war für einen anderen Laptop"
+    "held": "wartet auf einen anderen Laptop"
   },
   "localAccess": {
     "askTitle": "Eine Erlaubnis fehlt noch:",

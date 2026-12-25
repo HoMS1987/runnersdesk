@@ -295,6 +295,7 @@ describe('App', () => {
 
   // The laptops of two clubs can have the same address, so the page and its times are the same as before.
   it('asks before a waiting time goes to another laptop with the same address', async () => {
+    browser(android)
     const behaviour: Behaviour = { upload: (ids) => json({ stored: ids, rejected: [], server: { id: 'laptop', restore: 'r1' } }) }
     const fetchStub = stubServer(behaviour)
     const a = await open()
@@ -311,6 +312,13 @@ describe('App', () => {
     await vi.waitFor(() => expect(a.find('aside.held').exists()).toBe(true))
     const uploads = fetchStub.mock.calls.filter(([url]) => String(url).endsWith('/api/timing/events'))
     expect(uploads.map(([, init]) => (JSON.parse(init!.body as string) as { events: unknown[] }).events)).toEqual([[]])
+
+    // The app has a storage of its own, so the question has to be answered here first.
+    expect(handedOver(a)).toBeUndefined()
+    expect(a.text()).toContain('Hier sind noch nicht alle Zeiten übertragen')
+    await a.get('button.keep-held').trigger('click')
+    await vi.waitFor(() => expect(handedOver(a)).toBeDefined())
+    expect(a.get('.kept').text()).toBe('1 Zeit wartet auf einen anderen Laptop')
   })
 
   it('does not mistake a missing connection for missing access', async () => {
@@ -1205,11 +1213,11 @@ describe('App in the Android app', () => {
   // Lent to another club: its times of before would turn up in the wrong race.
   it('asks before a waiting time goes to another club, and new times do not wait for the answer', async () => {
     const { a, arrived } = await moveOnWithATime()
-    expect(a.get('aside.held').text()).toContain('1 Zeit auf diesem Gerät ist noch nicht übertragen')
+    expect(a.get('aside.held').text()).toContain('1 Zeit auf diesem Gerät')
     expect(a.get('.connection').text()).toContain('0 offen')
     await a.get('button.tap').trigger('click')
     await vi.waitFor(() => expect(a.findAll('li')[0].text()).toMatch(/^#3 .* übertragen$/))
-    expect(a.findAll('li')[1].text()).toMatch(/^#2 .* nicht übertragen, war für einen anderen Laptop$/)
+    expect(a.findAll('li')[1].text()).toMatch(/^#2 .* wartet auf einen anderen Laptop$/)
     expect(arrived(other)).toEqual([3])
 
     await a.get('button.send-held').trigger('click')
@@ -1222,13 +1230,35 @@ describe('App in the Android app', () => {
     const { a, behaviour, arrived } = await moveOnWithATime()
     await a.get('button.keep-held').trigger('click')
     await vi.waitFor(() => expect(a.find('aside.held').exists()).toBe(false))
-    expect(a.get('li').text()).toContain('nicht übertragen')
+    // Still to be seen at the top, because the list grows during a race.
+    expect(a.get('.kept').text()).toBe('1 Zeit wartet auf einen anderen Laptop')
+    expect(a.get('li').text()).toContain('wartet auf einen anderen Laptop')
     expect(arrived(other)).toEqual([])
 
     behaviour.upload = (ids) => json({ stored: ids, rejected: [], server: { id: 'laptop', restore: 'r1' } })
     openLink!(link)
     await vi.waitFor(() => expect(a.get('li').text()).toMatch(/^#2 .* übertragen$/))
+    expect(a.find('.kept').exists()).toBe(false)
     expect(arrived(other)).toEqual([])
+  })
+
+  // The clock is measured while the storage is still busy. That answer must not make the app forget the code it has just scanned.
+  it('joins with a scanned code although its key still works and the storage is slow', async () => {
+    const fetchStub = stubServer({ appKey: 'secret' })
+    const a = await open()
+    openLink!(link)
+    await a.get('button.tap').trigger('click')
+    await vi.waitFor(() => expect(a.get('li').text()).toContain('übertragen'))
+    const joins = () => fetchStub.mock.calls.filter(([url]) => String(url).endsWith('/join')).length
+    expect(joins()).toBe(1)
+    const original = IDBDatabase.prototype.transaction
+    vi.spyOn(IDBDatabase.prototype, 'transaction').mockImplementation(function (this: IDBDatabase, stores, ...rest) {
+      if (stores === 'device' && rest[0] === 'readwrite') throw new Error('busy')
+      return original.call(this, stores, ...rest)
+    })
+    openLink!(link)
+    await vi.waitFor(() => expect(a.get('.connection').text()).toContain('Verbunden'))
+    expect(joins()).toBe(2)
   })
 
   // Only the next start suffers; the times of today must go out.

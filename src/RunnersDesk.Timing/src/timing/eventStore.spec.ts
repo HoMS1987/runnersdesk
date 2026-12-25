@@ -170,9 +170,54 @@ describe('eventStore', () => {
     await store.noteServer({ id: 'other', restore: 'x1' })
     expect(await store.pending(10)).toEqual([])
 
-    await store.takeOverHeld()
+    await store.takeOverHeld((await store.held()).ask!.day)
     expect(ids(await store.pending(10))).toEqual(ids(events))
-    expect((await store.held()).taps).toEqual([])
+    expect(await store.held()).toEqual({ taps: [], ask: null })
+    store.close()
+  })
+
+  // Old times of one race and new ones of this race, made before the phone had joined: one answer cannot be right for both.
+  it('asks for each day on its own, the newest first', async () => {
+    const store = await openEventStore(uniqueName())
+    const at = (day: number, hour: number) => ({ ...tap(), wallTs: new Date(2026, 5, day, hour).getTime() })
+    const [old, first, second] = [await store.record(at(7, 23)), await store.record(at(14, 0)), await store.record(at(14, 23))]
+    await store.noteServer({ id: 'laptop', restore: 'r1' })
+    await store.noteServer({ id: 'other', restore: 'x1' })
+
+    let { ask } = await store.held()
+    expect(ids(ask!.taps)).toEqual([first.id, second.id])
+    await store.takeOverHeld(ask!.day)
+    expect(ids(await store.pending(10))).toEqual([first.id, second.id])
+    ;({ ask } = await store.held())
+    expect(ids(ask!.taps)).toEqual([old.id])
+    await store.keepHeld(ask!.day)
+    expect(await store.held()).toMatchObject({ ask: null, taps: [{ id: old.id }] })
+    expect(ids(await store.pending(10))).toEqual([first.id, second.id])
+    store.close()
+  })
+
+  // The storage is full: what is for the other club must not go to this one because that could not be written down.
+  it('holds times back even if it cannot store that the phone has left the server', async () => {
+    const store = await openEventStore(uniqueName())
+    const waiting = await store.record(tap())
+    await store.noteServer({ id: 'laptop', restore: 'r1' })
+    await store.noteServer({ id: 'third', restore: 'y1' })
+    await store.keepHeld((await store.held()).ask!.day)
+    const here = await store.record(tap())
+    const original = IDBDatabase.prototype.transaction
+    const spy = vi.spyOn(IDBDatabase.prototype, 'transaction').mockImplementation(function (this: IDBDatabase, stores, ...rest) {
+      if (stores === 'device' && rest[0] === 'readwrite') throw new Error('full')
+      return original.call(this, stores, ...rest)
+    })
+    await expect(store.leaveServer()).rejects.toThrow('full')
+    spy.mockRestore()
+
+    const early = await store.record(tap())
+    expect(ids(await store.pending(10))).toEqual([early.id])
+    await store.noteServer({ id: 'other', restore: 'x1' })
+    expect(ids(await store.pending(10))).toEqual([early.id])
+    // Asked again, also about what was to stay on the phone before.
+    expect(ids((await store.held()).ask!.taps)).toEqual([waiting.id, here.id])
     store.close()
   })
 
@@ -183,16 +228,15 @@ describe('eventStore', () => {
     const e = await store.record(tap())
     await store.noteServer({ id: 'laptop', restore: 'r1' })
     await store.noteServer({ id: 'other', restore: 'x1' })
-    expect((await store.held()).decided).toBe(false)
-    await store.keepHeld()
+    await store.keepHeld((await store.held()).ask!.day)
     store.close()
     store = await openEventStore(name)
     await store.noteServer({ id: 'other', restore: 'x1' })
-    expect(await store.held()).toMatchObject({ decided: true, taps: [{ id: e.id }] })
+    expect(await store.held()).toMatchObject({ ask: null, taps: [{ id: e.id }] })
 
     await store.leaveServer()
     await store.noteServer({ id: 'other', restore: 'x1' })
-    expect((await store.held()).decided).toBe(false)
+    expect(ids((await store.held()).ask!.taps)).toEqual([e.id])
     store.close()
   })
 
@@ -527,7 +571,7 @@ describe('eventStore with a backup (Android app)', () => {
     await vi.waitFor(async () => expect(await old.readAll()).toHaveLength(5))
     const before = [...old.events]
     // What somebody decided is known afterwards as well.
-    await first.takeOverHeld()
+    await first.takeOverHeld((await first.held()).ask!.day)
     // In any order: ids of the same millisecond sort by chance, and reading the copy back sorts by seq.
     await vi.waitFor(() => expect(old.events).toHaveLength(8))
     expect(new Map(old.events.slice(5).map((e) => [e.id, e.server]))).toEqual(new Map([a, b, c].map((e) => [e.id, 'other'])))

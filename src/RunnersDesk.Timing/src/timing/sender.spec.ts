@@ -125,6 +125,18 @@ describe('sender', () => {
     expect(await store.counts()).toEqual({ saved: 0, confirmed: 1, rejected: 0 })
   })
 
+  // A server that does not say who it is must not leave the times on the phone without a question.
+  it('holds times for a certain server when the answer does not say which one it is', async () => {
+    const waiting = await store.record(tap())
+    await store.noteServer({ id: 'laptop', restore: 'r1' })
+    await store.leaveServer()
+    const server = okServer()
+    start(server.fetchStub as unknown as typeof fetch).trigger()
+    await settle()
+    expect((await store.held()).ask?.taps.map((e) => e.id)).toEqual([waiting.id])
+    expect(server.requests.map((r) => r.events)).toEqual([[]])
+  })
+
   // Basic path: everything open goes out in one request, without the local status field.
   it('sends all pending events in one request and confirms them', async () => {
     const server = okServer()

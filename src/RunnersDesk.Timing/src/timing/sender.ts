@@ -189,7 +189,8 @@ export function createSender(options: SenderOptions): Sender {
     const taken = refused.filter((r) => Number.isInteger(r.nextSeq))
     const rejected = refused.filter((r) => !taken.includes(r))
     // First, so that the events of this answer, which the restored database has, are confirmed and not sent again.
-    const server = readServerState(result.server)
+    // One that does not say who it is counts as another one. Otherwise what is for a certain server would wait without a question.
+    const server = readServerState(result.server) ?? (asks ? { id: '', restore: '' } : null)
     const sentAgain = server ? await store.noteServer(server) : 0
     await store.markConfirmed(stored)
     await store.markRejected(rejected.map((r) => r.id))
@@ -206,7 +207,7 @@ export function createSender(options: SenderOptions): Sender {
     } catch {
       // Intentionally ignored: a failing listener must not turn a stored batch into a failed one.
     }
-    return { sent: true, progress: stored.length + rejected.length > 0 || (asks && server !== null) }
+    return { sent: true, progress: stored.length + rejected.length > 0 || asks }
   }
 
   /**
