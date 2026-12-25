@@ -149,13 +149,30 @@ Der Installer liegt bei jeder Version auf der Release-Seite bei GitHub **[E]**. 
 
 Empfehlung: Inno Setup **[V]**. Es erfüllt die Vorgaben zum Installieren und Erkennen von Haus aus. Das Update aus der Oberfläche lädt dann denselben Installer und startet ihn, das ist überschaubar **[Einschätzung]**.
 
-Dafür braucht es eine Ausnahme von unserer Regel, nur Bestandteile mit OSI-Lizenz auszuliefern ([ADR 0012](../adrs/0012-lizenzen-und-code-signatur.md)). Der [Lizenztext](https://jrsoftware.org/files/is/license.txt) erlaubt jede Nutzung, auch geschäftlich, und das Ändern und Weitergeben; nur geprüft hat ihn die OSI nicht. Ob SignPath das akzeptiert, ist noch zu klären **[O]**. Ohne Ausnahme bleibt Velopack mit MSI, und das Erkennen müssten wir selbst bauen. Die Entscheidung kommt nach dem Versuch in einen ADR.
+Dafür braucht es eine Ausnahme von unserer Regel, nur Bestandteile mit OSI-Lizenz auszuliefern ([ADR 0012](../adrs/0012-lizenzen-und-code-signatur.md)). Der [Lizenztext](https://jrsoftware.org/files/is/license.txt) erlaubt jede Nutzung, auch geschäftlich, und das Ändern und Weitergeben; anerkannt hat ihn die OSI nicht. SignPath signiert solche Installer trotzdem (nächster Absatz). Ohne Ausnahme bleibt Velopack mit MSI, und das Erkennen müssten wir selbst bauen. Die Entscheidung kommt nach dem Versuch in einen ADR.
 
 **Wo die Daten liegen.** Heute hat jeder Windows-Benutzer eigene Daten in `%LocalAppData%\RunnersDesk`. Bei „für alle“ sähe ein zweiter Benutzer am selben Laptop deshalb einen leeren Verein. Vorschlag: Bei „für alle“ liegen die Daten gemeinsam in `%ProgramData%\RunnersDesk` **[V]** (Frage 2). Eine Deinstallation lässt sie in beiden Fällen stehen.
 
 **Falls es Velopack wird:** Es installiert nach `%LocalAppData%\<Paketname>`. Beim Deinstallieren entfernt es den ganzen Ordner ([Doku](https://docs.velopack.io/integrating/uninstalling)), und der Installer ersetzt ihn laut Quelltext auch bei einem Update. Unsere Daten liegen in `%LocalAppData%\RunnersDesk`. Der Paketname wird deshalb ein anderer, z. B. `RunnersDesk.App` **[V]**. Ein automatischer Test vergleicht beide Namen, denn eine Verwechslung löscht die Daten eines Vereins.
 
 **Signatur:** Ohne sie warnt Windows vor dem Installer. Sie ist über SignPath vorgesehen (ADR 0012) und verlangt ein öffentliches Repository.
+
+**SignPath und Inno Setup**, geprüft am 25.12.2026:
+
+- Die [Bedingungen](https://signpath.org/terms.html) verlangen eine OSI-Lizenz „for all components“. Wörtlich genommen passt Inno Setup nicht, denn ein kleiner Teil davon steckt in jedem Installer.
+- In der Praxis signiert SignPath solche Installer. Von 14 geprüften Installern aus der [Projektliste](https://signpath.org/projects) sind alle 14 mit Inno Setup gebaut, und 13 tragen eine gültige Signatur der SignPath Foundation, darunter Tera Term, Ditto, Pinta und espanso **[getestet]**. Der 14. (HeidiSQL) hat ein eigenes Zertifikat. In 67 von 378 auswertbaren Projekten der Liste liegt ein Skript für Inno Setup.
+- Eine schriftliche Zusage ist das nicht. SignPath behält sich vor, die Regeln zu ändern. Gewissheit gibt erst die Annahme unseres Antrags **[O]**.
+- Auch die .NET-Laufzeit ist nicht vollständig quelloffen: `coreclr.dll` und `Microsoft.DiaSymReader.Native.amd64.dll` stehen unter der [.NET Library License](https://github.com/dotnet/core/blob/main/license-information-windows.md). Beide liegen heute schon in unserem Paket für Windows. PicView und Servy bringen laut ihren Bauskripten die Laufzeit ebenfalls mit und werden von SignPath signiert. ADR 0012 braucht deshalb auch dafür eine Ausnahme **[V]**.
+
+**Was SignPath noch verlangt** und was daraus folgt:
+
+- Das Programm muss in der Form, die signiert werden soll, schon veröffentlicht sein. Der erste Installer erscheint also ohne Signatur, und Windows warnt davor.
+- Herausgeber in der Signatur ist die SignPath Foundation, nicht RunnersDesk.
+- Auf der Startseite des Projekts und bei den Downloads steht eine „Code signing policy“ mit den zuständigen Personen und einem Satz zum Datenschutz. Die Suche nach neuen Versionen gehört dort hinein.
+- Alle Beteiligten brauchen eine Anmeldung in zwei Schritten bei GitHub und SignPath, und jede Signatur wird von Hand freigegeben.
+- SignPath kann die Dateien in einem Installer von Inno Setup nicht selbst signieren, seine [Liste der Formate](https://docs.signpath.io/artifact-configuration/reference) nennt es nicht. Andere Projekte signieren deshalb zuerst die Programme und danach den fertigen Installer, bei jeder Version also mindestens zwei Freigaben. Das Programm zum Deinstallieren braucht laut [Doku](https://jrsoftware.org/ishelp/topic_setup_signeduninstaller.htm) einen eigenen Schritt, aber nur nach einem Wechsel der Version von Inno Setup oder der Gestaltung.
+
+**Kosten:** Inno Setup [bittet](https://jrsoftware.org/inno-setup/purchase) geschäftliche Nutzer um den Kauf einer Lizenz, verlangt sie aber nicht. Gemeint sind Einnahmen über 5000 USD im Jahr, auch aus Spenden.
 
 ### Hinweis und Update in der Oberfläche
 
@@ -215,5 +232,5 @@ Beantwortet am 25.12.2026: Der Installer liegt auf GitHub und aktualisiert eine 
 
 Offen, vor Schritt 2:
 
-1. **Ausnahme für die Lizenz von Inno Setup?** Empfehlung: ja, wenn SignPath sie akzeptiert.
+1. **Ausnahme für die Lizenz von Inno Setup?** Empfehlung: ja. SignPath signiert solche Installer in der Praxis. Dazu gehört eine zweite Ausnahme für die beiden Dateien der .NET-Laufzeit, die heute schon mitkommen.
 2. **Gemeinsame Daten bei „für alle“?** Empfehlung: ja, sonst hat jeder Windows-Benutzer einen eigenen, leeren Verein.

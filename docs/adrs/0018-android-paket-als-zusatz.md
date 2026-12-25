@@ -76,6 +76,8 @@ verifiziert, `com.runnersdesk` ist mit dem Fingerabdruck des dauerhaften Schlüs
 hochgeladenem APK verlangte die Console nicht. Jedes mit diesem Schlüssel signierte APK gilt damit als App eines
 verifizierten Entwicklers.
 
+Auslieferung über den Server **[E]**, 2026-12-25: Der Server stellt das APK immer selbst bereit, auf dem Laptop genauso wie auf einem Server. Es gehört also in die Pakete, in den Installer und in das Container-Image. Gebaut ist das noch nicht.
+
 Bildschirm wach halten ist in der App erledigt (seit 2026-12-21, Handtest bestanden): Er bleibt an, solange die App im
 Vordergrund ist. Kamera und Auslieferung über den Laptop sind weiter offen.
 
