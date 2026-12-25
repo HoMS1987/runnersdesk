@@ -174,10 +174,14 @@ internal sealed class ClubUsers(RunnersDeskDbContext db, KeyEnvelopes envelopes,
                 return UserProblem.LastAdministrator;
             }
 
+            var before = ClubTasks.RightsOf(user.Tasks);
             // A task from a newer version cannot be shown here, so nobody has decided to take it away.
             (user.Name, user.NameKey, user.Tasks) = (name, nameKey, [.. tasks, .. user.Tasks.Except(ClubTasks.Names)]);
+            var lost = before.Except(ClubTasks.RightsOf(user.Tasks)).ToHashSet();
+            await RemoveKnownInvitationsAsync(lost, cancellationToken).ConfigureAwait(false);
             await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
             sessions.Update(user);
+            ForgetKnownRecoveryKey(lost, user.ClubId);
             return null;
         }
         finally
@@ -212,7 +216,9 @@ internal sealed class ClubUsers(RunnersDeskDbContext db, KeyEnvelopes envelopes,
                 return UserProblem.LastAdministrator;
             }
 
+            var lost = ClubTasks.RightsOf(user.Tasks);
             await RemoveEnvelopesAsync(e => e.HolderId == userId, cancellationToken).ConfigureAwait(false);
+            await RemoveKnownInvitationsAsync(lost, cancellationToken).ConfigureAwait(false);
             // Otherwise a private tablet would still show the times and the code for connecting phones.
             foreach (var browser in await db.KnownBrowsers.Where(b => b.UserIds.Contains(userId)).ToListAsync(cancellationToken).ConfigureAwait(false))
             {
@@ -226,6 +232,7 @@ internal sealed class ClubUsers(RunnersDeskDbContext db, KeyEnvelopes envelopes,
             db.Users.Remove(user);
             await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
             sessions.EndUser(userId);
+            ForgetKnownRecoveryKey(lost, user.ClubId);
             return null;
         }
         finally
@@ -363,6 +370,29 @@ internal sealed class ClubUsers(RunnersDeskDbContext db, KeyEnvelopes envelopes,
             CreatedAt = Now,
         });
         return secret;
+    }
+
+    /// <summary>Removes every open invitation with the next save if somebody loses the right to make them.</summary>
+    /// <remarks>That person may have kept a link, and with it a way back in for seven days. Nobody knows who has which link, so all
+    /// of them go; another one is made with a click.</remarks>
+    /// <param name="lost">The rights the person loses.</param>
+    /// <param name="cancellationToken">Cancels the request.</param>
+    private Task RemoveKnownInvitationsAsync(IReadOnlySet<Right> lost, CancellationToken cancellationToken) =>
+        lost.Contains(Right.ManageUsers)
+            ? RemoveEnvelopesAsync(e => e.Kind == EnvelopeKind.Invitation, cancellationToken)
+            : Task.CompletedTask;
+
+    /// <summary>Drops a recovery key nobody has confirmed yet if somebody who may have seen it loses the right to.</summary>
+    /// <remarks>One that is in use already stays, because without it the club could lose its names. The interface advises to print
+    /// another one.</remarks>
+    /// <param name="lost">The rights the person loses.</param>
+    /// <param name="clubId">The club.</param>
+    private void ForgetKnownRecoveryKey(IReadOnlySet<Right> lost, Guid clubId)
+    {
+        if (lost.Contains(Right.ManageBackups))
+        {
+            sessions.ForgetRecoveryKey(clubId);
+        }
     }
 
     /// <summary>Removes envelopes with the next save, together with every invitation that is too old to be used.</summary>

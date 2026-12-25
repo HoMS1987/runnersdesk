@@ -186,7 +186,7 @@ internal static class SignInEndpoints
 
             if (!await accounts.SaveRecoveryKeyAsync(sessions, session, key, ct).ConfigureAwait(false))
             {
-                return Results.StatusCode(StatusCodes.Status403Forbidden);
+                return sessions.StillHas(session, Right.ManageBackups) ? Results.Conflict() : Results.StatusCode(StatusCodes.Status403Forbidden);
             }
 
             sessions.ForgetRecoveryKey(session.ClubId);
@@ -228,7 +228,7 @@ internal static class SignInEndpoints
         {
             return new(
                 SignInState.Damaged, null, null, [], [], false, false, mode.MinimumPasswordLength, exposed,
-                hasBackups && mode.IsAtLaptop(http.Connection));
+                hasBackups && mode.IsAtLaptop(http));
         }
 
         var found = await accounts.FindClubAsync(cancellationToken).ConfigureAwait(false);

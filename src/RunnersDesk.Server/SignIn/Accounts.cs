@@ -211,7 +211,8 @@ internal sealed class Accounts(
     /// <param name="session">Who confirmed it.</param>
     /// <param name="recoveryKey">The key on paper.</param>
     /// <param name="cancellationToken">Cancels the request.</param>
-    /// <returns>False if the person has lost the right for it since.</returns>
+    /// <returns>False if the person has lost the right for it since, or the key must not be used any more because somebody who has
+    /// seen it was removed.</returns>
     public async Task<bool> SaveRecoveryKeyAsync(
         Sessions sessions, Session session, RecoveryKey recoveryKey, CancellationToken cancellationToken)
     {
@@ -220,7 +221,8 @@ internal sealed class Accounts(
         await ChangeLock.WaitAsync(cancellationToken).ConfigureAwait(false);
         try
         {
-            if (!sessions.StillHas(session, Right.ManageBackups))
+            if (!sessions.StillHas(session, Right.ManageBackups)
+                || sessions.ShownRecoveryKey(session.ClubId)?.ToString() != recoveryKey.ToString())
             {
                 return false;
             }

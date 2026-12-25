@@ -22,6 +22,11 @@ builder.Configuration.AddEnvironmentVariables("RUNNERSDESK_");
 var port = builder.Configuration.GetValue("server:port", ServerHost.DefaultPort);
 // All interfaces, so that phones in the local network can connect.
 builder.WebHost.UseUrls($"http://*:{port}");
+// The setting can change while the server runs, but the port stays until the next start.
+builder.Services.AddSingleton(new ServerPort(port));
+// Every request holds at most a form. Without a limit anybody in the network could fill the memory with 30 MB each, because
+// a body is read before its password or key is checked. Uploads of devices and backups set their own limit.
+builder.WebHost.ConfigureKestrel(o => o.Limits.MaxRequestBodySize = ServerHost.MaxRequestBytes);
 
 builder.AddRunnersDeskLogging(dataDirectory);
 builder.AddDatabase(dataDirectory);

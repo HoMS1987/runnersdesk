@@ -500,19 +500,25 @@ public sealed class BackupTests : IDisposable, IAsyncLifetime
     }
 
     [Theory]
-    [InlineData("127.0.0.1", "127.0.0.1", true)]
-    [InlineData("::1", "::1", true)]
-    [InlineData("192.0.2.10", "192.0.2.10", true)]
-    [InlineData("192.0.2.20", "192.0.2.10", false)]
-    public void IsAtLaptop_ComparesBothEnds(string remote, string local, bool expected)
+    [InlineData("127.0.0.1", "127.0.0.1", "localhost:5080", true)]
+    [InlineData("::1", "::1", "[::1]:5080", true)]
+    [InlineData("192.0.2.10", "192.0.2.10", "192.0.2.10:5080", true)]
+    [InlineData("192.0.2.10", "192.0.2.10", "THIS-COMPUTER:5080", true)]
+    [InlineData("192.0.2.10", "192.0.2.10", "THIS-COMPUTER.local", true)]
+    [InlineData("192.0.2.20", "192.0.2.10", "192.0.2.10:5080", false)]
+    // A website from elsewhere whose name points to this computer.
+    [InlineData("127.0.0.1", "127.0.0.1", "example.org:5080", false)]
+    [InlineData("127.0.0.1", "127.0.0.1", "localhost.example.org", false)]
+    public void IsAtLaptop_ComparesBothEndsAndTheNameInTheBrowser(string remote, string local, string host, bool expected)
     {
-        var connection = new DefaultHttpContext().Connection;
-        connection.RemoteIpAddress = IPAddress.Parse(remote);
-        connection.LocalIpAddress = IPAddress.Parse(local);
+        var http = new DefaultHttpContext();
+        http.Connection.RemoteIpAddress = IPAddress.Parse(remote);
+        http.Connection.LocalIpAddress = IPAddress.Parse(local);
+        http.Request.Host = new(host.Replace("THIS-COMPUTER", Dns.GetHostName(), StringComparison.Ordinal));
 
-        new ServerMode(IsServer: false).IsAtLaptop(connection).Should().Be(expected);
+        new ServerMode(IsServer: false).IsAtLaptop(http).Should().Be(expected);
         // Behind a reverse proxy on the same machine everybody looks like that.
-        new ServerMode(IsServer: true).IsAtLaptop(connection).Should().BeFalse();
+        new ServerMode(IsServer: true).IsAtLaptop(http).Should().BeFalse();
     }
 
     private static async Task WaitForBackupsAsync(HttpClient client, int count, Action? push = null)

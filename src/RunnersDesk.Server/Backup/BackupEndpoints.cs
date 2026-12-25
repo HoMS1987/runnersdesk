@@ -1,4 +1,5 @@
 using System.Data.Common;
+using Microsoft.AspNetCore.Http.Features;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.SignalR;
 using Microsoft.EntityFrameworkCore;
@@ -76,6 +77,8 @@ internal static class BackupEndpoints
     /// <remarks>
     /// Left out: the endpoints for backups, because restoring would wait for itself; the hub, whose requests last as long
     /// as the page is open; and the clock, which enters by itself so that the waiting is not measured.
+    /// A request has to arrive as a whole before it enters. Otherwise one that is sent slowly, by a bad connection or on
+    /// purpose, would keep a backup from being restored.
     /// </remarks>
     public static void UseDatabaseGate(this WebApplication app)
     {
@@ -90,9 +93,24 @@ internal static class BackupEndpoints
                 return;
             }
 
+            await ReceiveAsync(context).ConfigureAwait(false);
             using var inside = await gate.EnterAsync(context.RequestAborted).ConfigureAwait(false);
             await next(context).ConfigureAwait(false);
         });
+    }
+
+    /// <summary>Reads the body of a request into memory, or a temporary file if it is large, and rewinds it for the endpoint.</summary>
+    private static async Task ReceiveAsync(HttpContext http)
+    {
+        // Set by the server; without it there is certainly nothing to read, as with every GET.
+        if (http.Features.Get<IHttpRequestBodyDetectionFeature>() is { CanHaveBody: false })
+        {
+            return;
+        }
+
+        http.Request.EnableBuffering();
+        await http.Request.Body.CopyToAsync(Stream.Null, http.RequestAborted).ConfigureAwait(false);
+        http.Request.Body.Position = 0;
     }
 
     /// <summary>Maps the endpoints for the laptop.</summary>
@@ -112,7 +130,7 @@ internal static class BackupEndpoints
 
             var files = backups.List();
             var copy = backups.LastDriveCopy;
-            var atServer = mode.IsAtLaptop(http.Connection);
+            var atServer = mode.IsAtLaptop(http);
             return new BackupOverview(
                 true,
                 [.. files.Select(f => new BackupView(f.Name, f.CreatedAt.ToUnixTimeMilliseconds(), f.Size))],
@@ -138,7 +156,7 @@ internal static class BackupEndpoints
         app.MapPost(Prefix + "/copy", (
             CopyRequest request, HttpContext http, ServerMode mode, IRemovableDrives drives, ILogger<Backups> logger, CancellationToken ct) =>
             // Compared with the drives that are there now, so that nobody can write to another folder.
-            mode.IsAtLaptop(http.Connection) && drives.Find().Any(d => d.Root == request.Root)
+            mode.IsAtLaptop(http) && drives.Find().Any(d => d.Root == request.Root)
                 ? RunAsync(http, logger, BackupLog.CopyFailed, b => b.CopyToDriveAsync(request.Root!, ct))
                 : Task.FromResult(Results.NotFound())).AllowSignedIn(Right.ManageBackups);
 

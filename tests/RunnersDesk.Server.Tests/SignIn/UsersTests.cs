@@ -222,6 +222,96 @@ public abstract class UsersTests : IAsyncLifetime
         (await CountEnvelopesAsync(null)).Should().Be(2);
     }
 
+    // Whoever ran the club may have kept a link that was meant for somebody else, or made one just before leaving.
+    [Theory]
+    [InlineData("remove", false)]
+    [InlineData("change", false)]
+    [InlineData("rename", true)]
+    public async Task Administrator_WhoLeaves_LeavesNoOpenLinkBehind(string what, bool stays)
+    {
+        var kim = await AddAsync("Kim", "Administration");
+        using var made = await kim.PostAsJsonAsync("/api/users", new UserRequest("Mika", ["Administration"]), Token);
+        var link = (await made.Content.ReadFromJsonAsync<Link>(Token))!;
+
+        (what switch
+        {
+            "remove" => await RemoveAsync(_alex, "Kim"),
+            "change" => await ChangeAsync(_alex, "Kim", "Kim", "Results"),
+            _ => await ChangeAsync(_alex, "Kim", "Kim M.", "Administration"),
+        }).Should().Be(HttpStatusCode.NoContent);
+
+        (await AcceptAsync(NewClient(Phone), link.Secret, NewPassword)).Should().Be(stays ? HttpStatusCode.NoContent : HttpStatusCode.NotFound);
+        (await FindAsync("Mika")).HasPassword.Should().Be(stays);
+        (await FindAsync("Alex")).HasPassword.Should().BeTrue();
+    }
+
+    [Theory]
+    [InlineData("remove")]
+    [InlineData("change")]
+    public async Task Invitation_StaysIfSomebodyWithoutTheRightLeaves(string what)
+    {
+        await AddAsync("Kim", "Results");
+        var link = await InviteAsync("Mika");
+
+        await (what == "remove" ? RemoveAsync(_alex, "Kim") : ChangeAsync(_alex, "Kim", "Kim", "Registration"));
+
+        (await AcceptAsync(NewClient(Phone), link.Secret, NewPassword)).Should().Be(HttpStatusCode.NoContent);
+    }
+
+    // It opens nothing yet, but somebody else could print and confirm the same one later.
+    [Theory]
+    [InlineData("remove")]
+    [InlineData("change")]
+    public async Task RecoveryKey_ThatAPersonWhoLeavesHasSeen_IsNotUsed(string what)
+    {
+        var kim = await AddAsync("Kim", "Administration");
+        var seen = await ShowRecoveryKeyAsync(kim);
+
+        await (what == "remove" ? RemoveAsync(_alex, "Kim") : ChangeAsync(_alex, "Kim", "Kim", "Results"));
+
+        (await ConfirmRecoveryKeyAsync(seen)).Should().Be(HttpStatusCode.Conflict, "the page of Alex shows it still");
+        (await ShowRecoveryKeyAsync(_alex)).Should().NotBe(seen);
+    }
+
+    [Fact]
+    public async Task RecoveryKey_InUse_StaysUntilAnotherOneIsConfirmed()
+    {
+        await AddAsync("Kim", "Administration");
+        var old = await PrintRecoveryKeyAsync();
+        await RemoveAsync(_alex, "Kim");
+        (await PostRecoveryAsync(NewClient(Phone), old)).Status.Should().Be(HttpStatusCode.OK, "the club would have none otherwise");
+
+        var next = await PrintRecoveryKeyAsync();
+
+        (await PostRecoveryAsync(NewClient(Phone), old)).Reason.Should().Be("Outdated");
+        (await PostRecoveryAsync(NewClient(Phone), next)).Status.Should().Be(HttpStatusCode.OK);
+    }
+
+    // Confirming waits for the change that removes the person, so the key is compared again afterwards.
+    [Fact]
+    public async Task RecoveryKey_ConfirmedWhileThePersonIsRemoved_IsNotUsed()
+    {
+        var seen = await ShowRecoveryKeyAsync(_alex);
+        Task<HttpStatusCode> confirming;
+        await Accounts.ChangeLock.WaitAsync(Token);
+        try
+        {
+            confirming = ConfirmRecoveryKeyAsync(seen);
+            // The request has compared the key by then, as the first check of all.
+            await Task.Delay(TimeSpan.FromMilliseconds(300), Token);
+            var sessions = _server.Services.GetRequiredService<Sessions>();
+            using var scope = _server.Services.CreateScope();
+            sessions.ForgetRecoveryKey((await scope.ServiceProvider.GetRequiredService<RunnersDeskDbContext>().Clubs.SingleAsync(Token)).Id);
+        }
+        finally
+        {
+            Accounts.ChangeLock.Release();
+        }
+
+        (await confirming).Should().Be(HttpStatusCode.Conflict);
+        (await PostRecoveryAsync(NewClient(Phone), seen)).Reason.Should().Be("Outdated");
+    }
+
     // A private tablet of that person would otherwise still show the times and the code for connecting phones. A tablet of the
     // club, where others sign in as well, has to go on taking times.
     [Fact]
@@ -358,7 +448,7 @@ public abstract class UsersTests : IAsyncLifetime
         else
         {
             cookies.Should().BeEmpty();
-            key.Invoking(k => k.Bytes.Length).Should().Throw<ObjectDisposedException>("nobody uses the key any more");
+            key.Invoking(k => k.CopyBytes()).Should().Throw<ObjectDisposedException>("nobody uses the key any more");
         }
     }
 
@@ -652,11 +742,21 @@ public abstract class UsersTests : IAsyncLifetime
 
     private async Task<string> PrintRecoveryKeyAsync()
     {
-        using var shown = await _alex.PostAsync(new Uri("/api/recovery-key", UriKind.Relative), null, Token);
-        var key = (await shown.Content.ReadFromJsonAsync<RecoveryKeyView>(Token))!.Key;
-        using var confirmed = await _alex.PutAsJsonAsync("/api/recovery-key", new { key, lastCharacters = key.Replace("-", "", StringComparison.Ordinal)[^5..] }, Token);
-        confirmed.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        var key = await ShowRecoveryKeyAsync(_alex);
+        (await ConfirmRecoveryKeyAsync(key)).Should().Be(HttpStatusCode.NoContent);
         return key;
+    }
+
+    private static async Task<string> ShowRecoveryKeyAsync(HttpClient client)
+    {
+        using var shown = await client.PostAsync(new Uri("/api/recovery-key", UriKind.Relative), null, Token);
+        return (await shown.Content.ReadFromJsonAsync<RecoveryKeyView>(Token))!.Key;
+    }
+
+    private async Task<HttpStatusCode> ConfirmRecoveryKeyAsync(string key)
+    {
+        using var confirmed = await _alex.PutAsJsonAsync("/api/recovery-key", new { key, lastCharacters = key.Replace("-", "", StringComparison.Ordinal)[^5..] }, Token);
+        return confirmed.StatusCode;
     }
 
     private async Task<Rows> ListAsync() => (await _alex.GetFromJsonAsync<Rows>("/api/users", Token))!;
@@ -682,7 +782,7 @@ public abstract class UsersTests : IAsyncLifetime
         var user = await db.Users.IgnoreQueryFilters().SingleAsync(u => u.Name == name, Token);
         var envelope = await db.KeyEnvelopes.IgnoreQueryFilters().SingleAsync(e => e.HolderId == user.Id && e.Kind == EnvelopeKind.Password, Token);
         using var key = await scope.ServiceProvider.GetRequiredService<KeyEnvelopes>().OpenAsync(envelope.Data, new(user.ClubId, user.Id), password, Token);
-        return Convert.ToHexString(key!.Bytes);
+        return Convert.ToHexString(key!.CopyBytes());
     }
 }
 

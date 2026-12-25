@@ -149,14 +149,14 @@ internal static class Access
             services.GetRequiredService<CurrentClub>().ClubId = session.ClubId;
         }
 
-        visitor.IsKnown = visitor.Session is not null || services.GetRequiredService<ServerMode>().IsAtLaptop(http.Connection)
+        visitor.IsKnown = visitor.Session is not null || services.GetRequiredService<ServerMode>().IsAtLaptop(http)
             || (http.Request.Cookies[SignInCookies.KnownBrowser] is { Length: > 0 } key
                 && await InDatabaseAsync(http, a => a.IsKnownBrowserAsync(key, http.RequestAborted)).ConfigureAwait(false));
         return visitor;
     }
 
     private static async Task<bool> IsExemptAsync(HttpContext http, Exemption exemption, Accounts accounts) =>
-        (exemption.HasFlag(Exemption.Damaged) && http.RequestServices.GetRequiredService<ServerMode>().IsAtLaptop(http.Connection)
+        (exemption.HasFlag(Exemption.Damaged) && http.RequestServices.GetRequiredService<ServerMode>().IsAtLaptop(http)
             && await accounts.AreDamagedAsync(http.RequestAborted).ConfigureAwait(false))
         || (exemption.HasFlag(Exemption.NoData) && !await accounts.HasDataAsync(http.RequestAborted).ConfigureAwait(false));
 

@@ -26,13 +26,25 @@ internal sealed record ServerMode(bool IsServer)
     /// Whether somebody sits at the computer RunnersDesk runs on. That person could open its files anyway, so timing works
     /// there without a sign-in.
     /// </summary>
-    /// <remarks>Never on a server: behind a reverse proxy everybody could look like that.</remarks>
-    /// <param name="connection">The connection of the request.</param>
-    public bool IsAtLaptop(ConnectionInfo connection) => !IsServer && IsSameComputer(connection);
+    /// <remarks>
+    /// Never on a server: behind a reverse proxy everybody could look like that. The address in the browser counts as well,
+    /// because a website from elsewhere can let its own name point to this computer (DNS rebinding) and would then be let in
+    /// through the browser of the laptop. Under any other name RunnersDesk still works, but with a sign-in.
+    /// </remarks>
+    /// <param name="http">The request.</param>
+    public bool IsAtLaptop(HttpContext http) => !IsServer && IsSameComputer(http.Connection) && IsOwnName(http.Request.Host.Host);
 
     /// <summary>Whether the request comes from the computer the server runs on.</summary>
     /// <remarks>Without an address the request comes from inside the process, which only happens in tests.</remarks>
     /// <param name="connection">The connection of the request.</param>
     public static bool IsSameComputer(ConnectionInfo connection) =>
         connection.RemoteIpAddress is not { } remote || IPAddress.IsLoopback(remote) || remote.Equals(connection.LocalIpAddress);
+
+    /// <summary>Whether a host is one that nobody on the internet can own: an IP address, <c>localhost</c> or this computer.</summary>
+    private static bool IsOwnName(string host)
+    {
+        var computer = Dns.GetHostName();
+        return IPAddress.TryParse(host, out _)
+            || new[] { "localhost", computer, computer + ".local" }.Contains(host, StringComparer.OrdinalIgnoreCase);
+    }
 }

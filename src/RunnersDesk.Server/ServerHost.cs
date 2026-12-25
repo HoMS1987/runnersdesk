@@ -6,6 +6,9 @@ public static class ServerHost
     /// <summary>The port when neither <c>runnersdesk.toml</c> nor the environment names one.</summary>
     public const int DefaultPort = 5080;
 
+    /// <summary>Largest request without a limit of its own: more than any form of the interface needs.</summary>
+    public const int MaxRequestBytes = 64 * 1024;
+
     /// <summary>Builds the options for <see cref="WebApplication.CreateBuilder(WebApplicationOptions)"/>.</summary>
     /// <param name="args">Command line arguments passed to the server.</param>
     /// <returns>The options with the command line arguments and the program folder as content root.</returns>
@@ -18,3 +21,7 @@ public static class ServerHost
     public static WebApplicationOptions CreateOptions(string[] args) =>
         new() { Args = args, ContentRootPath = AppContext.BaseDirectory };
 }
+
+/// <summary>The port the server has listened on since its start.</summary>
+/// <param name="Number">The port.</param>
+internal sealed record ServerPort(int Number);

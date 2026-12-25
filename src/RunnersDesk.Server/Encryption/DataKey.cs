@@ -12,6 +12,7 @@ internal sealed class DataKey : IDisposable
     public const int Size = 32;
 
     private readonly byte[] _bytes;
+    private readonly Lock _lock = new();
     private bool _disposed;
 
     /// <summary>Takes over a key that was read from an envelope.</summary>
@@ -28,15 +29,34 @@ internal sealed class DataKey : IDisposable
     /// <summary>Number of the key within the club. Every encrypted value names it, so a key can be replaced later.</summary>
     public int Number { get; }
 
-    /// <summary>The secret key.</summary>
+    /// <summary>A copy of the secret key; the caller wipes it after use.</summary>
+    /// <remarks>
+    /// A copy, because the club can sign out on another connection at any moment. Whoever still read the array of this object then
+    /// would get zeros and would "encrypt" with them.
+    /// </remarks>
     /// <exception cref="ObjectDisposedException">The club has signed out.</exception>
-    internal ReadOnlySpan<byte> Bytes
+    internal byte[] CopyBytes()
     {
-        get
+        lock (_lock)
         {
-            // Without this check a disposed key would be all zeros and would still "encrypt".
             ObjectDisposedException.ThrowIf(_disposed, this);
-            return _bytes;
+            return [.. _bytes];
+        }
+    }
+
+    /// <summary>A cipher with this key. It has a copy of its own, so it also works after the club has signed out.</summary>
+    /// <param name="tagSize">Length of the authentication tag in bytes.</param>
+    /// <exception cref="ObjectDisposedException">The club has signed out.</exception>
+    internal AesGcm OpenCipher(int tagSize)
+    {
+        var bytes = CopyBytes();
+        try
+        {
+            return new AesGcm(bytes, tagSize);
+        }
+        finally
+        {
+            CryptographicOperations.ZeroMemory(bytes);
         }
     }
 
@@ -58,7 +78,10 @@ internal sealed class DataKey : IDisposable
     /// <inheritdoc />
     public void Dispose()
     {
-        _disposed = true;
-        CryptographicOperations.ZeroMemory(_bytes);
+        lock (_lock)
+        {
+            _disposed = true;
+            CryptographicOperations.ZeroMemory(_bytes);
+        }
     }
 }
