@@ -429,8 +429,8 @@ function rememberCode(code: string | null): void {
 
 /** The choice has closed, by the helper or by itself. */
 function onChoiceClosed(): void {
-  // While times wait, somebody is taking them, and then a real one must not get lost.
-  if (!timesWait.value) choiceClosedAt = monoNow()
+  // Once somebody is taking times, a real one must not get lost; one too many does less harm.
+  if (!timesWait.value && !visit.timesTaken) choiceClosedAt = monoNow()
 }
 
 /**

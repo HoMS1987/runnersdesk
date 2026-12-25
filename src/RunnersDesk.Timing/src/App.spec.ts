@@ -303,6 +303,24 @@ describe('App', () => {
     expect(a.findAll('li')).toHaveLength(1)
   })
 
+  // With a connection every time goes out at once, so none is waiting in the middle of a race either.
+  it('counts a tap right after the steps were closed once times have been taken', async () => {
+    browser(android)
+    stubServer({ access: false, androidApp: true })
+    const a = await open()
+    window.location.hash = `#c=${joinCode}`
+    await vi.waitFor(() => expect(a.find('.install-app').exists()).toBe(true))
+    await tapButton(a)
+    await vi.waitFor(() => expect(a.get('li').text()).toContain('übertragen'))
+    await vi.waitFor(() => expect(a.find('.install-app').exists()).toBe(true))
+
+    await a.get('.install-app').trigger('click')
+    await choice(a)!.get('.in-browser').trigger('click')
+    await tapButton(a)
+
+    await vi.waitFor(() => expect(a.findAll('li')).toHaveLength(2))
+  })
+
   // An app that has just been installed knows neither the server nor the code, so the way leads back over this page.
   it('explains how to install the app and opens it from there', async () => {
     browser(android)
