@@ -1,4 +1,5 @@
 using System.Text.Json.Serialization;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.SignalR;
 using Microsoft.EntityFrameworkCore;
 using RunnersDesk.Server.Backup;
@@ -74,6 +75,9 @@ public static class TimingEndpoints
 {
     /// <summary>Name of the CORS policy that lets the Android app reach the phone endpoints.</summary>
     public const string AppCorsPolicy = "TimingApp";
+
+    /// <summary>Largest upload of a device. It sends at most 100 times or log entries at once, which stay far below.</summary>
+    public const int MaxUploadBytes = 1024 * 1024;
 
     /// <summary>Origin of the Android app: Capacitor serves the bundled page from http://localhost (ADR 0018).</summary>
     private const string AppOrigin = "http://localhost";
@@ -159,7 +163,7 @@ public static class TimingEndpoints
                 // Tells the phone when the database was restored and may lack times it has already confirmed (ADR 0041).
                 Server = await db.Installations.Select(i => new ServerState(i.ServerId, i.RestoreId)).SingleAsync(ct).ConfigureAwait(false),
             };
-        }).RequireCors(AppCorsPolicy).RequireDeviceAccess();
+        }).RequireCors(AppCorsPolicy).RequireDeviceAccess().WithMetadata(new RequestSizeLimitAttribute(MaxUploadBytes));
 
         // Spec 6.4: the live list reads everything on each call and converts it to server time on the fly,
         // so new clock samples improve the times of earlier taps.
@@ -222,7 +226,7 @@ public static class TimingEndpoints
 
             DeviceLog.Write(loggers, time, deviceId, request.Entries ?? []);
             return Results.NoContent();
-        }).RequireCors(AppCorsPolicy).RequireDeviceAccess();
+        }).RequireCors(AppCorsPolicy).RequireDeviceAccess().WithMetadata(new RequestSizeLimitAttribute(MaxUploadBytes));
 
         // Spec 6.4: server to client news only; the hub has no methods a client could call.
         app.MapHub<TimingHub>("/hubs/timing").AllowKnownBrowsers();

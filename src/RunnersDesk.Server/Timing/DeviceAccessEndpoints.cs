@@ -50,17 +50,17 @@ internal static class DeviceAccessEndpoints
     /// <summary>Maps the endpoints for the laptop and for joining.</summary>
     public static void MapDeviceAccess(this WebApplication app)
     {
-        app.MapGet("/api/timing/join-code", async (DeviceAccessStore store, IConfiguration configuration, CancellationToken ct) =>
-            View(await store.GetCodeAsync(ct).ConfigureAwait(false), configuration))
+        app.MapGet("/api/timing/join-code", async (DeviceAccessStore store, ServerPort port, CancellationToken ct) =>
+            View(await store.GetCodeAsync(ct).ConfigureAwait(false), port))
             // Also while locked: a spare phone on race day must not depend on a password.
             .AllowKnownBrowsers();
 
         app.MapPost("/api/timing/join-code", async (
-            DeviceAccessStore store, IConfiguration configuration, ILogger<TimingHub> logger, CancellationToken ct) =>
+            DeviceAccessStore store, ServerPort port, ILogger<TimingHub> logger, CancellationToken ct) =>
         {
             var code = await store.RenewCodeAsync(ct).ConfigureAwait(false);
             TimingLog.CodeRenewed(logger);
-            return View(code, configuration);
+            return View(code, port);
         }).AllowSignedIn(Right.ManageDevices);
 
         app.MapPost("/api/timing/join", async (
@@ -164,8 +164,7 @@ internal static class DeviceAccessEndpoints
             : request.Cookies[CookieName];
     }
 
-    private static JoinCodeView View(string code, IConfiguration configuration) =>
-        new(code, configuration.GetValue("server:port", ServerHost.DefaultPort), LocalAddresses.Find());
+    private static JoinCodeView View(string code, ServerPort port) => new(code, port.Number, LocalAddresses.Find());
 
     /// <summary>Tells open pages on the laptop to reload the list. A failure must not undo what is already saved.</summary>
     public static async Task NotifyAsync(IHubContext<TimingHub> hub, ILogger logger)

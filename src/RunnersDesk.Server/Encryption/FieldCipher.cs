@@ -49,7 +49,7 @@ internal static class FieldCipher
         var nonce = result.AsSpan(HeaderSize, NonceSize);
         RandomNumberGenerator.Fill(nonce);
 
-        using var aes = new AesGcm(key.Bytes, TagSize);
+        using var aes = key.OpenCipher(TagSize);
         aes.Encrypt(
             nonce,
             plain,
@@ -84,7 +84,7 @@ internal static class FieldCipher
         }
 
         var plain = new byte[stored.Length - Overhead];
-        using var aes = new AesGcm(key.Bytes, TagSize);
+        using var aes = key.OpenCipher(TagSize);
         aes.Decrypt(
             stored.Slice(HeaderSize, NonceSize),
             stored.Slice(HeaderSize + NonceSize, plain.Length),

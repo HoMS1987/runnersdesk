@@ -34,7 +34,7 @@ public sealed class KeyEnvelopesTests : IDisposable
 
         using var opened = await _envelopes.OpenAsync(envelope, Owner, "fünf blaue Schuhe", Token);
 
-        opened!.Bytes.ToArray().Should().Equal(_key.Bytes.ToArray());
+        opened!.CopyBytes().Should().Equal(_key.CopyBytes());
         opened.Number.Should().Be(7);
     }
 
@@ -93,7 +93,7 @@ public sealed class KeyEnvelopesTests : IDisposable
 
         using var opened = KeyEnvelopes.Open(envelope, Owner, secret);
 
-        opened!.Bytes.ToArray().Should().Equal(_key.Bytes.ToArray());
+        opened!.CopyBytes().Should().Equal(_key.CopyBytes());
         opened.Number.Should().Be(7);
         KeyEnvelopes.Open(envelope, Owner, CreateSecret(invitation)).Should().BeNull();
     }
@@ -185,8 +185,8 @@ public sealed class KeyEnvelopesTests : IDisposable
         using var fromInvitation = KeyEnvelopes.Open(
             Convert.FromHexString(invitation), Owner, InvitationSecret.TryParse("gIGCg4SFhoeIiYqLjI2Oj5CRkpOUlZaXmJmam5ydnp8")!);
 
-        fromPassword!.Bytes.ToArray().Should().Equal(expected);
-        fromInvitation!.Bytes.ToArray().Should().Equal(expected);
+        fromPassword!.CopyBytes().Should().Equal(expected);
+        fromInvitation!.CopyBytes().Should().Equal(expected);
         fromInvitation.Number.Should().Be(7);
     }
 

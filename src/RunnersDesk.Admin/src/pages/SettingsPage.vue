@@ -15,6 +15,7 @@ const areas = [
     pages: [
       { key: 'backups', path: '/settings/backup' },
       { key: 'retention', path: '/settings/backup/retention' },
+      { key: 'recovery', path: '/settings/backup/recovery-key' },
     ],
   },
 ] as const

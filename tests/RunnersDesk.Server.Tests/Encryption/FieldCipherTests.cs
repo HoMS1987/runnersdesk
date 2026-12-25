@@ -31,6 +31,40 @@ public sealed class FieldCipherTests
         FieldCipher.Decrypt(key, Address, Convert.FromHexString(stored)).Should().Be("Łucja");
     }
 
+    // Somebody can sign out on one browser while a request of another one still encrypts. The value may be refused then, but
+    // never be written with the zeros a wiped key leaves behind.
+    [Fact]
+    public async Task Encrypt_WhileTheKeyIsWiped_NeverUsesAnotherKey()
+    {
+        var bytes = Enumerable.Range(1, DataKey.Size).Select(i => (byte)i).ToArray();
+        using var reference = new DataKey(1, bytes);
+        for (var i = 0; i < 3000; i++)
+        {
+            var key = new DataKey(1, bytes);
+            // Wiped only once the encrypting is in full swing, so that every round compares something on any computer.
+            using var running = new ManualResetEventSlim();
+            var wiping = Task.Run(() =>
+            {
+                running.Wait();
+                key.Dispose();
+            }, TestContext.Current.CancellationToken);
+            try
+            {
+                while (true)
+                {
+                    FieldCipher.Decrypt(reference, Address, FieldCipher.Encrypt(key, Address, "Muster")).Should().Be("Muster");
+                    running.Set();
+                }
+            }
+            catch (ObjectDisposedException)
+            {
+                // Signed out.
+            }
+
+            await wiping;
+        }
+    }
+
     [Fact]
     public void Encrypt_SameTextTwice_GivesDifferentBytes()
     {

@@ -86,7 +86,7 @@ describe('UsersPage', () => {
     const rows = page.findAll('.rows > div').map((row) => row.text())
     expect(rows[0]).toMatch(/Alex\(du\).*Vereinsverwaltung.*Zuletzt angemeldet: heute, 09:07\./)
     expect(rows[1]).toMatch(/Kim.*Meldestelle, Auswertung.*Eingeladen, der Link gilt bis 01\.01\.2027, 10:00\./)
-    expect(rows[2]).toMatch(/Mika.*Future.*abgelaufen/)
+    expect(rows[2]).toMatch(/Mika.*Future.*gilt nicht mehr/)
     expect(rows[3]).toMatch(/Robin.*Noch nicht angemeldet/)
   })
 
@@ -237,6 +237,63 @@ describe('UsersPage', () => {
     expect(page.get('.rows').text()).not.toContain('Kim')
     expect(page.text()).toContain('Kim ist entfernt.')
     expect(isOpen(page, 'removal-title')).toBe(false)
+  })
+
+  // That person may know the key on paper and links that were made for others.
+  it.each([
+    ['remove', robin, true],
+    ['remove', kim, false],
+    // Has never been in.
+    ['remove', { ...robin, hasPassword: false }, false],
+    ['change', robin, true],
+    ['change', { ...robin, hasPassword: false }, false],
+    ['rename', robin, false],
+  ])('advises a new key for the emergency when somebody no longer runs the club: %s', async (what, person, expected) => {
+    users = [alex, person]
+    const page = await open()
+    await click(page, `${person.name} bearbeiten`)
+    if (what === 'remove') {
+      await click(page, 'Entfernen')
+      expect(dialogOf(page, 'removal-title').text().includes('Offene Einladungen gelten danach nicht mehr')).toBe(person.runsClub && person.hasPassword)
+      users = [alex]
+      await click(page, 'Entfernen')
+    } else {
+      users = [alex, { ...person, runsClub: what !== 'change' }]
+      await page.get('form').trigger('submit')
+      await flushPromises()
+    }
+    expect(page.text()).toContain(what === 'remove' ? 'ist entfernt' : 'ist gespeichert')
+    expect(page.find('.left').exists()).toBe(expected)
+    if (!expected) return
+    expect(page.get('.left').text()).toContain('Robin kennt vielleicht noch den Schlüssel')
+    expect(page.get('.left a').attributes('href')).toBe('/settings/backup/recovery-key')
+
+    // Something else is done now.
+    await click(page, 'Alex bearbeiten')
+    await page.get('form').trigger('submit')
+    await flushPromises()
+    expect(page.find('.left').exists()).toBe(false)
+  })
+
+  // The server tells every page to ask again, and that overtakes the list this page asks for itself.
+  it('advises it as well when the list is asked for twice at once', async () => {
+    users = [alex, robin]
+    const page = await open()
+    await click(page, 'Robin bearbeiten')
+    users = [alex, { ...robin, runsClub: false }]
+    const answer = vi.mocked(fetch).getMockImplementation()!
+    let first = true
+    vi.mocked(fetch).mockImplementation(async (url, init) => {
+      if (url === '/api/users' && !init && first) {
+        first = false
+        session.value = {} as SessionView
+        await new Promise((resolve) => setTimeout(resolve, 20))
+      } else if (url === '/api/users' && !init) await new Promise((resolve) => setTimeout(resolve, 60))
+      return answer(url, init)
+    })
+    await page.get('form').trigger('submit')
+
+    await vi.waitFor(() => expect(page.find('.left').exists()).toBe(true))
   })
 
   it('says on the page why the last person cannot be removed', async () => {

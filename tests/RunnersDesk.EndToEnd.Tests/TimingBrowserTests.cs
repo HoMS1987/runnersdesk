@@ -394,14 +394,22 @@ public sealed partial class TimingBrowserTests(BrowserFixture browser) : IClassF
     {
         var (server, directory) = await StartServerAsync();
         var page = await (await NewContextAsync()).NewPageAsync();
-        // The page sends its log every 30 s; its own clock lets the test skip that wait.
+        // The page sends its log every 30 s; its own clock lets the test shorten that wait.
         await page.Clock.InstallAsync();
         await page.GotoAsync(await TimingApi.GetJoinAddressAsync(server));
         await TapButton(page).ClickAsync();
         await Expect(Entries(page, "übertragen")).ToHaveCountAsync(1);
 
-        var answer = await page.RunAndWaitForResponseAsync(
-            () => page.Clock.RunForAsync(31_000), r => r.Url.EndsWith("/api/timing/log", StringComparison.Ordinal));
+        // In steps. After one leap the clock measurements of the page would run into their time limit before the server can
+        // answer, and a page that thinks the server is away sends no log for another 30 s.
+        var sent = page.WaitForResponseAsync(r => r.Url.EndsWith("/api/timing/log", StringComparison.Ordinal));
+        while (!sent.IsCompleted)
+        {
+            await page.Clock.RunForAsync(1_000);
+            await Task.WhenAny(sent, Task.Delay(50, TestContext.Current.CancellationToken));
+        }
+
+        var answer = await sent;
 
         answer.Status.Should().Be(204);
         var file = Directory.GetFiles(directory, "runnersdesk-*.log", SearchOption.AllDirectories).Should().ContainSingle().Subject;

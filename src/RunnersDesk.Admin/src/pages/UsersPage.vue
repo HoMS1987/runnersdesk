@@ -36,20 +36,28 @@ const tasks = ref<string[]>([])
 const loadFailed = ref(false)
 /** Counts loads so a slow, older answer cannot overwrite a newer one. */
 let generation = 0
+/** The load started last. */
+let newest: Promise<void> | undefined
 
-async function load(): Promise<void> {
+/** Asks for the list. Completes only with the newest one, also if another load overtakes this one. */
+function load(): Promise<void> {
+  return (newest = ask())
+}
+
+async function ask(): Promise<void> {
   if (!can('ManageUsers')) return
   const mine = ++generation
   try {
     const response = await fetch('/api/users')
     if (!response.ok) throw new Error(`HTTP ${response.status}`)
     const body = (await response.json()) as { users: User[]; tasks: string[] }
-    if (mine !== generation) return
+    if (mine !== generation) return newest
     users.value = body.users
     tasks.value = body.tasks
     loadFailed.value = false
   } catch {
-    if (mine === generation) loadFailed.value = true
+    if (mine !== generation) return newest
+    loadFailed.value = true
   }
 }
 // The server makes every page ask for its session again when somebody has accepted, changed or left.
@@ -65,6 +73,8 @@ const busy = ref(false)
 const problem = ref('')
 /** What has worked. */
 const message = ref('')
+/** Name of a person who runs the club no longer and may know the key for the emergency. */
+const left = ref('')
 
 /** The user in the form; null for a new one. It stays after the dialog was closed, see BackupsPage. */
 const edited = ref<User | null>(null)
@@ -109,7 +119,7 @@ function closeForm(): void {
 async function run(request: () => Promise<Response>, done: (response: Response) => unknown): Promise<void> {
   if (busy.value) return
   busy.value = true
-  problem.value = message.value = ''
+  problem.value = message.value = left.value = ''
   try {
     const response = await request()
     if (response.status === 409) problem.value = `users.refused.${((await response.json()) as { reason: string }).reason}`
@@ -142,6 +152,9 @@ function save(): void {
     void run(() => send('PUT', `/api/users/${user.id}`, body), () => {
       closeForm()
       message.value = t('users.saved', { name: body.name })
+    }).then(() => {
+      // Only the server knows which tasks run the club.
+      if (user.runsClub && user.hasPassword && users.value?.find((other) => other.id === user.id)?.runsClub === false) left.value = body.name
     })
   } else void run(() => send('POST', '/api/users', body), (response) => showLink(response, body.name))
 }
@@ -157,7 +170,10 @@ function askRemoval(): void {
 }
 
 function remove(user: User): void {
-  void run(() => fetch(`/api/users/${user.id}`, { method: 'DELETE' }), () => (message.value = t('users.removed', { name: user.name }))).then(() => removal.value?.close())
+  void run(() => fetch(`/api/users/${user.id}`, { method: 'DELETE' }), () => {
+    message.value = t('users.removed', { name: user.name })
+    if (user.runsClub && user.hasPassword) left.value = user.name
+  }).then(() => removal.value?.close())
 }
 </script>
 
@@ -167,6 +183,10 @@ function remove(user: User): void {
   <p v-if="loadFailed" role="alert">{{ t('users.loadFailed') }}</p>
   <template v-if="users">
     <p v-if="problem && !formOpen" role="alert">{{ t(problem) }}</p>
+    <p v-if="left && can('ManageBackups')" class="note left">
+      {{ t('users.left', { name: left }) }}
+      <RouterLink to="/settings/backup/recovery-key">{{ t('users.newKey') }}</RouterLink>
+    </p>
     <p v-if="needsSecond" class="note">{{ t('users.needsSecond') }}</p>
     <div class="rows">
       <div v-for="user in users" :key="user.id">
@@ -220,6 +240,7 @@ function remove(user: User): void {
     <template v-if="edited">
       <h2 id="removal-title">{{ t('users.confirm.title', { name: edited.name }) }}</h2>
       <p>{{ t('users.confirm.effect') }}</p>
+      <p v-if="edited.runsClub && edited.hasPassword">{{ t('users.confirm.invitations') }}</p>
       <div class="form-actions">
         <button type="button" class="primary" :disabled="busy" @click="remove(edited)">{{ t('users.remove') }}</button>
         <!-- Has the focus first, so that Enter by habit changes nothing. -->

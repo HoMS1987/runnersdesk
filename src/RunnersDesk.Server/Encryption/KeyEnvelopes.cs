@@ -148,8 +148,10 @@ internal sealed class KeyEnvelopes(PasswordKeyDerivation passwords)
 
     private static byte[] Wrap(DataKey key, EnvelopeOwner owner, byte[] header, byte[] wrappingKey)
     {
+        byte[] plain = [];
         try
         {
+            plain = key.CopyBytes();
             var envelope = new byte[EnvelopeSize];
             header.CopyTo(envelope, 0);
             var nonce = envelope.AsSpan(HeaderSize, NonceSize);
@@ -157,7 +159,7 @@ internal sealed class KeyEnvelopes(PasswordKeyDerivation passwords)
             using var aes = new AesGcm(wrappingKey, TagSize);
             aes.Encrypt(
                 nonce,
-                key.Bytes,
+                plain,
                 envelope.AsSpan(HeaderSize + NonceSize, DataKey.Size),
                 envelope.AsSpan(EnvelopeSize - TagSize),
                 AssociatedData(header, owner));
@@ -165,6 +167,7 @@ internal sealed class KeyEnvelopes(PasswordKeyDerivation passwords)
         }
         finally
         {
+            CryptographicOperations.ZeroMemory(plain);
             CryptographicOperations.ZeroMemory(wrappingKey);
         }
     }
