@@ -321,6 +321,22 @@ public sealed class BackupTests : IDisposable, IAsyncLifetime
         after.Server.Restore.Should().NotBe(before.Server.Restore);
     }
 
+    // The copy made before an update carries the lock of an earlier update that was interrupted.
+    [Fact]
+    public async Task Restore_CopyWithALeftoverUpdateLock_DoesNotWaitForEver()
+    {
+        await UploadAsync(1);
+        var locked = await SnapshotAsync(
+            """
+            CREATE TABLE IF NOT EXISTS "__EFMigrationsLock" ("Id" INTEGER NOT NULL CONSTRAINT "PK___EFMigrationsLock" PRIMARY KEY, "Timestamp" TEXT NOT NULL);
+            INSERT INTO "__EFMigrationsLock" ("Id", "Timestamp") VALUES (1, '2026-12-24 10:00:00+00:00');
+            """);
+
+        using var response = await PutAsync(await _client.EnsureSignedInAsync(), locked).WaitAsync(TimeSpan.FromSeconds(20), Token);
+
+        response.StatusCode.Should().Be(HttpStatusCode.NoContent);
+    }
+
     // Two restores at the same time: the second must not touch the database while the first exchanges it. Here it would not
     // find the server in it and take a new identity, which no phone knows.
     [Fact]

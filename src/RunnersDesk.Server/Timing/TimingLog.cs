@@ -22,6 +22,12 @@ internal static partial class TimingLog
     [LoggerMessage(Level = LogLevel.Warning, Message = "Could not notify the open pages on the laptop")]
     public static partial void NotifyFailed(ILogger logger, Exception exception);
 
+    /// <summary>Records that the clock of the computer jumped, or that its monotonic clock stood still while it slept.</summary>
+    /// <param name="logger">The logger to write to.</param>
+    /// <param name="seconds">How far the clock is ahead of the time counted on.</param>
+    [LoggerMessage(Level = LogLevel.Warning, Message = "The clock of this computer moved by {Seconds} s; recorded times are joined with the measurements of the phones")]
+    public static partial void ClockJumped(ILogger logger, double seconds);
+
     /// <summary>Records that a device got access.</summary>
     /// <param name="logger">The logger to write to.</param>
     /// <param name="deviceId">The device.</param>

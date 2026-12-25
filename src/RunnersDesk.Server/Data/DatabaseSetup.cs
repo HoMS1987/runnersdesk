@@ -94,12 +94,28 @@ public static class DatabaseSetup
             StartupLog.BackedUp(app.Logger, backup.Name);
         }
 
-        await db.Database.MigrateAsync().ConfigureAwait(false);
+        await MigrateAsync(db, CancellationToken.None).ConfigureAwait(false);
         if (!await db.Installations.AnyAsync().ConfigureAwait(false))
         {
             db.Installations.Add(new() { ServerId = Guid.CreateVersion7(), RestoreId = Guid.CreateVersion7() });
             await db.SaveChangesAsync().ConfigureAwait(false);
         }
+    }
+
+    /// <summary>Brings a database to the current schema, also after an update that was interrupted.</summary>
+    /// <param name="db">The database.</param>
+    /// <param name="cancellationToken">Cancels the work.</param>
+    internal static async Task MigrateAsync(RunnersDeskDbContext db, CancellationToken cancellationToken)
+    {
+        if (db.Database.IsSqlite())
+        {
+            // EF Core locks an SQLite file with a row in this table. After a power cut the row stays, and every later start would
+            // wait for it for ever (https://learn.microsoft.com/ef/core/providers/sqlite/limitations#concurrent-migrations-protection).
+            // Only one program runs on this file, because a second one would not get the port. So a row found here is a leftover.
+            await db.Database.ExecuteSqlRawAsync("DROP TABLE IF EXISTS \"__EFMigrationsLock\"", cancellationToken).ConfigureAwait(false);
+        }
+
+        await db.Database.MigrateAsync(cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>Whether the settings ask for SQLite; an unknown value is reported by <see cref="AddDatabase"/>.</summary>

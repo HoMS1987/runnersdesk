@@ -10,7 +10,7 @@ namespace RunnersDesk.Server.Tests.Timing;
 public sealed class ClockEndpointTests
 {
     /// <summary>Shape of the endpoint answer as the phone reads it.</summary>
-    private sealed record ClockResponse(double T0, double T1, double T2);
+    private sealed record ClockResponse(double T0, double T1, double T2, Guid ServerBase);
 
     // A fake clock stands still, so t1 and t2 must both equal the fixed server time.
     [Fact]
@@ -33,6 +33,23 @@ public sealed class ClockEndpointTests
         body.T0.Should().Be(123.5);
         body.T1.Should().Be(expected);
         body.T2.Should().Be(expected);
+        body.ServerBase.Should().NotBeEmpty();
+    }
+
+    // The question a browser asks first would otherwise come before every measurement of the app and shift it.
+    [Fact]
+    public async Task Clock_PreflightAnswer_IsRemembered()
+    {
+        using var factory = new ServerFactory();
+        using var client = factory.CreateClient();
+        using var question = new HttpRequestMessage(HttpMethod.Options, "/api/clock");
+        question.Headers.Add("Origin", "http://localhost");
+        question.Headers.Add("Access-Control-Request-Method", "POST");
+        question.Headers.Add("Access-Control-Request-Headers", "authorization,content-type");
+
+        using var answer = await client.SendAsync(question, TestContext.Current.CancellationToken);
+
+        answer.Headers.GetValues("Access-Control-Max-Age").Should().Equal("7200");
     }
 
     // An empty body has no t0; the phone gets 400 instead of a meaningless answer.

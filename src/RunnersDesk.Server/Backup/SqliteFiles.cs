@@ -134,7 +134,7 @@ internal static class SqliteFiles
                 return RestoreResult.Newer;
             }
 
-            await db.Database.MigrateAsync(cancellationToken).ConfigureAwait(false);
+            await DatabaseSetup.MigrateAsync(db, cancellationToken).ConfigureAwait(false);
             // The structure of the file can be fine and what is in it not. Then nobody could sign in afterwards.
             if (!await ArePeopleReadableAsync(db, cancellationToken).ConfigureAwait(false))
             {

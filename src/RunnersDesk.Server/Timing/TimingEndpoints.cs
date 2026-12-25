@@ -64,8 +64,9 @@ public sealed record TimingOverview(IReadOnlyList<TapView> Taps, IReadOnlyList<D
 /// <param name="T0">Phone time t0 in milliseconds; null if missing.</param>
 public sealed record ClockRequest(double? T0);
 
-/// <summary>Answer of POST /api/clock: the echoed t0 and the server times t1 (received) and t2 (answered).</summary>
-public sealed record ClockResponse(double T0, double T1, double T2);
+/// <summary>Answer of POST /api/clock: the echoed t0, the server times t1 (received) and t2 (answered), and the stretch of the
+/// server clock both belong to (ADR 0044).</summary>
+public sealed record ClockResponse(double T0, double T1, double T2, Guid ServerBase);
 
 /// <summary>Registers and maps everything the timing spike adds to the server (ADR 0029: times over HTTP).</summary>
 public static class TimingEndpoints
@@ -76,14 +77,6 @@ public static class TimingEndpoints
     /// <summary>Origin of the Android app: Capacitor serves the bundled page from http://localhost (ADR 0018).</summary>
     private const string AppOrigin = "http://localhost";
 
-    /// <summary>Server time as Unix milliseconds with sub-millisecond precision.</summary>
-    /// <remarks>
-    /// Computed from the <see cref="TimeSpan"/> total instead of <see cref="DateTimeOffset.ToUnixTimeMilliseconds"/>,
-    /// which truncates to whole milliseconds; the clock formulas of Spec 6.5 profit from the fraction.
-    /// </remarks>
-    private static double UnixMilliseconds(TimeProvider time) =>
-        (time.GetUtcNow() - DateTimeOffset.UnixEpoch).TotalMilliseconds;
-
     /// <summary>Registers the clock, the event store and SignalR. The database comes from DatabaseSetup.</summary>
     /// <param name="builder">The application builder.</param>
     public static void AddTiming(this WebApplicationBuilder builder)
@@ -91,6 +84,8 @@ public static class TimingEndpoints
         ArgumentNullException.ThrowIfNull(builder);
         // One shared clock; tests replace it with a fake to get fixed times.
         builder.Services.AddSingleton(TimeProvider.System);
+        // One instance, because it remembers where the clock began.
+        builder.Services.AddSingleton<ServerClock>();
         // The enum is sent as its name ("Exact") so the web pages do not depend on enum numbers.
         builder.Services.ConfigureHttpJsonOptions(o => o.SerializerOptions.Converters.Add(new JsonStringEnumConverter()));
         // Scoped because it uses the scoped DbContext; one instance per request.
@@ -104,7 +99,10 @@ public static class TimingEndpoints
             .WithOrigins(AppOrigin)
             .WithMethods(HttpMethods.Post)
             // Authorization carries the key of the phone (DeviceAccessEndpoints).
-            .WithHeaders("Content-Type", "Authorization")));
+            .WithHeaders("Content-Type", "Authorization")
+            // The question a browser asks before such a request would count as network time in one direction only and shift the
+            // measured clock. Two hours are the most Chromium remembers the answer.
+            .SetPreflightMaxAge(TimeSpan.FromHours(2))));
     }
 
     /// <summary>Maps the upload, the live list, the clock endpoints and the notification hub (Spec 6.3, 6.4, 6.5).</summary>
@@ -184,29 +182,30 @@ public static class TimingEndpoints
                             : d)
                         .OrderBy(d => d.Number ?? int.MaxValue),
                 ],
-                UnixMilliseconds(time));
+                // The same clock as ReceivedAt, because the page subtracts one from the other.
+                time.GetUtcNow().ToUnixTimeMilliseconds());
         }).AllowKnownBrowsers();
 
         // Spec 6.5: one clock-sync round trip. t1 is taken first and t2 last so the server's own processing
         // time is the only thing between them; the phone subtracts it from the round trip.
-        app.MapPost("/api/clock", async (ClockRequest request, HttpContext http, DatabaseGate gate, TimeProvider time) =>
+        app.MapPost("/api/clock", async (ClockRequest request, HttpContext http, DatabaseGate gate, ServerClock clock) =>
         {
-            var t1 = UnixMilliseconds(time);
+            var received = clock.Read();
             using var inside = await gate.EnterAsync(http.RequestAborted).ConfigureAwait(false);
-            // Checked after t1 and not by RequireDeviceAccess: the database query would count as network time in one
+            // Checked after reading the clock and not by RequireDeviceAccess: the database query would count as network time in one
             // direction only and shift the measured clock.
             if (!await DeviceAccessEndpoints.HasDeviceAccessAsync(http).ConfigureAwait(false))
             {
                 return Results.Unauthorized();
             }
 
-            // Validated after t1 is taken so the check does not shift t1; a missing or non-finite t0 is useless.
+            // Validated afterwards so the check does not shift the reading; a missing or non-finite t0 is useless.
             if (request.T0 is not { } t0 || !double.IsFinite(t0))
             {
                 return Results.BadRequest();
             }
 
-            return Results.Ok(new ClockResponse(t0, t1, UnixMilliseconds(time)));
+            return Results.Ok(new ClockResponse(t0, received.Now, clock.Since(received), received.Base));
         }).RequireCors(AppCorsPolicy).AllowOpen();
 
         // Design 6.13: the log of a phone goes into the log of the server. Always 204 once the phone is known, so it

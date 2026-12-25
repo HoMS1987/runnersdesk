@@ -39,6 +39,22 @@ public sealed class DatabaseUpdateTests : IDisposable
         string.Concat(logs).Should().Contain("29991231000000_FromTheFuture");
     }
 
+    // EF Core leaves its lock behind when the power fails during an update, and waits for it without an end.
+    [Fact]
+    public async Task Start_AfterAnInterruptedUpdate_DoesNotWaitForEver()
+    {
+        Start();
+        await ExecuteAsync(
+            """
+            CREATE TABLE IF NOT EXISTS "__EFMigrationsLock" ("Id" INTEGER NOT NULL CONSTRAINT "PK___EFMigrationsLock" PRIMARY KEY, "Timestamp" TEXT NOT NULL);
+            INSERT INTO "__EFMigrationsLock" ("Id", "Timestamp") VALUES (1, '2026-12-24 10:00:00+00:00');
+            """);
+
+        var starting = Task.Run(Start, Token);
+
+        await starting.WaitAsync(TimeSpan.FromSeconds(20), Token);
+    }
+
     [Fact]
     public async Task Start_OlderDatabase_KeepsCopyFromBeforeTheUpdate()
     {
