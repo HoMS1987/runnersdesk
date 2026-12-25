@@ -5,10 +5,7 @@ import { useI18n } from 'vue-i18n'
 import type { ServerAddresses } from './serverAddress'
 
 const emit = defineEmits<{
-  /**
-   * Other devices can reach the server now. Comes with its answer to GET /api/timing/join-code, because asking again right away may fail:
-   * it can be the last answer before the server changes over to the network.
-   */
+  /** Other devices can reach the server now. Comes with its answer to GET /api/timing/join-code. */
   allowed: [answer: ServerAddresses]
 }>()
 
@@ -44,9 +41,15 @@ async function asksWindows(): Promise<boolean> {
   }
 }
 
-/** Waits until the server answers from the network. True as well if this component is gone, where nobody wants to know. */
+/**
+ * Waits until the server answers from the network. The first pause is needed: the server says that it is open a moment before it changes
+ * over, but once it has begun, it answers nobody until it listens in the network.
+ * @returns True as well if this component is gone, where nobody wants to know.
+ */
 async function isReachable(): Promise<boolean> {
-  for (let i = 0; i < attempts && !disposed; i++) {
+  for (let i = 0; i < attempts; i++) {
+    await new Promise((resolve) => setTimeout(resolve, pauseMs))
+    if (disposed) return true
     try {
       const response = await fetch('/api/timing/join-code')
       const answer = response.ok ? ((await response.json()) as ServerAddresses) : null
@@ -57,9 +60,8 @@ async function isReachable(): Promise<boolean> {
     } catch {
       // Still changing over.
     }
-    await new Promise((resolve) => setTimeout(resolve, pauseMs))
   }
-  return disposed
+  return false
 }
 
 onUnmounted(() => (disposed = true))

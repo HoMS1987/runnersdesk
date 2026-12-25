@@ -239,7 +239,8 @@ describe('UsersPage', () => {
 
   // The link would lead to this computer, where no other device gets in yet.
   it('offers to let devices in instead of a link while Windows keeps them out', async () => {
-    // After the first answer without being blocked the server is gone for some seconds, and the link is shown only once.
+    vi.useFakeTimers({ now })
+    // The link is shown only once, so one answer has to be enough.
     const answers = [true, false]
     network = () => {
       if (answers.length === 0) throw new TypeError('Failed to fetch')
@@ -254,6 +255,7 @@ describe('UsersPage', () => {
 
     reply = () => new Response(null, { status: 204 })
     await click(page, 'Geräte zulassen')
+    await vi.advanceTimersByTimeAsync(1000)
 
     expect(sent.at(-1)).toEqual(['POST', '/api/network-access'])
     expect((dialogOf(page, 'link-title').get('input').element as HTMLInputElement).value).toBe('http://192.0.2.10:5080/invite#geheim')

@@ -24,15 +24,8 @@ internal static class WindowsFirewall
 
     private static string Program => Environment.ProcessPath!;
 
-    /// <summary>Whether devices can reach RunnersDesk in every kind of network. If the firewall cannot be asked, the answer is yes: then it is probably another one.</summary>
-    public static bool LetsDevicesIn() => Decide((guarded, _, rules) => FirewallDecision.LetsIn(Program, guarded, rules));
-
-    /// <summary>Whether devices can reach RunnersDesk at least in the network this computer is in now.</summary>
-    public static bool LetsDevicesInNow() => Decide((guarded, current, rules) => FirewallDecision.LetsInNow(Program, guarded, current, rules));
-
-    /// <summary>Reads the firewall and decides.</summary>
-    /// <param name="decide">Gets the kinds of networks with a firewall, those this computer is in, and the rules.</param>
-    private static bool Decide(Func<int, int, List<FirewallRule>, bool> decide)
+    /// <summary>Whether devices can reach RunnersDesk. If the firewall cannot be asked, the answer is yes: then it is probably another one.</summary>
+    public static bool LetsDevicesIn()
     {
         try
         {
@@ -55,7 +48,7 @@ internal static class WindowsFirewall
                 }
             }
 
-            return decide(guarded, (int)policy.CurrentProfileTypes, rules);
+            return FirewallDecision.LetsIn(Program, guarded, rules);
         }
         catch (Exception e) when (e is System.Runtime.InteropServices.COMException or InvalidOperationException or UnauthorizedAccessException)
         {

@@ -155,8 +155,8 @@ describe('JoinCode', () => {
     expect(fetch.mock.calls.filter(([url]) => url === '/api/network-access')).toHaveLength(2)
   })
 
-  // The server gives the permission away a moment before it changes over, and only then is it gone for some seconds.
-  it('uses the first answer without being blocked, because the next ones may fail', async () => {
+  // The server says that it is open a moment before it changes over. A code shown then would lead nowhere for some seconds.
+  it('waits a moment before it asks, and asks only once', async () => {
     const answers = [{ ...view, isBlocked: true }, { ...view, isBlocked: false }]
     const { wrapper } = await open(local, vi.fn((url) => {
       if (url === '/api/network-access') return Promise.resolve(new Response(null, { status: 204 }))
@@ -166,6 +166,9 @@ describe('JoinCode', () => {
 
     await wrapper.get('button').trigger('click')
     await flushPromises()
+    expect(wrapper.find('svg').exists()).toBe(false)
+    expect(wrapper.get('button').text()).toContain('Einen Moment')
+    await vi.advanceTimersByTimeAsync(1000)
 
     expect(wrapper.get('svg path').attributes('d')).toBe(pathOf('http://192.0.2.10:5080/t/#c=K7QF2M9XPT'))
     expect(wrapper.find('[role="alert"]').exists()).toBe(false)
