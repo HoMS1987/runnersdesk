@@ -67,7 +67,6 @@ public static class DatabaseSetup
     public static async Task MigrateDatabaseAsync(this WebApplication app)
     {
         ArgumentNullException.ThrowIfNull(app);
-        app.Services.GetService<Backups>()?.CleanUp();
         // A scope of its own: the context is scoped and no request exists yet at startup.
         using var scope = app.Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<RunnersDeskDbContext>();
@@ -80,6 +79,8 @@ public static class DatabaseSetup
 
         await using var alone = db.Database.IsSqlite()
             ? await WaitForOtherProgramAsync(db.Database.GetDbConnection().DataSource).ConfigureAwait(false) : null;
+        // Only now, because another program may just have been writing the backup before its update.
+        app.Services.GetService<Backups>()?.CleanUp();
         var applied = (await db.Database.GetAppliedMigrationsAsync().ConfigureAwait(false)).ToList();
         // EF Core ignores migrations it does not know, so an older program would start and could write wrong data.
         if (applied.Except(db.Database.GetMigrations()).LastOrDefault() is { } unknown)
@@ -116,8 +117,9 @@ public static class DatabaseSetup
         {
             // EF Core locks an SQLite file with a row in this table. After a power cut the row stays, and every later start would
             // wait for it for ever (https://learn.microsoft.com/ef/core/providers/sqlite/limitations#concurrent-migrations-protection).
-            // No other program is updating now (see WaitForOtherProgramAsync; a restore works on a file of its own), so a row found here is a leftover. The table stays: creating it again would change the
-            // database at every start, and the next backup would be a new file with the same content.
+            // No other program is updating now (see WaitForOtherProgramAsync; a restore works on a file of its own), so a row found
+            // here is a leftover. The table stays: creating it again would change the database at every start, and the next backup
+            // would be a new file with the same content.
             var tables = db.Database.SqlQueryRaw<int>("SELECT COUNT(*) AS Value FROM sqlite_master WHERE name = '__EFMigrationsLock'");
             if (await tables.SingleAsync(cancellationToken).ConfigureAwait(false) > 0)
             {

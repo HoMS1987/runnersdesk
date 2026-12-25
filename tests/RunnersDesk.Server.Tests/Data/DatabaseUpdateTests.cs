@@ -72,6 +72,10 @@ public sealed class DatabaseUpdateTests : IDisposable
     {
         Start();
         await ExecuteAsync("INSERT INTO \"__EFMigrationsLock\" (\"Id\", \"Timestamp\") VALUES (1, '2026-12-24 10:00:00+00:00')");
+        // The backup the other one is writing at the moment, before it changes anything.
+        var unfinished = Path.Combine(_directory, "backups", "snapshot.partial");
+        Directory.CreateDirectory(Path.GetDirectoryName(unfinished)!);
+        await File.WriteAllTextAsync(unfinished, "half", Token);
         Task starting;
         await using (File.Open(DatabaseFile + ".update", FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None))
         {
@@ -79,11 +83,13 @@ public sealed class DatabaseUpdateTests : IDisposable
             await Task.Delay(TimeSpan.FromSeconds(3), Token);
 
             starting.IsCompleted.Should().BeFalse();
+            File.Exists(unfinished).Should().BeTrue("it belongs to the other one");
             await using var db = Open(DatabaseFile);
             (await db.Database.SqlQueryRaw<int>("SELECT COUNT(*) AS Value FROM \"__EFMigrationsLock\"").SingleAsync(Token)).Should().Be(1);
         }
 
         await starting.WaitAsync(TimeSpan.FromSeconds(20), Token);
+        File.Exists(unfinished).Should().BeFalse("nobody needs it any more");
     }
 
     [Fact]
