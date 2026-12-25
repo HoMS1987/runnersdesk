@@ -24,8 +24,8 @@ Messungen werden nur angehängt und nie geändert, und ihr Format liegt auch auf
 
 - Der Server liest die Uhr einmal ab und zählt dann mit der monotonen Uhr weiter. Weichen beide um mehr als 1 Sekunde voneinander ab, beginnt ein neuer **Abschnitt** mit der neuen Uhrzeit. Ebenso nach jedem Programmstart.
 - Jede Antwort auf eine Uhrmessung nennt die Kennung des Abschnitts (`serverBase`). Das Handy speichert sie mit der Messung.
-- Die Umrechnung verbindet Abschnitte: Die Uhr eines Handys läuft weiter, während die des Servers springt. Ein Handy mit Messungen auf beiden Seiten kennt deshalb den Unterschied, auch für alle anderen Handys. Gibt es mehrere Wege, zählt der mit den kürzesten Laufzeiten.
-- Verbundene Zeiten richten sich nach dem letzten Abschnitt, weil eine Uhr meist umgestellt wird, damit sie stimmt.
+- Die Umrechnung verbindet Abschnitte: Die Uhr eines Handys läuft weiter, während die des Servers springt. Ein Handy mit Messungen auf beiden Seiten kennt deshalb den Unterschied, auch für alle anderen Handys. Gibt es mehrere Wege, zählt der genaueste: kurze Laufzeiten und wenig Zeit zwischen den beiden Messungen, denn auch die Uhren von Handy und Laptop laufen langsam auseinander. Gerechnet wird mit höchstens 100 Millionsteln, das ist eine Annahme und nicht an Handys gemessen.
+- Verbundene Zeiten richten sich nach dem Abschnitt, der gerade läuft, weil eine Uhr meist umgestellt wird, damit sie stimmt. Gibt es daraus noch keine Messung, zählt der Abschnitt, aus dem zuletzt etwas angekommen ist.
 
 ## Konsequenzen
 
@@ -34,4 +34,5 @@ Messungen werden nur angehängt und nie geändert, und ihr Format liegt auch auf
 - Hat kein Handy beide Seiten gesehen, bleiben die Abschnitte getrennt, und die Zeiten eines jeden gelten für sich. Das ist der Normalfall bei zwei Lauftagen. Mitten in einem Lauf kann es passieren, wenn alle Handys gerade neu geladen haben oder niemand verbunden war; dann sind Zeiten vor und nach dem Sprung weiter gegeneinander verschoben. Einen Hinweis darauf zeigt die Oberfläche noch nicht.
 - Läuft das Programm viele Stunden, können beide Uhren von selbst um 1 Sekunde auseinanderlaufen. Dann beginnt ebenfalls ein neuer Abschnitt, was wegen der Verbindung nicht stört.
 - Ein Sprung steht im Protokoll des Servers.
-- Messungen aus älteren Versionen haben keinen Abschnitt und werden wie bisher verwendet.
+- Messungen aus älteren Versionen haben keinen Abschnitt und werden wie bisher verwendet. Ist die Uhr um mehr als 0,1 Sekunden gesprungen, gelten ihre Zeiten nur noch als ungefähr, weil niemand weiß, auf welcher Seite gemessen wurde.
+- Die Ankunftszeiten kommen von der Uhr, die gesprungen ist. Nach einem Neustart kann deshalb bis zur ersten Messung ein falscher Abschnitt den Ton angeben. Dann sind alle Uhrzeiten um denselben Betrag verschoben, ihre Abstände stimmen.

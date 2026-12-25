@@ -162,16 +162,18 @@ public static class TimingEndpoints
 
         // Spec 6.4: the live list reads everything on each call and converts it to server time on the fly,
         // so new clock samples improve the times of earlier taps.
-        app.MapGet("/api/timing/events", async (EventStore store, DeviceAccessStore access, TimeProvider time, CancellationToken ct) =>
+        app.MapGet("/api/timing/events", async (
+            EventStore store, DeviceAccessStore access, ServerClock clock, TimeProvider time, CancellationToken ct) =>
         {
             var events = await store.ListAsync(ct).ConfigureAwait(false);
             var joined = await access.ConnectedDevicesAsync(ct).ConfigureAwait(false);
             var names = await access.DevicesAsync(ct).ConfigureAwait(false);
-            var known = ClockConversion.Devices(events);
+            var stretch = clock.Read().Base;
+            var known = ClockConversion.Devices(events, stretch);
             // A phone that has joined shows up at once, before its first event.
             var silent = joined.Keys.Except(known.Select(d => d.DeviceId)).Select(d => new DeviceView(d, 0, null, null, 0));
             return new TimingOverview(
-                ClockConversion.Convert(events),
+                ClockConversion.Convert(events, stretch),
                 [
                     .. known.Concat(silent)
                         .Select(d => joined.TryGetValue(d.DeviceId, out var joinedAt)

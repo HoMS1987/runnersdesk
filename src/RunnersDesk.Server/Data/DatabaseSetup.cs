@@ -78,6 +78,8 @@ public static class DatabaseSetup
                 .ConfigureAwait(false);
         }
 
+        await using var alone = db.Database.IsSqlite()
+            ? await WaitForOtherProgramAsync(db.Database.GetDbConnection().DataSource).ConfigureAwait(false) : null;
         var applied = (await db.Database.GetAppliedMigrationsAsync().ConfigureAwait(false)).ToList();
         // EF Core ignores migrations it does not know, so an older program would start and could write wrong data.
         if (applied.Except(db.Database.GetMigrations()).LastOrDefault() is { } unknown)
@@ -114,11 +116,37 @@ public static class DatabaseSetup
         {
             // EF Core locks an SQLite file with a row in this table. After a power cut the row stays, and every later start would
             // wait for it for ever (https://learn.microsoft.com/ef/core/providers/sqlite/limitations#concurrent-migrations-protection).
-            // Only one program runs on this file, because a second one would not get the port. So a row found here is a leftover.
-            await db.Database.ExecuteSqlRawAsync("DROP TABLE IF EXISTS \"__EFMigrationsLock\"", cancellationToken).ConfigureAwait(false);
+            // No other program is updating now (see WaitForOtherProgramAsync; a restore works on a file of its own), so a row found here is a leftover. The table stays: creating it again would change the
+            // database at every start, and the next backup would be a new file with the same content.
+            var tables = db.Database.SqlQueryRaw<int>("SELECT COUNT(*) AS Value FROM sqlite_master WHERE name = '__EFMigrationsLock'");
+            if (await tables.SingleAsync(cancellationToken).ConfigureAwait(false) > 0)
+            {
+                await db.Database.ExecuteSqlRawAsync("DELETE FROM \"__EFMigrationsLock\"", cancellationToken).ConfigureAwait(false);
+            }
         }
 
         await db.Database.MigrateAsync(cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>Waits until no other program updates the database, and keeps others waiting until the result is disposed.</summary>
+    /// <remarks>Somebody who sees nothing yet starts the program twice, and it takes the port only after the update. The operating
+    /// system gives a file back when a program ends for whatever reason, unlike the lock of EF Core. The empty file stays, because
+    /// deleting it could take it away from somebody who has just opened it.</remarks>
+    /// <param name="database">The database file.</param>
+    private static async Task<FileStream> WaitForOtherProgramAsync(string database)
+    {
+        for (var attempt = 1; ; attempt++)
+        {
+            try
+            {
+                return new(database + ".update", FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None);
+            }
+            // After a minute something else is wrong, for example a folder without write access.
+            catch (IOException) when (attempt < 300)
+            {
+                await Task.Delay(200).ConfigureAwait(false);
+            }
+        }
     }
 
     /// <summary>Whether the settings ask for SQLite; an unknown value is reported by <see cref="AddDatabase"/>.</summary>

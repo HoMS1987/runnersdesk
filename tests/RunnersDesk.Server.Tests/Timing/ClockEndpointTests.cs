@@ -66,6 +66,46 @@ public sealed class ClockEndpointTests
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
     }
 
+    // What counts is the stretch that runs now, also if a phone delivers measurements from another one later.
+    [Fact]
+    public async Task GetEvents_StretchesJoined_TellsTheTimesInTheOneThatRuns()
+    {
+        var clock = new FakeTimeProvider(new DateTimeOffset(2026, 5, 1, 10, 0, 0, TimeSpan.Zero));
+        using var factory = new ServerFactory();
+        using var client = factory.WithWebHostBuilder(b => b.ConfigureTestServices(s => s.AddSingleton<TimeProvider>(clock))).CreateClient();
+        await client.JoinAsync();
+        using var answer = await client.PostAsJsonAsync("/api/clock", new { t0 = 0 }, TestContext.Current.CancellationToken);
+        var now = (await answer.Content.ReadFromJsonAsync<ClockResponse>(TestContext.Current.CancellationToken))!.ServerBase;
+        Guid first = Guid.CreateVersion7(), ahead = Guid.CreateVersion7(), phoneA = Guid.CreateVersion7(), phoneB = Guid.CreateVersion7();
+
+        await UploadAsync(phoneB, (1, 1000, 0, first), (2, 3000, 50, now));
+        clock.Advance(TimeSpan.FromMinutes(1));
+        await UploadAsync(phoneA, (1, 1000, 0, first), (2, 2000, 3_600_000, ahead));
+
+        var list = await client.GetFromJsonAsync<System.Text.Json.JsonElement>("/api/timing/events", TestContext.Current.CancellationToken);
+        list.GetProperty("devices").EnumerateArray().Single(d => d.GetProperty("deviceId").GetGuid() == phoneA)
+            .GetProperty("lastOffsetMs").GetDouble().Should().Be(50);
+        list.GetProperty("taps").EnumerateArray().Single(t => t.GetProperty("deviceId").GetGuid() == phoneA)
+            .GetProperty("serverTime").GetDouble().Should().Be(1550);
+
+        async Task UploadAsync(Guid device, params (int Seq, double T3, double Offset, Guid Stretch)[] samples)
+        {
+            var timeBase = Guid.CreateVersion7();
+            object Event(int seq, string type, double monoTs, object? payload) =>
+                new { id = Guid.CreateVersion7(), deviceId = device, timeBase, seq, type, monoTs, wallTs = 0, payload };
+            object[] events =
+            [
+                .. samples.Select(s => Event(s.Seq, "ClockSample", s.T3, new
+                {
+                    t0 = s.T3, t1 = s.T3 + s.Offset, t2 = s.T3 + s.Offset, t3 = s.T3, w0 = 0, w3 = 0, serverBase = s.Stretch,
+                })),
+                Event(samples.Length + 1, "Tap", 1500, null),
+            ];
+            using var upload = await client.PostAsJsonAsync("/api/timing/events", new { events }, TestContext.Current.CancellationToken);
+            upload.EnsureSuccessStatusCode();
+        }
+    }
+
     // Proves that a stored sample with overflowing values does not break GET /api/timing/events.
     [Fact]
     public async Task GetEvents_WithOverflowingSampleStored_StillReturnsOk()
