@@ -42,7 +42,7 @@ public static class DlvAgeClasses
 
     private static IEnumerable<AgeClass> Create(Gender gender, string prefix)
     {
-        foreach (var (name, min, max, maxMeters) in Young)
+        foreach ((string name, int min, int max, int? maxMeters) in Young)
         {
             yield return new AgeClass(prefix + name, gender, min, max, maxMeters);
         }
@@ -50,7 +50,7 @@ public static class DlvAgeClasses
         // "HK" is the usual short form of Hauptklasse in German result lists.
         yield return new AgeClass(prefix + "HK", gender, Young[^1].Max + 1, FirstMasters - 1);
 
-        for (var age = FirstMasters; age <= LastMasters; age += MastersStep)
+        for (int age = FirstMasters; age <= LastMasters; age += MastersStep)
         {
             yield return new AgeClass(
                 $"{prefix}{age}", gender, age, age == LastMasters ? null : age + MastersStep - 1);

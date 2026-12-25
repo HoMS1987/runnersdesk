@@ -74,8 +74,8 @@ public abstract class UsersTests : IAsyncLifetime
     [Fact]
     public async Task Invite_ThePersonChoosesAPasswordAndIsSignedIn()
     {
-        var link = await InviteAsync("Kim", "Registration");
-        var phone = NewClient(Phone);
+        Link link = await InviteAsync("Kim", "Registration");
+        HttpClient phone = NewClient(Phone);
 
         (await OpenAsync(phone, link.Secret)).Should().Be(new Invited("SV Musterdorf", "Kim"));
         (await AcceptAsync(phone, link.Secret, KimsPassword)).Should().Be(HttpStatusCode.NoContent);
@@ -89,9 +89,9 @@ public abstract class UsersTests : IAsyncLifetime
     [Fact]
     public async Task Invitation_WorksOnce()
     {
-        var link = await InviteAsync("Kim");
+        Link link = await InviteAsync("Kim");
         await AcceptAsync(NewClient(Phone), link.Secret, KimsPassword);
-        var other = NewClient(Phone);
+        HttpClient other = NewClient(Phone);
 
         (await OpenAsync(other, link.Secret)).Should().BeNull();
         (await AcceptAsync(other, link.Secret, NewPassword)).Should().Be(HttpStatusCode.NotFound);
@@ -103,9 +103,9 @@ public abstract class UsersTests : IAsyncLifetime
     [Fact]
     public async Task Invitation_ManyAtOnce_WorksOnce()
     {
-        var link = await InviteAsync("Kim");
+        Link link = await InviteAsync("Kim");
 
-        var answers = await Task.WhenAll(Enumerable.Range(0, 5).Select(i => AcceptAsync(NewClient(Phone), link.Secret, $"{KimsPassword} {i}")));
+        HttpStatusCode[] answers = await Task.WhenAll(Enumerable.Range(0, 5).Select(i => AcceptAsync(NewClient(Phone), link.Secret, $"{KimsPassword} {i}")));
 
         answers.Should().ContainSingle(s => s == HttpStatusCode.NoContent);
         (await CountEnvelopesAsync("Kim")).Should().Be(1);
@@ -116,9 +116,9 @@ public abstract class UsersTests : IAsyncLifetime
     [InlineData(1, false)]
     public async Task Invitation_EndsAfterSevenDays(int minutes, bool expected)
     {
-        var link = await InviteAsync("Kim");
+        Link link = await InviteAsync("Kim");
         _clock.Advance(TimeSpan.FromDays(7) + TimeSpan.FromMinutes(minutes));
-        var phone = NewClient(Phone);
+        HttpClient phone = NewClient(Phone);
 
         (await OpenAsync(phone, link.Secret) is not null).Should().Be(expected);
         (await AcceptAsync(phone, link.Secret, KimsPassword)).Should().Be(expected ? HttpStatusCode.NoContent : HttpStatusCode.NotFound);
@@ -131,10 +131,10 @@ public abstract class UsersTests : IAsyncLifetime
     [Fact]
     public async Task Invitation_ANewLinkEndsOnlyTheOldOneOfThatPerson()
     {
-        var kim = await InviteAsync("Kim");
-        var robin = await InviteAsync("Robin");
-        var again = await InviteAgainAsync(kim.Id);
-        var phone = NewClient(Phone);
+        Link kim = await InviteAsync("Kim");
+        Link robin = await InviteAsync("Robin");
+        Link again = await InviteAgainAsync(kim.Id);
+        HttpClient phone = NewClient(Phone);
 
         (await OpenAsync(phone, kim.Secret)).Should().BeNull();
         (await OpenAsync(phone, again.Secret))!.User.Should().Be("Kim");
@@ -147,7 +147,7 @@ public abstract class UsersTests : IAsyncLifetime
     [Fact]
     public async Task Invitation_WhereSomebodyIsSignedIn_ChangesNothingForThatPerson()
     {
-        var link = await InviteAsync("Kim");
+        Link link = await InviteAsync("Kim");
 
         (await AcceptAsync(_alex, link.Secret, KimsPassword)).Should().Be(HttpStatusCode.NoContent);
 
@@ -163,7 +163,7 @@ public abstract class UsersTests : IAsyncLifetime
     [InlineData("Kim", "Future", HttpStatusCode.BadRequest)]
     public async Task Invite_WithoutAFreeNameOrATask_IsRefused(string? name, string? task, HttpStatusCode expected)
     {
-        using var response = await _alex.PostAsJsonAsync("/api/users", new { name, tasks = task is null ? [] : new[] { task } }, Token);
+        using HttpResponseMessage response = await _alex.PostAsJsonAsync("/api/users", new { name, tasks = task is null ? [] : new[] { task } }, Token);
 
         response.StatusCode.Should().Be(expected);
         (await ListAsync()).Users.Should().ContainSingle();
@@ -172,13 +172,13 @@ public abstract class UsersTests : IAsyncLifetime
     [Fact]
     public async Task List_ShowsWhoCanSignIn()
     {
-        var kim = await InviteAsync("Kim", "Registration", "Results");
-        var robin = await InviteAsync("Robin", "Administration");
+        Link kim = await InviteAsync("Kim", "Registration", "Results");
+        Link robin = await InviteAsync("Robin", "Administration");
         await AcceptAsync(NewClient(Phone), robin.Secret, KimsPassword);
 
-        var list = await ListAsync();
+        Rows list = await ListAsync();
 
-        var now = _clock.GetUtcNow().ToUnixTimeMilliseconds();
+        long now = _clock.GetUtcNow().ToUnixTimeMilliseconds();
         list.Tasks.Should().Equal("Registration", "Results", "Administration");
         Row[] expected =
         [
@@ -193,8 +193,8 @@ public abstract class UsersTests : IAsyncLifetime
     [Fact]
     public async Task SignIn_AsksForTheNameOnlyOnceTheInvitedPersonHasAPassword()
     {
-        var link = await InviteAsync("Kim");
-        var visitor = NewClient();
+        Link link = await InviteAsync("Kim");
+        HttpClient visitor = NewClient();
         (await ViewAsync(visitor)).AsksForName.Should().BeFalse();
         (await SignInAsync(visitor, null, SignInClient.Password)).Should().Be(HttpStatusCode.NoContent);
 
@@ -207,9 +207,9 @@ public abstract class UsersTests : IAsyncLifetime
     [Fact]
     public async Task Remove_EndsTheAccessAtOnce()
     {
-        var kim = await AddAsync("Kim", "Results");
-        var robin = await AddAsync("Robin", "Results");
-        var link = await InviteAgainAsync((await FindAsync("Kim")).Id);
+        HttpClient kim = await AddAsync("Kim", "Results");
+        HttpClient robin = await AddAsync("Robin", "Results");
+        Link link = await InviteAgainAsync((await FindAsync("Kim")).Id);
 
         (await RemoveAsync(_alex, "Kim")).Should().Be(HttpStatusCode.NoContent);
 
@@ -229,9 +229,9 @@ public abstract class UsersTests : IAsyncLifetime
     [InlineData("rename", true)]
     public async Task Administrator_WhoLeaves_LeavesNoOpenLinkBehind(string what, bool stays)
     {
-        var kim = await AddAsync("Kim", "Administration");
-        using var made = await kim.PostAsJsonAsync("/api/users", new UserRequest("Mika", ["Administration"]), Token);
-        var link = (await made.Content.ReadFromJsonAsync<Link>(Token))!;
+        HttpClient kim = await AddAsync("Kim", "Administration");
+        using HttpResponseMessage made = await kim.PostAsJsonAsync("/api/users", new UserRequest("Mika", ["Administration"]), Token);
+        Link link = (await made.Content.ReadFromJsonAsync<Link>(Token))!;
 
         (what switch
         {
@@ -251,7 +251,7 @@ public abstract class UsersTests : IAsyncLifetime
     public async Task Invitation_StaysIfSomebodyWithoutTheRightLeaves(string what)
     {
         await AddAsync("Kim", "Results");
-        var link = await InviteAsync("Mika");
+        Link link = await InviteAsync("Mika");
 
         await (what == "remove" ? RemoveAsync(_alex, "Kim") : ChangeAsync(_alex, "Kim", "Kim", "Registration"));
 
@@ -264,9 +264,9 @@ public abstract class UsersTests : IAsyncLifetime
     [InlineData("change")]
     public async Task Invitation_StaysIfSomebodyWhoWasOnlyInvitedLosesTheRight(string what)
     {
-        var kim = await InviteAsync("Kim", "Administration");
-        var mika = await InviteAsync("Mika");
-        var shown = await ShowRecoveryKeyAsync(_alex);
+        Link kim = await InviteAsync("Kim", "Administration");
+        Link mika = await InviteAsync("Mika");
+        string shown = await ShowRecoveryKeyAsync(_alex);
 
         await (what == "remove" ? RemoveAsync(_alex, "Kim") : ChangeAsync(_alex, "Kim", "Kim", "Registration"));
 
@@ -279,7 +279,7 @@ public abstract class UsersTests : IAsyncLifetime
     [Fact]
     public async Task RecoveryKey_ConfirmedTwiceAtOnce_CountsForBoth()
     {
-        var key = await ShowRecoveryKeyAsync(_alex);
+        string key = await ShowRecoveryKeyAsync(_alex);
         Task<HttpStatusCode> first, second;
         await Accounts.ChangeLock.WaitAsync(Token);
         try
@@ -301,8 +301,8 @@ public abstract class UsersTests : IAsyncLifetime
     [Fact]
     public async Task RecoveryKey_ShownWhileThePersonIsRemoved_IsRefused()
     {
-        var kim = await AddAsync("Kim", "Administration");
-        var id = (await FindAsync("Kim")).Id;
+        HttpClient kim = await AddAsync("Kim", "Administration");
+        Guid id = (await FindAsync("Kim")).Id;
         Task<HttpResponseMessage> showing;
         await Accounts.ChangeLock.WaitAsync(Token);
         try
@@ -316,7 +316,7 @@ public abstract class UsersTests : IAsyncLifetime
             Accounts.ChangeLock.Release();
         }
 
-        using var answer = await showing;
+        using HttpResponseMessage answer = await showing;
         answer.StatusCode.Should().Be(HttpStatusCode.Forbidden);
     }
 
@@ -326,8 +326,8 @@ public abstract class UsersTests : IAsyncLifetime
     [InlineData("change")]
     public async Task RecoveryKey_ThatAPersonWhoLeavesHasSeen_IsNotUsed(string what)
     {
-        var kim = await AddAsync("Kim", "Administration");
-        var seen = await ShowRecoveryKeyAsync(kim);
+        HttpClient kim = await AddAsync("Kim", "Administration");
+        string seen = await ShowRecoveryKeyAsync(kim);
 
         await (what == "remove" ? RemoveAsync(_alex, "Kim") : ChangeAsync(_alex, "Kim", "Kim", "Results"));
 
@@ -339,11 +339,11 @@ public abstract class UsersTests : IAsyncLifetime
     public async Task RecoveryKey_InUse_StaysUntilAnotherOneIsConfirmed()
     {
         await AddAsync("Kim", "Administration");
-        var old = await PrintRecoveryKeyAsync();
+        string old = await PrintRecoveryKeyAsync();
         await RemoveAsync(_alex, "Kim");
         (await PostRecoveryAsync(NewClient(Phone), old)).Status.Should().Be(HttpStatusCode.OK, "the club would have none otherwise");
 
-        var next = await PrintRecoveryKeyAsync();
+        string next = await PrintRecoveryKeyAsync();
 
         (await PostRecoveryAsync(NewClient(Phone), old)).Reason.Should().Be("Outdated");
         (await PostRecoveryAsync(NewClient(Phone), next)).Status.Should().Be(HttpStatusCode.OK);
@@ -353,7 +353,7 @@ public abstract class UsersTests : IAsyncLifetime
     [Fact]
     public async Task RecoveryKey_ConfirmedWhileThePersonIsRemoved_IsNotUsed()
     {
-        var seen = await ShowRecoveryKeyAsync(_alex);
+        string seen = await ShowRecoveryKeyAsync(_alex);
         Task<HttpStatusCode> confirming;
         await Accounts.ChangeLock.WaitAsync(Token);
         try
@@ -361,8 +361,8 @@ public abstract class UsersTests : IAsyncLifetime
             confirming = ConfirmRecoveryKeyAsync(seen);
             // The request has compared the key by then, as the first check of all.
             await Task.Delay(TimeSpan.FromMilliseconds(300), Token);
-            var sessions = _server.Services.GetRequiredService<Sessions>();
-            using var scope = _server.Services.CreateScope();
+            Sessions sessions = _server.Services.GetRequiredService<Sessions>();
+            using IServiceScope scope = _server.Services.CreateScope();
             sessions.ForgetRecoveryKey((await scope.ServiceProvider.GetRequiredService<RunnersDeskDbContext>().Clubs.SingleAsync(Token)).Id);
         }
         finally
@@ -382,7 +382,7 @@ public abstract class UsersTests : IAsyncLifetime
         await AddAsync("Kim", "Results");
         await AddAsync("Robin", "Results");
         HttpClient own = NewClient(Phone), shared = NewClient(Phone), robins = NewClient(Phone);
-        foreach (var (client, name) in new[] { (own, "Kim"), (own, "Kim"), (shared, "Robin"), (shared, "Kim"), (shared, "Kim"), (robins, "Robin") })
+        foreach ((HttpClient client, string name) in new[] { (own, "Kim"), (own, "Kim"), (shared, "Robin"), (shared, "Kim"), (shared, "Kim"), (robins, "Robin") })
         {
             (await SignInAsync(client, name, KimsPassword)).Should().Be(HttpStatusCode.NoContent);
         }
@@ -403,7 +403,7 @@ public abstract class UsersTests : IAsyncLifetime
     [Fact]
     public async Task SignOut_WaitsForChangesToUsers()
     {
-        var phone = NewClient(Phone);
+        HttpClient phone = NewClient(Phone);
         await phone.SignInAsync();
         Task<HttpResponseMessage> signingOut;
         await Accounts.ChangeLock.WaitAsync(Token);
@@ -425,9 +425,9 @@ public abstract class UsersTests : IAsyncLifetime
     [Fact]
     public async Task SignOut_PageClosedWhileWaiting_StillForgetsTheBrowser()
     {
-        var phone = NewClient(Phone);
+        HttpClient phone = NewClient(Phone);
         await phone.SignInAsync();
-        using var page = CancellationTokenSource.CreateLinkedTokenSource(Token);
+        using CancellationTokenSource page = CancellationTokenSource.CreateLinkedTokenSource(Token);
         Task<HttpResponseMessage> signingOut;
         await Accounts.ChangeLock.WaitAsync(Token);
         try
@@ -453,21 +453,21 @@ public abstract class UsersTests : IAsyncLifetime
     public async Task Manage_NeedsTheRightAlsoAfterWaiting(string what)
     {
         await AddAsync("Kim", "Administration");
-        var robin = await InviteAsync("Robin");
-        using var scope = _server.Services.CreateScope();
-        var users = scope.ServiceProvider.GetRequiredService<ClubUsers>();
-        var accounts = scope.ServiceProvider.GetRequiredService<Accounts>();
-        var (club, user, key, envelopeId) = (await accounts.SignInAsync("Kim", KimsPassword, Token))!.Value;
-        var http = new DefaultHttpContext();
+        Link robin = await InviteAsync("Robin");
+        using IServiceScope scope = _server.Services.CreateScope();
+        ClubUsers users = scope.ServiceProvider.GetRequiredService<ClubUsers>();
+        Accounts accounts = scope.ServiceProvider.GetRequiredService<Accounts>();
+        (Club club, User user, DataKey key, Guid envelopeId) = (await accounts.SignInAsync("Kim", KimsPassword, Token))!.Value;
+        DefaultHttpContext http = new();
         await SignInEndpoints.StartAsync(http, accounts, scope.ServiceProvider.GetRequiredService<Sessions>(), club, user, key, envelopeId);
-        var session = FindSession(http)!;
+        Session session = FindSession(http)!;
         await (what == "change" ? ChangeAsync(_alex, "Kim", "Kim", "Results") : RemoveAsync(_alex, "Kim"));
 
         (await users.ChangeAsync(session, user.Id, "Kim", [ClubTasks.Administration], Token)).Should().Be(UserProblem.NotAllowed);
         (await users.RemoveAsync(session, robin.Id, Token)).Should().Be(UserProblem.NotAllowed);
         (await users.InviteAsync(session, "Mika", [ClubTasks.Results], Token)).Should().Be(((InvitationView?)null, (UserProblem?)UserProblem.NotAllowed));
         (await users.InviteAgainAsync(session, robin.Id, Token)).Should().Be(((InvitationView?)null, (UserProblem?)UserProblem.NotAllowed));
-        var sessions = scope.ServiceProvider.GetRequiredService<Sessions>();
+        Sessions sessions = scope.ServiceProvider.GetRequiredService<Sessions>();
         (await accounts.SaveRecoveryKeyAsync(sessions, session, RecoveryKey.Create(), Token)).Should().BeFalse();
     }
 
@@ -479,10 +479,10 @@ public abstract class UsersTests : IAsyncLifetime
     public async Task SignIn_CountsWhatHappensWhileThePasswordIsChecked(string what, bool starts)
     {
         await AddAsync("Kim", "Administration");
-        using var scope = _server.Services.CreateScope();
-        var accounts = scope.ServiceProvider.GetRequiredService<Accounts>();
-        var sessions = scope.ServiceProvider.GetRequiredService<Sessions>();
-        var (club, user, key, envelopeId) = (await accounts.SignInAsync("Kim", KimsPassword, Token))!.Value;
+        using IServiceScope scope = _server.Services.CreateScope();
+        Accounts accounts = scope.ServiceProvider.GetRequiredService<Accounts>();
+        Sessions sessions = scope.ServiceProvider.GetRequiredService<Sessions>();
+        (Club club, User user, DataKey key, Guid envelopeId) = (await accounts.SignInAsync("Kim", KimsPassword, Token))!.Value;
 
         switch (what)
         {
@@ -497,13 +497,13 @@ public abstract class UsersTests : IAsyncLifetime
                 break;
         }
 
-        var http = new DefaultHttpContext();
+        DefaultHttpContext http = new();
         (await SignInEndpoints.StartAsync(http, accounts, sessions, club, user, key, envelopeId)).Should().Be(starts);
 
-        var cookies = http.Response.Headers.SetCookie.ToString();
+        string cookies = http.Response.Headers.SetCookie.ToString();
         if (starts)
         {
-            var session = FindSession(http);
+            Session? session = FindSession(http);
             session!.UserName.Should().Be("Kim M.");
             session.Rights.Should().NotContain(Right.ManageUsers);
         }
@@ -518,16 +518,16 @@ public abstract class UsersTests : IAsyncLifetime
     [Fact]
     public async Task ChangePassword_ManyAtOnce_CountsOnce()
     {
-        var clients = Enumerable.Range(0, 5).Select(_ => NewClient()).ToList();
-        foreach (var client in clients)
+        List<HttpClient> clients = Enumerable.Range(0, 5).Select(_ => NewClient()).ToList();
+        foreach (HttpClient client in clients)
         {
             await client.SignInAsync();
         }
 
-        var answers = await Task.WhenAll(clients.Select((c, i) => PutPasswordAsync(c, SignInClient.Password, $"{NewPassword} {i}")));
+        (HttpStatusCode Status, string? Reason)[] answers = await Task.WhenAll(clients.Select((c, i) => PutPasswordAsync(c, SignInClient.Password, $"{NewPassword} {i}")));
 
         answers.Should().ContainSingle(a => a.Status == HttpStatusCode.NoContent);
-        var winner = Array.FindIndex(answers, a => a.Status == HttpStatusCode.NoContent);
+        int winner = Array.FindIndex(answers, a => a.Status == HttpStatusCode.NoContent);
         (await SignInAsync(NewClient(), "Alex", $"{NewPassword} {winner}")).Should().Be(HttpStatusCode.NoContent);
     }
 
@@ -536,7 +536,7 @@ public abstract class UsersTests : IAsyncLifetime
     public async Task LastAdministrator_Stays()
     {
         await AddAsync("Kim", "Results");
-        var robin = await InviteAsync("Robin", "Administration");
+        Link robin = await InviteAsync("Robin", "Administration");
 
         (await RemoveAsync(_alex, "Alex")).Should().Be(HttpStatusCode.Conflict, "Robin cannot sign in yet");
         (await ChangeAsync(_alex, "Alex", "Alex", "Results")).Should().Be(HttpStatusCode.Conflict);
@@ -550,22 +550,22 @@ public abstract class UsersTests : IAsyncLifetime
     [Fact]
     public async Task LastAdministrator_Stays_AlsoIfTwoRemoveEachOther()
     {
-        var kim = await AddAsync("Kim", "Administration");
-        var (alexId, kimId) = ((await FindAsync("Alex")).Id, (await FindAsync("Kim")).Id);
+        HttpClient kim = await AddAsync("Kim", "Administration");
+        (Guid alexId, Guid kimId) = ((await FindAsync("Alex")).Id, (await FindAsync("Kim")).Id);
 
         await Task.WhenAll(
             _alex.DeleteAsync(new Uri($"/api/users/{kimId}", UriKind.Relative), Token),
             kim.DeleteAsync(new Uri($"/api/users/{alexId}", UriKind.Relative), Token));
 
-        using var scope = _server.Services.CreateScope();
+        using IServiceScope scope = _server.Services.CreateScope();
         (await scope.ServiceProvider.GetRequiredService<RunnersDeskDbContext>().Users.IgnoreQueryFilters().CountAsync(Token)).Should().Be(1);
     }
 
     [Fact]
     public async Task Change_CountsForOpenPagesAtOnce()
     {
-        var kim = await AddAsync("Kim", "Results");
-        var robin = await AddAsync("Robin", "Results");
+        HttpClient kim = await AddAsync("Kim", "Results");
+        HttpClient robin = await AddAsync("Robin", "Results");
 
         (await ChangeAsync(_alex, "Kim", "Kim M.", "Administration", "Registration")).Should().Be(HttpStatusCode.NoContent);
 
@@ -591,7 +591,7 @@ public abstract class UsersTests : IAsyncLifetime
     [Fact]
     public async Task User_WhoIsGone_IsNotFound()
     {
-        var id = Guid.CreateVersion7();
+        Guid id = Guid.CreateVersion7();
 
         (await _alex.DeleteAsync(new Uri($"/api/users/{id}", UriKind.Relative), Token)).StatusCode.Should().Be(HttpStatusCode.NotFound);
         (await _alex.PutAsJsonAsync($"/api/users/{id}", new UserRequest("Kim", ["Results"]), Token)).StatusCode.Should().Be(HttpStatusCode.NotFound);
@@ -602,10 +602,10 @@ public abstract class UsersTests : IAsyncLifetime
     [Fact]
     public async Task ForgottenPassword_IsReplacedWithALink()
     {
-        var kim = await AddAsync("Kim", "Results");
-        var link = await InviteAgainAsync((await FindAsync("Kim")).Id);
+        HttpClient kim = await AddAsync("Kim", "Results");
+        Link link = await InviteAgainAsync((await FindAsync("Kim")).Id);
         (await SignInAsync(NewClient(), "Kim", KimsPassword)).Should().Be(HttpStatusCode.NoContent);
-        var phone = NewClient(Phone);
+        HttpClient phone = NewClient(Phone);
 
         (await AcceptAsync(phone, link.Secret, NewPassword)).Should().Be(HttpStatusCode.NoContent);
 
@@ -629,10 +629,10 @@ public abstract class UsersTests : IAsyncLifetime
     [Fact]
     public async Task ChangePassword_EndsTheOtherSessionsOfThatPerson()
     {
-        var kim = await AddAsync("Kim", "Results");
-        var elsewhere = NewClient();
+        HttpClient kim = await AddAsync("Kim", "Results");
+        HttpClient elsewhere = NewClient();
         await elsewhere.SignInAsync();
-        var key = await KeyOfAsync("Alex", SignInClient.Password);
+        string key = await KeyOfAsync("Alex", SignInClient.Password);
 
         (await PutPasswordAsync(_alex, SignInClient.Password, NewPassword)).Status.Should().Be(HttpStatusCode.NoContent);
 
@@ -649,10 +649,10 @@ public abstract class UsersTests : IAsyncLifetime
     [InlineData("SV Musterdorf", "Common")]
     public async Task WeakPassword_IsRefusedOnEveryWay(string password, string reason)
     {
-        var link = await InviteAsync("Kim");
-        var recoveryKey = await PrintRecoveryKeyAsync();
-        var visitor = NewClient(Phone);
-        var expected = (HttpStatusCode.UnprocessableEntity, reason);
+        Link link = await InviteAsync("Kim");
+        string recoveryKey = await PrintRecoveryKeyAsync();
+        HttpClient visitor = NewClient(Phone);
+        (HttpStatusCode UnprocessableEntity, string reason) expected = (HttpStatusCode.UnprocessableEntity, reason);
 
         (await PutPasswordAsync(_alex, SignInClient.Password, password)).Should().Be(expected);
         (await PutAsync(visitor, "/api/invitation", new { link.Secret, password })).Should().Be(expected);
@@ -667,11 +667,11 @@ public abstract class UsersTests : IAsyncLifetime
     {
         await AddAsync("Kim", "Results");
         await AddAsync("Robin", "Administration");
-        var recoveryKey = await PrintRecoveryKeyAsync();
-        var key = await KeyOfAsync("Alex", SignInClient.Password);
-        var visitor = NewClient(Phone);
+        string recoveryKey = await PrintRecoveryKeyAsync();
+        string key = await KeyOfAsync("Alex", SignInClient.Password);
+        HttpClient visitor = NewClient(Phone);
 
-        var (_, administrators, _) = await PostRecoveryAsync(visitor, recoveryKey.ToLowerInvariant().Replace('-', ' '));
+        (HttpStatusCode _, List<Administrator>? administrators, string? _) = await PostRecoveryAsync(visitor, recoveryKey.ToLowerInvariant().Replace('-', ' '));
         administrators!.Select(a => a.Name).Should().Equal("Alex", "Robin");
         (await PutAsync(visitor, "/api/recovery", new { key = recoveryKey, userId = administrators![0].Id, password = NewPassword })).Status
             .Should().Be(HttpStatusCode.NoContent);
@@ -688,9 +688,9 @@ public abstract class UsersTests : IAsyncLifetime
     public async Task RecoveryKey_ThatDoesNotFit_IsRefused()
     {
         await AddAsync("Kim", "Results");
-        var recoveryKey = await PrintRecoveryKeyAsync();
-        var visitor = NewClient(Phone);
-        var mistyped = (recoveryKey[0] == '7' ? '8' : '7') + recoveryKey[1..];
+        string recoveryKey = await PrintRecoveryKeyAsync();
+        HttpClient visitor = NewClient(Phone);
+        string mistyped = (recoveryKey[0] == '7' ? '8' : '7') + recoveryKey[1..];
 
         (await PostRecoveryAsync(visitor, mistyped)).Reason.Should().Be("Mistyped");
         (await PostRecoveryAsync(visitor, null)).Reason.Should().Be("Mistyped");
@@ -706,13 +706,13 @@ public abstract class UsersTests : IAsyncLifetime
     [Fact]
     public async Task Secrets_AppearNeitherInDatabaseNorInLog()
     {
-        var link = await InviteAsync("Kim");
-        var again = await InviteAgainAsync(link.Id);
+        Link link = await InviteAsync("Kim");
+        Link again = await InviteAgainAsync(link.Id);
         await AcceptAsync(NewClient(Phone), again.Secret, KimsPassword);
         await PutPasswordAsync(_alex, SignInClient.Password, NewPassword);
 
-        using var scope = _server.Services.CreateScope();
-        var rows = System.Text.Json.JsonSerializer.Serialize(
+        using IServiceScope scope = _server.Services.CreateScope();
+        string rows = System.Text.Json.JsonSerializer.Serialize(
             await scope.ServiceProvider.GetRequiredService<RunnersDeskDbContext>().KeyEnvelopes.IgnoreQueryFilters().ToListAsync(Token));
         string[] secrets = [link.Secret, again.Secret, KimsPassword, NewPassword];
         rows.Should().NotContainAny(secrets);
@@ -722,14 +722,14 @@ public abstract class UsersTests : IAsyncLifetime
     /// <summary>The session whose cookie an answer sets.</summary>
     private Session? FindSession(HttpContext http)
     {
-        var (cookies, name) = (http.Response.Headers.SetCookie.ToString(), SignInCookies.Session + "=");
+        (string cookies, string name) = (http.Response.Headers.SetCookie.ToString(), SignInCookies.Session + "=");
         return _server.Services.GetRequiredService<Sessions>()
             .Find(cookies[(cookies.IndexOf(name, StringComparison.Ordinal) + name.Length)..].Split(';')[0]);
     }
 
     private HttpClient NewClient(string? address = null)
     {
-        var client = _server.CreateClient();
+        HttpClient client = _server.CreateClient();
         _clients.Add(client);
         return address is null ? client : client.From(address);
     }
@@ -737,29 +737,29 @@ public abstract class UsersTests : IAsyncLifetime
     /// <summary>Invites a person, who accepts at once.</summary>
     private async Task<HttpClient> AddAsync(string name, params string[] tasks)
     {
-        var client = NewClient();
-        var link = await InviteAsync(name, tasks);
+        HttpClient client = NewClient();
+        Link link = await InviteAsync(name, tasks);
         (await AcceptAsync(client, link.Secret, KimsPassword)).Should().Be(HttpStatusCode.NoContent);
         return client;
     }
 
     private async Task<Link> InviteAsync(string name, params string[] tasks)
     {
-        using var response = await _alex.PostAsJsonAsync("/api/users", new { name, tasks = tasks is [] ? ["Results"] : tasks }, Token);
+        using HttpResponseMessage response = await _alex.PostAsJsonAsync("/api/users", new { name, tasks = tasks is [] ? ["Results"] : tasks }, Token);
         response.StatusCode.Should().Be(HttpStatusCode.OK);
         return (await response.Content.ReadFromJsonAsync<Link>(Token))!;
     }
 
     private async Task<Link> InviteAgainAsync(Guid id)
     {
-        using var response = await _alex.PostAsync(new Uri($"/api/users/{id}/invitation", UriKind.Relative), null, Token);
+        using HttpResponseMessage response = await _alex.PostAsync(new Uri($"/api/users/{id}/invitation", UriKind.Relative), null, Token);
         response.StatusCode.Should().Be(HttpStatusCode.OK);
         return (await response.Content.ReadFromJsonAsync<Link>(Token))!;
     }
 
     private static async Task<Invited?> OpenAsync(HttpClient client, string secret)
     {
-        using var response = await client.PostAsJsonAsync("/api/invitation", new { secret }, Token);
+        using HttpResponseMessage response = await client.PostAsJsonAsync("/api/invitation", new { secret }, Token);
         return response.StatusCode == HttpStatusCode.NotFound ? null : await response.Content.ReadFromJsonAsync<Invited>(Token);
     }
 
@@ -771,13 +771,13 @@ public abstract class UsersTests : IAsyncLifetime
 
     private static async Task<(HttpStatusCode Status, string? Reason)> PutAsync(HttpClient client, string path, object body)
     {
-        using var response = await client.PutAsJsonAsync(path, body, Token);
+        using HttpResponseMessage response = await client.PutAsJsonAsync(path, body, Token);
         return (response.StatusCode, await ReadReasonAsync(response));
     }
 
     private static async Task<(HttpStatusCode Status, List<Administrator>? Administrators, string? Reason)> PostRecoveryAsync(HttpClient client, string? key)
     {
-        using var response = await client.PostAsJsonAsync("/api/recovery", new { key }, Token);
+        using HttpResponseMessage response = await client.PostAsJsonAsync("/api/recovery", new { key }, Token);
         return (response.StatusCode, response.IsSuccessStatusCode ? await response.Content.ReadFromJsonAsync<List<Administrator>>(Token) : null, await ReadReasonAsync(response));
     }
 
@@ -786,38 +786,38 @@ public abstract class UsersTests : IAsyncLifetime
 
     private static async Task<HttpStatusCode> SignInAsync(HttpClient client, string? user, string password)
     {
-        using var response = await client.PostSignInAsync(user, password);
+        using HttpResponseMessage response = await client.PostSignInAsync(user, password);
         return response.StatusCode;
     }
 
     private async Task<HttpStatusCode> RemoveAsync(HttpClient client, string name)
     {
-        using var response = await client.DeleteAsync(new Uri($"/api/users/{(await FindAsync(name)).Id}", UriKind.Relative), Token);
+        using HttpResponseMessage response = await client.DeleteAsync(new Uri($"/api/users/{(await FindAsync(name)).Id}", UriKind.Relative), Token);
         return response.StatusCode;
     }
 
     private async Task<HttpStatusCode> ChangeAsync(HttpClient client, string who, string name, params string[] tasks)
     {
-        using var response = await client.PutAsJsonAsync($"/api/users/{(await FindAsync(who)).Id}", new { name, tasks }, Token);
+        using HttpResponseMessage response = await client.PutAsJsonAsync($"/api/users/{(await FindAsync(who)).Id}", new { name, tasks }, Token);
         return response.StatusCode;
     }
 
     private async Task<string> PrintRecoveryKeyAsync()
     {
-        var key = await ShowRecoveryKeyAsync(_alex);
+        string key = await ShowRecoveryKeyAsync(_alex);
         (await ConfirmRecoveryKeyAsync(key)).Should().Be(HttpStatusCode.NoContent);
         return key;
     }
 
     private static async Task<string> ShowRecoveryKeyAsync(HttpClient client)
     {
-        using var shown = await client.PostAsync(new Uri("/api/recovery-key", UriKind.Relative), null, Token);
+        using HttpResponseMessage shown = await client.PostAsync(new Uri("/api/recovery-key", UriKind.Relative), null, Token);
         return (await shown.Content.ReadFromJsonAsync<RecoveryKeyView>(Token))!.Key;
     }
 
     private async Task<HttpStatusCode> ConfirmRecoveryKeyAsync(string key)
     {
-        using var confirmed = await _alex.PutAsJsonAsync("/api/recovery-key", new { key, lastCharacters = key.Replace("-", "", StringComparison.Ordinal)[^5..] }, Token);
+        using HttpResponseMessage confirmed = await _alex.PutAsJsonAsync("/api/recovery-key", new { key, lastCharacters = key.Replace("-", "", StringComparison.Ordinal)[^5..] }, Token);
         return confirmed.StatusCode;
     }
 
@@ -830,8 +830,8 @@ public abstract class UsersTests : IAsyncLifetime
     /// <summary>Counts the ways to open the data key, except the recovery key.</summary>
     private async Task<int> CountEnvelopesAsync(string? name)
     {
-        var holder = name is null ? (Guid?)null : (await FindAsync(name)).Id;
-        using var scope = _server.Services.CreateScope();
+        Guid? holder = name is null ? (Guid?)null : (await FindAsync(name)).Id;
+        using IServiceScope scope = _server.Services.CreateScope();
         return await scope.ServiceProvider.GetRequiredService<RunnersDeskDbContext>().KeyEnvelopes.IgnoreQueryFilters()
             .CountAsync(e => e.Kind != EnvelopeKind.Recovery && (holder == null || e.HolderId == holder), Token);
     }
@@ -839,11 +839,11 @@ public abstract class UsersTests : IAsyncLifetime
     /// <summary>The data key a password opens, as text.</summary>
     private async Task<string> KeyOfAsync(string name, string password)
     {
-        using var scope = _server.Services.CreateScope();
-        var db = scope.ServiceProvider.GetRequiredService<RunnersDeskDbContext>();
-        var user = await db.Users.IgnoreQueryFilters().SingleAsync(u => u.Name == name, Token);
-        var envelope = await db.KeyEnvelopes.IgnoreQueryFilters().SingleAsync(e => e.HolderId == user.Id && e.Kind == EnvelopeKind.Password, Token);
-        using var key = await scope.ServiceProvider.GetRequiredService<KeyEnvelopes>().OpenAsync(envelope.Data, new(user.ClubId, user.Id), password, Token);
+        using IServiceScope scope = _server.Services.CreateScope();
+        RunnersDeskDbContext db = scope.ServiceProvider.GetRequiredService<RunnersDeskDbContext>();
+        User user = await db.Users.IgnoreQueryFilters().SingleAsync(u => u.Name == name, Token);
+        KeyEnvelope envelope = await db.KeyEnvelopes.IgnoreQueryFilters().SingleAsync(e => e.HolderId == user.Id && e.Kind == EnvelopeKind.Password, Token);
+        using DataKey? key = await scope.ServiceProvider.GetRequiredService<KeyEnvelopes>().OpenAsync(envelope.Data, new(user.ClubId, user.Id), password, Token);
         return Convert.ToHexString(key!.CopyBytes());
     }
 }

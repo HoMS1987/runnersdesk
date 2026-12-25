@@ -24,7 +24,7 @@ internal static class SignInClient
     /// <returns>The client, so that the call can follow its creation.</returns>
     public static async Task<HttpClient> SetUpClubAsync(this HttpClient client)
     {
-        using var response = await client.PostSetupAsync();
+        using HttpResponseMessage response = await client.PostSetupAsync();
         response.StatusCode.Should().Be(HttpStatusCode.NoContent);
         return client;
     }
@@ -60,7 +60,7 @@ internal static class SignInClient
     /// <summary>Signs in and fails the test if that is refused.</summary>
     public static async Task SignInAsync(this HttpClient client)
     {
-        using var response = await client.PostSignInAsync(UserName, Password);
+        using HttpResponseMessage response = await client.PostSignInAsync(UserName, Password);
         response.StatusCode.Should().Be(HttpStatusCode.NoContent);
     }
 
@@ -75,13 +75,13 @@ internal static class SignInClient
     /// <param name="tasks">Tasks of the user.</param>
     public static async Task AddUserAsync(this IServiceProvider services, string name, string password, List<string> tasks)
     {
-        using var scope = services.CreateScope();
-        var db = scope.ServiceProvider.GetRequiredService<RunnersDeskDbContext>();
-        var club = await db.Clubs.SingleAsync(TestContext.Current.CancellationToken);
+        using IServiceScope scope = services.CreateScope();
+        RunnersDeskDbContext db = scope.ServiceProvider.GetRequiredService<RunnersDeskDbContext>();
+        Club club = await db.Clubs.SingleAsync(TestContext.Current.CancellationToken);
         scope.ServiceProvider.GetRequiredService<CurrentClub>().ClubId = club.Id;
-        var user = new User { Id = Guid.CreateVersion7(), Name = name, NameKey = User.KeyOf(name), Tasks = tasks };
+        User user = new() { Id = Guid.CreateVersion7(), Name = name, NameKey = User.KeyOf(name), Tasks = tasks };
         // Another data key than the club has, which does not matter as long as nothing is encrypted.
-        using var key = DataKey.Create();
+        using DataKey key = DataKey.Create();
         db.Add(user);
         db.Add(new KeyEnvelope
         {

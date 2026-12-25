@@ -1,3 +1,4 @@
+using System.Collections.Specialized;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using Microsoft.Playwright;
@@ -21,8 +22,8 @@ public sealed partial class TimingBrowserTests(BrowserFixture browser) : IClassF
     /// <summary>Closes contexts and servers (in reverse order of creation) and removes the data directories.</summary>
     public async ValueTask DisposeAsync()
     {
-        var errors = new List<Exception>();
-        for (var i = _cleanup.Count - 1; i >= 0; i--)
+        List<Exception> errors = new();
+        for (int i = _cleanup.Count - 1; i >= 0; i--)
         {
             // One failing dispose must not leave the remaining servers and contexts running.
             try
@@ -35,7 +36,7 @@ public sealed partial class TimingBrowserTests(BrowserFixture browser) : IClassF
             }
         }
 
-        foreach (var directory in _directories)
+        foreach (string directory in _directories)
         {
             TryDelete(directory);
         }
@@ -49,9 +50,9 @@ public sealed partial class TimingBrowserTests(BrowserFixture browser) : IClassF
     /// <summary>Starts a server on a fresh data directory.</summary>
     private async Task<(RunningServer Server, string Directory)> StartServerAsync()
     {
-        var directory = Directory.CreateTempSubdirectory("runnersdesk-e2e-").FullName;
+        string directory = Directory.CreateTempSubdirectory("runnersdesk-e2e-").FullName;
         _directories.Add(directory);
-        var server = await RunningServer.StartAsync(directory);
+        RunningServer server = await RunningServer.StartAsync(directory);
         _cleanup.Add(server);
         return (server, directory);
     }
@@ -62,7 +63,7 @@ public sealed partial class TimingBrowserTests(BrowserFixture browser) : IClassF
         options ??= new();
         // The page follows the language of the browser (ADR 0038); the tests look for the German texts.
         options.Locale ??= "de-DE";
-        var context = await browser.Browser.NewContextAsync(options);
+        IBrowserContext context = await browser.Browser.NewContextAsync(options);
         _cleanup.Add(new AsyncAction(() => context.CloseAsync()));
         return context;
     }
@@ -70,7 +71,7 @@ public sealed partial class TimingBrowserTests(BrowserFixture browser) : IClassF
     /// <summary>Opens the phone app like the QR code does and waits until it has joined and can start without network (Spec 6.6).</summary>
     private static async Task<IPage> OpenPhoneAsync(IBrowserContext context, RunningServer server)
     {
-        var page = await context.NewPageAsync();
+        IPage page = await context.NewPageAsync();
         await page.GotoAsync(await TimingApi.GetJoinAddressAsync(server));
         await Expect(page.GetByText("Offline-Start bereit")).ToBeVisibleAsync();
         await Expect(page.Locator(".connection")).ToContainTextAsync("Verbunden");
@@ -86,11 +87,11 @@ public sealed partial class TimingBrowserTests(BrowserFixture browser) : IClassF
         RunningServer server, string path = "", BrowserNewContextOptions? options = null, Func<IPage, Task>? prepare = null)
     {
         (await TimingApi.SetUpClubAsync(server)).Dispose();
-        var context = await NewContextAsync(options);
+        IBrowserContext context = await NewContextAsync(options);
         // Shares its cookies with the pages.
-        var answer = await context.APIRequest.PostAsync(new Uri(server.BaseAddress, "api/session").ToString(), new() { DataObject = new { password = TimingApi.Password } });
+        IAPIResponse answer = await context.APIRequest.PostAsync(new Uri(server.BaseAddress, "api/session").ToString(), new() { DataObject = new { password = TimingApi.Password } });
         answer.Status.Should().Be(204);
-        var page = await context.NewPageAsync();
+        IPage page = await context.NewPageAsync();
         await (prepare?.Invoke(page) ?? Task.CompletedTask);
         await page.GotoAsync(new Uri(server.BaseAddress, path).ToString());
         return page;
@@ -111,26 +112,26 @@ public sealed partial class TimingBrowserTests(BrowserFixture browser) : IClassF
     [Fact]
     public async Task RestoredBackup_PhoneSendsWhatIsMissingAgain()
     {
-        var (server, _) = await StartServerAsync();
-        var page = await OpenPhoneAsync(await NewContextAsync(), server);
-        var other = await OpenPhoneAsync(await NewContextAsync(), server);
+        (RunningServer server, string _) = await StartServerAsync();
+        IPage page = await OpenPhoneAsync(await NewContextAsync(), server);
+        IPage other = await OpenPhoneAsync(await NewContextAsync(), server);
         await TapButton(page).ClickAsync();
         await TapButton(other).ClickAsync();
         await TimingApi.WaitForTapsAsync(server, 2);
-        using var laptop = await TimingApi.SetUpClubAsync(server);
-        var backup = await TimingApi.BackUpAsync(laptop);
+        using HttpClient laptop = await TimingApi.SetUpClubAsync(server);
+        string backup = await TimingApi.BackUpAsync(laptop);
         await TapButton(page).ClickAsync();
         await TapButton(page).ClickAsync();
         await TimingApi.WaitForTapsAsync(server, 4);
         await Expect(Entries(page, "übertragen")).ToHaveCountAsync(3);
 
-        for (var i = 0; i < 2; i++)
+        for (int i = 0; i < 2; i++)
         {
             await TimingApi.RestoreAsync(laptop, backup);
             await TimingApi.SignInAsync(laptop);
 
             // Nobody touches the phone: its next clock measurement brings the news.
-            var taps = (await TimingApi.WaitForTapsAsync(server, 4)).Taps;
+            List<TapRow> taps = (await TimingApi.WaitForTapsAsync(server, 4)).Taps;
             taps.Select(t => (t.DeviceId, t.Seq)).Should().OnlyHaveUniqueItems();
             await Expect(Entries(page, "übertragen")).ToHaveCountAsync(3);
         }
@@ -144,28 +145,28 @@ public sealed partial class TimingBrowserTests(BrowserFixture browser) : IClassF
     [Fact]
     public async Task BackupPage_BacksUpRestoresAndKeepsChangedLimits()
     {
-        var (server, directory) = await StartServerAsync();
-        var phone = await OpenPhoneAsync(await NewContextAsync(), server);
-        var laptop = await OpenLaptopAsync(server);
+        (RunningServer server, string directory) = await StartServerAsync();
+        IPage phone = await OpenPhoneAsync(await NewContextAsync(), server);
+        IPage laptop = await OpenLaptopAsync(server);
         await laptop.GetByRole(AriaRole.Link, new() { Name = "Zur Sicherung" }).ClickAsync();
         await laptop.GetByRole(AriaRole.Button, new() { Name = "Jetzt sichern" }).ClickAsync();
         await Expect(Message(laptop, "Gesichert und geprüft.")).ToBeVisibleAsync();
-        var download = await laptop.RunAndWaitForDownloadAsync(() =>
+        IDownload download = await laptop.RunAndWaitForDownloadAsync(() =>
             laptop.GetByRole(AriaRole.Link, new() { NameRegex = new("^Sicherung von heute.* herunterladen$") }).First.ClickAsync());
-        var file = Path.Combine(directory, download.SuggestedFilename);
+        string file = Path.Combine(directory, download.SuggestedFilename);
         await download.SaveAsAsync(file);
         await TapButton(phone).ClickAsync();
         await TimingApi.WaitForTapsAsync(server, 1);
 
         await laptop.GetByLabel("Aus Datei …").SetInputFilesAsync(file);
-        var dialog = laptop.GetByRole(AriaRole.Dialog, new() { NameRegex = new("wiederherstellen") });
+        ILocator dialog = laptop.GetByRole(AriaRole.Dialog, new() { NameRegex = new("wiederherstellen") });
         await Expect(dialog.GetByRole(AriaRole.Button, new() { Name = "Abbrechen" })).ToBeFocusedAsync();
         await laptop.Keyboard.PressAsync("Escape");
         await Expect(dialog).ToBeHiddenAsync();
         (await TimingApi.GetAsync(server)).Taps.Should().ContainSingle("nothing is restored without a yes");
 
         await laptop.GetByLabel("Aus Datei …").SetInputFilesAsync(file);
-        var restored = laptop.WaitForResponseAsync(r => r.Url.EndsWith("/api/backups/restore", StringComparison.Ordinal));
+        Task<IResponse> restored = laptop.WaitForResponseAsync(r => r.Url.EndsWith("/api/backups/restore", StringComparison.Ordinal));
         await dialog.GetByRole(AriaRole.Button, new() { Name = "Wiederherstellen" }).ClickAsync();
         (await restored).Status.Should().Be(204);
         // The users of the backup count from now on, so everybody signs in again.
@@ -203,8 +204,8 @@ public sealed partial class TimingBrowserTests(BrowserFixture browser) : IClassF
     [Fact]
     public async Task FirstStart_ThenLocked_TimesGoOn()
     {
-        var (server, _) = await StartServerAsync();
-        var laptop = await (await NewContextAsync(new() { ViewportSize = new() { Width = 320, Height = 640 }, ColorScheme = ColorScheme.Dark })).NewPageAsync();
+        (RunningServer server, string _) = await StartServerAsync();
+        IPage laptop = await (await NewContextAsync(new() { ViewportSize = new() { Width = 320, Height = 640 }, ColorScheme = ColorScheme.Dark })).NewPageAsync();
         await laptop.GotoAsync(new Uri(server.BaseAddress, "timing").ToString());
         await Expect(laptop.GetByLabel("Name des Vereins")).ToBeFocusedAsync();
         await ShouldFitAsync(".entry");
@@ -218,10 +219,10 @@ public sealed partial class TimingBrowserTests(BrowserFixture browser) : IClassF
         await Expect(laptop.GetByText("Sehr gut.")).ToBeVisibleAsync();
         await laptop.GetByRole(AriaRole.Button, new() { Name = "Weiter" }).ClickAsync();
 
-        var key = laptop.Locator("main .key").First;
+        ILocator key = laptop.Locator("main .key").First;
         await Expect(key).ToBeVisibleAsync();
         await ShouldFitAsync(".entry");
-        var sheet = laptop.Locator(".sheet");
+        ILocator sheet = laptop.Locator(".sheet");
         await Expect(sheet).ToBeHiddenAsync();
         await laptop.EmulateMediaAsync(new() { Media = Media.Print });
         await Expect(sheet).ToBeVisibleAsync();
@@ -236,7 +237,7 @@ public sealed partial class TimingBrowserTests(BrowserFixture browser) : IClassF
         // The page that was asked for in the first place.
         await Expect(laptop.GetByRole(AriaRole.Heading, new() { Name = "Zeitnahme", Exact = true })).ToBeVisibleAsync();
 
-        var phone = await OpenPhoneAsync(await NewContextAsync(), server);
+        IPage phone = await OpenPhoneAsync(await NewContextAsync(), server);
         await laptop.GetByRole(AriaRole.Button, new() { Name = "Sperren" }).ClickAsync();
         await Expect(laptop.Locator(".locked")).ToContainTextAsync("Zeiten laufen weiter");
         await TapButton(phone).ClickAsync();
@@ -262,18 +263,18 @@ public sealed partial class TimingBrowserTests(BrowserFixture browser) : IClassF
     [Fact]
     public async Task InvitedPerson_ChoosesAPassword_UntilRemoved()
     {
-        var (server, _) = await StartServerAsync();
-        var laptop = await OpenLaptopAsync(server, "settings/users", new() { ViewportSize = new() { Width = 320, Height = 640 } });
+        (RunningServer server, string _) = await StartServerAsync();
+        IPage laptop = await OpenLaptopAsync(server, "settings/users", new() { ViewportSize = new() { Width = 320, Height = 640 } });
         await laptop.GetByRole(AriaRole.Button, new() { Name = "Person einladen" }).ClickAsync();
         await laptop.GetByLabel("Benutzername").FillAsync("Kim");
         await laptop.GetByLabel("Auswertung").CheckAsync();
         await ShouldFitAsync("dialog[open]");
         await laptop.GetByRole(AriaRole.Button, new() { Name = "Link erstellen" }).ClickAsync();
         await ShouldFitAsync("dialog[open]");
-        var here = await laptop.GetByRole(AriaRole.Link, new() { Name = "Hier festlegen" }).GetAttributeAsync("href");
+        string? here = await laptop.GetByRole(AriaRole.Link, new() { Name = "Hier festlegen" }).GetAttributeAsync("href");
         await laptop.GetByRole(AriaRole.Button, new() { Name = "Fertig" }).ClickAsync();
 
-        var tablet = await (await NewContextAsync()).NewPageAsync();
+        IPage tablet = await (await NewContextAsync()).NewPageAsync();
         await tablet.GotoAsync(new Uri(server.BaseAddress, here).ToString());
         await Expect(tablet.GetByRole(AriaRole.Heading, new() { Name = "Hallo Kim" })).ToBeVisibleAsync();
         await Expect(tablet.GetByLabel("Passwort", new() { Exact = true })).ToBeFocusedAsync();
@@ -304,13 +305,13 @@ public sealed partial class TimingBrowserTests(BrowserFixture browser) : IClassF
     [Fact]
     public async Task Admin_MarkRunsInOnce_ButNotWithReducedMotion()
     {
-        var (server, _) = await StartServerAsync();
+        (RunningServer server, string _) = await StartServerAsync();
         // The laptop is known to the server, so the second page is locked, which makes no difference here.
-        var moving = await OpenLaptopAsync(server, options: new() { ReducedMotion = ReducedMotion.NoPreference }, prepare: CountEndsAsync);
-        var still = await (await NewContextAsync(new() { ReducedMotion = ReducedMotion.Reduce })).NewPageAsync();
+        IPage moving = await OpenLaptopAsync(server, options: new() { ReducedMotion = ReducedMotion.NoPreference }, prepare: CountEndsAsync);
+        IPage still = await (await NewContextAsync(new() { ReducedMotion = ReducedMotion.Reduce })).NewPageAsync();
         await CountEndsAsync(still);
         await still.GotoAsync(server.BaseAddress.ToString());
-        foreach (var page in new[] { moving, still })
+        foreach (IPage page in new[] { moving, still })
         {
             await Expect(page.Locator(".logo svg")).ToBeVisibleAsync();
         }
@@ -333,7 +334,7 @@ public sealed partial class TimingBrowserTests(BrowserFixture browser) : IClassF
     /// <summary>Collects the tap events the page uploads, to read their time base: the overview API does not show it.</summary>
     private static List<(string Id, string TimeBase)> CaptureUploadedTaps(IPage page)
     {
-        var taps = new List<(string, string)>();
+        List<(string, string)> taps = new();
         page.Request += (_, request) =>
         {
             if (request.Method != "POST" || !request.Url.EndsWith("/api/timing/events", StringComparison.Ordinal))
@@ -341,8 +342,8 @@ public sealed partial class TimingBrowserTests(BrowserFixture browser) : IClassF
                 return;
             }
 
-            using var json = JsonDocument.Parse(request.PostData!);
-            foreach (var e in json.RootElement.GetProperty("events").EnumerateArray())
+            using JsonDocument json = JsonDocument.Parse(request.PostData!);
+            foreach (JsonElement e in json.RootElement.GetProperty("events").EnumerateArray())
             {
                 if (e.GetProperty("type").GetString() == "Tap")
                 {
@@ -360,12 +361,12 @@ public sealed partial class TimingBrowserTests(BrowserFixture browser) : IClassF
     [Fact]
     public async Task Tap_WhileOffline_IsSavedAndArrivesLater()
     {
-        var (server, _) = await StartServerAsync();
-        var context = await NewContextAsync();
-        var page = await OpenPhoneAsync(context, server);
+        (RunningServer server, string _) = await StartServerAsync();
+        IBrowserContext context = await NewContextAsync();
+        IPage page = await OpenPhoneAsync(context, server);
 
         await context.SetOfflineAsync(true);
-        for (var i = 0; i < 3; i++)
+        for (int i = 0; i < 3; i++)
         {
             await TapButton(page).ClickAsync();
         }
@@ -383,7 +384,7 @@ public sealed partial class TimingBrowserTests(BrowserFixture browser) : IClassF
         await Expect(page.Locator(".log textarea")).ToHaveValueAsync(new Regex(
             @"access\.state ok[\s\S]*connection\.lost[\s\S]*(connection\.ok[\s\S]*upload\.done #\d+|upload\.done #\d+[\s\S]*connection\.ok)"));
         // Read once more after the UI has settled: a late duplicate would show up as a fourth tap.
-        var overview = await TimingApi.GetAsync(server);
+        Overview overview = await TimingApi.GetAsync(server);
         overview.Taps.Should().HaveCount(3);
         overview.Taps.Select(t => t.Seq).Should().OnlyHaveUniqueItems();
     }
@@ -392,8 +393,8 @@ public sealed partial class TimingBrowserTests(BrowserFixture browser) : IClassF
     [Fact]
     public async Task DeviceLog_ReachesServer()
     {
-        var (server, directory) = await StartServerAsync();
-        var page = await (await NewContextAsync()).NewPageAsync();
+        (RunningServer server, string directory) = await StartServerAsync();
+        IPage page = await (await NewContextAsync()).NewPageAsync();
         // The page sends its log every 30 s; its own clock lets the test shorten that wait.
         await page.Clock.InstallAsync();
         await page.GotoAsync(await TimingApi.GetJoinAddressAsync(server));
@@ -402,21 +403,21 @@ public sealed partial class TimingBrowserTests(BrowserFixture browser) : IClassF
 
         // In steps. After one leap the clock measurements of the page would run into their time limit before the server can
         // answer, and a page that thinks the server is away sends no log for another 30 s.
-        var sent = page.WaitForResponseAsync(r => r.Url.EndsWith("/api/timing/log", StringComparison.Ordinal));
+        Task<IResponse> sent = page.WaitForResponseAsync(r => r.Url.EndsWith("/api/timing/log", StringComparison.Ordinal));
         while (!sent.IsCompleted)
         {
             await page.Clock.RunForAsync(1_000);
             await Task.WhenAny(sent, Task.Delay(50, TestContext.Current.CancellationToken));
         }
 
-        var answer = await sent;
+        IResponse answer = await sent;
 
         answer.Status.Should().Be(204);
-        var file = Directory.GetFiles(directory, "runnersdesk-*.log", SearchOption.AllDirectories).Should().ContainSingle().Subject;
+        string file = Directory.GetFiles(directory, "runnersdesk-*.log", SearchOption.AllDirectories).Should().ContainSingle().Subject;
         // The server still has the file open for writing.
-        await using var stream = new FileStream(file, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
-        using var reader = new StreamReader(stream);
-        var log = await reader.ReadToEndAsync(TestContext.Current.CancellationToken);
+        await using FileStream stream = new(file, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
+        using StreamReader reader = new(stream);
+        string log = await reader.ReadToEndAsync(TestContext.Current.CancellationToken);
         log.Should().MatchRegex(@"Device \W?[0-9a-f-]{36}\W? #\d+ \S+ \S+ \S+ app\.started").And.MatchRegex(@"upload\.done #\d+");
     }
 
@@ -424,20 +425,20 @@ public sealed partial class TimingBrowserTests(BrowserFixture browser) : IClassF
     [Fact]
     public async Task LostResponse_DoesNotDuplicate()
     {
-        var (server, _) = await StartServerAsync();
-        var context = await NewContextAsync();
-        var page = await OpenPhoneAsync(context, server);
+        (RunningServer server, string _) = await StartServerAsync();
+        IBrowserContext context = await NewContextAsync();
+        IPage page = await OpenPhoneAsync(context, server);
 
         // Wait for the first clock measurement: its upload (a ClockSample batch) uses the same endpoint, and must not
         // use up the one cut-off that is meant for the tap.
         await Expect(page.GetByText(MeasuredClock())).ToBeVisibleAsync();
 
-        var cutOffs = 0;
-        var fetchedOk = false;
+        int cutOffs = 0;
+        bool fetchedOk = false;
         await page.RouteAsync("**/api/timing/events", async route =>
         {
-            var request = route.Request;
-            var isTapUpload = request.Method == "POST" && request.PostData?.Contains("\"type\":\"Tap\"", StringComparison.Ordinal) == true;
+            IRequest request = route.Request;
+            bool isTapUpload = request.Method == "POST" && request.PostData?.Contains("\"type\":\"Tap\"", StringComparison.Ordinal) == true;
             // Interlocked: route handlers can run concurrently, and only the first tap upload may be cut off.
             if (!isTapUpload || Interlocked.CompareExchange(ref cutOffs, 1, 0) != 0)
             {
@@ -446,7 +447,7 @@ public sealed partial class TimingBrowserTests(BrowserFixture browser) : IClassF
             }
 
             // The upload reaches the server and is stored, but the phone never sees the answer.
-            var response = await route.FetchAsync();
+            IAPIResponse response = await route.FetchAsync();
             fetchedOk = response.Ok;
             await route.AbortAsync();
         });
@@ -464,10 +465,10 @@ public sealed partial class TimingBrowserTests(BrowserFixture browser) : IClassF
     [Fact]
     public async Task Reload_WhileOffline_ShowsTimesAndTakesMore()
     {
-        var (server, _) = await StartServerAsync();
-        var context = await NewContextAsync();
-        var page = await OpenPhoneAsync(context, server);
-        var uploaded = CaptureUploadedTaps(page);
+        (RunningServer server, string _) = await StartServerAsync();
+        IBrowserContext context = await NewContextAsync();
+        IPage page = await OpenPhoneAsync(context, server);
+        List<(string Id, string TimeBase)> uploaded = CaptureUploadedTaps(page);
         // The device needs one measurement of the first time base, so the new one can fall back to the wall clock.
         await Expect(page.GetByText(MeasuredClock())).ToBeVisibleAsync();
 
@@ -479,9 +480,9 @@ public sealed partial class TimingBrowserTests(BrowserFixture browser) : IClassF
 
         // The old entry comes back from IndexedDB, and the page still works.
         await Expect(Entries(page, "gespeichert")).ToHaveCountAsync(1);
-        var before = TimingApi.NowMs();
+        double before = TimingApi.NowMs();
         await TapButton(page).ClickAsync();
-        var after = TimingApi.NowMs();
+        double after = TimingApi.NowMs();
         await Expect(Entries(page, "gespeichert")).ToHaveCountAsync(2);
 
         // Spec 6.7: while the clock endpoint stays unreachable, the tap of the new time base has no sample of its own.
@@ -489,9 +490,9 @@ public sealed partial class TimingBrowserTests(BrowserFixture browser) : IClassF
         await context.SetOfflineAsync(false);
 
         await Expect(Entries(page, "übertragen")).ToHaveCountAsync(2);
-        var overview = await TimingApi.WaitForTapsAsync(server, 2);
+        Overview overview = await TimingApi.WaitForTapsAsync(server, 2);
         // The newest tap of the device is the one of the new time base: approximate, but near the wall time.
-        var newTap = overview.Taps.MaxBy(t => t.Seq)!;
+        TapRow newTap = overview.Taps.MaxBy(t => t.Seq)!;
         newTap.Precision.Should().Be("Approximate");
         newTap.ServerTime.Should().BeInRange(before - 1000, after + 1000);
 
@@ -510,20 +511,20 @@ public sealed partial class TimingBrowserTests(BrowserFixture browser) : IClassF
     [Fact]
     public async Task ServerRestart_LosesNothing()
     {
-        var (server, directory) = await StartServerAsync();
-        var phone = await OpenPhoneAsync(await NewContextAsync(), server);
-        var admin = await OpenLaptopAsync(server, "timing");
+        (RunningServer server, string directory) = await StartServerAsync();
+        IPage phone = await OpenPhoneAsync(await NewContextAsync(), server);
+        IPage admin = await OpenLaptopAsync(server, "timing");
         await Expect(admin.GetByRole(AriaRole.Heading, new() { Name = "Eingegangene Zeiten" })).ToBeVisibleAsync();
         await Expect(admin.GetByText("Noch keine Zeiten")).ToBeVisibleAsync();
 
-        var port = server.Port;
+        int port = server.Port;
         await server.StopAsync();
         await TapButton(phone).ClickAsync();
         await TapButton(phone).ClickAsync();
         await Expect(Entries(phone, "gespeichert")).ToHaveCountAsync(2);
 
         // Same data directory and same port: the origin of the phone page stays valid.
-        var restarted = await RunningServer.StartAsync(directory, port);
+        RunningServer restarted = await RunningServer.StartAsync(directory, port);
         _cleanup.Add(restarted);
 
         await Expect(Entries(phone, "übertragen")).ToHaveCountAsync(2);
@@ -537,13 +538,13 @@ public sealed partial class TimingBrowserTests(BrowserFixture browser) : IClassF
     [Fact]
     public async Task TwoPhones_AreStoredSeparately()
     {
-        var (server, _) = await StartServerAsync();
-        var first = await OpenPhoneAsync(await NewContextAsync(), server);
-        var second = await OpenPhoneAsync(await NewContextAsync(), server);
+        (RunningServer server, string _) = await StartServerAsync();
+        IPage first = await OpenPhoneAsync(await NewContextAsync(), server);
+        IPage second = await OpenPhoneAsync(await NewContextAsync(), server);
 
-        foreach (var phone in new[] { first, second })
+        foreach (IPage phone in new[] { first, second })
         {
-            for (var i = 0; i < 3; i++)
+            for (int i = 0; i < 3; i++)
             {
                 await TapButton(phone).ClickAsync();
             }
@@ -551,8 +552,8 @@ public sealed partial class TimingBrowserTests(BrowserFixture browser) : IClassF
 
         await Expect(Entries(first, "übertragen")).ToHaveCountAsync(3);
         await Expect(Entries(second, "übertragen")).ToHaveCountAsync(3);
-        var overview = await TimingApi.WaitForTapsAsync(server, 6);
-        var perDevice = overview.Taps.GroupBy(t => t.DeviceId).ToList();
+        Overview overview = await TimingApi.WaitForTapsAsync(server, 6);
+        List<IGrouping<Guid, TapRow>> perDevice = overview.Taps.GroupBy(t => t.DeviceId).ToList();
         perDevice.Should().HaveCount(2);
         perDevice.Should().OnlyContain(g => g.Count() == 3);
     }
@@ -562,9 +563,9 @@ public sealed partial class TimingBrowserTests(BrowserFixture browser) : IClassF
     [Fact]
     public async Task Admin_KeepsPageAndDesign_WithoutInternet()
     {
-        var (server, _) = await StartServerAsync();
-        var elsewhere = new List<string>();
-        var laptop = await OpenLaptopAsync(server, "timing", new() { ColorScheme = ColorScheme.Light }, page =>
+        (RunningServer server, string _) = await StartServerAsync();
+        List<string> elsewhere = new();
+        IPage laptop = await OpenLaptopAsync(server, "timing", new() { ColorScheme = ColorScheme.Light }, page =>
         {
             page.Request += (_, request) =>
             {
@@ -587,7 +588,7 @@ public sealed partial class TimingBrowserTests(BrowserFixture browser) : IClassF
         await laptop.GetByRole(AriaRole.Button, new() { Name = "Menü" }).ClickAsync();
         await Expect(laptop.GetByRole(AriaRole.Button, new() { Name = "Helles Design" })).ToBeVisibleAsync();
 
-        var help = laptop.Locator("#help");
+        ILocator help = laptop.Locator("#help");
         await Expect(help).ToBeHiddenAsync();
         await laptop.GetByRole(AriaRole.Button, new() { Name = "Hilfe zu dieser Seite" }).ClickAsync();
         await Expect(help).ToBeVisibleAsync();
@@ -614,7 +615,7 @@ public sealed partial class TimingBrowserTests(BrowserFixture browser) : IClassF
         await Expect(dialog).ToContainTextAsync("END OF TERMS AND CONDITIONS");
         await dialog.GetByRole(AriaRole.Button, new() { Name = "Zurück" }).ClickAsync();
         await dialog.GetByRole(AriaRole.Button, new() { Name = "Verwendete Bibliotheken" }).ClickAsync();
-        var entry = dialog.Locator("details").Filter(new() { Has = dialog.Page.GetByText(library, new() { Exact = true }) });
+        ILocator entry = dialog.Locator("details").Filter(new() { Has = dialog.Page.GetByText(library, new() { Exact = true }) });
         await entry.Locator("summary").ClickAsync();
         await Expect(entry).ToContainTextAsync(text);
     }
@@ -626,16 +627,16 @@ public sealed partial class TimingBrowserTests(BrowserFixture browser) : IClassF
     [InlineData(375)]
     public async Task Admin_ServerAway_SaysSoAlsoWhereSomebodyHasScrolledTo(int width)
     {
-        var (server, _) = await StartServerAsync();
-        var page = await OpenLaptopAsync(server, "timing", new() { ViewportSize = new() { Width = width, Height = 320 } });
-        var heading = page.GetByRole(AriaRole.Heading, new() { Level = 1 });
+        (RunningServer server, string _) = await StartServerAsync();
+        IPage page = await OpenLaptopAsync(server, "timing", new() { ViewportSize = new() { Width = width, Height = 320 } });
+        ILocator heading = page.GetByRole(AriaRole.Heading, new() { Level = 1 });
         await Expect(page.Locator("main svg path").First).ToBeVisibleAsync();
         await page.Locator("main > :last-child").EvaluateAsync("e => e.scrollIntoView({ block: 'end' })");
         await Expect(heading).Not.ToBeInViewportAsync();
 
         await server.StopAsync();
 
-        var alert = page.GetByRole(AriaRole.Alert).Filter(new() { HasText = "Keine Verbindung zum Server" });
+        ILocator alert = page.GetByRole(AriaRole.Alert).Filter(new() { HasText = "Keine Verbindung zum Server" });
         await Expect(alert).ToBeInViewportAsync(new() { Ratio = 1 });
         await Expect(heading).Not.ToBeInViewportAsync();
     }
@@ -646,19 +647,19 @@ public sealed partial class TimingBrowserTests(BrowserFixture browser) : IClassF
     [InlineData(375)]
     public async Task BackupPage_RestoreFailsWhileServerIsAway_ShowsBothMessages(int width)
     {
-        var (server, _) = await StartServerAsync();
-        var page = await OpenLaptopAsync(server, "settings/backup", new() { ViewportSize = new() { Width = width, Height = 320 } });
+        (RunningServer server, string _) = await StartServerAsync();
+        IPage page = await OpenLaptopAsync(server, "settings/backup", new() { ViewportSize = new() { Width = width, Height = 320 } });
         await page.GetByRole(AriaRole.Button, new() { Name = "Jetzt sichern" }).ClickAsync();
-        var restore = page.Locator("table").GetByRole(AriaRole.Button).First;
+        ILocator restore = page.Locator("table").GetByRole(AriaRole.Button).First;
         await restore.EvaluateAsync("e => e.scrollIntoView({ block: 'end' })");
         await server.StopAsync();
-        var away = page.GetByRole(AriaRole.Alert).Filter(new() { HasText = "Keine Verbindung zum Server" });
+        ILocator away = page.GetByRole(AriaRole.Alert).Filter(new() { HasText = "Keine Verbindung zum Server" });
         await Expect(away).ToBeInViewportAsync();
 
         await restore.ClickAsync();
         await page.GetByRole(AriaRole.Dialog).GetByRole(AriaRole.Button, new() { Name = "Wiederherstellen" }).ClickAsync();
 
-        foreach (var message in new[] { page.GetByRole(AriaRole.Alert).Last, away })
+        foreach (ILocator message in new[] { page.GetByRole(AriaRole.Alert).Last, away })
         {
             await Expect(message).ToBeInViewportAsync(new() { Ratio = 1 });
             (await message.EvaluateAsync<bool>("e => { const r = e.getBoundingClientRect(); return [2, r.height - 2].every(y => e.contains(document.elementFromPoint(r.x + r.width / 2, r.y + y))) }"))
@@ -673,11 +674,11 @@ public sealed partial class TimingBrowserTests(BrowserFixture browser) : IClassF
     [Fact]
     public async Task Admin_About_ShowsLicenceAndLibraries()
     {
-        var (server, _) = await StartServerAsync();
-        var laptop = await OpenLaptopAsync(server, options: new() { ViewportSize = new() { Width = 320, Height = 640 } });
-        var menu = laptop.GetByRole(AriaRole.Button, new() { Name = "Menü" });
-        var opener = laptop.GetByRole(AriaRole.Button, new() { Name = "Über RunnersDesk" });
-        var dialog = AboutDialog(laptop);
+        (RunningServer server, string _) = await StartServerAsync();
+        IPage laptop = await OpenLaptopAsync(server, options: new() { ViewportSize = new() { Width = 320, Height = 640 } });
+        ILocator menu = laptop.GetByRole(AriaRole.Button, new() { Name = "Menü" });
+        ILocator opener = laptop.GetByRole(AriaRole.Button, new() { Name = "Über RunnersDesk" });
+        ILocator dialog = AboutDialog(laptop);
         await Expect(menu).ToBeVisibleAsync();
         await Expect(dialog).ToBeHiddenAsync();
 
@@ -691,7 +692,7 @@ public sealed partial class TimingBrowserTests(BrowserFixture browser) : IClassF
             .ToHaveAttributeAsync("href", new Regex("^https://.+[^/]$"));
 
         await ReadLicencesAsync(dialog, "Serilog", "Apache License");
-        var libraries = await dialog.Locator("summary strong").AllTextContentsAsync();
+        IReadOnlyList<string> libraries = await dialog.Locator("summary strong").AllTextContentsAsync();
         libraries.Should().Contain(["vue-router", "@zxcvbn-ts/core", "SecLists", "@fontsource-variable/archivo", "Npgsql", "SQLitePCLRaw.lib.e_sqlite3"])
             .And.NotContain(["vite", "Microsoft.EntityFrameworkCore.Design", "xunit.v3"]);
         (await laptop.EvaluateAsync<int>("document.documentElement.scrollWidth")).Should().BeLessThanOrEqualTo(320);
@@ -707,11 +708,11 @@ public sealed partial class TimingBrowserTests(BrowserFixture browser) : IClassF
     [Fact]
     public async Task Phone_About_WorksOffline_AndDoesNotStopSending()
     {
-        var (server, _) = await StartServerAsync();
-        var context = await NewContextAsync(new() { ViewportSize = new() { Width = 360, Height = 740 } });
-        var page = await OpenPhoneAsync(context, server);
-        var opener = page.GetByRole(AriaRole.Button, new() { Name = "Über RunnersDesk" });
-        var dialog = AboutDialog(page);
+        (RunningServer server, string _) = await StartServerAsync();
+        IBrowserContext context = await NewContextAsync(new() { ViewportSize = new() { Width = 360, Height = 740 } });
+        IPage page = await OpenPhoneAsync(context, server);
+        ILocator opener = page.GetByRole(AriaRole.Button, new() { Name = "Über RunnersDesk" });
+        ILocator dialog = AboutDialog(page);
         await Expect(dialog).ToBeHiddenAsync();
         await context.SetOfflineAsync(true);
         await TapButton(page).ClickAsync();
@@ -720,7 +721,7 @@ public sealed partial class TimingBrowserTests(BrowserFixture browser) : IClassF
         await opener.ClickAsync();
         await Expect(dialog).ToContainTextAsync("Version ");
         await ReadLicencesAsync(dialog, "idb", "ISC License");
-        var libraries = await dialog.Locator("summary strong").AllTextContentsAsync();
+        IReadOnlyList<string> libraries = await dialog.Locator("summary strong").AllTextContentsAsync();
         // The page that was open had the texts already. After a reload they can only come from the service worker, provided that
         // the browser's ordinary cache is empty; that one would hide a missing file here, but keeps nothing reliably.
         await (await context.NewCDPSessionAsync(page)).SendAsync("Network.clearBrowserCache");
@@ -742,10 +743,10 @@ public sealed partial class TimingBrowserTests(BrowserFixture browser) : IClassF
 
         // The service worker is built separately, so its libraries are named by hand in vite.config.ts. Each part of
         // Workbox leaves its name in the built file.
-        using var client = new HttpClient { BaseAddress = new Uri(server.BaseAddress, "t/") };
-        var worker = await client.GetStringAsync("sw.js", TestContext.Current.CancellationToken);
-        var workbox = await client.GetStringAsync(WorkboxFile().Match(worker).Value + ".js", TestContext.Current.CancellationToken);
-        var parts = WorkboxPart().Matches(workbox).Select(m => "workbox-" + m.Groups[1].Value).Distinct().ToList();
+        using HttpClient client = new() { BaseAddress = new Uri(server.BaseAddress, "t/") };
+        string worker = await client.GetStringAsync("sw.js", TestContext.Current.CancellationToken);
+        string workbox = await client.GetStringAsync(WorkboxFile().Match(worker).Value + ".js", TestContext.Current.CancellationToken);
+        List<string> parts = WorkboxPart().Matches(workbox).Select(m => "workbox-" + m.Groups[1].Value).Distinct().ToList();
         parts.Should().NotBeEmpty();
         libraries.Should().Contain(parts);
     }
@@ -763,24 +764,24 @@ public sealed partial class TimingBrowserTests(BrowserFixture browser) : IClassF
     [Fact]
     public async Task Disconnect_StopsOnePhone_AndLosesNothing()
     {
-        var (server, _) = await StartServerAsync();
-        var laptop = await OpenLaptopAsync(server, "timing");
+        (RunningServer server, string _) = await StartServerAsync();
+        IPage laptop = await OpenLaptopAsync(server, "timing");
         await Expect(laptop.GetByText("Handy oder Tablet verbinden")).ToBeVisibleAsync();
         await Expect(laptop.GetByText("Noch kein Gerät verbunden")).ToBeVisibleAsync();
-        var address = await TimingApi.GetJoinAddressAsync(server);
+        string address = await TimingApi.GetJoinAddressAsync(server);
 
-        var first = await OpenPhoneAsync(await NewContextAsync(), server);
+        IPage first = await OpenPhoneAsync(await NewContextAsync(), server);
         first.Url.Should().Be(address.Split('#')[0], "the code must not stay in the address bar");
         await Expect(laptop.Locator(".devices li")).ToHaveCountAsync(1);
-        var second = await OpenPhoneAsync(await NewContextAsync(), server);
+        IPage second = await OpenPhoneAsync(await NewContextAsync(), server);
         await Expect(laptop.Locator(".devices li")).ToHaveCountAsync(2);
         // Both sides show the same name, also after the laptop changed it.
         await Expect(first.Locator(".device")).ToHaveTextAsync("Gerät 1");
         await Expect(second.Locator(".device")).ToHaveTextAsync("Gerät 2");
-        var firstEntry = laptop.Locator(".devices li").Filter(new() { HasText = "Gerät 1" });
+        ILocator firstEntry = laptop.Locator(".devices li").Filter(new() { HasText = "Gerät 1" });
         await firstEntry.GetByRole(AriaRole.Button, new() { Name = "Umbenennen" }).ClickAsync();
-        var nameField = laptop.GetByRole(AriaRole.Textbox, new() { Name = "Name des Geräts" });
-        var save = await laptop.GetByRole(AriaRole.Button, new() { Name = "Speichern" }).BoundingBoxAsync();
+        ILocator nameField = laptop.GetByRole(AriaRole.Textbox, new() { Name = "Name des Geräts" });
+        LocatorBoundingBoxResult? save = await laptop.GetByRole(AriaRole.Button, new() { Name = "Speichern" }).BoundingBoxAsync();
         save!.Y.Should().BeLessThan((await nameField.BoundingBoxAsync())!.Y + 20, "the buttons stand beside the field and not below it");
         await nameField.FillAsync("Ziel links");
         await laptop.Keyboard.PressAsync("Enter");
@@ -814,32 +815,32 @@ public sealed partial class TimingBrowserTests(BrowserFixture browser) : IClassF
     [Fact]
     public async Task AndroidApp_JoinsWithTheLinkOfTheBrowser_AsTheSameDevice()
     {
-        var (server, _) = await StartServerAsync();
-        var laptop = await OpenLaptopAsync(server, "timing");
-        var phone = await OpenPhoneAsync(await NewContextAsync(new()
+        (RunningServer server, string _) = await StartServerAsync();
+        IPage laptop = await OpenLaptopAsync(server, "timing");
+        IPage phone = await OpenPhoneAsync(await NewContextAsync(new()
         {
             UserAgent = "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Mobile Safari/537.36",
             ViewportSize = new() { Width = 400, Height = 800 },
         }), server);
-        var button = phone.GetByRole(AriaRole.Link, new() { Name = "In der App öffnen" });
+        ILocator button = phone.GetByRole(AriaRole.Link, new() { Name = "In der App öffnen" });
         await Expect(button).ToBeInViewportAsync();
-        var link = (await button.GetAttributeAsync("href"))!;
-        var values = System.Web.HttpUtility.ParseQueryString(link[link.IndexOf('?', StringComparison.Ordinal)..link.IndexOf('#', StringComparison.Ordinal)]);
-        var order = System.Text.Json.JsonSerializer.Serialize(
+        string link = (await button.GetAttributeAsync("href"))!;
+        NameValueCollection values = System.Web.HttpUtility.ParseQueryString(link[link.IndexOf('?', StringComparison.Ordinal)..link.IndexOf('#', StringComparison.Ordinal)]);
+        string order = System.Text.Json.JsonSerializer.Serialize(
             new { server = values["server"], code = values["code"], sameDeviceAs = values["device"] });
 
-        var context = await NewContextAsync();
+        IBrowserContext context = await NewContextAsync();
         // Chromium does not know where an answer made up by the test comes from and asks before it may reach this computer.
         await context.GrantPermissionsAsync(["local-network-access"]);
         await context.RouteAsync("http://localhost/**", async route =>
         {
-            var file = await route.FetchAsync(new() { Url = new Uri(server.BaseAddress, new Uri(route.Request.Url).AbsolutePath).ToString() });
+            IAPIResponse file = await route.FetchAsync(new() { Url = new Uri(server.BaseAddress, new Uri(route.Request.Url).AbsolutePath).ToString() });
             await route.FulfillAsync(new() { Response = file });
         });
         await context.AddInitScriptAsync(
             $"window.Capacitor = {{ isNativePlatform: () => true }}; localStorage.setItem('runnersdesk.server', '{values["server"]}'); "
             + $"localStorage.setItem('runnersdesk.join', '{order}')");
-        var app = await context.NewPageAsync();
+        IPage app = await context.NewPageAsync();
         await app.GotoAsync("http://localhost/t/");
 
         await Expect(app.GetByText("Speicher in der App")).ToBeVisibleAsync();
@@ -858,8 +859,8 @@ public sealed partial class TimingBrowserTests(BrowserFixture browser) : IClassF
     [Fact]
     public async Task WrongPhoneClock_IsCorrected()
     {
-        var (server, _) = await StartServerAsync();
-        var context = await NewContextAsync();
+        (RunningServer server, string _) = await StartServerAsync();
+        IBrowserContext context = await NewContextAsync();
         // The phone reads Date.now() for the wall clock and performance.timeOrigin + performance.now() for the
         // monotonic clock (clock.ts), so both are shifted to make the whole phone genuinely 7 s fast.
         await context.AddInitScriptAsync("""
@@ -871,17 +872,17 @@ public sealed partial class TimingBrowserTests(BrowserFixture browser) : IClassF
               Object.defineProperty(performance, 'timeOrigin', { get: () => origin + skew })
             })()
             """);
-        var page = await OpenPhoneAsync(context, server);
+        IPage page = await OpenPhoneAsync(context, server);
         // Wait for the first clock measurement; before it the tap would only be "Unsynced".
         await Expect(page.GetByText(MeasuredClock())).ToBeVisibleAsync();
         // Guards against a vacuous pass: the phone must really report its clock as about 7 s ahead of the server.
         await Expect(page.GetByText(new Regex(@"^Uhr: -(6,9|7,0)\d s"))).ToBeVisibleAsync();
 
-        var before = TimingApi.NowMs();
+        double before = TimingApi.NowMs();
         await TapButton(page).ClickAsync();
-        var after = TimingApi.NowMs();
+        double after = TimingApi.NowMs();
 
-        var tap = (await TimingApi.WaitForTapsAsync(server, 1)).Taps.Single();
+        TapRow tap = (await TimingApi.WaitForTapsAsync(server, 1)).Taps.Single();
         tap.Precision.Should().Be("Exact");
         tap.ServerTime.Should().BeInRange(before - 250, after + 250);
     }
@@ -890,8 +891,8 @@ public sealed partial class TimingBrowserTests(BrowserFixture browser) : IClassF
     [Fact]
     public async Task SecureContext_KeepsScreenOn_AlsoAfterReturningToThePage()
     {
-        var (server, _) = await StartServerAsync();
-        var context = await NewContextAsync();
+        (RunningServer server, string _) = await StartServerAsync();
+        IBrowserContext context = await NewContextAsync();
         // Counts the locks the real browser grants, so the test does not only trust the text on the page.
         await context.AddInitScriptAsync("""
             (() => {
@@ -905,7 +906,7 @@ public sealed partial class TimingBrowserTests(BrowserFixture browser) : IClassF
             })()
             """);
         await context.GrantPermissionsAsync(["screen-wake-lock"]);
-        var page = await OpenPhoneAsync(context, server);
+        IPage page = await OpenPhoneAsync(context, server);
 
         await Expect(page.GetByText("Bildschirm bleibt an", new() { Exact = true })).ToBeVisibleAsync();
         (await page.EvaluateAsync<bool>("window.grantedLocks.at(-1).released")).Should().BeFalse();
@@ -924,11 +925,11 @@ public sealed partial class TimingBrowserTests(BrowserFixture browser) : IClassF
     [Fact]
     public async Task PhonePage_IsInstallable()
     {
-        var (server, _) = await StartServerAsync();
-        var context = await NewContextAsync();
-        var page = await OpenPhoneAsync(context, server);
+        (RunningServer server, string _) = await StartServerAsync();
+        IBrowserContext context = await NewContextAsync();
+        IPage page = await OpenPhoneAsync(context, server);
 
-        var app = await page.EvaluateAsync<JsonElement>("""
+        JsonElement app = await page.EvaluateAsync<JsonElement>("""
             async () => {
               const url = document.querySelector('link[rel="manifest"]').href
               const manifest = await (await fetch(url)).json()
@@ -945,7 +946,7 @@ public sealed partial class TimingBrowserTests(BrowserFixture browser) : IClassF
 
         app.GetProperty("display").GetString().Should().Be("standalone");
         app.GetProperty("startUrl").GetString().Should().Be(page.Url);
-        var icons = app.GetProperty("icons").EnumerateArray()
+        List<(string? Declared, string? Actual)> icons = app.GetProperty("icons").EnumerateArray()
             .Select(i => (Declared: i.GetProperty("declared").GetString(), Actual: i.GetProperty("actual").GetString()))
             .ToList();
         // Chromium asks for at least these two sizes before it offers the installation.

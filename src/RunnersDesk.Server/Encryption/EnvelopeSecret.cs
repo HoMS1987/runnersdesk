@@ -60,7 +60,7 @@ internal sealed class InvitationSecret : EnvelopeSecret
             return null;
         }
 
-        var bytes = Base64Url.DecodeFromChars(text);
+        byte[] bytes = Base64Url.DecodeFromChars(text);
         return bytes.Length == Size ? new InvitationSecret(bytes) : null;
     }
 

@@ -38,9 +38,9 @@ internal static class PasswordRules
     /// <returns>What is wrong with it, or null.</returns>
     public static PasswordProblem? Check(string password, int minimumLength, params ReadOnlySpan<string> names)
     {
-        var normalized = password.Normalize(NormalizationForm.FormC);
+        string normalized = password.Normalize(NormalizationForm.FormC);
         // Not Length: a character outside the basic plane, such as an emoji, would count twice.
-        var length = normalized.EnumerateRunes().Count();
+        int length = normalized.EnumerateRunes().Count();
         if (length < minimumLength)
         {
             return PasswordProblem.TooShort;
@@ -51,7 +51,7 @@ internal static class PasswordRules
             return PasswordProblem.TooLong;
         }
 
-        foreach (var name in names)
+        foreach (string name in names)
         {
             if (User.KeyOf(name) == User.KeyOf(password))
             {
@@ -64,9 +64,9 @@ internal static class PasswordRules
 
     private static HashSet<string> ReadCommon()
     {
-        using var file = typeof(PasswordRules).Assembly.GetManifestResourceStream("common-passwords.txt.gz")!;
-        using var reader = new StreamReader(new GZipStream(file, CompressionMode.Decompress), Encoding.UTF8);
-        var words = new HashSet<string>(StringComparer.Ordinal);
+        using Stream file = typeof(PasswordRules).Assembly.GetManifestResourceStream("common-passwords.txt.gz")!;
+        using StreamReader reader = new(new GZipStream(file, CompressionMode.Decompress), Encoding.UTF8);
+        HashSet<string> words = new(StringComparer.Ordinal);
         while (reader.ReadLine() is { } word)
         {
             words.Add(word);

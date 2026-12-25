@@ -24,7 +24,7 @@ public sealed class HourRunTests
     [InlineData(1, 400_000, -1)]
     public void WholeMeters_NegativeInput_IsRefused(int laps, int lapMillimeters, int rest)
     {
-        var calculate = () => HourRun.WholeMeters(laps, lapMillimeters, rest);
+        Func<long> calculate = () => HourRun.WholeMeters(laps, lapMillimeters, rest);
 
         calculate.Should().Throw<ArgumentOutOfRangeException>();
     }

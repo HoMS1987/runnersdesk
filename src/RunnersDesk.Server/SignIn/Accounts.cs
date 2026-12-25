@@ -67,7 +67,7 @@ internal sealed class Accounts(
     /// <param name="cancellationToken">Cancels the request.</param>
     public async Task<(Club Club, bool HasOneUser)?> FindClubAsync(CancellationToken cancellationToken)
     {
-        var club = await db.Clubs.AsNoTracking().FirstOrDefaultAsync(cancellationToken).ConfigureAwait(false);
+        Club? club = await db.Clubs.AsNoTracking().FirstOrDefaultAsync(cancellationToken).ConfigureAwait(false);
         if (club is null)
         {
             return null;
@@ -119,8 +119,8 @@ internal sealed class Accounts(
                 return null;
             }
 
-            var club = new Club { Id = Guid.CreateVersion7(), Name = clubName };
-            var user = new User
+            Club club = new() { Id = Guid.CreateVersion7(), Name = clubName };
+            User user = new()
             {
                 Id = Guid.CreateVersion7(),
                 ClubId = club.Id,
@@ -129,13 +129,13 @@ internal sealed class Accounts(
                 Tasks = [ClubTasks.Administration],
                 LastSignInAt = Now,
             };
-            var key = DataKey.Create();
+            DataKey key = DataKey.Create();
             try
             {
                 currentClub.ClubId = club.Id;
                 db.Add(club);
                 db.Add(user);
-                var envelope = new KeyEnvelope
+                KeyEnvelope envelope = new()
                 {
                     HolderId = user.Id,
                     Kind = EnvelopeKind.Password,
@@ -165,26 +165,26 @@ internal sealed class Accounts(
     /// <returns>Club, user, the open data key and its envelope; null if name or password is wrong.</returns>
     public async Task<(Club Club, User User, DataKey Key, Guid EnvelopeId)?> SignInAsync(string? userName, string password, CancellationToken cancellationToken)
     {
-        if (await FindClubAsync(cancellationToken).ConfigureAwait(false) is not var (club, hasOneUser))
+        if (await FindClubAsync(cancellationToken).ConfigureAwait(false) is not (Club club, bool hasOneUser))
         {
             return null;
         }
 
-        var nameKey = User.KeyOf(userName ?? "");
-        var user = nameKey.Length == 0 && hasOneUser
+        string nameKey = User.KeyOf(userName ?? "");
+        User? user = nameKey.Length == 0 && hasOneUser
             ? await PeopleWithPassword.SingleAsync(cancellationToken).ConfigureAwait(false)
             : await db.Users.SingleOrDefaultAsync(u => u.NameKey == nameKey, cancellationToken).ConfigureAwait(false);
-        var envelope = user is null ? null : await db.KeyEnvelopes.AsNoTracking().SingleOrDefaultAsync(
+        KeyEnvelope? envelope = user is null ? null : await db.KeyEnvelopes.AsNoTracking().SingleOrDefaultAsync(
             e => e.HolderId == user.Id && e.Kind == EnvelopeKind.Password, cancellationToken).ConfigureAwait(false);
         if (user is null || envelope is null)
         {
             // Takes as long as a real check, so that the time does not tell which names exist.
-            var salt = RandomNumberGenerator.GetBytes(PasswordKeyDerivation.SaltSize);
+            byte[] salt = RandomNumberGenerator.GetBytes(PasswordKeyDerivation.SaltSize);
             CryptographicOperations.ZeroMemory(await passwords.DeriveAsync(password, salt, cost, cancellationToken).ConfigureAwait(false));
             return null;
         }
 
-        var key = await envelopes.OpenAsync(envelope.Data, new(user.ClubId, user.Id), password, cancellationToken).ConfigureAwait(false);
+        DataKey? key = await envelopes.OpenAsync(envelope.Data, new(user.ClubId, user.Id), password, cancellationToken).ConfigureAwait(false);
         return key is null ? null : (club, user, key, envelope.Id);
     }
 
@@ -200,9 +200,9 @@ internal sealed class Accounts(
     public async Task<bool> IsRecoveryKeyAsync(Session session, RecoveryKey recoveryKey, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(session);
-        var stored = await db.KeyEnvelopes.AsNoTracking().SingleOrDefaultAsync(e => e.Kind == EnvelopeKind.Recovery, cancellationToken)
+        KeyEnvelope? stored = await db.KeyEnvelopes.AsNoTracking().SingleOrDefaultAsync(e => e.Kind == EnvelopeKind.Recovery, cancellationToken)
             .ConfigureAwait(false);
-        using var opened = stored is null ? null : KeyEnvelopes.Open(stored.Data, new(session.ClubId, session.ClubId), recoveryKey);
+        using DataKey? opened = stored is null ? null : KeyEnvelopes.Open(stored.Data, new(session.ClubId, session.ClubId), recoveryKey);
         return opened is not null;
     }
 
@@ -273,7 +273,7 @@ internal sealed class Accounts(
     /// <param name="cancellationToken">Cancels the request.</param>
     public async Task<bool> IsKnownBrowserAsync(string key, CancellationToken cancellationToken)
     {
-        var (hash, oldest) = (Sessions.Hash(key), OldestSignIn);
+        (string hash, long oldest) = (Sessions.Hash(key), OldestSignIn);
         try
         {
             // Asked before a club is chosen; the key is random and belongs to one club only.
@@ -295,8 +295,8 @@ internal sealed class Accounts(
     public async Task<string> RememberBrowserAsync(string? key, Guid userId, CancellationToken cancellationToken)
     {
         // A new key each time: one that somebody planted in the browser before must not become valid.
-        var (newKey, oldHash, oldest) = (Sessions.NewKey(), Sessions.Hash(key ?? ""), OldestSignIn);
-        var replaced = await db.KnownBrowsers.Where(b => b.KeyHash == oldHash || b.SignedInAt < oldest).ToListAsync(cancellationToken)
+        (string newKey, string oldHash, long oldest) = (Sessions.NewKey(), Sessions.Hash(key ?? ""), OldestSignIn);
+        List<KnownBrowser> replaced = await db.KnownBrowsers.Where(b => b.KeyHash == oldHash || b.SignedInAt < oldest).ToListAsync(cancellationToken)
             .ConfigureAwait(false);
         db.KnownBrowsers.RemoveRange(replaced);
         db.KnownBrowsers.Add(new KnownBrowser
@@ -314,7 +314,7 @@ internal sealed class Accounts(
     /// <param name="cancellationToken">Cancels the request.</param>
     public async Task ForgetBrowserAsync(string key, CancellationToken cancellationToken)
     {
-        var hash = Sessions.Hash(key);
+        string hash = Sessions.Hash(key);
         // Removing the person deletes the same row, and would fail as a whole if it were gone halfway.
         await ChangeLock.WaitAsync(cancellationToken).ConfigureAwait(false);
         try

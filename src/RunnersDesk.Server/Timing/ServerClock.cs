@@ -32,10 +32,10 @@ internal sealed class ServerClock(TimeProvider time, ILogger<ServerClock> logger
     {
         lock (_lock)
         {
-            var timestamp = time.GetTimestamp();
+            long timestamp = time.GetTimestamp();
             // Not ToUnixTimeMilliseconds, which cuts off the fraction the formulas of Spec 6.5 profit from.
-            var wall = (time.GetUtcNow() - DateTimeOffset.UnixEpoch).TotalMilliseconds;
-            var counted = _start.Now + time.GetElapsedTime(_start.Timestamp, timestamp).TotalMilliseconds;
+            double wall = (time.GetUtcNow() - DateTimeOffset.UnixEpoch).TotalMilliseconds;
+            double counted = _start.Now + time.GetElapsedTime(_start.Timestamp, timestamp).TotalMilliseconds;
             if (_start.Base != Guid.Empty && Math.Abs(wall - counted) <= ToleranceMs)
             {
                 return new(counted, _start.Base, timestamp);

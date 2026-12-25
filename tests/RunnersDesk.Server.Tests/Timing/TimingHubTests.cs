@@ -37,7 +37,7 @@ public sealed class TimingHubTests
     /// <summary>Uploads events and fails the test on a non-success status.</summary>
     private static async Task UploadAsync(HttpClient client, params object[] events)
     {
-        var response = await client.PostAsJsonAsync(
+        HttpResponseMessage response = await client.PostAsJsonAsync(
             "/api/timing/events", new { events }, TestContext.Current.CancellationToken);
         response.EnsureSuccessStatusCode();
     }
@@ -49,14 +49,14 @@ public sealed class TimingHubTests
     private static async Task<(HubConnection Connection, TaskCompletionSource<int> FirstMessage)> ConnectAsync(
         ServerFactory factory)
     {
-        var connection = new HubConnectionBuilder()
+        HubConnection connection = new HubConnectionBuilder()
             .WithUrl(new Uri(factory.Server.BaseAddress, "/hubs/timing"), o =>
             {
                 o.HttpMessageHandlerFactory = _ => factory.Server.CreateHandler();
                 o.Transports = HttpTransportType.LongPolling;
             })
             .Build();
-        var first = new TaskCompletionSource<int>(TaskCreationOptions.RunContinuationsAsynchronously);
+        TaskCompletionSource<int> first = new(TaskCreationOptions.RunContinuationsAsynchronously);
         connection.On<int>("EventsStored", count => first.TrySetResult(count));
         await connection.StartAsync(TestContext.Current.CancellationToken);
         return (connection, first);
@@ -66,15 +66,15 @@ public sealed class TimingHubTests
     [Fact]
     public async Task Upload_WithNewEvents_NotifiesConnectedClients()
     {
-        using var factory = new ServerFactory();
-        using var client = factory.CreateClient();
+        using ServerFactory factory = new();
+        using HttpClient client = factory.CreateClient();
         await client.JoinAsync();
-        var (connection, first) = await ConnectAsync(factory);
-        await using var _ = connection;
+        (HubConnection connection, TaskCompletionSource<int> first) = await ConnectAsync(factory);
+        await using HubConnection _ = connection;
 
         await UploadAsync(client, Tap(1), Tap(2));
 
-        var finished = await Task.WhenAny(first.Task, Task.Delay(ArrivalTimeout, TestContext.Current.CancellationToken));
+        Task finished = await Task.WhenAny(first.Task, Task.Delay(ArrivalTimeout, TestContext.Current.CancellationToken));
         finished.Should().BeSameAs(first.Task, "the upload added events");
         (await first.Task).Should().Be(2);
     }
@@ -83,18 +83,18 @@ public sealed class TimingHubTests
     [Fact]
     public async Task Upload_OnlyDuplicates_SendsNoNotification()
     {
-        using var factory = new ServerFactory();
-        using var client = factory.CreateClient();
+        using ServerFactory factory = new();
+        using HttpClient client = factory.CreateClient();
         await client.JoinAsync();
-        var batch = new[] { Tap(1), Tap(2) };
+        object[] batch = new[] { Tap(1), Tap(2) };
         // The first upload happens before the client connects, so only the resend could notify.
         await UploadAsync(client, batch);
-        var (connection, first) = await ConnectAsync(factory);
-        await using var _ = connection;
+        (HubConnection connection, TaskCompletionSource<int> first) = await ConnectAsync(factory);
+        await using HubConnection _ = connection;
 
         await UploadAsync(client, batch);
 
-        var finished = await Task.WhenAny(first.Task, Task.Delay(SilenceWindow, TestContext.Current.CancellationToken));
+        Task finished = await Task.WhenAny(first.Task, Task.Delay(SilenceWindow, TestContext.Current.CancellationToken));
         finished.Should().NotBeSameAs(first.Task, "an idempotent resend adds nothing");
     }
 
@@ -102,11 +102,11 @@ public sealed class TimingHubTests
     [Fact]
     public async Task JoinAndDisconnect_NotifyConnectedClients()
     {
-        using var factory = new ServerFactory();
-        using var client = factory.CreateClient();
-        var (connection, _) = await ConnectAsync(factory);
-        await using var __ = connection;
-        using var changes = new SemaphoreSlim(0);
+        using ServerFactory factory = new();
+        using HttpClient client = factory.CreateClient();
+        (HubConnection connection, TaskCompletionSource<int> _) = await ConnectAsync(factory);
+        await using HubConnection __ = connection;
+        using SemaphoreSlim changes = new(0);
         connection.On("DevicesChanged", () => changes.Release());
 
         await client.JoinAsync(DeviceId);

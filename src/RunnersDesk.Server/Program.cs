@@ -1,5 +1,5 @@
-using RunnersDesk.Server;
 using System.Reflection;
+using RunnersDesk.Server;
 using RunnersDesk.Server.Backup;
 using RunnersDesk.Server.Data;
 using RunnersDesk.Server.Logging;
@@ -7,11 +7,11 @@ using RunnersDesk.Server.Settings;
 using RunnersDesk.Server.SignIn;
 using RunnersDesk.Server.Timing;
 
-var builder = WebApplication.CreateBuilder(ServerHost.CreateOptions(args));
+WebApplicationBuilder builder = WebApplication.CreateBuilder(ServerHost.CreateOptions(args));
 
 // The data directory comes first because the settings file, the database and the logs all live in it.
-var dataDirectory = DataDirectory.Resolve(builder.Configuration);
-var settingsSource = new ResilientTomlConfigurationSource(Path.Combine(dataDirectory, "runnersdesk.toml"));
+string dataDirectory = DataDirectory.Resolve(builder.Configuration);
+ResilientTomlConfigurationSource settingsSource = new(Path.Combine(dataDirectory, "runnersdesk.toml"));
 // The cast is needed because ConfigurationManager implements IConfigurationBuilder.Add explicitly.
 // Later sources win: the file overrides the default sources (appsettings, unprefixed environment, command line)
 // and is overridden by the RUNNERSDESK_ environment variables added on the next line.
@@ -19,7 +19,7 @@ var settingsSource = new ResilientTomlConfigurationSource(Path.Combine(dataDirec
 // Environment variables take precedence over the file, e.g. RUNNERSDESK_SERVER__PORT (ADR 0024).
 builder.Configuration.AddEnvironmentVariables("RUNNERSDESK_");
 
-var port = builder.Configuration.GetValue("server:port", ServerHost.DefaultPort);
+int port = builder.Configuration.GetValue("server:port", ServerHost.DefaultPort);
 // All interfaces, so that phones in the local network can connect.
 builder.WebHost.UseUrls($"http://*:{port}");
 // The setting can change while the server runs, but the port stays until the next start.
@@ -35,12 +35,12 @@ builder.AddTiming();
 builder.AddBackups(dataDirectory);
 builder.Services.AddHealthChecks().AddCheck<DatabaseHealthCheck>("database");
 
-var app = builder.Build();
+WebApplication app = builder.Build();
 
 // Kept to show a broken settings file in /api/status while the server keeps running on the last valid values (ADR 0024).
-var settings = ((IConfigurationRoot)app.Configuration).Providers.OfType<ResilientTomlConfigurationProvider>().Single();
+ResilientTomlConfigurationProvider settings = ((IConfigurationRoot)app.Configuration).Providers.OfType<ResilientTomlConfigurationProvider>().Single();
 // The build appends "+<commit>" to the informational version; the plain version number follows ADR 0023.
-var version = typeof(Program).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()!
+string version = typeof(Program).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()!
     .InformationalVersion.Split('+')[0];
 
 StartupLog.Started(app.Logger, version, dataDirectory);

@@ -34,10 +34,10 @@ internal static class DeviceAccessClient
     public static async Task<LabelAnswer> JoinAsync(
         this HttpClient client, Guid? deviceId = null, string? kind = null, Guid? sameDeviceAs = null)
     {
-        using var response = await client.PostJoinAsync(
+        using HttpResponseMessage response = await client.PostJoinAsync(
             await client.GetCodeAsync(), deviceId ?? Guid.CreateVersion7(), keyInBody: true, kind, sameDeviceAs);
         response.EnsureSuccessStatusCode();
-        var answer = await response.Content.ReadFromJsonAsync<JoinAnswer>(TestContext.Current.CancellationToken);
+        JoinAnswer? answer = await response.Content.ReadFromJsonAsync<JoinAnswer>(TestContext.Current.CancellationToken);
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", answer!.Key);
         return answer.Device;
     }

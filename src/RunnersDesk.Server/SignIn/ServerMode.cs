@@ -43,7 +43,7 @@ internal sealed record ServerMode(bool IsServer)
     /// <summary>Whether a host is one that nobody on the internet can own: an IP address, <c>localhost</c> or this computer.</summary>
     private static bool IsOwnName(string host)
     {
-        var computer = Dns.GetHostName();
+        string computer = Dns.GetHostName();
         return IPAddress.TryParse(host, out _)
             || new[] { "localhost", computer, computer + ".local" }.Contains(host, StringComparer.OrdinalIgnoreCase);
     }

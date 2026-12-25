@@ -21,11 +21,11 @@ internal static class DatabaseWait
     /// reason that waiting does not cure, for example a wrong password.</exception>
     public static async Task ForServerAsync(string connectionString, Action<Exception> onWait, int attempts, TimeSpan pause)
     {
-        for (var attempt = 1; ; attempt++)
+        for (int attempt = 1; ; attempt++)
         {
             try
             {
-                var connection = new NpgsqlConnection(connectionString);
+                NpgsqlConnection connection = new(connectionString);
                 await using (connection.ConfigureAwait(false))
                 {
                     await connection.OpenAsync().ConfigureAwait(false);

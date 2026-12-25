@@ -1,3 +1,4 @@
+using System.Reflection;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.ChangeTracking;
 using RunnersDesk.Server.SignIn;
@@ -142,9 +143,9 @@ public class RunnersDeskDbContext : DbContext
         modelBuilder.Entity<Installation>(e => e.Property(x => x.Id).ValueGeneratedNever());
 
         // Last, so that it reaches every entity registered above and in derived contexts.
-        var configure = typeof(RunnersDeskDbContext).GetMethod(
+        MethodInfo configure = typeof(RunnersDeskDbContext).GetMethod(
             nameof(ConfigureClubOwned), System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!;
-        foreach (var type in modelBuilder.Model.GetEntityTypes().Select(t => t.ClrType)
+        foreach (Type type in modelBuilder.Model.GetEntityTypes().Select(t => t.ClrType)
             .Where(typeof(IClubOwned).IsAssignableFrom).ToList())
         {
             configure.MakeGenericMethod(type).Invoke(this, [modelBuilder]);
@@ -170,10 +171,10 @@ public class RunnersDeskDbContext : DbContext
     /// </summary>
     private void GuardClubRows()
     {
-        foreach (var entry in ChangeTracker.Entries<IClubOwned>()
+        foreach (EntityEntry<IClubOwned> entry in ChangeTracker.Entries<IClubOwned>()
             .Where(e => e.State is EntityState.Added or EntityState.Modified or EntityState.Deleted))
         {
-            var club = CurrentClubId ?? throw new InvalidOperationException(
+            Guid club = CurrentClubId ?? throw new InvalidOperationException(
                 $"No current club is set, so {entry.Metadata.ClrType.Name} cannot be saved.");
             if (entry.State == EntityState.Added && entry.Entity.ClubId == Guid.Empty)
             {

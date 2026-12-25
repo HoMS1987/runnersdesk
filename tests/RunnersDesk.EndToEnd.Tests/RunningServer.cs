@@ -39,9 +39,9 @@ public sealed class RunningServer : IAsyncDisposable
     /// <param name="port">Port to listen on; null picks a free one.</param>
     public static Task<RunningServer> StartAsync(string dataDirectory, int? port = null)
     {
-        var actualPort = port ?? FreePort();
-        var webRoot = BuildWebRoot();
-        var host = new ServerHost(dataDirectory, webRoot, actualPort);
+        int actualPort = port ?? FreePort();
+        string webRoot = BuildWebRoot();
+        ServerHost host = new(dataDirectory, webRoot, actualPort);
         // Unlike the in-memory test server, this call really binds the port.
         host.UseKestrel(actualPort);
         host.StartServer();
@@ -67,7 +67,7 @@ public sealed class RunningServer : IAsyncDisposable
     /// <summary>Asks the operating system for an unused port; it is chosen up front so a restart can reuse it.</summary>
     private static int FreePort()
     {
-        using var listener = new TcpListener(IPAddress.Loopback, 0);
+        using TcpListener listener = new(IPAddress.Loopback, 0);
         listener.Start();
         return ((IPEndPoint)listener.LocalEndpoint).Port;
     }
@@ -78,16 +78,16 @@ public sealed class RunningServer : IAsyncDisposable
     /// </summary>
     private static string BuildWebRoot()
     {
-        var repo = FindRepositoryRoot();
-        var adminDist = Path.Combine(repo, "src", "RunnersDesk.Admin", "dist");
-        var timingDist = Path.Combine(repo, "src", "RunnersDesk.Timing", "dist");
+        string repo = FindRepositoryRoot();
+        string adminDist = Path.Combine(repo, "src", "RunnersDesk.Admin", "dist");
+        string timingDist = Path.Combine(repo, "src", "RunnersDesk.Timing", "dist");
         if (!File.Exists(Path.Combine(adminDist, "index.html")) || !File.Exists(Path.Combine(timingDist, "t", "sw.js")))
         {
             throw new InvalidOperationException(
                 "The web interfaces are not built. Run 'dotnet build RunnersDesk.slnx' after 'npm ci' in both interface folders.");
         }
 
-        var webRoot = Directory.CreateTempSubdirectory("runnersdesk-webroot-").FullName;
+        string webRoot = Directory.CreateTempSubdirectory("runnersdesk-webroot-").FullName;
         CopyDirectory(adminDist, webRoot);
         // The timing dist already contains the t/ folder.
         CopyDirectory(timingDist, webRoot);
@@ -97,7 +97,7 @@ public sealed class RunningServer : IAsyncDisposable
     /// <summary>Walks up from the test output folder to the folder that holds the solution file.</summary>
     private static string FindRepositoryRoot()
     {
-        for (var dir = new DirectoryInfo(AppContext.BaseDirectory); dir is not null; dir = dir.Parent)
+        for (DirectoryInfo? dir = new(AppContext.BaseDirectory); dir is not null; dir = dir.Parent)
         {
             if (File.Exists(Path.Combine(dir.FullName, "RunnersDesk.slnx")))
             {
@@ -114,12 +114,12 @@ public sealed class RunningServer : IAsyncDisposable
     private static void CopyDirectory(string source, string target)
     {
         Directory.CreateDirectory(target);
-        foreach (var file in Directory.EnumerateFiles(source))
+        foreach (string file in Directory.EnumerateFiles(source))
         {
             File.Copy(file, Path.Combine(target, Path.GetFileName(file)), overwrite: true);
         }
 
-        foreach (var directory in Directory.EnumerateDirectories(source))
+        foreach (string directory in Directory.EnumerateDirectories(source))
         {
             CopyDirectory(directory, Path.Combine(target, Path.GetFileName(directory)));
         }

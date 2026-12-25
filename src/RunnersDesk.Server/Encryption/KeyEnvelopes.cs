@@ -44,8 +44,8 @@ internal sealed class KeyEnvelopes(PasswordKeyDerivation passwords)
             throw new ArgumentOutOfRangeException(nameof(cost), cost, "Such an envelope could not be opened again.");
         }
 
-        var header = CreateHeader(EnvelopeKind.Password, key.Number, cost);
-        var wrappingKey = await passwords.DeriveAsync(password, header[SaltOffset..], cost, cancellationToken)
+        byte[] header = CreateHeader(EnvelopeKind.Password, key.Number, cost);
+        byte[] wrappingKey = await passwords.DeriveAsync(password, header[SaltOffset..], cost, cancellationToken)
             .ConfigureAwait(false);
         return Wrap(key, owner, header, wrappingKey);
     }
@@ -59,7 +59,7 @@ internal sealed class KeyEnvelopes(PasswordKeyDerivation passwords)
     {
         ArgumentNullException.ThrowIfNull(key);
         ArgumentNullException.ThrowIfNull(secret);
-        var header = CreateHeader(secret.Kind, key.Number, default);
+        byte[] header = CreateHeader(secret.Kind, key.Number, default);
         return Wrap(key, owner, header, DeriveFromSecret(secret, header));
     }
 
@@ -77,13 +77,13 @@ internal sealed class KeyEnvelopes(PasswordKeyDerivation passwords)
     {
         ArgumentNullException.ThrowIfNull(password);
         CheckFormat(envelope, EnvelopeKind.Password);
-        var cost = new PasswordCost(ReadInt(envelope, 1), ReadInt(envelope, 2), ReadInt(envelope, 3));
+        PasswordCost cost = new(ReadInt(envelope, 1), ReadInt(envelope, 2), ReadInt(envelope, 3));
         if (!cost.IsPlausible)
         {
             throw new CryptographicException("The key envelope is damaged.");
         }
 
-        var wrappingKey = await passwords.DeriveAsync(
+        byte[] wrappingKey = await passwords.DeriveAsync(
             password, envelope[SaltOffset..HeaderSize], cost, cancellationToken).ConfigureAwait(false);
         return Unwrap(envelope, owner, wrappingKey);
     }
@@ -103,11 +103,11 @@ internal sealed class KeyEnvelopes(PasswordKeyDerivation passwords)
 
     private static byte[] CreateHeader(EnvelopeKind kind, int keyNumber, PasswordCost cost)
     {
-        var header = new byte[HeaderSize];
+        byte[] header = new byte[HeaderSize];
         header[0] = FormatVersion;
         header[1] = (byte)kind;
         int[] numbers = [keyNumber, cost.MemoryKiB, cost.Passes, cost.Parallelism];
-        for (var i = 0; i < numbers.Length; i++)
+        for (int i = 0; i < numbers.Length; i++)
         {
             BinaryPrimitives.WriteInt32BigEndian(header.AsSpan(2 + (i * sizeof(int))), numbers[i]);
         }
@@ -136,7 +136,7 @@ internal sealed class KeyEnvelopes(PasswordKeyDerivation passwords)
     // The kind is part of the derivation, so the same secret never gives the same key for two purposes.
     private static byte[] DeriveFromSecret(EnvelopeSecret secret, byte[] header)
     {
-        var key = new byte[DataKey.Size];
+        byte[] key = new byte[DataKey.Size];
         HKDF.DeriveKey(
             HashAlgorithmName.SHA256,
             secret.Bytes,
@@ -152,11 +152,11 @@ internal sealed class KeyEnvelopes(PasswordKeyDerivation passwords)
         try
         {
             plain = key.CopyBytes();
-            var envelope = new byte[EnvelopeSize];
+            byte[] envelope = new byte[EnvelopeSize];
             header.CopyTo(envelope, 0);
-            var nonce = envelope.AsSpan(HeaderSize, NonceSize);
+            Span<byte> nonce = envelope.AsSpan(HeaderSize, NonceSize);
             RandomNumberGenerator.Fill(nonce);
-            using var aes = new AesGcm(wrappingKey, TagSize);
+            using AesGcm aes = new(wrappingKey, TagSize);
             aes.Encrypt(
                 nonce,
                 plain,
@@ -174,10 +174,10 @@ internal sealed class KeyEnvelopes(PasswordKeyDerivation passwords)
 
     private static DataKey? Unwrap(byte[] envelope, EnvelopeOwner owner, byte[] wrappingKey)
     {
-        var bytes = new byte[DataKey.Size];
+        byte[] bytes = new byte[DataKey.Size];
         try
         {
-            using var aes = new AesGcm(wrappingKey, TagSize);
+            using AesGcm aes = new(wrappingKey, TagSize);
             aes.Decrypt(
                 envelope.AsSpan(HeaderSize, NonceSize),
                 envelope.AsSpan(HeaderSize + NonceSize, DataKey.Size),

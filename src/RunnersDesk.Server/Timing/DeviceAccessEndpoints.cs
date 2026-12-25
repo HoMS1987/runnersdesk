@@ -58,7 +58,7 @@ internal static class DeviceAccessEndpoints
         app.MapPost("/api/timing/join-code", async (
             DeviceAccessStore store, ServerPort port, ILogger<TimingHub> logger, CancellationToken ct) =>
         {
-            var code = await store.RenewCodeAsync(ct).ConfigureAwait(false);
+            string code = await store.RenewCodeAsync(ct).ConfigureAwait(false);
             TimingLog.CodeRenewed(logger);
             return View(code, port);
         }).AllowSignedIn(Right.ManageDevices);
@@ -77,8 +77,8 @@ internal static class DeviceAccessEndpoints
             }
 
             // A number would be taken as a value of the enumeration; IsDefined sorts out the undefined ones.
-            var kind = Enum.TryParse<DeviceKind>(request.Kind, out var named) && Enum.IsDefined(named) ? named : DeviceKind.Other;
-            if (await store.JoinAsync(request.Code, deviceId, kind, request.SameDeviceAs, ct).ConfigureAwait(false) is not var (key, device))
+            DeviceKind kind = Enum.TryParse<DeviceKind>(request.Kind, out DeviceKind named) && Enum.IsDefined(named) ? named : DeviceKind.Other;
+            if (await store.JoinAsync(request.Code, deviceId, kind, request.SameDeviceAs, ct).ConfigureAwait(false) is not (string key, Device device))
             {
                 TimingLog.JoinRefused(logger, deviceId);
                 // Not 401, which tells a device that its key is missing.
@@ -114,7 +114,7 @@ internal static class DeviceAccessEndpoints
             ILogger<TimingHub> logger,
             CancellationToken ct) =>
         {
-            var name = request.Name?.Trim();
+            string? name = request.Name?.Trim();
             if (name?.Length > Device.NameMaxLength)
             {
                 return Results.BadRequest();
@@ -158,7 +158,7 @@ internal static class DeviceAccessEndpoints
     /// <summary>The key a device sent: the app in the Authorization header, a browser in the cookie; null if there is none.</summary>
     public static string? KeyOf(HttpRequest request)
     {
-        var header = request.Headers.Authorization.ToString();
+        string header = request.Headers.Authorization.ToString();
         return header.StartsWith(BearerPrefix, StringComparison.OrdinalIgnoreCase)
             ? header[BearerPrefix.Length..].Trim()
             : request.Cookies[CookieName];

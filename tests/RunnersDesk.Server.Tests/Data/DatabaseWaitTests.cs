@@ -11,7 +11,7 @@ public sealed class DatabaseWaitTests(PostgresServer postgres)
     /// <summary>A connection string to a port where nothing listens.</summary>
     private static string NobodyThere()
     {
-        using var listener = new TcpListener(IPAddress.Loopback, 0);
+        using TcpListener listener = new(IPAddress.Loopback, 0);
         listener.Start();
         return $"Host=127.0.0.1;Port={((IPEndPoint)listener.LocalEndpoint).Port};Username=u;Password=p;Pooling=false;Timeout=2";
     }
@@ -19,10 +19,10 @@ public sealed class DatabaseWaitTests(PostgresServer postgres)
     [Fact]
     public async Task UnreachableServer_IsTriedAgainUntilTheLastAttempt()
     {
-        var connection = NobodyThere();
-        var waits = 0;
+        string connection = NobodyThere();
+        int waits = 0;
 
-        var act = () => DatabaseWait.ForServerAsync(connection, _ => waits++, attempts: 3, TimeSpan.Zero);
+        Func<Task> act = () => DatabaseWait.ForServerAsync(connection, _ => waits++, attempts: 3, TimeSpan.Zero);
 
         await act.Should().ThrowAsync<NpgsqlException>();
         waits.Should().Be(2);
@@ -32,10 +32,10 @@ public sealed class DatabaseWaitTests(PostgresServer postgres)
     [Fact]
     public async Task WrongPassword_FailsAtOnce()
     {
-        var connection = new NpgsqlConnectionStringBuilder(await postgres.CreateDatabaseAsync()) { Password = "wrong" };
-        var waits = 0;
+        NpgsqlConnectionStringBuilder connection = new(await postgres.CreateDatabaseAsync()) { Password = "wrong" };
+        int waits = 0;
 
-        var act = () => DatabaseWait.ForServerAsync(connection.ConnectionString, _ => waits++, attempts: 3, TimeSpan.Zero);
+        Func<Task> act = () => DatabaseWait.ForServerAsync(connection.ConnectionString, _ => waits++, attempts: 3, TimeSpan.Zero);
 
         await act.Should().ThrowAsync<PostgresException>();
         waits.Should().Be(0);
@@ -44,8 +44,8 @@ public sealed class DatabaseWaitTests(PostgresServer postgres)
     [Fact]
     public async Task MissingDatabase_CountsAsReady()
     {
-        var connection = new NpgsqlConnectionStringBuilder(await postgres.CreateDatabaseAsync()) { Database = "not_there_yet" };
-        var waits = 0;
+        NpgsqlConnectionStringBuilder connection = new(await postgres.CreateDatabaseAsync()) { Database = "not_there_yet" };
+        int waits = 0;
 
         await DatabaseWait.ForServerAsync(connection.ConnectionString, _ => waits++, attempts: 3, TimeSpan.Zero);
 

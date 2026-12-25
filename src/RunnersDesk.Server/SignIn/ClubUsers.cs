@@ -57,7 +57,7 @@ internal sealed class ClubUsers(RunnersDeskDbContext db, KeyEnvelopes envelopes,
     /// <param name="cancellationToken">Cancels the request.</param>
     public async Task<IReadOnlyList<UserView>> ListAsync(Guid self, CancellationToken cancellationToken)
     {
-        var users = await db.Users.AsNoTracking().OrderBy(u => u.NameKey).ToListAsync(cancellationToken).ConfigureAwait(false);
+        List<User> users = await db.Users.AsNoTracking().OrderBy(u => u.NameKey).ToListAsync(cancellationToken).ConfigureAwait(false);
         var ways = await db.KeyEnvelopes.AsNoTracking().Where(e => e.Kind != EnvelopeKind.Recovery)
             .Select(e => new { e.HolderId, e.Kind, e.CreatedAt }).ToListAsync(cancellationToken).ConfigureAwait(false);
         return [.. users.Select(u => new UserView(
@@ -87,15 +87,15 @@ internal sealed class ClubUsers(RunnersDeskDbContext db, KeyEnvelopes envelopes,
                 return (null, UserProblem.NotAllowed);
             }
 
-            var nameKey = User.KeyOf(name);
+            string nameKey = User.KeyOf(name);
             if (await db.Users.AnyAsync(u => u.NameKey == nameKey, cancellationToken).ConfigureAwait(false))
             {
                 return (null, UserProblem.NameTaken);
             }
 
-            var user = new User { Id = Guid.CreateVersion7(), ClubId = session.ClubId, Name = name, NameKey = nameKey, Tasks = [.. tasks] };
+            User user = new() { Id = Guid.CreateVersion7(), ClubId = session.ClubId, Name = name, NameKey = nameKey, Tasks = [.. tasks] };
             db.Users.Add(user);
-            var secret = AddInvitation(session, user);
+            InvitationSecret secret = AddInvitation(session, user);
             await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
             return (new(user.Id, secret.ToString()), null);
         }
@@ -129,7 +129,7 @@ internal sealed class ClubUsers(RunnersDeskDbContext db, KeyEnvelopes envelopes,
             }
 
             await RemoveEnvelopesAsync(e => e.HolderId == userId && e.Kind == EnvelopeKind.Invitation, cancellationToken).ConfigureAwait(false);
-            var secret = AddInvitation(session, user);
+            InvitationSecret secret = AddInvitation(session, user);
             await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
             return (new(userId, secret.ToString()), null);
         }
@@ -163,7 +163,7 @@ internal sealed class ClubUsers(RunnersDeskDbContext db, KeyEnvelopes envelopes,
                 return UserProblem.Unknown;
             }
 
-            var nameKey = User.KeyOf(name);
+            string nameKey = User.KeyOf(name);
             if (await db.Users.AnyAsync(u => u.NameKey == nameKey && u.Id != userId, cancellationToken).ConfigureAwait(false))
             {
                 return UserProblem.NameTaken;
@@ -174,10 +174,10 @@ internal sealed class ClubUsers(RunnersDeskDbContext db, KeyEnvelopes envelopes,
                 return UserProblem.LastAdministrator;
             }
 
-            var before = await KnownRightsOfAsync(user, cancellationToken).ConfigureAwait(false);
+            IReadOnlySet<Right> before = await KnownRightsOfAsync(user, cancellationToken).ConfigureAwait(false);
             // A task from a newer version cannot be shown here, so nobody has decided to take it away.
             (user.Name, user.NameKey, user.Tasks) = (name, nameKey, [.. tasks, .. user.Tasks.Except(ClubTasks.Names)]);
-            var lost = before.Except(ClubTasks.RightsOf(user.Tasks)).ToHashSet();
+            HashSet<Right> lost = before.Except(ClubTasks.RightsOf(user.Tasks)).ToHashSet();
             await RemoveKnownInvitationsAsync(lost, cancellationToken).ConfigureAwait(false);
             await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
             sessions.Update(user);
@@ -216,11 +216,11 @@ internal sealed class ClubUsers(RunnersDeskDbContext db, KeyEnvelopes envelopes,
                 return UserProblem.LastAdministrator;
             }
 
-            var lost = await KnownRightsOfAsync(user, cancellationToken).ConfigureAwait(false);
+            IReadOnlySet<Right> lost = await KnownRightsOfAsync(user, cancellationToken).ConfigureAwait(false);
             await RemoveEnvelopesAsync(e => e.HolderId == userId, cancellationToken).ConfigureAwait(false);
             await RemoveKnownInvitationsAsync(lost, cancellationToken).ConfigureAwait(false);
             // Otherwise a private tablet would still show the times and the code for connecting phones.
-            foreach (var browser in await db.KnownBrowsers.Where(b => b.UserIds.Contains(userId)).ToListAsync(cancellationToken).ConfigureAwait(false))
+            foreach (KnownBrowser browser in await db.KnownBrowsers.Where(b => b.UserIds.Contains(userId)).ToListAsync(cancellationToken).ConfigureAwait(false))
             {
                 browser.UserIds = [.. browser.UserIds.Where(u => u != userId)];
                 if (browser.UserIds.Count == 0)
@@ -247,11 +247,11 @@ internal sealed class ClubUsers(RunnersDeskDbContext db, KeyEnvelopes envelopes,
     /// <returns>The user and the open data key; null if the link was used, replaced or is too old.</returns>
     public async Task<(User User, DataKey Key)?> OpenInvitationAsync(InvitationSecret secret, CancellationToken cancellationToken)
     {
-        var oldest = OldestInvitation;
+        long oldest = OldestInvitation;
         // The link does not say whose it is, and there are only a few. Trying one takes no time, because the secret is random.
-        var open = await db.KeyEnvelopes.AsNoTracking().Where(e => e.Kind == EnvelopeKind.Invitation && e.CreatedAt > oldest)
+        List<KeyEnvelope> open = await db.KeyEnvelopes.AsNoTracking().Where(e => e.Kind == EnvelopeKind.Invitation && e.CreatedAt > oldest)
             .ToListAsync(cancellationToken).ConfigureAwait(false);
-        foreach (var envelope in open)
+        foreach (KeyEnvelope envelope in open)
         {
             if (await db.Users.SingleOrDefaultAsync(u => u.Id == envelope.HolderId, cancellationToken).ConfigureAwait(false) is { } user
                 && KeyEnvelopes.Open(envelope.Data, new(envelope.ClubId, envelope.HolderId), secret) is { } key)
@@ -271,14 +271,14 @@ internal sealed class ClubUsers(RunnersDeskDbContext db, KeyEnvelopes envelopes,
     public async Task<(IReadOnlyList<User> Administrators, DataKey Key)?> OpenRecoveryAsync(
         Guid clubId, RecoveryKey recoveryKey, CancellationToken cancellationToken)
     {
-        var stored = await db.KeyEnvelopes.AsNoTracking().SingleOrDefaultAsync(e => e.Kind == EnvelopeKind.Recovery, cancellationToken)
+        KeyEnvelope? stored = await db.KeyEnvelopes.AsNoTracking().SingleOrDefaultAsync(e => e.Kind == EnvelopeKind.Recovery, cancellationToken)
             .ConfigureAwait(false);
         if (stored is null || KeyEnvelopes.Open(stored.Data, new(clubId, clubId), recoveryKey) is not { } key)
         {
             return null;
         }
 
-        var users = await db.Users.OrderBy(u => u.NameKey).ToListAsync(cancellationToken).ConfigureAwait(false);
+        List<User> users = await db.Users.OrderBy(u => u.NameKey).ToListAsync(cancellationToken).ConfigureAwait(false);
         return ([.. users.Where(u => RunsTheClub(u.Tasks))], key);
     }
 
@@ -290,8 +290,8 @@ internal sealed class ClubUsers(RunnersDeskDbContext db, KeyEnvelopes envelopes,
     public async Task<(User User, DataKey Key, Guid EnvelopeId)?> OpenAsync(Session session, string password, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(session);
-        var user = await db.Users.SingleOrDefaultAsync(u => u.Id == session.UserId, cancellationToken).ConfigureAwait(false);
-        var envelope = await db.KeyEnvelopes.AsNoTracking().SingleOrDefaultAsync(
+        User? user = await db.Users.SingleOrDefaultAsync(u => u.Id == session.UserId, cancellationToken).ConfigureAwait(false);
+        KeyEnvelope? envelope = await db.KeyEnvelopes.AsNoTracking().SingleOrDefaultAsync(
             e => e.HolderId == session.UserId && e.Kind == EnvelopeKind.Password, cancellationToken).ConfigureAwait(false);
         return user is not null && envelope is not null
             && await envelopes.OpenAsync(envelope.Data, new(envelope.ClubId, envelope.HolderId), password, cancellationToken)
@@ -321,7 +321,7 @@ internal sealed class ClubUsers(RunnersDeskDbContext db, KeyEnvelopes envelopes,
     {
         ArgumentNullException.ThrowIfNull(user);
         ArgumentNullException.ThrowIfNull(stillAllowed);
-        var data = await envelopes.SealAsync(key, new(user.ClubId, user.Id), password, cost, cancellationToken).ConfigureAwait(false);
+        byte[] data = await envelopes.SealAsync(key, new(user.ClubId, user.Id), password, cost, cancellationToken).ConfigureAwait(false);
         await Accounts.ChangeLock.WaitAsync(cancellationToken).ConfigureAwait(false);
         try
         {
@@ -332,7 +332,7 @@ internal sealed class ClubUsers(RunnersDeskDbContext db, KeyEnvelopes envelopes,
 
             await RemoveEnvelopesAsync(
                 e => e.HolderId == user.Id || (usesRecoveryKey && e.Kind == EnvelopeKind.Recovery), cancellationToken).ConfigureAwait(false);
-            var envelope = new KeyEnvelope
+            KeyEnvelope envelope = new()
             {
                 ClubId = user.ClubId, HolderId = user.Id, Kind = EnvelopeKind.Password, Data = data, CreatedAt = Now,
             };
@@ -352,7 +352,7 @@ internal sealed class ClubUsers(RunnersDeskDbContext db, KeyEnvelopes envelopes,
     /// <summary>Whether somebody else can still run the club. Somebody who has only been invited does not count.</summary>
     private async Task<bool> HasOtherAdministratorAsync(Guid userId, CancellationToken cancellationToken)
     {
-        var others = await db.Users.AsNoTracking()
+        List<User> others = await db.Users.AsNoTracking()
             .Where(u => u.Id != userId && db.KeyEnvelopes.Any(e => e.HolderId == u.Id && e.Kind == EnvelopeKind.Password))
             .ToListAsync(cancellationToken).ConfigureAwait(false);
         return others.Any(u => RunsTheClub(u.Tasks));
@@ -360,7 +360,7 @@ internal sealed class ClubUsers(RunnersDeskDbContext db, KeyEnvelopes envelopes,
 
     private InvitationSecret AddInvitation(Session session, User user)
     {
-        var secret = InvitationSecret.Create();
+        InvitationSecret secret = InvitationSecret.Create();
         db.KeyEnvelopes.Add(new KeyEnvelope
         {
             ClubId = user.ClubId,
@@ -406,7 +406,7 @@ internal sealed class ClubUsers(RunnersDeskDbContext db, KeyEnvelopes envelopes,
     private async Task RemoveEnvelopesAsync(
         System.Linq.Expressions.Expression<Func<KeyEnvelope, bool>> which, CancellationToken cancellationToken)
     {
-        var oldest = OldestInvitation;
+        long oldest = OldestInvitation;
         db.KeyEnvelopes.RemoveRange(await db.KeyEnvelopes.Where(which).ToListAsync(cancellationToken).ConfigureAwait(false));
         db.KeyEnvelopes.RemoveRange(await db.KeyEnvelopes.Where(e => e.Kind == EnvelopeKind.Invitation && e.CreatedAt <= oldest)
             .ToListAsync(cancellationToken).ConfigureAwait(false));

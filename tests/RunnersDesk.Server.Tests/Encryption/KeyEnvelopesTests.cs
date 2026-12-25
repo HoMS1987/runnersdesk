@@ -30,9 +30,9 @@ public sealed class KeyEnvelopesTests : IDisposable
     [Fact]
     public async Task Open_RightPassword_ReturnsKeyAndNumber()
     {
-        var envelope = await _envelopes.SealAsync(_key, Owner, "fünf blaue Schuhe", PasswordCost.Default, Token);
+        byte[] envelope = await _envelopes.SealAsync(_key, Owner, "fünf blaue Schuhe", PasswordCost.Default, Token);
 
-        using var opened = await _envelopes.OpenAsync(envelope, Owner, "fünf blaue Schuhe", Token);
+        using DataKey? opened = await _envelopes.OpenAsync(envelope, Owner, "fünf blaue Schuhe", Token);
 
         opened!.CopyBytes().Should().Equal(_key.CopyBytes());
         opened.Number.Should().Be(7);
@@ -44,7 +44,7 @@ public sealed class KeyEnvelopesTests : IDisposable
     [InlineData("")]
     public async Task Open_WrongPassword_ReturnsNull(string password)
     {
-        var envelope = await _envelopes.SealAsync(_key, Owner, "fünf blaue Schuhe", Cheap, Token);
+        byte[] envelope = await _envelopes.SealAsync(_key, Owner, "fünf blaue Schuhe", Cheap, Token);
 
         (await _envelopes.OpenAsync(envelope, Owner, password, Token)).Should().BeNull();
     }
@@ -52,9 +52,9 @@ public sealed class KeyEnvelopesTests : IDisposable
     [Fact]
     public async Task Open_UmlautTypedAsTwoCharacters_ReturnsKey()
     {
-        var envelope = await _envelopes.SealAsync(_key, Owner, "f\u00fcnf", Cheap, Token);
+        byte[] envelope = await _envelopes.SealAsync(_key, Owner, "f\u00fcnf", Cheap, Token);
 
-        using var opened = await _envelopes.OpenAsync(envelope, Owner, "fu\u0308nf", Token);
+        using DataKey? opened = await _envelopes.OpenAsync(envelope, Owner, "fu\u0308nf", Token);
 
         opened.Should().NotBeNull();
     }
@@ -62,13 +62,13 @@ public sealed class KeyEnvelopesTests : IDisposable
     [Fact]
     public async Task Seal_NewPassword_KeepsTheDataReadable()
     {
-        var address = new FieldAddress(Owner.ClubId, "People", "Name", Guid.NewGuid());
-        var stored = FieldCipher.Encrypt(_key, address, "Muster");
-        var old = await _envelopes.SealAsync(_key, Owner, "altes Passwort", Cheap, Token);
+        FieldAddress address = new(Owner.ClubId, "People", "Name", Guid.NewGuid());
+        byte[] stored = FieldCipher.Encrypt(_key, address, "Muster");
+        byte[] old = await _envelopes.SealAsync(_key, Owner, "altes Passwort", Cheap, Token);
 
-        using var opened = await _envelopes.OpenAsync(old, Owner, "altes Passwort", Token);
-        var renewed = await _envelopes.SealAsync(opened!, Owner, "neues Passwort", Cheap, Token);
-        using var reopened = await _envelopes.OpenAsync(renewed, Owner, "neues Passwort", Token);
+        using DataKey? opened = await _envelopes.OpenAsync(old, Owner, "altes Passwort", Token);
+        byte[] renewed = await _envelopes.SealAsync(opened!, Owner, "neues Passwort", Cheap, Token);
+        using DataKey? reopened = await _envelopes.OpenAsync(renewed, Owner, "neues Passwort", Token);
 
         FieldCipher.Decrypt(reopened!, address, stored).Should().Be("Muster");
         (await _envelopes.OpenAsync(renewed, Owner, "altes Passwort", Token)).Should().BeNull();
@@ -77,8 +77,8 @@ public sealed class KeyEnvelopesTests : IDisposable
     [Fact]
     public async Task Seal_SamePasswordTwice_UsesNewSalt()
     {
-        var first = await _envelopes.SealAsync(_key, Owner, "gleich", Cheap, Token);
-        var second = await _envelopes.SealAsync(_key, Owner, "gleich", Cheap, Token);
+        byte[] first = await _envelopes.SealAsync(_key, Owner, "gleich", Cheap, Token);
+        byte[] second = await _envelopes.SealAsync(_key, Owner, "gleich", Cheap, Token);
 
         first[18..34].Should().NotEqual(second[18..34]);
     }
@@ -88,10 +88,10 @@ public sealed class KeyEnvelopesTests : IDisposable
     [InlineData(true)]
     public void Open_Secret_OpensOnlyItsOwnEnvelope(bool invitation)
     {
-        var secret = CreateSecret(invitation);
-        var envelope = KeyEnvelopes.Seal(_key, Owner, secret);
+        EnvelopeSecret secret = CreateSecret(invitation);
+        byte[] envelope = KeyEnvelopes.Seal(_key, Owner, secret);
 
-        using var opened = KeyEnvelopes.Open(envelope, Owner, secret);
+        using DataKey? opened = KeyEnvelopes.Open(envelope, Owner, secret);
 
         opened!.CopyBytes().Should().Equal(_key.CopyBytes());
         opened.Number.Should().Be(7);
@@ -102,11 +102,11 @@ public sealed class KeyEnvelopesTests : IDisposable
     [Fact]
     public async Task Open_EnvelopeOfAnotherClubOrUser_ReturnsNull()
     {
-        var secret = RecoveryKey.Create();
-        var recovery = KeyEnvelopes.Seal(_key, Owner, secret);
-        var password = await _envelopes.SealAsync(_key, Owner, "gleich", Cheap, Token);
+        RecoveryKey secret = RecoveryKey.Create();
+        byte[] recovery = KeyEnvelopes.Seal(_key, Owner, secret);
+        byte[] password = await _envelopes.SealAsync(_key, Owner, "gleich", Cheap, Token);
 
-        foreach (var other in new[] { Owner with { ClubId = Guid.NewGuid() }, Owner with { HolderId = Guid.NewGuid() } })
+        foreach (EnvelopeOwner other in new[] { Owner with { ClubId = Guid.NewGuid() }, Owner with { HolderId = Guid.NewGuid() } })
         {
             KeyEnvelopes.Open(recovery, other, secret).Should().BeNull();
             (await _envelopes.OpenAsync(password, other, "gleich", Token)).Should().BeNull();
@@ -116,9 +116,9 @@ public sealed class KeyEnvelopesTests : IDisposable
     [Fact]
     public async Task Open_WrongKind_Throws()
     {
-        var recovery = KeyEnvelopes.Seal(_key, Owner, RecoveryKey.Create());
-        var asInvitation = () => KeyEnvelopes.Open(recovery, Owner, InvitationSecret.Create());
-        var asPassword = () => _envelopes.OpenAsync(recovery, Owner, "egal", Token);
+        byte[] recovery = KeyEnvelopes.Seal(_key, Owner, RecoveryKey.Create());
+        Func<DataKey?> asInvitation = () => KeyEnvelopes.Open(recovery, Owner, InvitationSecret.Create());
+        Func<Task<DataKey?>> asPassword = () => _envelopes.OpenAsync(recovery, Owner, "egal", Token);
 
         asInvitation.Should().Throw<CryptographicException>().WithMessage("*Invitation*");
         await asPassword.Should().ThrowAsync<CryptographicException>().WithMessage("*Password*");
@@ -127,12 +127,12 @@ public sealed class KeyEnvelopesTests : IDisposable
     [Fact]
     public void Open_AnyByteChanged_NeverOpens()
     {
-        var secret = RecoveryKey.Create();
-        var envelope = KeyEnvelopes.Seal(_key, Owner, secret);
+        RecoveryKey secret = RecoveryKey.Create();
+        byte[] envelope = KeyEnvelopes.Seal(_key, Owner, secret);
 
-        for (var i = 0; i < envelope.Length; i++)
+        for (int i = 0; i < envelope.Length; i++)
         {
-            var damaged = envelope.ToArray();
+            byte[] damaged = envelope.ToArray();
             damaged[i] ^= 1;
             DataKey? opened = null;
             try
@@ -158,9 +158,9 @@ public sealed class KeyEnvelopesTests : IDisposable
     [InlineData(14, -1)]
     public async Task Open_ImplausibleCost_ThrowsWithoutCalculating(int offset, int value)
     {
-        var envelope = await _envelopes.SealAsync(_key, Owner, "gleich", Cheap, Token);
+        byte[] envelope = await _envelopes.SealAsync(_key, Owner, "gleich", Cheap, Token);
         BinaryPrimitives.WriteInt32BigEndian(envelope.AsSpan(offset), value);
-        var act = () => _envelopes.OpenAsync(envelope, Owner, "gleich", Token);
+        Func<Task<DataKey?>> act = () => _envelopes.OpenAsync(envelope, Owner, "gleich", Token);
 
         await act.Should().ThrowAsync<CryptographicException>().WithMessage("*damaged*");
     }
@@ -178,11 +178,11 @@ public sealed class KeyEnvelopesTests : IDisposable
             "010300000007000000000000000000000000404142434445464748494a4b4c4d4e4f606162636465"
             + "666768696a6b77e660786e6f5c103baa7fe1c74de4d398ffb3e1a61116295645ae967e1f938ff86c"
             + "aafb2fc5a4282592d86775b2bb6b";
-        var expected = Enumerable.Range(0, DataKey.Size).Select(i => (byte)i);
+        IEnumerable<byte> expected = Enumerable.Range(0, DataKey.Size).Select(i => (byte)i);
 
-        using var fromPassword = await _envelopes.OpenAsync(
+        using DataKey? fromPassword = await _envelopes.OpenAsync(
             Convert.FromHexString(password), Owner, "fünf blaue Schuhe", Token);
-        using var fromInvitation = KeyEnvelopes.Open(
+        using DataKey? fromInvitation = KeyEnvelopes.Open(
             Convert.FromHexString(invitation), Owner, InvitationSecret.TryParse("gIGCg4SFhoeIiYqLjI2Oj5CRkpOUlZaXmJmam5ydnp8")!);
 
         fromPassword!.CopyBytes().Should().Equal(expected);
@@ -193,11 +193,11 @@ public sealed class KeyEnvelopesTests : IDisposable
     [Fact]
     public async Task Derive_AllSlotsTaken_NextOneWaits()
     {
-        using var single = new PasswordKeyDerivation(maxConcurrent: 1);
-        var salt = new byte[PasswordKeyDerivation.SaltSize];
-        var running = single.DeriveAsync("a", salt, PasswordCost.Default, Token);
-        using var stop = new CancellationTokenSource();
-        var waiting = single.DeriveAsync("b", salt, Cheap, stop.Token);
+        using PasswordKeyDerivation single = new(maxConcurrent: 1);
+        byte[] salt = new byte[PasswordKeyDerivation.SaltSize];
+        Task<byte[]> running = single.DeriveAsync("a", salt, PasswordCost.Default, Token);
+        using CancellationTokenSource stop = new();
+        Task<byte[]> waiting = single.DeriveAsync("b", salt, Cheap, stop.Token);
 
         // The second calculation is far cheaper, so only the missing slot can keep it from finishing.
         await stop.CancelAsync();

@@ -94,7 +94,7 @@ internal static class SignInEndpoints
             SetupRequest request, HttpContext http, Accounts accounts, Sessions sessions, ServerMode mode, IHubContext<TimingHub> hub,
             ILogger<Sessions> logger, CancellationToken ct) =>
         {
-            var (club, user) = (request.Club?.Trim() ?? "", request.User?.Trim() ?? "");
+            (string club, string user) = (request.Club?.Trim() ?? "", request.User?.Trim() ?? "");
             if (club.Length is 0 or > Club.NameMaxLength || user.Length is 0 or > User.NameMaxLength || string.IsNullOrEmpty(request.Password))
             {
                 return Results.BadRequest();
@@ -169,7 +169,7 @@ internal static class SignInEndpoints
         app.MapPut("/api/recovery-key", async (
             RecoveryKeyConfirmation request, Visitor visitor, Accounts accounts, Sessions sessions, ILogger<Sessions> logger, CancellationToken ct) =>
         {
-            var session = visitor.Session!;
+            Session session = visitor.Session!;
             if (RecoveryKey.TryParse(request.Key) is not { } key)
             {
                 return Results.BadRequest();
@@ -216,7 +216,7 @@ internal static class SignInEndpoints
     private static async Task<SessionView> ViewAsync(
         HttpContext http, Visitor visitor, Accounts accounts, ServerMode mode, CancellationToken cancellationToken)
     {
-        var exposed = !http.Request.IsHttps && !ServerMode.IsSameComputer(http.Connection);
+        bool exposed = !http.Request.IsHttps && !ServerMode.IsSameComputer(http.Connection);
         if (visitor.Session is { } session)
         {
             return new(
@@ -226,7 +226,7 @@ internal static class SignInEndpoints
         }
 
         // With PostgreSQL there are no backups of our own.
-        var hasBackups = http.RequestServices.GetService<Backups>() is not null;
+        bool hasBackups = http.RequestServices.GetService<Backups>() is not null;
         if (await accounts.AreDamagedAsync(cancellationToken).ConfigureAwait(false))
         {
             return new(
@@ -234,7 +234,7 @@ internal static class SignInEndpoints
                 hasBackups && mode.IsAtLaptop(http));
         }
 
-        var found = await accounts.FindClubAsync(cancellationToken).ConfigureAwait(false);
+        (Club Club, bool HasOneUser)? found = await accounts.FindClubAsync(cancellationToken).ConfigureAwait(false);
         return new(
             found is null ? SignInState.NewClub : visitor.IsKnown ? SignInState.Locked : SignInState.SignedOut,
             found?.Club.Name, null, [], [], false, found is { HasOneUser: false }, mode.MinimumPasswordLength, exposed,
@@ -266,7 +266,7 @@ internal static class SignInEndpoints
     public static async Task<bool> StartAsync(
         HttpContext http, Accounts accounts, Sessions sessions, Club club, User user, DataKey key, Guid envelopeId)
     {
-        var started = false;
+        bool started = false;
         await Accounts.ChangeLock.WaitAsync(CancellationToken.None).ConfigureAwait(false);
         try
         {
@@ -275,7 +275,7 @@ internal static class SignInEndpoints
                 return false;
             }
 
-            var browser = await accounts.RememberBrowserAsync(http.Request.Cookies[SignInCookies.KnownBrowser], user.Id, CancellationToken.None)
+            string browser = await accounts.RememberBrowserAsync(http.Request.Cookies[SignInCookies.KnownBrowser], user.Id, CancellationToken.None)
                 .ConfigureAwait(false);
             sessions.End(http.Request.Cookies[SignInCookies.Session]);
             SignInCookies.Set(http, SignInCookies.KnownBrowser, browser, Accounts.KnownBrowserLifetime);

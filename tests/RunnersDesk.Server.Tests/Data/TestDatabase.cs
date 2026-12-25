@@ -23,7 +23,7 @@ public sealed class TestDatabase : IDisposable
         }
 
         // An in-memory database lives as long as its connection, so the connection stays open.
-        var connection = new SqliteConnection("Data Source=:memory:");
+        SqliteConnection connection = new("Data Source=:memory:");
         await connection.OpenAsync(TestContext.Current.CancellationToken);
         return new TestDatabase(connection, null);
     }
@@ -32,7 +32,7 @@ public sealed class TestDatabase : IDisposable
     public DbContextOptions<TContext> Options<TContext>()
         where TContext : DbContext
     {
-        var builder = new DbContextOptionsBuilder<TContext>();
+        DbContextOptionsBuilder<TContext> builder = new();
         return (_sqlite is null ? builder.UseNpgsql(_postgres) : builder.UseSqlite(_sqlite)).Options;
     }
 

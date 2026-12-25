@@ -69,7 +69,7 @@ internal sealed record BackupSettings(int KeepDays, int MaxMegabytes)
             }
 
             // Of any length: a number too large is meant as "keep everything", and the default would delete instead.
-            if (BigInteger.TryParse(text, NumberStyles.None, CultureInfo.InvariantCulture, out var value) && value > 0)
+            if (BigInteger.TryParse(text, NumberStyles.None, CultureInfo.InvariantCulture, out BigInteger value) && value > 0)
             {
                 return (int)BigInteger.Min(value, limit);
             }

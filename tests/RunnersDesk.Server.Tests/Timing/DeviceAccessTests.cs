@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Http.Json;
+using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -35,21 +36,21 @@ public abstract class DeviceAccessTests
     /// <summary>Uploads one tap and returns the status.</summary>
     private static async Task<HttpStatusCode> SendTapAsync(HttpClient client, Guid deviceId, long seq = 1)
     {
-        using var response = await PostTapAsync(client, deviceId, seq);
+        using HttpResponseMessage response = await PostTapAsync(client, deviceId, seq);
         return response.StatusCode;
     }
 
     /// <summary>Uploads one tap and returns what the server calls the phone.</summary>
     private static async Task<DeviceAccessClient.LabelAnswer?> SendTapForLabelAsync(HttpClient client, Guid deviceId, long seq = 1)
     {
-        using var response = await PostTapAsync(client, deviceId, seq);
+        using HttpResponseMessage response = await PostTapAsync(client, deviceId, seq);
         return (await response.Content.ReadFromJsonAsync<UploadAnswer>(Token))!.Device;
     }
 
     private static async Task<HttpStatusCode> RenameAsync(HttpClient client, int number, string? name)
     {
         await client.EnsureSignedInAsync();
-        using var response = await client.PutAsJsonAsync($"/api/timing/devices/{number}/name", new { name }, Token);
+        using HttpResponseMessage response = await client.PutAsJsonAsync($"/api/timing/devices/{number}/name", new { name }, Token);
         return response.StatusCode;
     }
 
@@ -75,17 +76,17 @@ public abstract class DeviceAccessTests
     private static async Task<HttpStatusCode> DisconnectAsync(HttpClient client, Guid deviceId)
     {
         await client.EnsureSignedInAsync();
-        using var response = await client.DeleteAsync(new Uri($"/api/timing/devices/{deviceId}", UriKind.Relative), Token);
+        using HttpResponseMessage response = await client.DeleteAsync(new Uri($"/api/timing/devices/{deviceId}", UriKind.Relative), Token);
         return response.StatusCode;
     }
 
     [Fact]
     public async Task Code_IsReadableAndStaysTheSame()
     {
-        using var factory = await CreateServerAsync();
-        using var client = factory.CreateClient();
+        using ServerFactory factory = await CreateServerAsync();
+        using HttpClient client = factory.CreateClient();
 
-        var code = await client.GetCodeAsync();
+        string code = await client.GetCodeAsync();
 
         code.Should().MatchRegex("^[2-9A-HJKMNP-Z]{10}$");
         (await client.GetCodeAsync()).Should().Be(code);
@@ -97,15 +98,15 @@ public abstract class DeviceAccessTests
     [InlineData("/api/timing/log")]
     public async Task PhoneEndpoint_WithoutOrWithWrongKey_IsRefused(string path)
     {
-        using var factory = await CreateServerAsync();
-        using var client = factory.CreateClient();
+        using ServerFactory factory = await CreateServerAsync();
+        using HttpClient client = factory.CreateClient();
         var body = new { t0 = 1.5, deviceId = DeviceA, events = Array.Empty<object>(), entries = Array.Empty<object>() };
 
-        using var without = await client.PostAsJsonAsync(path, body, Token);
+        using HttpResponseMessage without = await client.PostAsJsonAsync(path, body, Token);
         client.DefaultRequestHeaders.Authorization = new("Bearer", "wrong");
-        using var wrong = await client.PostAsJsonAsync(path, body, Token);
+        using HttpResponseMessage wrong = await client.PostAsJsonAsync(path, body, Token);
         await client.JoinAsync(DeviceA);
-        using var right = await client.PostAsJsonAsync(path, body, Token);
+        using HttpResponseMessage right = await client.PostAsJsonAsync(path, body, Token);
 
         without.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
         wrong.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
@@ -115,8 +116,8 @@ public abstract class DeviceAccessTests
     [Fact]
     public async Task Events_WithoutAccess_AreNotStored()
     {
-        using var factory = await CreateServerAsync();
-        using var client = factory.CreateClient();
+        using ServerFactory factory = await CreateServerAsync();
+        using HttpClient client = factory.CreateClient();
 
         (await SendTapAsync(client, DeviceA)).Should().Be(HttpStatusCode.Unauthorized);
 
@@ -130,10 +131,10 @@ public abstract class DeviceAccessTests
     [InlineData("ÄÄÄÄÄÄÄÄÄÄ")]
     public async Task Join_WithWrongCode_IsForbidden(string? code)
     {
-        using var factory = await CreateServerAsync();
-        using var client = factory.CreateClient();
+        using ServerFactory factory = await CreateServerAsync();
+        using HttpClient client = factory.CreateClient();
 
-        using var response = await client.PostJoinAsync(code, DeviceA);
+        using HttpResponseMessage response = await client.PostJoinAsync(code, DeviceA);
 
         response.StatusCode.Should().Be(HttpStatusCode.Forbidden);
         response.Headers.Contains("Set-Cookie").Should().BeFalse();
@@ -143,11 +144,11 @@ public abstract class DeviceAccessTests
     [Fact]
     public async Task Join_WithoutDevice_IsBadRequest()
     {
-        using var factory = await CreateServerAsync();
-        using var client = factory.CreateClient();
+        using ServerFactory factory = await CreateServerAsync();
+        using HttpClient client = factory.CreateClient();
 
-        using var missing = await client.PostJoinAsync(await client.GetCodeAsync(), null);
-        using var empty = await client.PostJoinAsync(await client.GetCodeAsync(), Guid.Empty);
+        using HttpResponseMessage missing = await client.PostJoinAsync(await client.GetCodeAsync(), null);
+        using HttpResponseMessage empty = await client.PostJoinAsync(await client.GetCodeAsync(), Guid.Empty);
 
         missing.StatusCode.Should().Be(HttpStatusCode.BadRequest);
         empty.StatusCode.Should().Be(HttpStatusCode.BadRequest);
@@ -157,14 +158,14 @@ public abstract class DeviceAccessTests
     [Fact]
     public async Task Join_AcceptsTheCodeAsPeopleTypeIt()
     {
-        using var factory = await CreateServerAsync();
-        using var client = factory.CreateClient();
-        var code = await client.GetCodeAsync();
+        using ServerFactory factory = await CreateServerAsync();
+        using HttpClient client = factory.CreateClient();
+        string code = await client.GetCodeAsync();
 #pragma warning disable CA1308 // Lower case is what the test is about.
-        var typed = $" {code[..5].ToLowerInvariant()}-{code[5..]} ";
+        string typed = $" {code[..5].ToLowerInvariant()}-{code[5..]} ";
 #pragma warning restore CA1308
 
-        using var response = await client.PostJoinAsync(typed, DeviceA);
+        using HttpResponseMessage response = await client.PostJoinAsync(typed, DeviceA);
 
         response.StatusCode.Should().Be(HttpStatusCode.OK);
     }
@@ -173,12 +174,12 @@ public abstract class DeviceAccessTests
     [Fact]
     public async Task Join_InBrowser_KeepsKeyInCookieOnly()
     {
-        using var factory = await CreateServerAsync();
-        using var client = factory.CreateClient();
+        using ServerFactory factory = await CreateServerAsync();
+        using HttpClient client = factory.CreateClient();
 
-        using var response = await client.PostJoinAsync(await client.GetCodeAsync(), DeviceA);
+        using HttpResponseMessage response = await client.PostJoinAsync(await client.GetCodeAsync(), DeviceA);
 
-        var cookie = response.Headers.GetValues("Set-Cookie").Single();
+        string cookie = response.Headers.GetValues("Set-Cookie").Single();
         cookie.Should().Contain("httponly").And.Contain("samesite=strict").And.Contain("max-age=34560000").And.Contain("path=/");
         cookie.Should().NotContain("secure", "a browser drops such a cookie over plain HTTP in the local network");
         (await response.Content.ReadFromJsonAsync<DeviceAccessClient.JoinAnswer>(Token))!.Key.Should().BeNull();
@@ -188,10 +189,10 @@ public abstract class DeviceAccessTests
     [Fact]
     public async Task Join_OverHttps_MarksCookieSecure()
     {
-        using var factory = await CreateServerAsync();
-        using var client = factory.CreateClient(new() { BaseAddress = new Uri("https://localhost") });
+        using ServerFactory factory = await CreateServerAsync();
+        using HttpClient client = factory.CreateClient(new() { BaseAddress = new Uri("https://localhost") });
 
-        using var response = await client.PostJoinAsync(await client.GetCodeAsync(), DeviceA);
+        using HttpResponseMessage response = await client.PostJoinAsync(await client.GetCodeAsync(), DeviceA);
 
         response.Headers.GetValues("Set-Cookie").Single().Should().Contain("secure");
     }
@@ -200,21 +201,21 @@ public abstract class DeviceAccessTests
     [Fact]
     public async Task NewCode_ReplacesTheOldOneAndKeepsConnectedDevices()
     {
-        using var factory = await CreateServerAsync();
-        using var phone = factory.CreateClient();
-        using var other = factory.CreateClient();
-        var old = await phone.GetCodeAsync();
+        using ServerFactory factory = await CreateServerAsync();
+        using HttpClient phone = factory.CreateClient();
+        using HttpClient other = factory.CreateClient();
+        string old = await phone.GetCodeAsync();
         await phone.JoinAsync(DeviceA);
 
         await other.SetUpClubAsync();
-        using var renewed = await other.PostAsync(new Uri("/api/timing/join-code", UriKind.Relative), null, Token);
-        var code = (await renewed.Content.ReadFromJsonAsync<DeviceAccessClient.JoinCodeAnswer>(Token))!.Code;
+        using HttpResponseMessage renewed = await other.PostAsync(new Uri("/api/timing/join-code", UriKind.Relative), null, Token);
+        string code = (await renewed.Content.ReadFromJsonAsync<DeviceAccessClient.JoinCodeAnswer>(Token))!.Code;
 
         code.Should().NotBe(old);
         (await other.GetCodeAsync()).Should().Be(code);
-        using var withOld = await other.PostJoinAsync(old, DeviceB);
+        using HttpResponseMessage withOld = await other.PostJoinAsync(old, DeviceB);
         withOld.StatusCode.Should().Be(HttpStatusCode.Forbidden);
-        using var withNew = await other.PostJoinAsync(code, DeviceB);
+        using HttpResponseMessage withNew = await other.PostJoinAsync(code, DeviceB);
         withNew.StatusCode.Should().Be(HttpStatusCode.OK);
         (await SendTapAsync(phone, DeviceA)).Should().Be(HttpStatusCode.OK);
     }
@@ -222,9 +223,9 @@ public abstract class DeviceAccessTests
     [Fact]
     public async Task Disconnect_EndsOnlyThisDeviceAndKeepsItsTimes()
     {
-        using var factory = await CreateServerAsync();
-        using var first = factory.CreateClient();
-        using var second = factory.CreateClient();
+        using ServerFactory factory = await CreateServerAsync();
+        using HttpClient first = factory.CreateClient();
+        using HttpClient second = factory.CreateClient();
         await first.JoinAsync(DeviceA);
         await second.JoinAsync(DeviceB);
         await SendTapAsync(first, DeviceA);
@@ -234,7 +235,7 @@ public abstract class DeviceAccessTests
 
         (await SendTapAsync(first, DeviceA, 2)).Should().Be(HttpStatusCode.Unauthorized);
         (await SendTapAsync(second, DeviceB, 2)).Should().Be(HttpStatusCode.OK);
-        var devices = (await GetOverviewAsync(second)).Devices;
+        List<DeviceAnswer> devices = (await GetOverviewAsync(second)).Devices;
         devices.Single(d => d.DeviceId == DeviceA).Should().Match<DeviceAnswer>(d => !d.Connected && d.TapCount == 1);
         devices.Single(d => d.DeviceId == DeviceB).Should().Match<DeviceAnswer>(d => d.Connected && d.TapCount == 2);
         (await DisconnectAsync(first, DeviceA)).Should().Be(HttpStatusCode.NotFound);
@@ -243,9 +244,9 @@ public abstract class DeviceAccessTests
     [Fact]
     public async Task JoinAgain_ReplacesTheKeyOfTheSameDevice()
     {
-        using var factory = await CreateServerAsync();
-        using var before = factory.CreateClient();
-        using var after = factory.CreateClient();
+        using ServerFactory factory = await CreateServerAsync();
+        using HttpClient before = factory.CreateClient();
+        using HttpClient after = factory.CreateClient();
         await before.JoinAsync(DeviceA);
         await after.JoinAsync(DeviceA);
 
@@ -257,12 +258,12 @@ public abstract class DeviceAccessTests
     [Fact]
     public async Task Disconnect_AfterTheDeviceIdChanged_EndsTheAccess()
     {
-        using var factory = await CreateServerAsync();
-        using var phone = factory.CreateClient();
+        using ServerFactory factory = await CreateServerAsync();
+        using HttpClient phone = factory.CreateClient();
         await phone.JoinAsync(DeviceA);
         await SendTapAsync(phone, DeviceB);
 
-        var device = (await GetOverviewAsync(phone)).Devices.Should().ContainSingle(d => d.Connected).Subject;
+        DeviceAnswer device = (await GetOverviewAsync(phone)).Devices.Should().ContainSingle(d => d.Connected).Subject;
         device.DeviceId.Should().Be(DeviceB);
         await DisconnectAsync(phone, DeviceB);
 
@@ -272,19 +273,19 @@ public abstract class DeviceAccessTests
     [Fact]
     public async Task Overview_ShowsJoinedDeviceBeforeItsFirstTimeAndItsLastContact()
     {
-        var clock = new FakeTimeProvider(new DateTimeOffset(2026, 5, 1, 10, 0, 0, TimeSpan.Zero));
-        using var factory = await CreateServerAsync();
-        using var client = factory
+        FakeTimeProvider clock = new(new DateTimeOffset(2026, 5, 1, 10, 0, 0, TimeSpan.Zero));
+        using ServerFactory factory = await CreateServerAsync();
+        using HttpClient client = factory
             .WithWebHostBuilder(b => b.ConfigureTestServices(s => s.AddSingleton<TimeProvider>(clock)))
             .CreateClient();
-        var joinedAt = clock.GetUtcNow().ToUnixTimeMilliseconds();
+        long joinedAt = clock.GetUtcNow().ToUnixTimeMilliseconds();
 
         await client.JoinAsync(DeviceA);
         clock.Advance(TimeSpan.FromMinutes(1));
-        var silent = await GetOverviewAsync(client);
+        OverviewAnswer silent = await GetOverviewAsync(client);
         await SendTapAsync(client, DeviceA);
         clock.Advance(TimeSpan.FromMinutes(1));
-        var heard = await GetOverviewAsync(client);
+        OverviewAnswer heard = await GetOverviewAsync(client);
 
         silent.Devices.Should().ContainSingle().Which.Should().Be(new DeviceAnswer(DeviceA, 0, joinedAt, true, 1, null, "Other"));
         silent.Now.Should().Be(joinedAt + 60_000);
@@ -296,8 +297,8 @@ public abstract class DeviceAccessTests
     [Fact]
     public async Task Number_StaysWithTheDeviceAndIsNeverReused()
     {
-        using var factory = await CreateServerAsync();
-        using var client = factory.CreateClient();
+        using ServerFactory factory = await CreateServerAsync();
+        using HttpClient client = factory.CreateClient();
 
         (await client.JoinAsync(DeviceA)).Should().Be(new DeviceAccessClient.LabelAnswer(1, null));
         (await client.JoinAsync(DeviceB)).Number.Should().Be(2);
@@ -311,14 +312,14 @@ public abstract class DeviceAccessTests
     [Fact]
     public async Task Join_ManyAtOnce_GivesEveryDeviceItsOwnNumber()
     {
-        using var factory = await CreateServerAsync();
-        using var laptop = factory.CreateClient();
-        var code = await laptop.GetCodeAsync();
+        using ServerFactory factory = await CreateServerAsync();
+        using HttpClient laptop = factory.CreateClient();
+        string code = await laptop.GetCodeAsync();
 
-        var numbers = await Task.WhenAll(Enumerable.Range(0, 8).Select(async _ =>
+        int[] numbers = await Task.WhenAll(Enumerable.Range(0, 8).Select(async _ =>
         {
-            using var phone = factory.CreateClient();
-            using var response = await phone.PostJoinAsync(code, Guid.CreateVersion7());
+            using HttpClient phone = factory.CreateClient();
+            using HttpResponseMessage response = await phone.PostJoinAsync(code, Guid.CreateVersion7());
             return (await response.Content.ReadFromJsonAsync<DeviceAccessClient.JoinAnswer>(Token))!.Device.Number;
         }));
 
@@ -328,9 +329,9 @@ public abstract class DeviceAccessTests
     [Fact]
     public async Task Rename_ReachesLaptopAndDeviceAndSurvivesDisconnecting()
     {
-        using var factory = await CreateServerAsync();
-        using var first = factory.CreateClient();
-        using var second = factory.CreateClient();
+        using ServerFactory factory = await CreateServerAsync();
+        using HttpClient first = factory.CreateClient();
+        using HttpClient second = factory.CreateClient();
         await first.JoinAsync(DeviceA);
         await second.JoinAsync(DeviceB);
         await SendTapAsync(first, DeviceA);
@@ -339,7 +340,7 @@ public abstract class DeviceAccessTests
 
         (await SendTapForLabelAsync(first, DeviceA, 2)).Should().Be(new DeviceAccessClient.LabelAnswer(1, "Ziel links"));
         await DisconnectAsync(second, DeviceA);
-        var devices = (await GetOverviewAsync(second)).Devices;
+        List<DeviceAnswer> devices = (await GetOverviewAsync(second)).Devices;
         devices.Select(d => (d.DeviceId, d.Number, d.Name)).Should().Equal((DeviceA, 1, "Ziel links"), (DeviceB, 2, null));
         (await first.JoinAsync(DeviceA)).Name.Should().Be("Ziel links");
         await RenameAsync(second, 1, " ");
@@ -349,8 +350,8 @@ public abstract class DeviceAccessTests
     [Fact]
     public async Task Rename_RefusesUnknownDeviceAndTooLongName()
     {
-        using var factory = await CreateServerAsync();
-        using var client = factory.CreateClient();
+        using ServerFactory factory = await CreateServerAsync();
+        using HttpClient client = factory.CreateClient();
         await client.JoinAsync(DeviceA);
 
         (await RenameAsync(client, 2, "Ziel")).Should().Be(HttpStatusCode.NotFound);
@@ -362,8 +363,8 @@ public abstract class DeviceAccessTests
     [Fact]
     public async Task ChangedDeviceId_KeepsNumberNameAndKind()
     {
-        using var factory = await CreateServerAsync();
-        using var phone = factory.CreateClient();
+        using ServerFactory factory = await CreateServerAsync();
+        using HttpClient phone = factory.CreateClient();
         await phone.JoinAsync(DeviceA, "IPhone");
         await SendTapAsync(phone, DeviceA);
         await RenameAsync(phone, 1, "Ziel links");
@@ -381,11 +382,11 @@ public abstract class DeviceAccessTests
     [Fact]
     public async Task App_IsTheSameDeviceAsTheBrowserThatOpenedIt()
     {
-        using var factory = await CreateServerAsync();
-        using var other = factory.CreateClient();
-        using var browser = factory.CreateClient();
-        using var app = factory.CreateClient();
-        var otherId = Guid.CreateVersion7();
+        using ServerFactory factory = await CreateServerAsync();
+        using HttpClient other = factory.CreateClient();
+        using HttpClient browser = factory.CreateClient();
+        using HttpClient app = factory.CreateClient();
+        Guid otherId = Guid.CreateVersion7();
         await other.JoinAsync(otherId);
         await browser.JoinAsync(DeviceA);
         await RenameAsync(other, 2, "Ziel links");
@@ -409,10 +410,10 @@ public abstract class DeviceAccessTests
     [InlineData("Start", "Ziel", "Start")]
     public async Task App_ThatIsKnown_KeepsItsNumberAndTheBrowserFollows(string? appName, string? browserName, string expected)
     {
-        using var factory = await CreateServerAsync();
-        using var other = factory.CreateClient();
-        using var browser = factory.CreateClient();
-        using var app = factory.CreateClient();
+        using ServerFactory factory = await CreateServerAsync();
+        using HttpClient other = factory.CreateClient();
+        using HttpClient browser = factory.CreateClient();
+        using HttpClient app = factory.CreateClient();
         await app.JoinAsync(DeviceB);
         await browser.JoinAsync(DeviceA);
         await other.JoinAsync(Guid.CreateVersion7());
@@ -430,8 +431,8 @@ public abstract class DeviceAccessTests
     [Fact]
     public async Task App_WithAnUnknownBrowser_JoinsAsANewDevice()
     {
-        using var factory = await CreateServerAsync();
-        using var app = factory.CreateClient();
+        using ServerFactory factory = await CreateServerAsync();
+        using HttpClient app = factory.CreateClient();
 
         (await app.JoinAsync(DeviceB, sameDeviceAs: DeviceA)).Should().Be(new DeviceAccessClient.LabelAnswer(1, null));
 
@@ -446,8 +447,8 @@ public abstract class DeviceAccessTests
     [InlineData(null, "Other")]
     public async Task Kind_IsShownIfKnown(string? sent, string shown)
     {
-        using var factory = await CreateServerAsync();
-        using var client = factory.CreateClient();
+        using ServerFactory factory = await CreateServerAsync();
+        using HttpClient client = factory.CreateClient();
 
         await client.JoinAsync(DeviceA, sent);
 
@@ -458,19 +459,19 @@ public abstract class DeviceAccessTests
     [Fact]
     public async Task Restart_KeepsCodeAndAccess()
     {
-        using var first = await CreateServerAsync();
+        using ServerFactory first = await CreateServerAsync();
         string code;
         System.Net.Http.Headers.AuthenticationHeaderValue? key;
-        using (var running = first.WithWebHostBuilder(_ => { }))
-        using (var client = running.CreateClient())
+        using (WebApplicationFactory<Program> running = first.WithWebHostBuilder(_ => { }))
+        using (HttpClient client = running.CreateClient())
         {
             code = await client.GetCodeAsync();
             await client.JoinAsync(DeviceA);
             key = client.DefaultRequestHeaders.Authorization;
         }
 
-        using var second = new ServerFactory(first.DataDirectory, first.Settings);
-        using var restarted = second.CreateClient();
+        using ServerFactory second = new(first.DataDirectory, first.Settings);
+        using HttpClient restarted = second.CreateClient();
         restarted.DefaultRequestHeaders.Authorization = key;
 
         (await restarted.GetCodeAsync()).Should().Be(code);
@@ -481,18 +482,18 @@ public abstract class DeviceAccessTests
     [Fact]
     public async Task Key_AppearsNeitherInDatabaseNorInLog()
     {
-        using var factory = await CreateServerAsync();
-        using var client = factory.CreateClient();
+        using ServerFactory factory = await CreateServerAsync();
+        using HttpClient client = factory.CreateClient();
         await client.JoinAsync(DeviceA);
-        var key = client.DefaultRequestHeaders.Authorization!.Parameter!;
-        var code = await client.GetCodeAsync();
+        string key = client.DefaultRequestHeaders.Authorization!.Parameter!;
+        string code = await client.GetCodeAsync();
 
-        using var scope = factory.Services.CreateScope();
-        var row = await scope.ServiceProvider.GetRequiredService<RunnersDeskDbContext>().DeviceAccesses.SingleAsync(Token);
+        using IServiceScope scope = factory.Services.CreateScope();
+        DeviceAccess row = await scope.ServiceProvider.GetRequiredService<RunnersDeskDbContext>().DeviceAccesses.SingleAsync(Token);
 
         key.Length.Should().Be(43, "that is how long 256 bits are in this notation");
         row.KeyHash.Should().HaveLength(64).And.NotContain(key);
-        var log = factory.ReadLog();
+        string log = factory.ReadLog();
         log.Should().MatchRegex($@"Device \W?{DeviceA}\W? joined").And.NotContain(key).And.NotContain(code);
     }
 }

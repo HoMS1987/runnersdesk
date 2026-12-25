@@ -36,7 +36,7 @@ internal sealed class DeviceAccessStore(RunnersDeskDbContext db, TimeProvider ti
         await CodeLock.WaitAsync(cancellationToken).ConfigureAwait(false);
         try
         {
-            var current = await db.JoinCodes.AsNoTracking().SingleOrDefaultAsync(cancellationToken).ConfigureAwait(false);
+            JoinCode? current = await db.JoinCodes.AsNoTracking().SingleOrDefaultAsync(cancellationToken).ConfigureAwait(false);
             return current?.Code ?? await SaveNewCodeAsync(cancellationToken).ConfigureAwait(false);
         }
         finally
@@ -74,14 +74,14 @@ internal sealed class DeviceAccessStore(RunnersDeskDbContext db, TimeProvider ti
     public async Task<(string Key, Device Device)?> JoinAsync(
         string? code, Guid deviceId, DeviceKind kind, Guid? sameDeviceAs, CancellationToken cancellationToken)
     {
-        var current = await GetCodeAsync(cancellationToken).ConfigureAwait(false);
-        var given = new string([.. (code ?? "").Where(c => !char.IsWhiteSpace(c) && c != '-')]).ToUpperInvariant();
+        string current = await GetCodeAsync(cancellationToken).ConfigureAwait(false);
+        string given = new string([.. (code ?? "").Where(c => !char.IsWhiteSpace(c) && c != '-')]).ToUpperInvariant();
         if (!CryptographicOperations.FixedTimeEquals(Encoding.UTF8.GetBytes(given), Encoding.UTF8.GetBytes(current)))
         {
             return null;
         }
 
-        var key = Base64Url.EncodeToString(RandomNumberGenerator.GetBytes(KeyLength));
+        string key = Base64Url.EncodeToString(RandomNumberGenerator.GetBytes(KeyLength));
         // A device that scans again would otherwise leave an unused access behind every time.
         db.DeviceAccesses.RemoveRange(
             await db.DeviceAccesses.Where(a => a.DeviceId == deviceId).ToListAsync(cancellationToken).ConfigureAwait(false));
@@ -92,7 +92,7 @@ internal sealed class DeviceAccessStore(RunnersDeskDbContext db, TimeProvider ti
             JoinedAt = time.GetUtcNow().ToUnixTimeMilliseconds(),
         });
         await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
-        var device = await GetOrAddDeviceAsync(deviceId, sameDeviceAs ?? deviceId, cancellationToken).ConfigureAwait(false);
+        Device device = await GetOrAddDeviceAsync(deviceId, sameDeviceAs ?? deviceId, cancellationToken).ConfigureAwait(false);
         device.Kind = kind;
         if (sameDeviceAs is { } otherId)
         {
@@ -113,7 +113,7 @@ internal sealed class DeviceAccessStore(RunnersDeskDbContext db, TimeProvider ti
             return false;
         }
 
-        var hash = Hash(key);
+        string hash = Hash(key);
         return await db.DeviceAccesses.AnyAsync(a => a.KeyHash == hash, cancellationToken).ConfigureAwait(false);
     }
 
@@ -126,15 +126,15 @@ internal sealed class DeviceAccessStore(RunnersDeskDbContext db, TimeProvider ti
     /// <returns>The device; null if the access ended while the upload was running.</returns>
     public async Task<Device?> NoteDeviceAsync(string key, Guid deviceId, CancellationToken cancellationToken)
     {
-        var hash = Hash(key);
-        var access = await db.DeviceAccesses.AsNoTracking()
+        string hash = Hash(key);
+        DeviceAccess? access = await db.DeviceAccesses.AsNoTracking()
             .SingleOrDefaultAsync(a => a.KeyHash == hash, cancellationToken).ConfigureAwait(false);
         if (access is null)
         {
             return null;
         }
 
-        var device = await GetOrAddDeviceAsync(deviceId, access.DeviceId, cancellationToken).ConfigureAwait(false);
+        Device device = await GetOrAddDeviceAsync(deviceId, access.DeviceId, cancellationToken).ConfigureAwait(false);
         if (access.DeviceId != deviceId)
         {
             await db.DeviceAccesses.Where(a => a.KeyHash == hash)
@@ -161,8 +161,8 @@ internal sealed class DeviceAccessStore(RunnersDeskDbContext db, TimeProvider ti
     /// <returns>False if the device had no access.</returns>
     public async Task<bool> DisconnectAsync(Guid deviceId, CancellationToken cancellationToken)
     {
-        var numbers = db.Devices.Where(p => p.DeviceId == deviceId).Select(p => p.Number);
-        var ids = db.Devices.Where(p => numbers.Contains(p.Number)).Select(p => p.DeviceId);
+        IQueryable<int> numbers = db.Devices.Where(p => p.DeviceId == deviceId).Select(p => p.Number);
+        IQueryable<Guid> ids = db.Devices.Where(p => numbers.Contains(p.Number)).Select(p => p.DeviceId);
         return await db.DeviceAccesses.Where(a => a.DeviceId == deviceId || ids.Contains(a.DeviceId))
             .ExecuteDeleteAsync(cancellationToken).ConfigureAwait(false) > 0;
     }
@@ -183,14 +183,14 @@ internal sealed class DeviceAccessStore(RunnersDeskDbContext db, TimeProvider ti
     /// <param name="cancellationToken">Cancels the request.</param>
     private async Task MergeAsync(Device device, Guid otherId, CancellationToken cancellationToken)
     {
-        var other = await db.Devices.FindAsync([otherId], cancellationToken).ConfigureAwait(false);
+        Device? other = await db.Devices.FindAsync([otherId], cancellationToken).ConfigureAwait(false);
         if (other is null || other.Number == device.Number)
         {
             return;
         }
 
-        var (from, to, name) = (other.Number, device.Number, device.Name ?? other.Name);
-        foreach (var row in await db.Devices.Where(p => p.Number == from || p.Number == to)
+        (int from, int to, string? name) = (other.Number, device.Number, device.Name ?? other.Name);
+        foreach (Device row in await db.Devices.Where(p => p.Number == from || p.Number == to)
             .ToListAsync(cancellationToken).ConfigureAwait(false))
         {
             row.Number = to;
@@ -216,11 +216,11 @@ internal sealed class DeviceAccessStore(RunnersDeskDbContext db, TimeProvider ti
         try
         {
             // Another request of the same device may have been faster.
-            var device = await db.Devices.FindAsync([deviceId], cancellationToken).ConfigureAwait(false);
+            Device? device = await db.Devices.FindAsync([deviceId], cancellationToken).ConfigureAwait(false);
             if (device is null)
             {
-                var earlier = await db.Devices.FindAsync([earlierId], cancellationToken).ConfigureAwait(false);
-                var highest = await db.Devices.MaxAsync(p => (int?)p.Number, cancellationToken).ConfigureAwait(false) ?? 0;
+                Device? earlier = await db.Devices.FindAsync([earlierId], cancellationToken).ConfigureAwait(false);
+                int highest = await db.Devices.MaxAsync(p => (int?)p.Number, cancellationToken).ConfigureAwait(false) ?? 0;
                 device = new Device
                 {
                     DeviceId = deviceId,
@@ -242,8 +242,8 @@ internal sealed class DeviceAccessStore(RunnersDeskDbContext db, TimeProvider ti
 
     private async Task<string> SaveNewCodeAsync(CancellationToken cancellationToken)
     {
-        var code = RandomNumberGenerator.GetString(CodeAlphabet, CodeLength);
-        var row = await db.JoinCodes.SingleOrDefaultAsync(cancellationToken).ConfigureAwait(false);
+        string code = RandomNumberGenerator.GetString(CodeAlphabet, CodeLength);
+        JoinCode? row = await db.JoinCodes.SingleOrDefaultAsync(cancellationToken).ConfigureAwait(false);
         if (row is null)
         {
             db.JoinCodes.Add(new JoinCode { Code = code });

@@ -47,8 +47,8 @@ public static partial class DeviceLog
         ArgumentNullException.ThrowIfNull(time);
         ArgumentNullException.ThrowIfNull(entries);
 
-        var logger = loggers.CreateLogger(Category);
-        foreach (var entry in entries.Take(MaxEntries))
+        ILogger logger = loggers.CreateLogger(Category);
+        foreach (DeviceLogEntry? entry in entries.Take(MaxEntries))
         {
             // Skipped without an error: the device would only send the same line again and again.
             if (entry?.Code is not { } code || !CodePattern().IsMatch(code)
@@ -57,7 +57,7 @@ public static partial class DeviceLog
                 continue;
             }
 
-            var detail = Clean(entry.Detail);
+            string detail = Clean(entry.Detail);
             if (entry.Count > 1)
             {
                 Repeated(logger, deviceId, entry.Number, at, code, detail, entry.Count, lastAt);
@@ -78,14 +78,14 @@ public static partial class DeviceLog
             return null;
         }
 
-        var utc = DateTimeOffset.FromUnixTimeMilliseconds((long)unixMs);
+        DateTimeOffset utc = DateTimeOffset.FromUnixTimeMilliseconds((long)unixMs);
         return TimeZoneInfo.ConvertTime(utc, time.LocalTimeZone).ToString("yyyy-MM-dd HH:mm:ss.fff zzz", CultureInfo.InvariantCulture);
     }
 
     /// <summary>One line without control characters, cut to <see cref="MaxDetailLength"/>.</summary>
     private static string Clean(string? detail)
     {
-        var text = detail ?? "";
+        string text = detail ?? "";
         return LineBreaking().Replace(text.Length > MaxDetailLength ? text[..MaxDetailLength] : text, " ");
     }
 

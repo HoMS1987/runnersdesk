@@ -16,8 +16,8 @@ internal static class BackupRetention
     /// <returns>The backups to delete.</returns>
     public static IReadOnlyList<BackupFile> Expired(IEnumerable<BackupFile> files, DateOnly today, BackupSettings settings)
     {
-        var newestFirst = files.OrderByDescending(f => f.CreatedAt).ToList();
-        var kept = newestFirst
+        List<BackupFile> newestFirst = files.OrderByDescending(f => f.CreatedAt).ToList();
+        List<BackupFile> kept = newestFirst
             .GroupBy(DateOf)
             .SelectMany(day => day.Key >= today ? day : day.Take(1))
             // The newest stays at any age: it is the current state, so it contains nothing that was deleted since.
@@ -26,7 +26,7 @@ internal static class BackupRetention
 
         long size = 0;
         // TakeWhile and not Where: a smaller old backup must not survive a larger newer one.
-        var fitting = kept.TakeWhile((f, index) => (size += f.Size) <= settings.MaxBytes || index < AlwaysKept);
+        IEnumerable<BackupFile> fitting = kept.TakeWhile((f, index) => (size += f.Size) <= settings.MaxBytes || index < AlwaysKept);
         return [.. newestFirst.Except(fitting)];
     }
 

@@ -26,7 +26,7 @@ public static class LoggingSetup
         // Serilog passes everything on; the level filters of Microsoft.Extensions.Logging decide what is written,
         // so changes to [logging] in runnersdesk.toml apply without a restart.
         // The invariant culture keeps numbers and dates in the logs identical on every computer.
-        var configuration = new LoggerConfiguration()
+        LoggerConfiguration configuration = new LoggerConfiguration()
             .MinimumLevel.Verbose()
             .Enrich.FromLogContext()
             .Filter.ByExcluding(IsRoutineHealthCheck)
@@ -64,7 +64,7 @@ public static class LoggingSetup
     private static bool IsRoutineHealthCheck(LogEvent line) =>
         line.Level <= LogEventLevel.Information
         // ASP.NET Core attaches the path to every line written during a request, also to those of the database.
-        && line.Properties.TryGetValue("RequestPath", out var value)
+        && line.Properties.TryGetValue("RequestPath", out LogEventPropertyValue? value)
         && value is ScalarValue { Value: string path }
         && path.StartsWith("/health/", StringComparison.OrdinalIgnoreCase);
 

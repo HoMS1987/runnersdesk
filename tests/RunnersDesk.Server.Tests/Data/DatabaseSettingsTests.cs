@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.DependencyInjection;
 using RunnersDesk.Server.Data;
 
@@ -10,8 +11,8 @@ public sealed class DatabaseSettingsTests
     [Fact]
     public void Start_WithoutSetting_UsesFileInDataDirectory()
     {
-        using var factory = new ServerFactory();
-        using var client = factory.CreateClient();
+        using ServerFactory factory = new();
+        using HttpClient client = factory.CreateClient();
 
         File.Exists(Path.Combine(factory.DataDirectory, "runnersdesk.db")).Should().BeTrue();
     }
@@ -22,12 +23,12 @@ public sealed class DatabaseSettingsTests
     [InlineData("postgresql", "", "*database:connection*missing*")]
     public void Start_WithUnusableSetting_FailsAndNamesIt(string type, string connection, string message)
     {
-        using var factory = new ServerFactory();
-        using var configured = factory.WithWebHostBuilder(b => b
+        using ServerFactory factory = new();
+        using WebApplicationFactory<Program> configured = factory.WithWebHostBuilder(b => b
             .UseSetting(DatabaseSetup.TypeKey, type)
             .UseSetting(DatabaseSetup.ConnectionKey, connection));
 
-        var start = () => configured.Services.GetRequiredService<TimeProvider>();
+        Func<TimeProvider> start = () => configured.Services.GetRequiredService<TimeProvider>();
 
         start.Should().Throw<InvalidOperationException>().WithMessage(message);
         File.Exists(Path.Combine(factory.DataDirectory, "runnersdesk.db")).Should().BeFalse();

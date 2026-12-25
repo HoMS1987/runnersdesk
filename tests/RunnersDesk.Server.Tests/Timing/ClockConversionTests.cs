@@ -46,11 +46,11 @@ public sealed class ClockConversionTests
         Guid device, Guid timeBase, long seq, double t3, double offset, double rtt = 20, double wallOffset = 0,
         double receivedAt = 0, Guid? server = null)
     {
-        var t0 = t3 - rtt;
-        var t1 = t0 + offset + (rtt / 2);
-        var w3 = t1 + (rtt / 2) - wallOffset;
-        var w0 = w3 - rtt;
-        var payload = Json(t0, t1, t1, t3, w0, w3);
+        double t0 = t3 - rtt;
+        double t1 = t0 + offset + (rtt / 2);
+        double w3 = t1 + (rtt / 2) - wallOffset;
+        double w0 = w3 - rtt;
+        string payload = Json(t0, t1, t1, t3, w0, w3);
         return RawSample(device, timeBase, seq, t3, server is null ? payload : $"{payload[..^1]},\"serverBase\":\"{server}\"}}", receivedAt, w3);
     }
 
@@ -73,9 +73,9 @@ public sealed class ClockConversionTests
     [Fact]
     public void Offset_And_RoundTrip_FollowNtpFormula()
     {
-        var sample = RawSample(DeviceA, BaseA, 1, 1030, Json(1000, 6010, 6012, 1030, 0, 0), receivedAt: 5);
+        TimingEvent sample = RawSample(DeviceA, BaseA, 1, 1030, Json(1000, 6010, 6012, 1030, 0, 0), receivedAt: 5);
 
-        var device = ClockConversion.Devices([sample]).Single();
+        DeviceView device = ClockConversion.Devices([sample]).Single();
 
         device.LastOffsetMs.Should().Be(4996);
         device.LastRttMs.Should().Be(28);
@@ -85,9 +85,9 @@ public sealed class ClockConversionTests
     [Fact]
     public void Tap_WithSampleOfSameTimeBase_IsExact()
     {
-        var events = new[] { Sample(DeviceA, BaseA, 1, t3: 1500, offset: 5000), Tap(DeviceA, BaseA, 2, 2000) };
+        TimingEvent[] events = new[] { Sample(DeviceA, BaseA, 1, t3: 1500, offset: 5000), Tap(DeviceA, BaseA, 2, 2000) };
 
-        var tap = ClockConversion.Convert(events).Single();
+        TapView tap = ClockConversion.Convert(events).Single();
 
         tap.ServerTime.Should().Be(7000);
         tap.Precision.Should().Be(Precision.Exact);
@@ -98,7 +98,7 @@ public sealed class ClockConversionTests
     [Fact]
     public void Convert_OrdersAcrossDevicesByServerTime_NotByArrival()
     {
-        var events = new[]
+        TimingEvent[] events = new[]
         {
             Sample(DeviceA, BaseA, 1, t3: 1000, offset: 1000),
             Sample(DeviceB, BaseB, 1, t3: 1000, offset: 0),
@@ -108,7 +108,7 @@ public sealed class ClockConversionTests
             Tap(DeviceB, BaseB, 3, 8000, receivedAt: 8100), // server time 8000
         };
 
-        var taps = ClockConversion.Convert(events);
+        IReadOnlyList<TapView> taps = ClockConversion.Convert(events);
 
         taps.Select(t => (t.DeviceId, t.Seq)).Should().Equal(
             (DeviceB, 3L), (DeviceB, 2L), (DeviceA, 3L), (DeviceA, 2L));
@@ -118,14 +118,14 @@ public sealed class ClockConversionTests
     [Fact]
     public void Convert_PlacesUnsyncedTapByArrival()
     {
-        var events = new[]
+        TimingEvent[] events = new[]
         {
             Sample(DeviceA, BaseA, 1, t3: 1000, offset: 0),
             Tap(DeviceA, BaseA, 2, 5000),                    // server time 5000
             Tap(DeviceB, BaseB, 1, 1, receivedAt: 6000),     // unsynced, arrived at 6000
         };
 
-        var taps = ClockConversion.Convert(events);
+        IReadOnlyList<TapView> taps = ClockConversion.Convert(events);
 
         taps.Select(t => t.DeviceId).Should().Equal(DeviceB, DeviceA);
     }
@@ -134,7 +134,7 @@ public sealed class ClockConversionTests
     [Fact]
     public void Tap_PicksSampleWithLowestRoundTripAmongNearest()
     {
-        var events = new[]
+        TimingEvent[] events = new[]
         {
             Sample(DeviceA, BaseA, 1, t3: 1900, offset: 5000, rtt: 40),
             Sample(DeviceA, BaseA, 2, t3: 1950, offset: 5010, rtt: 10),
@@ -150,13 +150,13 @@ public sealed class ClockConversionTests
     public void Tap_IgnoresSamplesBeyondFiveOnEachSide()
     {
         // Seven samples before the tap; the best one (rtt 1) is the seventh nearest and must not be used.
-        var samples = Enumerable.Range(1, 7)
+        List<TimingEvent> samples = Enumerable.Range(1, 7)
             .Select(i => Sample(
                 DeviceA, BaseA, i, t3: 100 * i, offset: 5000 + i, rtt: i == 1 ? 1 : 50))
             .ToList();
-        var events = samples.Append(Tap(DeviceA, BaseA, 8, 1000)).ToList();
+        List<TimingEvent> events = samples.Append(Tap(DeviceA, BaseA, 8, 1000)).ToList();
 
-        var tap = ClockConversion.Convert(events).Single();
+        TapView tap = ClockConversion.Convert(events).Single();
 
         tap.ServerTime.Should().NotBe(1000 + 5001);
         // Nearest five are i=3..7 with equal rtt; the tie goes to the one nearest in monoTs (i=7).
@@ -167,13 +167,13 @@ public sealed class ClockConversionTests
     [Fact]
     public void Tap_IgnoresSamplesOfOtherTimeBase_FallsBackToWallClock()
     {
-        var events = new[]
+        TimingEvent[] events = new[]
         {
             Sample(DeviceA, BaseA, 1, t3: 1500, offset: 5000, wallOffset: 300),
             Tap(DeviceA, BaseB, 2, 2000, wallTs: 50_000),
         };
 
-        var tap = ClockConversion.Convert(events).Single();
+        TapView tap = ClockConversion.Convert(events).Single();
 
         tap.ServerTime.Should().Be(50_300);
         tap.Precision.Should().Be(Precision.Approximate);
@@ -183,7 +183,7 @@ public sealed class ClockConversionTests
     [Fact]
     public void Tap_WithoutAnySampleOfDevice_IsUnsynced()
     {
-        var tap = ClockConversion.Convert([Tap(DeviceA, BaseA, 1, 2000)]).Single();
+        TapView tap = ClockConversion.Convert([Tap(DeviceA, BaseA, 1, 2000)]).Single();
 
         tap.ServerTime.Should().BeNull();
         tap.Precision.Should().Be(Precision.Unsynced);
@@ -193,7 +193,7 @@ public sealed class ClockConversionTests
     [Fact]
     public void Tap_UsesOnlySamplesOfItsOwnDevice()
     {
-        var events = new[]
+        TimingEvent[] events = new[]
         {
             Sample(DeviceB, BaseA, 1, t3: 1990, offset: 9000, rtt: 1),
             Sample(DeviceA, BaseA, 1, t3: 1500, offset: 5000, rtt: 50),
@@ -207,7 +207,7 @@ public sealed class ClockConversionTests
     [Fact]
     public void Convert_IgnoresSampleWithMalformedPayload()
     {
-        var events = new[]
+        TimingEvent[] events = new[]
         {
             RawSample(DeviceA, BaseA, 1, 1500, """{"t0":"x","t1":1,"t2":1,"t3":1,"w0":1,"w3":1}"""),
             RawSample(DeviceA, BaseA, 2, 1600, "[1,2]"),
@@ -217,8 +217,8 @@ public sealed class ClockConversionTests
             Tap(DeviceA, BaseA, 6, 2000),
         };
 
-        var tap = ClockConversion.Convert(events).Single();
-        var device = ClockConversion.Devices(events).Single();
+        TapView tap = ClockConversion.Convert(events).Single();
+        DeviceView device = ClockConversion.Devices(events).Single();
 
         tap.Precision.Should().Be(Precision.Unsynced);
         device.LastOffsetMs.Should().BeNull();
@@ -230,12 +230,12 @@ public sealed class ClockConversionTests
     [Fact]
     public void Convert_IgnoresSampleWhoseValuesOverflow()
     {
-        var overflow = RawSample(
+        TimingEvent overflow = RawSample(
             DeviceA, BaseA, 1, 1500, Json(-1e308, 1e308, 1e308, 1500, 0, 0), receivedAt: 5);
-        var events = new[] { overflow, Tap(DeviceA, BaseA, 2, 2000) };
+        TimingEvent[] events = new[] { overflow, Tap(DeviceA, BaseA, 2, 2000) };
 
-        var tap = ClockConversion.Convert(events).Single();
-        var device = ClockConversion.Devices(events).Single();
+        TapView tap = ClockConversion.Convert(events).Single();
+        DeviceView device = ClockConversion.Devices(events).Single();
 
         tap.Precision.Should().Be(Precision.Unsynced);
         tap.ServerTime.Should().BeNull();
@@ -247,9 +247,9 @@ public sealed class ClockConversionTests
     [Fact]
     public void Convert_TapWhoseServerTimeOverflows_IsUnsynced()
     {
-        var events = new[] { Sample(DeviceA, BaseA, 1, t3: 1500, offset: 1e308), Tap(DeviceA, BaseA, 2, 1.7e308) };
+        TimingEvent[] events = new[] { Sample(DeviceA, BaseA, 1, t3: 1500, offset: 1e308), Tap(DeviceA, BaseA, 2, 1.7e308) };
 
-        var tap = ClockConversion.Convert(events).Single();
+        TapView tap = ClockConversion.Convert(events).Single();
 
         tap.ServerTime.Should().BeNull();
         tap.Precision.Should().Be(Precision.Unsynced);
@@ -259,7 +259,7 @@ public sealed class ClockConversionTests
     [Fact]
     public void Devices_CountTapsAndShowLastSample()
     {
-        var events = new[]
+        TimingEvent[] events = new[]
         {
             Sample(DeviceA, BaseA, 1, t3: 1000, offset: 100, rtt: 10, receivedAt: 10),
             Sample(DeviceA, BaseA, 2, t3: 2000, offset: 200, rtt: 20, receivedAt: 30),
@@ -269,16 +269,16 @@ public sealed class ClockConversionTests
             Tap(DeviceB, BaseB, 1, 100),
         };
 
-        var devices = ClockConversion.Devices(events);
+        IReadOnlyList<DeviceView> devices = ClockConversion.Devices(events);
 
         devices.Select(d => d.DeviceId).Should().Equal(
             new[] { DeviceA, DeviceB }.OrderBy(g => g.ToString(), StringComparer.Ordinal));
-        var a = devices.Single(d => d.DeviceId == DeviceA);
+        DeviceView a = devices.Single(d => d.DeviceId == DeviceA);
         a.TapCount.Should().Be(2);
         a.LastOffsetMs.Should().Be(200);
         a.LastRttMs.Should().Be(20);
         a.LastContactAt.Should().Be(30, "the sample received last is not the one with the highest number");
-        var b = devices.Single(d => d.DeviceId == DeviceB);
+        DeviceView b = devices.Single(d => d.DeviceId == DeviceB);
         b.TapCount.Should().Be(1);
         b.LastOffsetMs.Should().BeNull();
     }
@@ -289,7 +289,7 @@ public sealed class ClockConversionTests
     public void Convert_ServerClockJumps_KeepsTheDistances()
     {
         Guid before = Guid.CreateVersion7(), after = Guid.CreateVersion7();
-        var events = new[]
+        TimingEvent[] events = new[]
         {
             Tap(DeviceA, BaseA, 1, 12_000),
             // Five samples keep the first tap away from those after the jump.
@@ -311,7 +311,7 @@ public sealed class ClockConversionTests
     public void Convert_ServerClockJumps_AnotherPhoneJoinsTheTimes()
     {
         Guid before = Guid.CreateVersion7(), after = Guid.CreateVersion7();
-        var events = new[]
+        TimingEvent[] events = new[]
         {
             Sample(DeviceA, BaseA, 1, t3: 10_000, offset: 1000, rtt: 400, server: before),
             Sample(DeviceA, BaseA, 2, t3: 20_000, offset: 41_300, rtt: 400, receivedAt: 1, server: after),
@@ -330,7 +330,7 @@ public sealed class ClockConversionTests
     public void Convert_ServerStartsTwice_JoinsAllTimes()
     {
         Guid first = Guid.CreateVersion7(), second = Guid.CreateVersion7(), third = Guid.CreateVersion7();
-        var events = new[]
+        TimingEvent[] events = new[]
         {
             Sample(DeviceA, BaseA, 1, t3: 1000, offset: 0, server: first),
             Sample(DeviceA, BaseA, 2, t3: 2000, offset: 10_000, receivedAt: 1, server: second),
@@ -347,7 +347,7 @@ public sealed class ClockConversionTests
     public void Convert_PhonesHaveSeenDifferentStarts_JoinsAllTimes()
     {
         Guid first = Guid.CreateVersion7(), second = Guid.CreateVersion7(), third = Guid.CreateVersion7();
-        var events = new[]
+        TimingEvent[] events = new[]
         {
             Sample(DeviceA, BaseA, 1, t3: 1000, offset: 0, server: first),
             Sample(DeviceA, BaseA, 2, t3: 2000, offset: 10_000, receivedAt: 1, server: second),
@@ -365,7 +365,7 @@ public sealed class ClockConversionTests
     public void Convert_ServerClockJumps_ShiftsApproximateTimesToo()
     {
         Guid before = Guid.CreateVersion7(), after = Guid.CreateVersion7();
-        var events = new[]
+        TimingEvent[] events = new[]
         {
             Tap(DeviceB, BaseC, 1, 50, wallTs: 5000),
             Sample(DeviceB, BaseB, 2, t3: 1000, offset: 0, wallOffset: 300, server: before),
@@ -373,7 +373,7 @@ public sealed class ClockConversionTests
             Sample(DeviceA, BaseA, 2, t3: 2000, offset: 40_000, receivedAt: 1, server: after),
         };
 
-        var tap = ClockConversion.Convert(events).Single();
+        TapView tap = ClockConversion.Convert(events).Single();
 
         tap.ServerTime.Should().Be(45_300);
         tap.Precision.Should().Be(Precision.Approximate);
@@ -385,7 +385,7 @@ public sealed class ClockConversionTests
     public void Convert_PhoneAwayForHoursAroundTheJump_LeavesItToTheOneThatWasThere()
     {
         Guid before = Guid.CreateVersion7(), after = Guid.CreateVersion7();
-        var events = new[]
+        TimingEvent[] events = new[]
         {
             Sample(DeviceA, BaseA, 1, t3: 0, offset: 1000, rtt: 4, server: before),
             Sample(DeviceA, BaseA, 2, t3: 10_800_000, offset: 41_540, rtt: 4, receivedAt: 1, server: after),
@@ -403,7 +403,7 @@ public sealed class ClockConversionTests
     public void Convert_BestMeasurementLongBeforeTheJump_TakesTheOneNextToIt()
     {
         Guid before = Guid.CreateVersion7(), after = Guid.CreateVersion7();
-        var events = new[]
+        TimingEvent[] events = new[]
         {
             Sample(DeviceA, BaseA, 1, t3: 0, offset: 460, rtt: 4, server: before),
             Sample(DeviceA, BaseA, 2, t3: 10_790_000, offset: 1000, rtt: 20, server: before),
@@ -420,7 +420,7 @@ public sealed class ClockConversionTests
     public void Convert_SeveralMeasurementsAfterTheJump_TakesTheMostExactOne()
     {
         Guid before = Guid.CreateVersion7(), after = Guid.CreateVersion7();
-        var events = new[]
+        TimingEvent[] events = new[]
         {
             Sample(DeviceA, BaseA, 1, t3: 0, offset: 1000, rtt: 20, server: before),
             Sample(DeviceA, BaseA, 2, t3: 10_000, offset: 41_300, rtt: 700, receivedAt: 1, server: after),
@@ -438,7 +438,7 @@ public sealed class ClockConversionTests
     public void Convert_BackToTheFirstLaptop_MeasuresAtBothChanges()
     {
         Guid laptop = Guid.CreateVersion7(), spare = Guid.CreateVersion7();
-        var events = new[]
+        TimingEvent[] events = new[]
         {
             Sample(DeviceA, BaseA, 1, t3: 0, offset: 1000, receivedAt: 1, server: laptop),
             Sample(DeviceA, BaseA, 2, t3: 10_000, offset: 61_000, receivedAt: 2, server: spare),
@@ -457,7 +457,7 @@ public sealed class ClockConversionTests
     public void Convert_ClockWasAheadForAWhile_GoesByTheStretchThatRunsNow()
     {
         Guid first = Guid.CreateVersion7(), ahead = Guid.CreateVersion7(), now = Guid.CreateVersion7();
-        var events = new[]
+        TimingEvent[] events = new[]
         {
             Sample(DeviceA, BaseA, 1, t3: 1000, offset: 0, receivedAt: 1000, server: first),
             Sample(DeviceA, BaseA, 2, t3: 2000, offset: 3_600_000, receivedAt: 3_602_000, server: ahead),
@@ -474,7 +474,7 @@ public sealed class ClockConversionTests
     public void Convert_ServerClockJumps_TimesOfAnOlderVersionAreNotCalledExact()
     {
         Guid before = Guid.CreateVersion7(), after = Guid.CreateVersion7();
-        var events = new[]
+        TimingEvent[] events = new[]
         {
             Sample(DeviceA, BaseA, 1, t3: 1000, offset: 0, server: before),
             Tap(DeviceA, BaseA, 2, 1100),
@@ -492,7 +492,7 @@ public sealed class ClockConversionTests
     public void Convert_ServerStartsAgain_TimesOfAnOlderVersionStayExact()
     {
         Guid before = Guid.CreateVersion7(), after = Guid.CreateVersion7();
-        var events = new[]
+        TimingEvent[] events = new[]
         {
             Sample(DeviceA, BaseA, 1, t3: 1000, offset: 0, server: before),
             Sample(DeviceA, BaseA, 2, t3: 2000, offset: 12, receivedAt: 1, server: after),
@@ -508,7 +508,7 @@ public sealed class ClockConversionTests
     public void Convert_HugeShift_KeepsEveryNumberFinite()
     {
         Guid before = Guid.CreateVersion7(), after = Guid.CreateVersion7();
-        var events = new[]
+        TimingEvent[] events = new[]
         {
             RawSample(DeviceA, BaseA, 1, 0, $$"""{"t0":0,"t1":-8e307,"t2":-8e307,"t3":0,"w0":0,"w3":0,"serverBase":"{{before}}"}"""),
             RawSample(DeviceA, BaseA, 2, 1, $$"""{"t0":0,"t1":8e307,"t2":8e307,"t3":0,"w0":0,"w3":0,"serverBase":"{{after}}"}""", receivedAt: 1),
@@ -524,7 +524,7 @@ public sealed class ClockConversionTests
     [Fact]
     public void Convert_StretchesNoPhoneHasSeenBothOf_StayAsTheyAre()
     {
-        var events = new[]
+        TimingEvent[] events = new[]
         {
             Sample(DeviceA, BaseA, 1, t3: 1000, offset: 0, server: Guid.CreateVersion7()),
             Tap(DeviceA, BaseA, 2, 1100),
