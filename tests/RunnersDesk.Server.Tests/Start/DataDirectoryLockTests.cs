@@ -50,6 +50,62 @@ public sealed class DataDirectoryLockTests : IDisposable
         take.Should().Throw<DirectoryNotFoundException>();
     }
 
+    /// <summary>A write-protected USB drive gives an error without a class of its own, like a file that is in use.</summary>
+    [Fact]
+    public void TryTake_OtherProblemWithTheDisk_Fails()
+    {
+        Action take = () => DataDirectoryLock.TryTake(Path.Combine(_directory, "not|a|name"));
+
+        take.Should().Throw<IOException>();
+    }
+
+    /// <summary>The window about a failed start can stay open while a later start works.</summary>
+    [Fact]
+    public void Dispose_Again_LeavesTheNextOneAlone()
+    {
+        DataDirectoryLock first = DataDirectoryLock.TryTake(_directory)!;
+        first.Dispose();
+        using DataDirectoryLock second = DataDirectoryLock.TryTake(_directory)!;
+        second.Announce(5123);
+
+        first.Dispose();
+
+        DataDirectoryLock.FindPort(_directory).Should().Be(5123);
+    }
+
+    [Fact]
+    public async Task WaitFor_OneThatIsClosing_TakesOver()
+    {
+        DataDirectoryLock first = DataDirectoryLock.TryTake(_directory)!;
+        Task<DataDirectoryLock?> waiting = Task.Run(() => DataDirectoryLock.WaitFor(_directory, TimeSpan.FromSeconds(20)), TestContext.Current.CancellationToken);
+        await Task.Delay(300, TestContext.Current.CancellationToken);
+        waiting.IsCompleted.Should().BeFalse();
+
+        first.Dispose();
+
+        using DataDirectoryLock? second = await waiting;
+        second.Should().NotBeNull();
+    }
+
+    [Fact]
+    public async Task WaitFor_OneThatIsStarting_GivesUpAtOnce()
+    {
+        using DataDirectoryLock first = DataDirectoryLock.TryTake(_directory)!;
+        Task<DataDirectoryLock?> waiting = Task.Run(() => DataDirectoryLock.WaitFor(_directory, TimeSpan.FromMinutes(5)), TestContext.Current.CancellationToken);
+
+        first.Announce(5123);
+
+        (await waiting.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken)).Should().BeNull();
+    }
+
+    [Fact]
+    public void WaitFor_OneThatStays_EndsAfterAWhile()
+    {
+        using DataDirectoryLock? first = DataDirectoryLock.TryTake(_directory);
+
+        DataDirectoryLock.WaitFor(_directory, TimeSpan.FromMilliseconds(300)).Should().BeNull();
+    }
+
     [Fact]
     public void FindPort_TellsWhereTheFirstListens_UntilItEnds()
     {

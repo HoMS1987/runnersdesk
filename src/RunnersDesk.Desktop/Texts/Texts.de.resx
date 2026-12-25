@@ -27,6 +27,7 @@
   <data name="PortInUse" xml:space="preserve"><value>Port {0} ist belegt. Ein anderes Programm benutzt ihn schon.</value></data>
   <data name="PortForbidden" xml:space="preserve"><value>Windows gibt Port {0} nicht frei.</value></data>
   <data name="NewerDatabase" xml:space="preserve"><value>Diese Daten gehören zu einer neueren Version von RunnersDesk. Bitte diese Version starten.</value></data>
+  <data name="CannotSave" xml:space="preserve"><value>RunnersDesk kann seine Daten nicht speichern. Vielleicht ist der Ordner oder der USB-Stick schreibgeschützt. Grund: {0}</value></data>
   <data name="UnknownFailure" xml:space="preserve"><value>Grund: {0}</value></data>
   <data name="OtherDataHeading" xml:space="preserve"><value>RunnersDesk läuft schon mit anderen Daten</value></data>
   <data name="OtherDataText" xml:space="preserve"><value>Auf diesem Computer ist ein anderes RunnersDesk geöffnet, zum Beispiel vom USB-Stick. Bitte dieses erst beenden.</value></data>

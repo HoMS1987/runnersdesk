@@ -7,7 +7,7 @@ namespace RunnersDesk.Server.Start;
 /// (https://learn.microsoft.com/windows/security/operating-system-security/network-security/windows-firewall/rules).
 /// </remarks>
 /// <param name="isOpen">Whether other devices can reach RunnersDesk from the start.</param>
-/// <param name="ask">Asks for the permission; true if it was given. Cannot be cancelled: the answer counts even if the page that asked is gone.</param>
+/// <param name="ask">Asks for the permission; true if it was given.</param>
 public sealed class NetworkAccess(bool isOpen, Func<Task<bool>> ask) : IDisposable
 {
     // One question at a time, however often somebody clicks.
@@ -18,14 +18,14 @@ public sealed class NetworkAccess(bool isOpen, Func<Task<bool>> ask) : IDisposab
     public bool IsOpen => _isOpen;
 
     /// <summary>Asks for the permission unless there is one. <see cref="Listen"/> puts it into effect.</summary>
-    /// <param name="cancellationToken">Cancels waiting for another question.</param>
+    /// <param name="cancellationToken">Ends waiting for the answer. Not for a page that is closed: the answer counts anyway.</param>
     /// <returns>Whether other devices may reach RunnersDesk.</returns>
     public async Task<bool> AskAsync(CancellationToken cancellationToken)
     {
         await _asking.WaitAsync(cancellationToken).ConfigureAwait(false);
         try
         {
-            return _isOpen || (_isOpen = await ask().ConfigureAwait(false));
+            return _isOpen || (_isOpen = await ask().WaitAsync(cancellationToken).ConfigureAwait(false));
         }
         finally
         {

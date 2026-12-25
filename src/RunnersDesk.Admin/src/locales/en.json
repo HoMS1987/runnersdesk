@@ -215,16 +215,19 @@
     "retrying": "No connection to the server. Trying again …",
     "settingsError": "Error in the settings: {message}"
   },
+  "allow": {
+    "blocked": "Windows does not let phones and tablets reach RunnersDesk yet. To allow it, Windows asks once for an administrator.",
+    "allow": "Allow devices",
+    "asking": "Windows is asking …",
+    "opening": "One moment, devices are being allowed …",
+    "refused": "That did not work, devices are not allowed yet. Somebody with administrator rights has to agree."
+  },
   "join": {
     "locked": "Only people who are signed in can connect new devices here. Connected devices keep recording times.",
     "heading": "Connect a phone or tablet",
     "failed": "The code could not be loaded. Trying again …",
     "noNetwork": "No network found. Please connect this computer to the Wi-Fi or a network cable.",
     "qrLabel": "QR code for connecting a device",
-    "blocked": "Windows does not let phones and tablets reach RunnersDesk yet. To allow it, Windows asks once for an administrator.",
-    "allow": "Allow devices",
-    "asking": "Windows is asking …",
-    "refused": "That did not work, devices are not allowed yet. Somebody with administrator rights has to agree.",
     "scan": "Scan with the camera of the device and open the link.",
     "byHand": "Or by hand in the browser of the device:",
     "code": "Code: {code}",

@@ -25,8 +25,8 @@ internal static class Dialogs
 
     /// <summary>Says why RunnersDesk could not start and offers what helps.</summary>
     /// <param name="failure">What happened.</param>
-    /// <param name="dataDirectory">The data directory, which also has the log.</param>
-    public static void ShowFailure(Exception failure, string dataDirectory)
+    /// <param name="dataDirectory">The data directory, which also has the log; null if there is none.</param>
+    public static void ShowFailure(Exception failure, string? dataDirectory)
     {
         StartFailedException? known = failure as StartFailedException;
         if (known is { Reason: StartFailure.OtherData, Port: { } port })
@@ -45,10 +45,12 @@ internal static class Dialogs
             StartFailure.PortInUse => Text.Get("PortInUse", known.Port!),
             StartFailure.PortForbidden => Text.Get("PortForbidden", known.Port!),
             StartFailure.NewerDatabase => Text.Get("NewerDatabase"),
+            _ when failure is IOException or UnauthorizedAccessException => Text.Get("CannotSave", failure.Message),
             _ => Text.Get("UnknownFailure", failure.Message),
         };
+        TaskDialogButton close = new(Text.Get("Close"));
         TaskDialogButton log = new(Text.Get("OpenLog"));
-        if (Show("FailureHeading", text, TaskDialogIcon.Error, new(Text.Get("Close")), log) == log)
+        if (Show("FailureHeading", text, TaskDialogIcon.Error, dataDirectory is null ? [close] : [close, log]) == log && dataDirectory is not null)
         {
             string logs = Path.Combine(dataDirectory, "logs");
             Shell.Open(Directory.Exists(logs) ? logs : dataDirectory);

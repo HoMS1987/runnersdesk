@@ -27,6 +27,7 @@
   <data name="PortInUse" xml:space="preserve"><value>Port {0} is in use. Another program already uses it.</value></data>
   <data name="PortForbidden" xml:space="preserve"><value>Windows does not let programs use port {0}.</value></data>
   <data name="NewerDatabase" xml:space="preserve"><value>These data belong to a newer version of RunnersDesk. Please start that version.</value></data>
+  <data name="CannotSave" xml:space="preserve"><value>RunnersDesk cannot save its data. Perhaps the folder or the USB drive is write-protected. Reason: {0}</value></data>
   <data name="UnknownFailure" xml:space="preserve"><value>Reason: {0}</value></data>
   <data name="OtherDataHeading" xml:space="preserve"><value>RunnersDesk is already running with other data</value></data>
   <data name="OtherDataText" xml:space="preserve"><value>Another RunnersDesk is open on this computer, for example from a USB drive. Please quit it before you start this one.</value></data>

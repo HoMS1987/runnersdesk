@@ -122,10 +122,10 @@ describe('JoinCode', () => {
 
   // A code nobody can use would look like a mistake of the phone.
   it('offers to let devices in instead of a code while Windows keeps them out', async () => {
-    let isBlocked = true
+    let network: () => Promise<Response> = () => json({ ...view, isBlocked: true })
     let answer: (response: Response) => void = () => {}
     const { wrapper, fetch } = await open(local, vi.fn((url, init) =>
-      url === '/api/network-access' && init?.method === 'POST' ? new Promise<Response>((resolve) => (answer = resolve)) : json({ ...view, isBlocked })))
+      url === '/api/network-access' && init?.method === 'POST' ? new Promise<Response>((resolve) => (answer = resolve)) : network()))
     expect(wrapper.find('svg').exists()).toBe(false)
     expect(wrapper.text()).toContain('Windows lässt Handys und Tablets noch nicht')
 
@@ -139,10 +139,34 @@ describe('JoinCode', () => {
 
     await wrapper.get('button').trigger('click')
     expect(wrapper.find('[role="alert"]').exists()).toBe(false)
-    isBlocked = false
+    // The server changes over to the network: first it still says the old thing, then it is away for some seconds.
     answer(new Response(null, { status: 204 }))
     await flushPromises()
+    network = () => Promise.reject(new TypeError('Failed to fetch'))
+    window.dispatchEvent(new Event('focus'))
+    await vi.advanceTimersByTimeAsync(5000)
+    expect(wrapper.find('[role="alert"]').exists()).toBe(false)
+    expect(wrapper.get('button').attributes('disabled')).toBeDefined()
+    expect(wrapper.get('button').text()).toContain('Einen Moment')
+
+    network = () => json({ ...view, isBlocked: false })
+    await vi.advanceTimersByTimeAsync(1000)
     expect(wrapper.get('svg path').attributes('d')).toBe(pathOf('http://192.0.2.10:5080/t/#c=K7QF2M9XPT'))
     expect(fetch.mock.calls.filter(([url]) => url === '/api/network-access')).toHaveLength(2)
+  })
+
+  it('says so if the server does not come back, and stops asking when the page is gone', async () => {
+    const { wrapper, fetch } = await open(local, vi.fn((url) => (url === '/api/network-access' ? Promise.resolve(new Response(null, { status: 204 })) : json({ ...view, isBlocked: true }))))
+
+    await wrapper.get('button').trigger('click')
+    await vi.advanceTimersByTimeAsync(31_000)
+    expect(wrapper.get('[role="alert"]').text()).toContain('noch nicht zugelassen')
+
+    await wrapper.get('button').trigger('click')
+    await flushPromises()
+    wrapper.unmount()
+    const calls = fetch.mock.calls.length
+    await vi.advanceTimersByTimeAsync(31_000)
+    expect(fetch).toHaveBeenCalledTimes(calls)
   })
 })

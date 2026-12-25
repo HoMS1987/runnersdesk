@@ -215,16 +215,19 @@
     "retrying": "Keine Verbindung zum Server. Neuer Versuch läuft …",
     "settingsError": "Fehler in den Einstellungen: {message}"
   },
+  "allow": {
+    "blocked": "Windows lässt Handys und Tablets noch nicht zu RunnersDesk durch. Zum Zulassen fragt Windows einmal nach einem Administrator.",
+    "allow": "Geräte zulassen",
+    "asking": "Windows fragt gerade …",
+    "opening": "Einen Moment, Geräte werden zugelassen …",
+    "refused": "Das hat nicht geklappt, Geräte sind noch nicht zugelassen. Jemand mit Administratorrechten muss zustimmen."
+  },
   "join": {
     "locked": "Neue Geräte verbindet hier nur, wer angemeldet ist. Verbundene Geräte nehmen weiter Zeiten.",
     "heading": "Handy oder Tablet verbinden",
     "failed": "Der Code konnte nicht geladen werden. Neuer Versuch läuft …",
     "noNetwork": "Kein Netzwerk gefunden. Bitte diesen Computer mit dem WLAN oder einem Netzwerkkabel verbinden.",
     "qrLabel": "QR-Code zum Verbinden eines Geräts",
-    "blocked": "Windows lässt Handys und Tablets noch nicht zu RunnersDesk durch. Zum Zulassen fragt Windows einmal nach einem Administrator.",
-    "allow": "Geräte zulassen",
-    "asking": "Windows fragt gerade …",
-    "refused": "Das hat nicht geklappt, Geräte sind noch nicht zugelassen. Jemand mit Administratorrechten muss zustimmen.",
     "scan": "Mit der Kamera des Geräts scannen und den Link öffnen.",
     "byHand": "Oder von Hand im Browser des Geräts:",
     "code": "Code: {code}",

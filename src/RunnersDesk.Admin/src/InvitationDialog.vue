@@ -2,6 +2,7 @@
 /** Shows the link with which a person chooses a password, once: the server does not keep it. */
 import { computed, nextTick, ref, useTemplateRef } from 'vue'
 import { useI18n } from 'vue-i18n'
+import AllowDevices from './AllowDevices.vue'
 import NetworkChoice from './NetworkChoice.vue'
 import QrCode from './QrCode.vue'
 import { useServerAddress, type PageAddress, type ServerAddresses } from './serverAddress'
@@ -38,7 +39,12 @@ async function open(name: string, secret: string): Promise<void> {
   searching.value = openedLocally
   await nextTick()
   dialog.value?.showModal()
-  if (!openedLocally) return
+  if (openedLocally) await search()
+}
+defineExpose({ open })
+
+/** Asks under which address other devices reach this computer. */
+async function search(): Promise<void> {
   try {
     const response = await fetch('/api/timing/join-code')
     network.value = response.ok ? ((await response.json()) as ServerAddresses) : null
@@ -48,7 +54,6 @@ async function open(name: string, secret: string): Promise<void> {
   }
   searching.value = false
 }
-defineExpose({ open })
 
 /** Copies the link. Over plain HTTP the clipboard is missing, so the older way through the selection follows. */
 async function copy(): Promise<void> {
@@ -67,7 +72,9 @@ async function copy(): Promise<void> {
     <template v-if="invitation">
       <h2 id="link-title">{{ t('link.title', { name: invitation.name }) }}</h2>
       <p>{{ t('link.lead', { name: invitation.name }) }}</p>
-      <template v-if="link">
+      <!-- The link leads to this computer, where nobody else gets in yet. -->
+      <AllowDevices v-if="openedLocally && network?.isBlocked" @allowed="search" />
+      <template v-else-if="link">
         <QrCode :text="link" :label="t('link.qrLabel')" />
         <NetworkChoice v-if="openedLocally" v-model="selected" :addresses="network?.addresses ?? []" />
         <div class="copy">

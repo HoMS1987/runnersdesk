@@ -237,6 +237,25 @@ describe('UsersPage', () => {
     expect(dialogOf(page, 'link-title').get('[role="alert"]').text()).toContain('fehlt ein Netzwerk')
   })
 
+  // The link would lead to this computer, where no other device gets in yet.
+  it('offers to let devices in instead of a link while Windows keeps them out', async () => {
+    let blocked = true
+    network = () => json({ code: 'K7QF2M9XPT', port: 5080, addresses: [{ network: 'WLAN', address: '192.0.2.10' }], isBlocked: blocked })
+    reply = () => json({ id: 'k', secret: 'geheim' })
+    const page = await open()
+    await click(page, 'Kim bearbeiten')
+    await click(page, 'Neuer Link für das Passwort')
+    expect(dialogOf(page, 'link-title').find('input').exists()).toBe(false)
+    expect(dialogOf(page, 'link-title').text()).toContain('Windows lässt Handys und Tablets noch nicht')
+
+    blocked = false
+    reply = () => new Response(null, { status: 204 })
+    await click(page, 'Geräte zulassen')
+
+    expect(sent.at(-1)).toEqual(['POST', '/api/network-access'])
+    expect((dialogOf(page, 'link-title').get('input').element as HTMLInputElement).value).toBe('http://192.0.2.10:5080/invite#geheim')
+  })
+
   it('removes a user only after asking', async () => {
     const page = await open()
     await click(page, 'Kim bearbeiten')

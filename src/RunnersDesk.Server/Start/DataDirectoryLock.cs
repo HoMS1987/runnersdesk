@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Globalization;
 
 namespace RunnersDesk.Server.Start;
@@ -13,7 +14,17 @@ public sealed class DataDirectoryLock : IDisposable
     private const string LockFile = "runnersdesk.lock";
     private const string PortFile = "runnersdesk.port";
 
+    /// <summary>
+    /// What the operating system says when another program holds a file: ERROR_SHARING_VIOLATION and ERROR_LOCK_VIOLATION of Windows,
+    /// EWOULDBLOCK of Linux and of macOS. Everything else, such as a write-protected disk, is no sign of another program.
+    /// </summary>
+    private static readonly int[] HeldByAnother = [unchecked((int)0x80070020), unchecked((int)0x80070021), 11, 35];
+
+    /// <summary>How long to wait between two attempts to take the directory.</summary>
+    private static readonly TimeSpan Pause = TimeSpan.FromMilliseconds(200);
+
     private readonly FileStream _file;
+    private bool _isDisposed;
 
     private DataDirectoryLock(string directory, FileStream file)
     {
@@ -35,8 +46,7 @@ public sealed class DataDirectoryLock : IDisposable
         {
             file = new(Path.Combine(directory, LockFile), FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None);
         }
-        // Not for its subclasses, such as a missing directory: those are no sign of another program.
-        catch (IOException e) when (e.GetType() == typeof(IOException))
+        catch (IOException e) when (HeldByAnother.Contains(e.HResult))
         {
             return null;
         }
@@ -44,6 +54,29 @@ public sealed class DataDirectoryLock : IDisposable
         // Left behind by a program that crashed; until this one listens nobody may be sent to the old port.
         File.Delete(Path.Combine(directory, PortFile));
         return new(directory, file);
+    }
+
+    /// <summary>Waits for a RunnersDesk that is just closing. If it is just starting instead, there is nothing to wait for.</summary>
+    /// <param name="directory">The data directory; it has to exist.</param>
+    /// <param name="patience">How long to wait.</param>
+    /// <returns>Null if the other one keeps it.</returns>
+    public static DataDirectoryLock? WaitFor(string directory, TimeSpan patience)
+    {
+        long start = Stopwatch.GetTimestamp();
+        while (true)
+        {
+            if (TryTake(directory) is { } taken)
+            {
+                return taken;
+            }
+
+            if (FindPort(directory) is not null || Stopwatch.GetElapsedTime(start) >= patience)
+            {
+                return null;
+            }
+
+            Thread.Sleep(Pause);
+        }
     }
 
     /// <summary>The port of the RunnersDesk that uses a data directory.</summary>
@@ -67,10 +100,9 @@ public sealed class DataDirectoryLock : IDisposable
     public void Announce(int port) =>
         File.WriteAllText(Path.Combine(Directory, PortFile), port.ToString(CultureInfo.InvariantCulture));
 
-    /// <summary>Gives the data directory back.</summary>
-    public void Dispose()
+    /// <summary>Tells others that this program does not answer any more, although it still uses the data directory.</summary>
+    public void Withdraw()
     {
-        // The lock file stays: deleting it could take it away from somebody who has just opened it.
         try
         {
             File.Delete(Path.Combine(Directory, PortFile));
@@ -79,7 +111,20 @@ public sealed class DataDirectoryLock : IDisposable
         {
             // Somebody reads it right now. The next start deletes it.
         }
+    }
 
+    /// <summary>Gives the data directory back.</summary>
+    public void Dispose()
+    {
+        // A second time the directory may belong to another program, which needs its file with the port.
+        if (_isDisposed)
+        {
+            return;
+        }
+
+        _isDisposed = true;
+        Withdraw();
+        // The lock file stays: deleting it could take it away from somebody who has just opened it.
         _file.Dispose();
     }
 }

@@ -79,8 +79,28 @@ public static class TimingEndpoints
     /// <summary>Largest upload of a device. It sends at most 100 times or log entries at once, which stay far below.</summary>
     public const int MaxUploadBytes = 1024 * 1024;
 
+    /// <summary>Address of the hub with the news for the pages.</summary>
+    private const string HubPath = "/hubs/timing";
+
     /// <summary>Origin of the Android app: Capacitor serves the bundled page from http://localhost (ADR 0018).</summary>
     private const string AppOrigin = "http://localhost";
+
+    /// <summary>Refuses connections for news once the server stops.</summary>
+    /// <remarks>
+    /// Stopping closes these connections, and an open page connects again within milliseconds. The server would then wait 30 seconds
+    /// for a connection that never ends by itself.
+    /// </remarks>
+    /// <param name="app">The application.</param>
+    internal static void UseNoNewsWhileStopping(this WebApplication app) => app.Use((context, next) =>
+    {
+        if (!app.Lifetime.ApplicationStopping.IsCancellationRequested || !context.Request.Path.StartsWithSegments(HubPath))
+        {
+            return next(context);
+        }
+
+        context.Response.StatusCode = StatusCodes.Status503ServiceUnavailable;
+        return Task.CompletedTask;
+    });
 
     /// <summary>Registers the clock, the event store and SignalR. The database comes from DatabaseSetup.</summary>
     /// <param name="builder">The application builder.</param>
@@ -230,6 +250,6 @@ public static class TimingEndpoints
         }).RequireCors(AppCorsPolicy).RequireDeviceAccess().WithMetadata(new RequestSizeLimitAttribute(MaxUploadBytes));
 
         // Spec 6.4: server to client news only; the hub has no methods a client could call.
-        app.MapHub<TimingHub>("/hubs/timing").AllowKnownBrowsers();
+        app.MapHub<TimingHub>(HubPath).AllowKnownBrowsers();
     }
 }

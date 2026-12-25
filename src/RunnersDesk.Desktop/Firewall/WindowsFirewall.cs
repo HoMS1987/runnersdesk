@@ -22,9 +22,6 @@ internal static class WindowsFirewall
     private const int AllProfiles = int.MaxValue;
     private static readonly int[] Profiles = [1, 2, 4];
 
-    /// <summary>Error of Windows when somebody answers the question for an administrator with no.</summary>
-    private const int Cancelled = 1223;
-
     private static string Program => Environment.ProcessPath!;
 
     /// <summary>Whether devices can reach RunnersDesk. If the firewall cannot be asked, the answer is yes: then it is probably another one.</summary>
@@ -33,11 +30,10 @@ internal static class WindowsFirewall
         try
         {
             dynamic policy = Open();
-            int current = policy.CurrentProfileTypes;
             int guarded = 0;
             foreach (int profile in Profiles)
             {
-                if ((current & profile) != 0 && (bool)policy.FirewallEnabled[profile])
+                if ((bool)policy.FirewallEnabled[profile])
                 {
                     guarded |= profile;
                 }
@@ -75,8 +71,9 @@ internal static class WindowsFirewall
             await helper.WaitForExitAsync().ConfigureAwait(false);
             return helper.ExitCode == 0;
         }
-        catch (Win32Exception e) when (e.NativeErrorCode == Cancelled)
+        catch (Win32Exception)
         {
+            // Somebody said no, or the rules of an organisation do not even let Windows ask.
             return false;
         }
     }

@@ -27,7 +27,7 @@ internal static class ServerApplication
         }
         catch
         {
-            // Twice does no harm: with a finished application its services have done it already.
+            // Twice does no harm, also if the directory belongs to somebody else by then: with a finished application its services have done it already.
             data?.Dispose();
             throw;
         }
@@ -91,6 +91,8 @@ internal static class ServerApplication
         if (app.Services.GetService<DataDirectoryLock>() is { } taken)
         {
             app.Lifetime.ApplicationStarted.Register(() => taken.Announce(port));
+            // Whoever starts RunnersDesk from now on must not be sent to a server that answers no more.
+            app.Lifetime.ApplicationStopping.Register(taken.Withdraw);
         }
 
         // Kept to show a broken settings file in /api/status while the server keeps running on the last valid values (ADR 0024).
@@ -131,6 +133,7 @@ internal static class ServerApplication
             new { Product, Version = version, SettingsError = visitor.IsKnown ? settings.LastError : null })
             .RequireCors(TimingEndpoints.AppCorsPolicy).AllowEveryone();
 
+        app.UseNoNewsWhileStopping();
         // Applies the CORS policies the endpoints ask for; only those the phones use have one (ADR 0018).
         app.UseCors();
         app.UseAccessRules();

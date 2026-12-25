@@ -12,20 +12,21 @@ internal static class FirewallDecision
 {
     /// <summary>Whether devices get through, so that Windows has no reason to ask.</summary>
     /// <param name="program">Path of the program.</param>
-    /// <param name="activeProfiles">The kinds of networks this computer is in and whose firewall is switched on, as bits.</param>
+    /// <param name="guardedProfiles">The kinds of networks whose firewall is switched on, as bits. Not only those this computer is in: at the
+    /// finish line it may be in another one than at the start.</param>
     /// <param name="rules">The rules that are switched on.</param>
-    public static bool LetsIn(string program, int activeProfiles, IEnumerable<FirewallRule> rules)
+    public static bool LetsIn(string program, int guardedProfiles, IEnumerable<FirewallRule> rules)
     {
         List<FirewallRule> own = rules.Where(r => r.CoversTcp && IsFor(r, program)).ToList();
         // One blocking rule beats all others.
-        if (own.Any(r => !r.Allows && (r.Profiles & activeProfiles) != 0))
+        if (own.Any(r => !r.Allows && (r.Profiles & guardedProfiles) != 0))
         {
             return false;
         }
 
         // Several rules can share the kinds of networks between them.
         int covered = own.Where(r => r.Allows).Aggregate(0, (bits, r) => bits | r.Profiles);
-        return (activeProfiles & ~covered) == 0;
+        return (guardedProfiles & ~covered) == 0;
     }
 
     /// <summary>Whether a rule names exactly this program.</summary>

@@ -3,7 +3,8 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Net.NetworkInformation;
 using System.Net.Sockets;
-using RunnersDesk.Server.SignIn;
+using Microsoft.AspNetCore.SignalR.Client;
+using RunnersDesk.Server.Backup;
 using RunnersDesk.Server.Start;
 using RunnersDesk.Server.Tests.SignIn;
 
@@ -156,6 +157,62 @@ public sealed class RunnersDeskServerTests : IDisposable
         response.StatusCode.Should().Be(HttpStatusCode.Accepted);
         await server.Stopped.WaitAsync(TimeSpan.FromSeconds(10), Token);
         (await ReachesAsync(IPAddress.Loopback)).Should().BeFalse();
+    }
+
+    /// <summary>An open page connects again as soon as the server closes its connection, and must not keep it from ending.</summary>
+    [Fact]
+    public async Task Stop_WithAnOpenPage_TakesNoTime()
+    {
+        await using RunnersDeskServer server = await StartAsync(Open());
+        await using HubConnection page = new HubConnectionBuilder().WithUrl(new Uri(server.Address, "hubs/timing"))
+            .WithAutomaticReconnect(Enumerable.Repeat(TimeSpan.Zero, 1000).ToArray()).Build();
+        await page.StartAsync(Token);
+
+        await server.StopAsync(Token).WaitAsync(TimeSpan.FromSeconds(10), Token);
+    }
+
+    /// <summary>Whoever starts RunnersDesk again right away would otherwise land on a page that does not answer.</summary>
+    [Fact]
+    public async Task Stop_WhileARequestIsRunning_WithdrawsThePort()
+    {
+        await using RunnersDeskServer server = await StartAsync(Open());
+        using TcpClient slow = new();
+        await slow.ConnectAsync(IPAddress.Loopback, _port, Token);
+        await slow.GetStream().WriteAsync("POST /api/session HTTP/1.1\r\nHost: localhost\r\nContent-Type: application/json\r\nContent-Length: 100\r\n\r\n{"u8.ToArray(), Token);
+        await Task.Delay(300, Token);
+
+        Task stopping = server.StopAsync(Token);
+
+        await WaitUntilAsync(() => Task.FromResult(DataDirectoryLock.FindPort(_directory) is null));
+        stopping.IsCompleted.Should().BeFalse();
+        DataDirectoryLock.TryTake(_directory).Should().BeNull();
+        slow.Close();
+        await stopping;
+    }
+
+    /// <summary>The question of Windows can stay open for minutes, for example behind another window.</summary>
+    [Fact]
+    public async Task UnansweredQuestion_KeepsNobodyFromRestoringAndEnding()
+    {
+        TaskCompletionSource asked = new();
+        using NetworkAccess network = new(isOpen: false, () =>
+        {
+            asked.SetResult();
+            return new TaskCompletionSource<bool>().Task;
+        });
+        await using RunnersDeskServer server = await StartAsync(network);
+        _client.BaseAddress = server.Address;
+        await _client.SetUpClubAsync();
+        (await _client.PostAsync("/api/backups", null, Token)).EnsureSuccessStatusCode();
+        BackupOverview backups = (await _client.GetFromJsonAsync<BackupOverview>("/api/backups", Token))!;
+
+        Task<HttpStatusCode> asking = AskAsync(server);
+        await asked.Task.WaitAsync(TimeSpan.FromSeconds(10), Token);
+        using HttpResponseMessage restored = await _client.PostAsJsonAsync("/api/backups/restore", new { backups.Backups[0].Name }, Token);
+
+        restored.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        await server.StopAsync(Token).WaitAsync(TimeSpan.FromSeconds(10), Token);
+        (await asking).Should().Be(HttpStatusCode.ServiceUnavailable);
     }
 
     [Fact]
