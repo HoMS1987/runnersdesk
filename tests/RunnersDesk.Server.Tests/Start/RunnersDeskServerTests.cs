@@ -55,12 +55,14 @@ public sealed class RunnersDeskServerTests : IDisposable
     {
         using TcpListener other = new(IPAddress.Any, _port);
         other.Start();
-        // Hangs up on whoever asks, so that nobody waits for an answer that never comes.
+        // A web server like RunnersDesk, but not RunnersDesk.
         _ = Task.Run(async () =>
         {
             while (true)
             {
-                (await other.AcceptTcpClientAsync(Token)).Dispose();
+                using TcpClient client = await other.AcceptTcpClientAsync(Token);
+                _ = await client.GetStream().ReadAsync(new byte[1024], Token);
+                await client.GetStream().WriteAsync("HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: 19\r\n\r\n{\"product\":\"Other\"}"u8.ToArray(), Token);
             }
         }, Token);
 

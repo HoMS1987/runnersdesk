@@ -6,6 +6,7 @@ using Microsoft.EntityFrameworkCore.Migrations;
 using Microsoft.Extensions.DependencyInjection;
 using RunnersDesk.Server.Backup;
 using RunnersDesk.Server.Data;
+using RunnersDesk.Server.Start;
 
 namespace RunnersDesk.Server.Tests.Data;
 
@@ -34,7 +35,8 @@ public sealed class DatabaseUpdateTests : IDisposable
 
         Action start = Start;
 
-        start.Should().Throw<InvalidOperationException>().WithMessage("*newer version*29991231000000_FromTheFuture*");
+        start.Should().Throw<StartFailedException>().WithMessage("*newer version*29991231000000_FromTheFuture*")
+            .Which.Reason.Should().Be(StartFailure.NewerDatabase, "the program for Windows chooses its message by it");
         (await File.ReadAllBytesAsync(DatabaseFile, Token)).Should().Equal(before);
         IEnumerable<string> logs = Directory.GetFiles(Path.Combine(_directory, "logs")).Select(File.ReadAllText);
         string.Concat(logs).Should().Contain("29991231000000_FromTheFuture");
