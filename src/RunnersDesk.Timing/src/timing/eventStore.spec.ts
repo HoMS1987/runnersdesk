@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import { openEventStore } from './eventStore'
-import { parseBackupLines, toBackupLine, type EventBackup } from './eventBackup'
+import { parseBackupLines, toBackupLine, type BackedUpEvent, type EventBackup } from './eventBackup'
 import type { TimingEventDto } from './contract'
 
 /** Each test opens its own database, so tests never see each other's data. */
@@ -214,13 +214,16 @@ describe('eventStore', () => {
   // The number is taken at this server; at the other one the held times still have theirs.
   it('leaves the numbers of held times alone', async () => {
     const store = await openEventStore(uniqueName())
+    const here = await store.record(tap())
+    await store.noteServer({ id: 'laptop', restore: 'r1' })
+    await store.leaveServer()
+    // Later than the one that gets a new number, so it would move along.
     const waiting = await store.record(tap())
     await store.noteServer({ id: 'other', restore: 'x1' })
     await store.leaveServer()
-    const here = await store.record(tap())
     await store.noteServer({ id: 'laptop', restore: 'r1' })
     await store.renumber([here.id], 9)
-    expect((await store.held()).taps.map((e) => [e.id, e.seq])).toEqual([[waiting.id, 1]])
+    expect((await store.held()).taps.map((e) => [e.id, e.seq])).toEqual([[waiting.id, 2]])
     expect((await store.pending(10)).map((e) => [e.id, e.seq])).toEqual([[here.id, 9]])
     store.close()
   })
@@ -247,7 +250,7 @@ describe('eventStore', () => {
 })
 
 /** Backup that keeps its lines in memory instead of a file, in the same line format as the file. */
-function memoryBackup(initial: TimingEventDto[] = []): EventBackup & { events: TimingEventDto[] } {
+function memoryBackup(initial: BackedUpEvent[] = []): EventBackup & { events: BackedUpEvent[] } {
   const events = [...initial]
   return {
     events,
@@ -522,9 +525,13 @@ describe('eventStore with a backup (Android app)', () => {
     const c = await first.record(tap())
     await first.noteServer({ id: 'other', restore: 'x1' })
     await vi.waitFor(async () => expect(await old.readAll()).toHaveLength(5))
+    const before = [...old.events]
+    // What somebody decided is known afterwards as well.
+    await first.takeOverHeld()
+    await vi.waitFor(() => expect(old.events.slice(5).map((e) => [e.id, e.server])).toEqual([a, b, c].map((e) => [e.id, 'other'])))
     first.close()
 
-    const restored = await openEventStore(uniqueName(), { backup: memoryBackup(old.events) })
+    const restored = await openEventStore(uniqueName(), { backup: memoryBackup(before) })
     await restored.noteServer({ id: 'other', restore: 'x1' })
     expect(await restored.pending(10)).toEqual([])
     expect(ids((await restored.held()).taps)).toEqual([a.id, b.id, c.id])
