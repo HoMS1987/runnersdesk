@@ -117,6 +117,8 @@ public static class TimingEndpoints
         builder.Services.AddScoped<EventStore>();
         builder.Services.AddScoped<DeviceAccessStore>();
         builder.Services.AddSingleton<ActiveDevices>();
+        // Where make-packages.sh and make-context.sh put it, next to the program.
+        builder.Services.AddSingleton(new AndroidAppFile(Path.Combine(builder.Environment.ContentRootPath, "android", "RunnersDesk.apk")));
         // SignalR only pushes news to the admin interface (ADR 0029); it never carries times or events.
         builder.Services.AddSignalR();
         // The Android app is a page from another origin, so the WebView needs the server's consent (ADR 0018).

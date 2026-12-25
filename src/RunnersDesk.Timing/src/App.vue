@@ -6,13 +6,15 @@
  * Lifecycle (Spec 6.2, 6.5, 6.6): this component owns the event store, time base, sender and clock
  * sampler. It never shows a time as sent before the store says `confirmed`, and it never reloads the page.
  */
-import { computed, onMounted, onUnmounted, ref, shallowRef, useTemplateRef } from 'vue'
+import { computed, onMounted, onUnmounted, ref, shallowRef, useTemplateRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import AboutDialog from './AboutDialog.vue'
 import AppIcon from './AppIcon.vue'
 import { offsetSeconds } from './i18n'
 import JoinForm from './JoinForm.vue'
+import StartChoice from './StartChoice.vue'
 import { createAccess, readJoinCode, type Access, type AccessState } from './timing/access'
+import { hasAndroidApp } from './timing/androidApp'
 import { buildAppLink, isAppMissing, listenForAppLinks, loadKey, loadOrder, readAppLink, removeOrder, saveKey, saveOrder, type JoinOrder } from './timing/appLink'
 import { createClockSampler, createTimeBase, monoNow, type ClockOffset, type ClockSampler, type TimeBase } from './timing/clock'
 import { openEventStore, type EventStatus, type EventStore, type HeldTaps, type NewEvent } from './timing/eventStore'
@@ -241,10 +243,19 @@ const usedCode = ref<string | null>(null)
 const ownDeviceId = ref<string | null>(null)
 /** True after the button found no app on this phone. */
 const appMissing = ref(false)
+/** True once the server said that it has the Android app to install. */
+const canInstallApp = ref(false)
+/** The choice between browser and app. */
+const choice = useTemplateRef('choice')
+/** True where the app is an option at all: in a browser on Android. */
+const onAndroid = !nativeApp && detectDeviceKind(navigator) === 'Android'
+/** The app would know nothing of times that wait here, and Android soon stops a page in the background. */
+const timesWait = computed(() => waitingTaps.value > 0 || !!held.value?.ask)
+// Then somebody is in the middle of taking times, for example after a reload without a connection.
+watch(timesWait, (wait) => wait && choice.value?.close())
 /** Address of the button that opens the Android app, or null where it is of no use. */
 const appLink = computed(() => {
-  if (nativeApp || appMissing.value || !usedCode.value || !ownDeviceId.value || accessRefused.value) return null
-  if (detectDeviceKind(navigator) !== 'Android') return null
+  if (!onAndroid || !usedCode.value || !ownDeviceId.value || accessRefused.value) return null
   return buildAppLink(
     { server: window.location.origin, code: usedCode.value, sameDeviceAs: ownDeviceId.value },
     window.location.origin + window.location.pathname,
@@ -365,6 +376,8 @@ function onAccessChange(): void {
   const before = accessState.value
   accessState.value = access?.state ?? 'unknown'
   log.add('access.state', accessState.value)
+  // The form for the right code is on the page below the choice.
+  if (accessState.value === 'wrongCode') choice.value?.close()
   // The code has done its job or never will. Removed, so that neither a bookmark nor a reload uses it again.
   if (accessState.value === 'ok' || accessState.value === 'wrongCode') {
     if (nativeApp) setOrder(null)
@@ -390,11 +403,25 @@ function clearHash(): void {
   history.replaceState(history.state, '', window.location.pathname + window.location.search)
 }
 
+/**
+ * Lets the helper choose between browser and app, if the QR code has opened this page. Only at the start and not when the code comes
+ * into a page that is in use: somebody could be about to take a time.
+ */
+function offerChoice(): void {
+  if (onAndroid && readJoinCode(window.location.hash)) void choice.value?.open('choice')
+}
+
+/** Asks the server for the app, where it is of use. */
+async function lookForApp(): Promise<void> {
+  if (onAndroid) canInstallApp.value = await hasAndroidApp()
+}
+
 /** Joins with the code from the address, if there is one. Also runs when the QR code opens the page that is already open. */
 function joinFromAddress(): void {
   if (isAppMissing(window.location.hash)) {
     appMissing.value = true
     clearHash()
+    if (canInstallApp.value && !timesWait.value) void choice.value?.open('install')
   }
   const code = readJoinCode(window.location.hash)
   if (code) joinInBrowser(code)
@@ -405,6 +432,7 @@ function joinInBrowser(code: string): void {
   usedCode.value = code
   // The app may have been installed since.
   appMissing.value = false
+  void lookForApp()
   void leaveServer()
   access?.join(code)
 }
@@ -714,6 +742,8 @@ onMounted(async () => {
     )
   }
   window.addEventListener('beforeunload', onBeforeUnload)
+  // At once, so that it does not come up under a finger later.
+  offerChoice()
   await openStore()
 })
 
@@ -837,18 +867,17 @@ onUnmounted(() => {
       @join="joinByHand"
     />
 
-    <!-- Browser on Android only: the QR code always opens the browser first. -->
-    <aside v-if="appLink" class="hint">
-      <!-- Android soon stops a page in the background, so its times should be on their way before the helper leaves it. The app
-           has a storage of its own and knows nothing of them. -->
-      <p v-if="waitingTaps > 0 || held?.ask">{{ t('openApp.waiting') }}</p>
+    <!-- Browser on Android only: the QR code always opens the browser first. For whoever has chosen the browser and changes their mind. -->
+    <aside v-if="appLink || appMissing" class="hint">
+      <p v-if="timesWait">{{ t('openApp.waiting') }}</p>
       <template v-else>
-        <p>{{ t('openApp.text') }}</p>
-        <a class="open-app" :href="appLink">{{ t('openApp.button') }}</a>
+        <p v-if="appMissing" role="status">{{ t('openApp.missing') }}</p>
+        <template v-else>
+          <p>{{ t('openApp.text') }}</p>
+          <a class="open-app" :href="appLink!">{{ t('openApp.button') }}</a>
+        </template>
+        <button v-if="canInstallApp" type="button" class="install-app" @click="choice?.open('install')">{{ t('choice.install') }}</button>
       </template>
-    </aside>
-    <aside v-else-if="appMissing" class="hint">
-      <p role="status">{{ t('openApp.missing') }}</p>
     </aside>
 
     <!-- Android app only. Below the button like the hint after it; times are stored with or without the permission. -->
@@ -895,6 +924,7 @@ onUnmounted(() => {
       <p v-if="logCopied" role="status">{{ t(`log.${logCopied}`) }}</p>
     </section>
 
+    <StartChoice v-if="onAndroid" ref="choice" :app-link="appLink" :can-install="canInstallApp" :app-missing="appMissing" />
     <AboutDialog ref="about" :server-base="serverBase" />
   </main>
 </template>

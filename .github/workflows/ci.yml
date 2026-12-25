@@ -268,8 +268,8 @@ jobs:
 
   package:
     # Portable server packages for Windows and Linux, built on every run so a broken package shows up in the pull
-    # request and not only on release day (ADR 0034).
-    needs: reuse
+    # request and not only on release day (ADR 0034). They bring the Android app along (ADR 0018), so they wait for it.
+    needs: [reuse, sign]
     if: needs.reuse.outputs.run-id == ''
     runs-on: ubuntu-latest
     steps:
@@ -303,11 +303,23 @@ jobs:
           bash build/release/source-ref.sh > "$RUNNER_TEMP/source-ref.txt"
           cat "$RUNNER_TEMP/source-ref.txt" >> "$GITHUB_ENV"
 
+      - uses: actions/download-artifact@v8
+        with:
+          name: runnersdesk-timing-apk
+          path: apk
+
+      - name: Choose the Android app for the packages
+        # Without the signing key, for example in a fork, there is only a debug build. The release job refuses that one.
+        run: |
+          apk=apk/runnersdesk-timing.apk
+          [ -f "$apk" ] || apk=apk/runnersdesk-timing-debug.apk
+          echo "APK=$apk" >> "$GITHUB_ENV"
+
       - name: Build packages
         run: |
           npm ci --prefix src/RunnersDesk.Admin
           npm ci --prefix src/RunnersDesk.Timing
-          bash build/package/make-packages.sh dist
+          bash build/package/make-packages.sh dist "$APK"
 
       - uses: actions/upload-artifact@v7
         with:
@@ -320,7 +332,7 @@ jobs:
         # Only built here; the release job builds it for both architectures from the same files and pushes it (ADR 0039).
         run: |
           version="$(dotnet msbuild src/RunnersDesk.Server -getProperty:Version)"
-          bash build/container/make-context.sh container
+          bash build/container/make-context.sh container "$APK"
           docker build --tag runnersdesk:test container
           docker image inspect -f 'Image size: {{.Size}} bytes' runnersdesk:test
           bash build/container/test-image.sh runnersdesk:test "$version"
@@ -464,6 +476,10 @@ jobs:
           done
           # Only the APK signed with the permanent key is released, never a debug build.
           test -f apk/runnersdesk-timing.apk || { echo "::error::The signed APK is missing; are the signing secrets set?"; exit 1; }
+          # The server must hand out exactly this one; another signature could not be installed over it.
+          tar -xzOf "dist/RunnersDesk-$VERSION-linux-x64.tar.gz" "RunnersDesk-$VERSION-linux-x64/app/android/RunnersDesk.apk" \
+            | cmp - apk/runnersdesk-timing.apk || { echo "::error::The package holds another Android app."; exit 1; }
+          cmp container/app/android/RunnersDesk.apk apk/runnersdesk-timing.apk || { echo "::error::The container holds another Android app."; exit 1; }
           cp apk/runnersdesk-timing.apk "dist/RunnersDesk-$VERSION.apk"
           bash build/release/release-notes.sh "$VERSION" notes.md > notes.log
           cat notes.log
@@ -488,7 +504,7 @@ jobs:
           echo "status: $status"
           failed=""
           [ "$(echo "$status" | jq -r .version 2>/dev/null)" = "$VERSION" ] || failed="no status with version $VERSION within 30 s"
-          for page in / /t/; do
+          for page in / /t/ /api/android-app; do
             [ -n "$failed" ] || curl -fsS -o /dev/null "http://localhost:5098$page" || failed="page $page did not load"
           done
           kill "$server" || true

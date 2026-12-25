@@ -850,7 +850,8 @@ public sealed partial class TimingBrowserTests(BrowserFixture browser) : IClassF
 
     // ADR 0040: the browser hands over to the Android app. The app is the same page, but served from http://localhost, so
     // this proves that a real browser lets it reach the server with its key. Only Android itself is missing here: the test
-    // puts the order where the app keeps it instead of opening the link.
+    // puts the order where the app keeps it instead of opening the link. Before that the helper gets the app from the server
+    // (ADR 0018).
     [Fact]
     public async Task AndroidApp_JoinsWithTheLinkOfTheBrowser_AsTheSameDevice()
     {
@@ -861,7 +862,13 @@ public sealed partial class TimingBrowserTests(BrowserFixture browser) : IClassF
             UserAgent = "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Mobile Safari/537.36",
             ViewportSize = new() { Width = 400, Height = 800 },
         }), server);
-        ILocator button = phone.GetByRole(AriaRole.Link, new() { Name = "In der App öffnen" });
+        ILocator choice = phone.GetByRole(AriaRole.Dialog);
+        await choice.GetByRole(AriaRole.Button, new() { Name = "App installieren" }).ClickAsync();
+        IDownload download = await phone.RunAndWaitForDownloadAsync(
+            () => choice.GetByRole(AriaRole.Link, new() { Name = "App laden" }).ClickAsync());
+        download.SuggestedFilename.Should().StartWith("RunnersDesk-").And.EndWith(".apk");
+        (await File.ReadAllTextAsync(await download.PathAsync(), TestContext.Current.CancellationToken)).Should().Be(RunningServer.AndroidApp);
+        ILocator button = choice.GetByRole(AriaRole.Link, new() { Name = "In der App öffnen" });
         await Expect(button).ToBeInViewportAsync();
         string link = (await button.GetAttributeAsync("href"))!;
         NameValueCollection values = System.Web.HttpUtility.ParseQueryString(link[link.IndexOf('?', StringComparison.Ordinal)..link.IndexOf('#', StringComparison.Ordinal)]);
@@ -887,6 +894,7 @@ public sealed partial class TimingBrowserTests(BrowserFixture browser) : IClassF
         await TapButton(app).ClickAsync();
         await Expect(Entries(app, "übertragen")).ToHaveCountAsync(1);
         await Expect(app.GetByText(MeasuredClock())).ToBeVisibleAsync();
+        await choice.GetByRole(AriaRole.Button, new() { Name = "Im Browser starten" }).ClickAsync();
         await TapButton(phone).ClickAsync();
         await Expect(Entries(phone, "übertragen")).ToHaveCountAsync(1);
         await TimingApi.WaitForTapsAsync(server, 2);

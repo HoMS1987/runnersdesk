@@ -11,7 +11,7 @@ Stand: 25.12.2026, Entwurf. **[E]** = vom Eigentümer entschieden, **[V]** = Vor
 - Mit Internet zeigt die Oberfläche eine neue Version an und bietet das Update an. Auf einem Server zeigt sie nur den Hinweis **[E]** (A-123).
 - Die Firewall ist der heikelste Punkt: Fragt Windows jemanden ohne Administratorrechte, sperrt es die Handys aus, egal was die Person antwortet. Das Programm holt die Erlaubnis deshalb selbst ein, bevor Windows fragt **[V]**.
 - Gebaut wird in drei Schritten; der erste braucht keinen Installer (Abschnitt „Schritte“).
-- Schritt 1 ist freigegeben und gebaut. Was nur mit echten Geräten geht, steht in den [Handtests](../handtests/start.md). Zum Installer sind zwei Fragen offen (Abschnitt „Fragen“).
+- Schritt 1 ist freigegeben und gebaut. Was nur mit echten Geräten geht, steht in den [Handtests](../handtests/start.md). Zum Installer ist eine Frage offen (Abschnitt „Fragen“).
 
 ## Ausgangslage
 
@@ -236,8 +236,8 @@ Beantwortet am 25.12.2026: Der Installer liegt auf GitHub und aktualisiert eine 
 - **„Beenden“ auch in der Oberfläche:** ja **[E]**.
 - **Schritt 1 bauen:** ja **[E]**.
 - **Installation:** wahlweise für alle oder nur für einen; eine vorhandene wird erkannt und zum Update angeboten **[E]**.
+- **Ausnahmen für die Lizenz von Inno Setup und für die beiden Dateien der .NET-Laufzeit:** ja **[E]** ([ADR 0012](../adrs/0012-lizenzen-und-code-signatur.md)).
 
 Offen, vor Schritt 2:
 
-1. **Ausnahme für die Lizenz von Inno Setup?** Empfehlung: ja. SignPath signiert solche Installer in der Praxis. Dazu gehört eine zweite Ausnahme für die beiden Dateien der .NET-Laufzeit, die heute schon mitkommen.
-2. **Gemeinsame Daten bei „für alle“?** Empfehlung: ja, sonst hat jeder Windows-Benutzer einen eigenen, leeren Verein.
+1. **Gemeinsame Daten bei „für alle“?** Empfehlung: ja, sonst hat jeder Windows-Benutzer einen eigenen, leeren Verein.

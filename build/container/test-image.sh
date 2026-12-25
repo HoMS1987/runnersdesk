@@ -41,6 +41,7 @@ start_sqlite
 wait_for /health/ready 200 30
 [ "$(curl -fsS "$(url /api/status)" | jq -r .version)" = "$version" ] || fail "the status does not name version $version"
 for page in / /t/; do [ "$(code "$page")" = 200 ] || fail "page $page did not load"; done
+[ "$(code /api/android-app)" = 200 ] || fail "the image has no Android app to hand out"
 tap='{"events":[{"id":"01a29992-1111-7000-8000-0000aaaaaaaa","deviceId":"01a29992-2222-7000-8000-0000bbbbbbbb",
   "timeBase":"01a29992-3333-7000-8000-0000cccccccc","seq":1,"type":"Tap","monoTs":1,"wallTs":1700000000000,"payload":null}]}'
 [ "$(curl -s -o /dev/null -w '%{http_code}' -H 'Content-Type: application/json' -d "$tap" "$(url /api/timing/events)")" = 401 ] \

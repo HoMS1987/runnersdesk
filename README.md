@@ -151,10 +151,10 @@ docker run -d --name runnersdesk -p 5080:5080 -v runnersdesk:/data ghcr.io/homs1
   original protocol and client address. It then believes every sender, so only the proxy may reach its port.
 - Run one instance only.
 
-To build and test it yourself with Docker, after `npm ci` in both interfaces (Bash with `curl` and `jq`):
+To build and test it yourself with Docker and the APK of a CI run, after `npm ci` in both interfaces (Bash with `curl` and `jq`):
 
 ```
-bash build/container/make-context.sh <dir>
+bash build/container/make-context.sh <dir> <apk>
 docker build -t runnersdesk:test <dir>
 bash build/container/test-image.sh runnersdesk:test <version>
 ```
@@ -194,10 +194,14 @@ from phones that have joined this way (ADR 0040). A plain HTTP address is not a 
 browser. The live list is on the admin page as well. The steps are in section 8 of
 `docs/specs/2026-12-21-zeitnahme-durchstich-design.md`.
 
-### Android app (prototype)
+### Android app
 
 The same timing page also runs as an Android app (ADR 0018). It starts without the server and keeps its times
-without a secure connection, so the browser flag above is not needed. CI builds the APK in the `android` job; download the
+without a secure connection, so the browser flag above is not needed. The server hands it out: scan the QR code with an Android phone and tap
+"App installieren" ("Install the app"). The packages and the container image bring the APK along; a build of your own has none and
+does not offer it. To try it there, put an APK into the folder `android` next to the server as `RunnersDesk.apk`.
+
+CI builds the APK in the `android` job and signs it in the `sign` job; to install it without a server, download the
 artifact `runnersdesk-timing-apk` from the workflow run and install it with `adb install`, or copy it to the phone and
 allow the installation from that source. With the repository secrets `ANDROID_KEYSTORE_BASE64` and
 `ANDROID_KEYSTORE_PASSWORD` the APK is signed with the permanent key (alias `runnersdesk`), so a newer one installs
@@ -233,7 +237,7 @@ Git rejects the push if it is not a fast-forward. A run that finds an earlier su
 (everything outside `docs/` and `website/`) skips build, tests and packaging and releases that run's files. CI tags the commit with the plain version (for example `0.1.0-alpha01`, no leading `v`) and creates
 a GitHub release with the portable server packages for Windows and Linux and the signed APK (ADR 0034). Every pull request already builds the packages (artifact
 `runnersdesk-packages`), so a broken package shows up before the release. To build them locally, run
-`bash build/package/make-packages.sh <out-dir>` after `npm ci` in both web apps.
+`bash build/package/make-packages.sh <out-dir> [<apk>]` after `npm ci` in both web apps.
 
 ## Dependency updates
 

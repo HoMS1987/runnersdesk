@@ -209,6 +209,7 @@ Tablet. Sie zeigt keine Namen, nur Startnummern und Zeiten.
   **[E]**. Nur dort speichert das iPhone die Zeiten dauerhaft, und nur mit eigenem Speicher: Zeiten aus Safari sind in
   der Web-App nicht zu sehen (Handtest 22.12.2026). Der Hinweis erscheint deshalb nur vor der ersten Zeit, nur über
   HTTPS, lässt sich schließen und hält niemanden auf.
+- Auf Android fragt die Zeitnahme nach dem Scannen: „Im Browser starten“, „App installieren“ oder „In der App öffnen“ **[V]**. Der Browser steht oben, weil er sofort geht. Die Seite ist dahinter schon verbunden. Die Wahl kommt nur beim Öffnen über den QR-Code und nie, solange Zeiten warten. Später geht es über den Hinweis unter dem Knopf.
 - Die Android-App braucht ab Android 17 die Erlaubnis für Geräte im WLAN. Fehlt sie und liegt der Server im lokalen Netz,
   erklärt ein Hinweis unter dem Knopf den Grund; erst nach „Weiter“ fragt das Handy **[E]**. Nach einer Ablehnung bietet
   der Hinweis „Noch einmal fragen“ oder „Einstellungen öffnen“ an **[V]**. Zeiten nehmen geht immer, auch ohne Erlaubnis.

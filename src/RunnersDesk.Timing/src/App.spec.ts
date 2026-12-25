@@ -29,6 +29,8 @@ interface Behaviour {
   device?: { number: number; name: string | null }
   /** False: the phone has no access until it joins with {@link joinCode}. */
   access?: boolean
+  /** True: the server has the Android app to install. */
+  androidApp?: boolean
   /** Key the server gives the Android app; from then on it only answers requests that carry it. */
   appKey?: string
 }
@@ -40,6 +42,7 @@ const joinCode = 'K7QF2M9XPT'
 function stubServer(b: Behaviour = {}) {
   const fetchStub = vi.fn(async (url: unknown, init?: RequestInit) => {
     if (b.offline) throw new TypeError('Failed to fetch')
+    if (String(url) === '/api/android-app' && init?.method === 'HEAD') return new Response(null, { status: b.androidApp ? 200 : 404 })
     if (String(url).endsWith('/api/timing/join')) {
       const { code, keyInBody } = JSON.parse(init!.body as string) as { code: string; keyInBody: boolean }
       const right = code === joinCode
@@ -260,6 +263,105 @@ describe('App', () => {
     // Installed in the meantime and scanned again.
     window.location.hash = `#c=${joinCode}`
     await vi.waitFor(() => expect(handedOver(a)).toBeDefined())
+  })
+
+  /** The choice between browser and app, if it is open. */
+  function choice(a: VueWrapper) {
+    const dialog = a.find('dialog.choice')
+    return dialog.exists() && (dialog.element as HTMLDialogElement).open ? dialog : null
+  }
+
+  it('lets an Android phone choose after scanning, and is ready behind the choice', async () => {
+    browser(android)
+    stubServer({ access: false, clock: true, androidApp: true })
+    history.replaceState(null, '', `/t/#c=${joinCode}`)
+    const a = await open()
+
+    expect(choice(a)!.get('h2').text()).toBe('Wie möchtest du die Zeiten nehmen?')
+    await vi.waitFor(() => expect(choice(a)!.findAll('button, a').map((b) => b.text())).toEqual(['Im Browser starten', 'App installieren', 'In der App öffnen']))
+    await vi.waitFor(() => expect(a.get('.connection').text()).toContain('Verbunden'))
+    await choice(a)!.get('.in-browser').trigger('click')
+
+    expect(choice(a)).toBeNull()
+    await tapButton(a)
+    await vi.waitFor(() => expect(a.text()).toContain('übertragen'))
+  })
+
+  // An app that has just been installed knows neither the server nor the code, so the way leads back over this page.
+  it('explains how to install the app and opens it from there', async () => {
+    browser(android)
+    stubServer({ access: false, androidApp: true })
+    history.replaceState(null, '', `/t/#c=${joinCode}`)
+    const a = await open()
+    await vi.waitFor(() => expect(choice(a)!.find('.install').exists()).toBe(true))
+    await choice(a)!.get('.install').trigger('click')
+
+    const [download, openApp] = choice(a)!.findAll('a')
+    expect(download!.attributes()).toMatchObject({ href: '/api/android-app', download: '' })
+    expect(openApp!.text()).toBe('In der App öffnen')
+    expect(handedOver(a)).toMatchObject({ server: window.location.origin, code: joinCode })
+  })
+
+  it('shows how to install the app when the button found none', async () => {
+    browser(android)
+    stubServer({ access: false, androidApp: true })
+    history.replaceState(null, '', `/t/#c=${joinCode}`)
+    const a = await open()
+    await vi.waitFor(() => expect(choice(a)!.find('.install').exists()).toBe(true))
+    await choice(a)!.get('.in-browser').trigger('click')
+
+    window.location.hash = '#app-missing'
+
+    await vi.waitFor(() => expect(choice(a)?.get('h2').text()).toBe('App installieren'))
+    expect(choice(a)!.get('[role="status"]').text()).toContain('nicht installiert')
+    // After installing, the same button has to work.
+    expect(handedOver(a)).toMatchObject({ code: joinCode })
+  })
+
+  // Nobody may lose the big button in the middle of a race.
+  it('does not lay the choice above a page that is in use', async () => {
+    browser(android)
+    const behaviour: Behaviour = { androidApp: true }
+    stubServer(behaviour)
+    const dbName = uniqueName()
+    let a = await open(dbName)
+    window.location.hash = `#c=${joinCode}`
+    await vi.waitFor(() => expect(a.find('.install-app').exists()).toBe(true))
+    expect(choice(a)).toBeNull()
+
+    // Loaded again without a connection, with the code still in the address and a time that waits.
+    behaviour.offline = true
+    await tapButton(a)
+    await vi.waitFor(() => expect(a.text()).toContain('Hier sind noch nicht alle Zeiten übertragen'))
+    a.unmount()
+    history.replaceState(null, '', `/t/#c=${joinCode}`)
+    a = await open(dbName)
+    await vi.waitFor(() => expect(a.get('.connection').text()).toContain('1 offen'))
+    expect(choice(a)).toBeNull()
+  })
+
+  it('gives way to the form when the code is wrong', async () => {
+    browser(android)
+    stubServer({ access: false, androidApp: true })
+    history.replaceState(null, '', '/t/#c=FALSCH')
+    const a = await open()
+    await vi.waitFor(() => expect(a.find('form.join [role="alert"]').exists()).toBe(true))
+    expect(choice(a)).toBeNull()
+  })
+
+  it.each([
+    ['iPhone', 'Mozilla/5.0 (iPhone; CPU iPhone OS 26_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 Mobile/15E148 Safari/604.1', true],
+    ['Android without an app on the server', android, false],
+  ])('offers nothing to install: %s', async (_, userAgent, androidApp) => {
+    browser(userAgent)
+    const fetch = stubServer({ access: false, clock: true, androidApp })
+    history.replaceState(null, '', `/t/#c=${joinCode}`)
+    const a = await open()
+    await vi.waitFor(() => expect(a.get('.connection').text()).toContain('Verbunden'))
+
+    expect(a.find('.install, .install-app').exists()).toBe(false)
+    expect(choice(a) !== null).toBe(!androidApp)
+    expect(fetch.mock.calls.some(([url]) => url === '/api/android-app')).toBe(!androidApp)
   })
 
   // The helper reads it out, so it has to be the same as on the laptop, also without a connection after a restart.

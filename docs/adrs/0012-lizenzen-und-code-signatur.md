@@ -19,6 +19,9 @@ Abhängigkeiten. Eine kleine Aufwandsentschädigung (z. B. bezahltes Hosting) so
 - Ausnahme seit 2026-12-21 **[E]**: Pakete, die nur beim Bauen gebraucht und nicht ausgeliefert werden, dürfen
   auch unter CC-BY-4.0 stehen. Anlass ist `caniuse-lite`, eine Datentabelle zur Browser-Unterstützung, die über
   `vite-plugin-pwa` beim Bau des Service Workers mitkommt. Die CI prüft ausgelieferte Pakete weiter streng nach OSI.
+- Zwei Ausnahmen seit 2026-12-25 **[E]**, beide für Windows. SignPath signiert in der Praxis Projekte mit denselben Teilen ([Entwurf zum Installer](../specs/2026-12-25-start-tray-installer-design.md)), eine Zusage für unser Projekt ist das nicht:
+  - Inno Setup, von dem ein kleiner Teil in jedem Installer steckt. Seine Lizenz ist frei, aber nicht von der OSI anerkannt.
+  - `coreclr.dll` und `Microsoft.DiaSymReader.Native.*.dll` aus der .NET-Laufzeit unter der .NET Library License. Ohne sie läuft das Programm nicht ohne installiertes .NET.
 - Windows-Pakete werden über SignPath signiert.
 - Die Projektlizenz wird kurz vor der Veröffentlichung gewählt; Favorit ist AGPL-3.0. Gewählt am 2026-12-21, siehe
   [ADR 0033](0033-lizenz-agpl-und-cc-by-sa.md).

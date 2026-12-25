@@ -348,8 +348,8 @@ Grundlage: [tech-analyse.md](../tech-analyse.md), Abschnitt 3. Vom Eigentümer b
   Moderation und Siegerehrung, über dieselbe SignalR-Verbindung; ohne Personendaten nur mit
   Startnummern **[E]**.
 - **Android-Paket als Zusatz** **[E]**: APK mit Capacitor aus demselben Web-Code. Die App gibt es seit
-  21.12.2026, sie gehört zu Stufe 1 **[E]**, 25.12.2026 (A-53). Noch offen ist die Auslieferung: Der Server liefert es selbst aus, lokal wie auf einem Server **[E]**; der QR-Code führt auf eine Beitrittsseite mit „Im
-  Browser starten“ und „App installieren“. iOS bleibt bei der Web-App. Einstellbare Server-Adresse
+  21.12.2026, sie gehört zu Stufe 1 **[E]**, 25.12.2026 (A-53). Der Server liefert das APK selbst aus, lokal wie auf einem Server **[E]**. Der QR-Code führt auf die Zeitnahme, die auf Android zuerst „Im
+  Browser starten“ und „App installieren“ anbietet. iOS bleibt bei der Web-App. Einstellbare Server-Adresse
   und Abgleich der Protokollversion sind ab Stufe 1 vorgesehen
   ([ADR 0018](../adrs/0018-android-paket-als-zusatz.md)).
 - **Wie genau Zeiten genommen werden**, klärt der Eigentümer mit dem Verein **[O]**. Die
