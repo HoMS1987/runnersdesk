@@ -44,6 +44,8 @@ public sealed class AndroidAppTests : IDisposable
 
         answer.StatusCode.Should().Be(HttpStatusCode.OK);
         (await answer.Content.ReadAsByteArrayAsync(Token)).Should().Equal(app);
+        // The address stays the same, so a browser must ask whether there is a newer one.
+        answer.Headers.CacheControl!.NoCache.Should().BeTrue();
         // Android offers to install a file only with this type; with the name helpers find it again among their downloads.
         answer.Content.Headers.ContentType!.MediaType.Should().Be("application/vnd.android.package-archive");
         answer.Content.Headers.ContentDisposition!.DispositionType.Should().Be("attachment");

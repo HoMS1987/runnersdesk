@@ -14,7 +14,7 @@ import { offsetSeconds } from './i18n'
 import JoinForm from './JoinForm.vue'
 import StartChoice from './StartChoice.vue'
 import { createAccess, readJoinCode, type Access, type AccessState } from './timing/access'
-import { hasAndroidApp } from './timing/androidApp'
+import { createAndroidAppCheck, visit } from './timing/androidApp'
 import { buildAppLink, isAppMissing, listenForAppLinks, loadKey, loadOrder, readAppLink, removeOrder, saveKey, saveOrder, type JoinOrder } from './timing/appLink'
 import { createClockSampler, createTimeBase, monoNow, type ClockOffset, type ClockSampler, type TimeBase } from './timing/clock'
 import { openEventStore, type EventStatus, type EventStore, type HeldTaps, type NewEvent } from './timing/eventStore'
@@ -237,18 +237,20 @@ const shownAddress = computed(() => serverBase.value?.replace(/^https?:\/\//, ''
 /** Set on unmount so work that finishes later does not touch a closed store. */
 let disposed = false
 
-/** The code this page joined with. Kept only in memory, for the button that opens the Android app. */
-const usedCode = ref<string | null>(null)
+/** True where the app is an option at all: in a browser on Android. */
+const onAndroid = !nativeApp && detectDeviceKind(navigator) === 'Android'
+/** The code this tab joined with, for the button that opens the Android app. */
+const usedCode = ref(onAndroid ? visit.code : null)
 /** Id of this phone; null until the database is open. */
 const ownDeviceId = ref<string | null>(null)
 /** True after the button found no app on this phone. */
 const appMissing = ref(false)
-/** True once the server said that it has the Android app to install. */
-const canInstallApp = ref(false)
+/** Whether the server has the Android app to install; null until it has answered. */
+const canInstallApp = ref<boolean | null>(null)
+/** Asks for it. */
+const appCheck = onAndroid ? createAndroidAppCheck((has) => (canInstallApp.value = has)) : undefined
 /** The choice between browser and app. */
 const choice = useTemplateRef('choice')
-/** True where the app is an option at all: in a browser on Android. */
-const onAndroid = !nativeApp && detectDeviceKind(navigator) === 'Android'
 /** The app would know nothing of times that wait here, and Android soon stops a page in the background. */
 const timesWait = computed(() => waitingTaps.value > 0 || !!held.value?.ask)
 // Then somebody is in the middle of taking times, for example after a reload without a connection.
@@ -377,7 +379,10 @@ function onAccessChange(): void {
   accessState.value = access?.state ?? 'unknown'
   log.add('access.state', accessState.value)
   // The form for the right code is on the page below the choice.
-  if (accessState.value === 'wrongCode') choice.value?.close()
+  if (accessState.value === 'wrongCode') {
+    choice.value?.close()
+    rememberCode(null)
+  }
   // The code has done its job or never will. Removed, so that neither a bookmark nor a reload uses it again.
   if (accessState.value === 'ok' || accessState.value === 'wrongCode') {
     if (nativeApp) setOrder(null)
@@ -404,16 +409,18 @@ function clearHash(): void {
 }
 
 /**
- * Lets the helper choose between browser and app, if the QR code has opened this page. Only at the start and not when the code comes
- * into a page that is in use: somebody could be about to take a time.
+ * Lets the helper choose between browser and app, if the QR code or the way back from a missing app has opened this page. Only at the
+ * start and not when the code comes into a page that is in use: somebody could be about to take a time.
  */
 function offerChoice(): void {
-  if (onAndroid && readJoinCode(window.location.hash)) void choice.value?.open('choice')
+  const { hash } = window.location
+  if (onAndroid && !visit.timesTaken && (readJoinCode(hash) || isAppMissing(hash))) void choice.value?.open('choice')
 }
 
-/** Asks the server for the app, where it is of use. */
-async function lookForApp(): Promise<void> {
-  if (onAndroid) canInstallApp.value = await hasAndroidApp()
+/** Keeps the code for the button that opens the app, or forgets it. */
+function rememberCode(code: string | null): void {
+  usedCode.value = code
+  if (onAndroid) visit.code = code
 }
 
 /** Joins with the code from the address, if there is one. Also runs when the QR code opens the page that is already open. */
@@ -429,10 +436,10 @@ function joinFromAddress(): void {
 
 /** Joins with a code and remembers it for the button that opens the app. */
 function joinInBrowser(code: string): void {
-  usedCode.value = code
+  rememberCode(code)
   // The app may have been installed since.
   appMissing.value = false
-  void lookForApp()
+  appCheck?.ask()
   void leaveServer()
   access?.join(code)
 }
@@ -561,6 +568,7 @@ async function tap(): Promise<void> {
   const slept = timeBase.checkJump()
   const event = { id: newUuid(), type: 'Tap' as const, timeBase: timeBase.id, monoTs: monoNow(), wallTs: Date.now(), payload: null }
   unsaved.value = [...unsaved.value, event]
+  if (onAndroid) visit.noteTime()
   // The new time base has no measurement yet, and without one the time is less exact.
   if (slept) void sampler?.sampleNow()
   // A database can also hang without an error.
@@ -744,6 +752,7 @@ onMounted(async () => {
   window.addEventListener('beforeunload', onBeforeUnload)
   // At once, so that it does not come up under a finger later.
   offerChoice()
+  appCheck?.ask()
   await openStore()
 })
 
@@ -788,6 +797,7 @@ async function openStore(): Promise<void> {
 onUnmounted(() => {
   disposed = true
   stopLinks?.()
+  appCheck?.stop()
   screenLock?.stop()
   clearTimeout(flashTimer)
   clearTimeout(retryTimer)
@@ -924,7 +934,7 @@ onUnmounted(() => {
       <p v-if="logCopied" role="status">{{ t(`log.${logCopied}`) }}</p>
     </section>
 
-    <StartChoice v-if="onAndroid" ref="choice" :app-link="appLink" :can-install="canInstallApp" :app-missing="appMissing" />
+    <StartChoice v-if="onAndroid" ref="choice" :app-link="appLink" :can-install="canInstallApp === true" :app-missing="appMissing" @download="appMissing = false" />
     <AboutDialog ref="about" :server-base="serverBase" />
   </main>
 </template>

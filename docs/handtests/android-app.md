@@ -15,7 +15,7 @@ Wie ein Ergebnis eingetragen wird, steht in der [Übersicht](README.md). **R** h
 | APP-09 | App auf ein neues Handy übertragen lassen (Umzug von Android) | Das neue Handy übernimmt weder Kennung noch Zeiten des alten | offen |
 | APP-10 | „Über RunnersDesk“ öffnen, den Link zum Quelltext antippen | Der Browser öffnet sich | offen |
 | APP-11 | Die Schritte Z-12 bis Z-14 aus der [Zeitnahme](zeitnahme.md) mit der App | wie dort | offen |
-| APP-12 **R** | Handy ohne die App: QR-Code scannen, „App installieren“, „App laden“, Datei öffnen, installieren, zurück zur Seite, „In der App öffnen“. Mit Chrome, Edge und Samsung Internet | Die App ist installiert und gleich verbunden. Bitte aufschreiben, welche Warnungen kommen und ob der Text auf der Seite dazu passt | offen |
+| APP-12 **R** | Handy ohne die App: QR-Code scannen, „App installieren“, „App laden“, Datei öffnen, installieren, zurück zur Seite (auch, wenn der Browser sie neu lädt), „In der App öffnen“. Mit Chrome, Edge und Samsung Internet | Die App ist installiert und gleich verbunden. Bitte aufschreiben, welche Warnungen kommen und ob der Text auf der Seite dazu passt | offen |
 | APP-13 **R** | Wie APP-12, aber mit einem Paket einer neueren Version über die vorhandene App | Die App wird aktualisiert, Kennung und Zeiten bleiben | offen |
 | APP-14 | Wie APP-12 in einem WLAN ohne Internet und ohne mobile Daten | Download und Installation gehen, auch mit der Prüfung durch Google Play Protect | offen |
-| APP-15 | Handy ohne die App: QR-Code scannen, „In der App öffnen“ | Die Seite sagt, dass die App fehlt, und zeigt die Schritte zum Installieren | offen |
+| APP-15 | Handy ohne die App: QR-Code scannen, „In der App öffnen“ | Die Seite sagt, dass die App fehlt, und bietet „App installieren“ an | offen |

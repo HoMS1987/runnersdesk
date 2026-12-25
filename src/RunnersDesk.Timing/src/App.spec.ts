@@ -1,3 +1,4 @@
+import { nextTick } from 'vue'
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from './App.vue'
@@ -80,6 +81,7 @@ describe('App', () => {
   let app: VueWrapper | undefined
 
   beforeEach(() => {
+    sessionStorage.clear()
     pwaState.offlineReady = false
     pwaState.needRefresh = false
   })
@@ -296,6 +298,7 @@ describe('App', () => {
     history.replaceState(null, '', `/t/#c=${joinCode}`)
     const a = await open()
     await vi.waitFor(() => expect(choice(a)!.find('.install').exists()).toBe(true))
+    await vi.waitFor(() => expect(handedOver(a)).toBeDefined())
     await choice(a)!.get('.install').trigger('click')
 
     const [download, openApp] = choice(a)!.findAll('a')
@@ -310,6 +313,7 @@ describe('App', () => {
     history.replaceState(null, '', `/t/#c=${joinCode}`)
     const a = await open()
     await vi.waitFor(() => expect(choice(a)!.find('.install').exists()).toBe(true))
+    await vi.waitFor(() => expect(handedOver(a)).toBeDefined())
     await choice(a)!.get('.in-browser').trigger('click')
 
     window.location.hash = '#app-missing'
@@ -340,9 +344,83 @@ describe('App', () => {
     expect(choice(a)).toBeNull()
     a.unmount()
     history.replaceState(null, '', `/t/#c=${joinCode}`)
+    app = mount(App, { props: { dbName } })
+    a = app
+    await nextTick()
+    // Not even until the database is open: a tap on the choice instead of the button would be a lost time.
+    expect(choice(a)).toBeNull()
+    await vi.waitFor(() => expect(a.get('.connection').text()).toContain('1 offen'))
+    expect(choice(a)).toBeNull()
+
+    // The code opens a new tab, which cannot know that before the database is open.
+    a.unmount()
+    sessionStorage.clear()
+    history.replaceState(null, '', `/t/#c=${joinCode}`)
     a = await open(dbName)
     await vi.waitFor(() => expect(a.get('.connection').text()).toContain('1 offen'))
     expect(choice(a)).toBeNull()
+  })
+
+  // Android closes pages in the background while the helper installs the app, and loads them again on the way back.
+  it('still opens the app after the page was loaded again', async () => {
+    browser(android)
+    stubServer({ access: false, androidApp: true })
+    history.replaceState(null, '', `/t/#c=${joinCode}`)
+    const dbName = uniqueName()
+    let a = await open(dbName)
+    await vi.waitFor(() => expect(window.location.hash).toBe(''))
+    a.unmount()
+
+    a = await open(dbName)
+
+    await vi.waitFor(() => expect(handedOver(a)).toMatchObject({ code: joinCode }))
+    await vi.waitFor(() => expect(a.find('.install-app').exists()).toBe(true))
+    expect(choice(a)).toBeNull()
+  })
+
+  it('offers to install the app when the browser comes back to a new page', async () => {
+    browser(android)
+    stubServer({ androidApp: true })
+    history.replaceState(null, '', '/t/#app-missing')
+    const a = await open()
+
+    await vi.waitFor(() => expect(choice(a)!.get('[role="status"]').text()).toContain('nicht installiert'))
+    await vi.waitFor(() => expect(choice(a)!.get('h2').text()).toBe('App installieren'))
+    // This page does not know the code.
+    expect(choice(a)!.text()).toContain('Scanne danach den QR-Code noch einmal')
+  })
+
+  it('no longer says that the app is missing once it was downloaded', async () => {
+    browser(android)
+    stubServer({ access: false, androidApp: true })
+    history.replaceState(null, '', `/t/#c=${joinCode}`)
+    const a = await open()
+    await vi.waitFor(() => expect(choice(a)!.find('.install').exists()).toBe(true))
+    await vi.waitFor(() => expect(handedOver(a)).toBeDefined())
+    window.location.hash = '#app-missing'
+    await vi.waitFor(() => expect(choice(a)!.text()).toContain('nicht installiert'))
+
+    // jsdom does not download.
+    choice(a)!.get('.download').element.addEventListener('click', (e) => e.preventDefault())
+    await choice(a)!.get('.download').trigger('click')
+
+    expect(a.text()).not.toContain('nicht installiert')
+    await choice(a)!.get('.in-browser').trigger('click')
+    expect(handedOver(a)).toMatchObject({ code: joinCode })
+  })
+
+  it('still offers to install the app when the code is scanned again without a connection', async () => {
+    browser(android)
+    const behaviour: Behaviour = { androidApp: true }
+    stubServer(behaviour)
+    const a = await open()
+    window.location.hash = `#c=${joinCode}`
+    await vi.waitFor(() => expect(a.find('.install-app').exists()).toBe(true))
+
+    behaviour.offline = true
+    window.location.hash = `#c=${joinCode}`
+    await flushPromises()
+    expect(a.find('.install-app').exists()).toBe(true)
   })
 
   it('gives way to the form when the code is wrong', async () => {

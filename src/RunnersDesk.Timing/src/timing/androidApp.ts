@@ -3,11 +3,87 @@
 /** Address of the file on the server. */
 export const ANDROID_APP_URL = '/api/android-app'
 
-/** Whether the server has the app; the server of a developer has none. False if it cannot be asked. */
-export async function hasAndroidApp(fetchFn: typeof fetch = fetch): Promise<boolean> {
+/** How long to wait before asking again after a lost connection. */
+export const ASK_AGAIN_MS = 5000
+
+const CODE_STORAGE = 'runnersdesk.usedCode'
+const TAKEN_STORAGE = 'runnersdesk.timesTaken'
+
+/** Asks the server whether it has the app. */
+export interface AndroidAppCheck {
+  /** Asks now, and again until the server has answered. */
+  ask(): void
+  /** Ends asking. */
+  stop(): void
+}
+
+/**
+ * Creates the question whether the server has the app; the server of a developer has none.
+ * @param onAnswer Gets every answer. A lost connection is none, so that a dropout of the Wi-Fi does not hide the app.
+ * @param fetchFn Replaceable for tests.
+ */
+export function createAndroidAppCheck(onAnswer: (has: boolean) => void, fetchFn: typeof fetch = (...args) => fetch(...args)): AndroidAppCheck {
+  let timer: ReturnType<typeof setTimeout> | undefined
+  let stopped = false
+  async function ask(): Promise<void> {
+    clearTimeout(timer)
+    let status = 0
+    try {
+      status = (await fetchFn(ANDROID_APP_URL, { method: 'HEAD' })).status
+    } catch {
+      // No connection; asked again below.
+    }
+    if (stopped) return
+    if (status === 200 || status === 404) return onAnswer(status === 200)
+    clearTimeout(timer)
+    timer = setTimeout(() => void ask(), ASK_AGAIN_MS)
+  }
+  return {
+    ask: () => void ask(),
+    stop() {
+      stopped = true
+      clearTimeout(timer)
+    },
+  }
+}
+
+/**
+ * What the page in the browser has to know after Android has closed and loaded it again, which often happens while the helper
+ * installs the app. It ends with the tab. A browser that refuses to store it only loses that.
+ */
+export const visit = {
+  /** The code this tab joined with, for the button that opens the app. */
+  get code(): string | null {
+    return read(CODE_STORAGE)
+  },
+  set code(code: string | null) {
+    write(CODE_STORAGE, code)
+  },
+  /** Whether times were taken in this tab, so that nothing may cover the button. */
+  get timesTaken(): boolean {
+    return read(TAKEN_STORAGE) !== null
+  },
+  /** Remembers that times were taken in this tab. */
+  noteTime(): void {
+    write(TAKEN_STORAGE, '1')
+  },
+}
+
+/** Reads a value of this tab; null if there is none or the browser refuses. */
+function read(key: string): string | null {
   try {
-    return (await fetchFn(ANDROID_APP_URL, { method: 'HEAD' })).ok
+    return sessionStorage.getItem(key)
   } catch {
-    return false
+    return null
+  }
+}
+
+/** Keeps a value for this tab, or removes it with null. */
+function write(key: string, value: string | null): void {
+  try {
+    if (value === null) sessionStorage.removeItem(key)
+    else sessionStorage.setItem(key, value)
+  } catch {
+    // See above: only the way back after a reload is lost.
   }
 }

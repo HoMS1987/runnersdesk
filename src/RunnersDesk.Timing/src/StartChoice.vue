@@ -16,6 +16,11 @@ defineProps<{
   appMissing: boolean
 }>()
 
+defineEmits<{
+  /** The helper loads the app, so it will soon be there. */
+  download: []
+}>()
+
 const { t } = useI18n()
 const dialog = useTemplateRef('dialog')
 const heading = useTemplateRef('heading')
@@ -49,7 +54,7 @@ defineExpose({ open, close })
       <ol v-if="step === 'install'">
         <li>
           <p>{{ t('choice.download') }}</p>
-          <a class="button" :href="ANDROID_APP_URL" download>{{ t('choice.downloadButton') }}</a>
+          <a class="button download" :href="ANDROID_APP_URL" download @click="$emit('download')">{{ t('choice.downloadButton') }}</a>
         </li>
         <li><p>{{ t('choice.allow') }}</p></li>
         <!-- An app that has just been installed knows neither the server nor the code. -->

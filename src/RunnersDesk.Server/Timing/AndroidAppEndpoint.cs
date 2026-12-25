@@ -26,8 +26,17 @@ internal static class AndroidAppEndpoint
     {
         string file = app.Services.GetRequiredService<AndroidAppFile>().Path;
         // Open, because a phone gets the app before it has joined, and the same file is on GitHub for everyone.
-        app.MapMethods(Path, [HttpMethods.Get, HttpMethods.Head], () => File.Exists(file)
-            ? Results.File(file, ContentType, $"RunnersDesk-{version}.apk", File.GetLastWriteTimeUtc(file), enableRangeProcessing: true)
-            : Results.NotFound()).AllowOpen();
+        app.MapMethods(Path, [HttpMethods.Get, HttpMethods.Head], (HttpResponse response) =>
+        {
+            if (!File.Exists(file))
+            {
+                return Results.NotFound();
+            }
+
+            // The address is the same for every version. Without this a browser may install an old one from its cache after an
+            // update of the server.
+            response.Headers.CacheControl = "no-cache";
+            return Results.File(file, ContentType, $"RunnersDesk-{version}.apk", File.GetLastWriteTimeUtc(file), enableRangeProcessing: true);
+        }).AllowOpen();
     }
 }

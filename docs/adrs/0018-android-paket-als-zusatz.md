@@ -80,8 +80,8 @@ Auslieferung über den Server **[E]**, 2026-12-25: Der Server stellt das APK imm
 
 - Die CI legt das signierte APK als `app/android/RunnersDesk.apk` hinein. Ohne Signaturschlüssel, etwa in einem Fork, ist es das Debug-APK. Ein Release bricht ab, wenn es nicht genau das signierte ist.
 - `GET /api/android-app` gibt die Datei an jeden heraus, denn ein Handy holt sie vor dem Beitreten. Unter `/t/` würde der Service Worker antworten. Einem Server ohne APK, etwa beim Entwickeln, fehlt die Schaltfläche „App installieren“.
-- Der QR-Code öffnet auf Android wie bisher die Zeitnahme, sie tritt sofort bei. Darüber liegt die Wahl „Im Browser starten“, „App installieren“ oder „In der App öffnen“ **[V]**. Sie erscheint nur beim Öffnen der Seite über den Code und nie, solange Zeiten auf die Übertragung warten.
-- Nach der Installation führt der Weg über dieselbe Seite in die App, weil eine frisch installierte App weder Server noch Code kennt.
+- Der QR-Code öffnet auf Android wie bisher die Zeitnahme, sie tritt sofort bei. Darüber liegt die Wahl „Im Browser starten“, „App installieren“ oder „In der App öffnen“ **[V]**. Sie erscheint nur beim Öffnen der Seite. Sie bleibt weg, wenn in diesem Tab schon Zeiten genommen wurden, und schließt sich, sobald sich herausstellt, dass Zeiten auf die Übertragung warten.
+- Nach der Installation führt der Weg über dieselbe Seite in die App, weil eine frisch installierte App weder Server noch Code kennt. Android schließt Seiten im Hintergrund oft. Der Code bleibt deshalb im Speicher des Tabs, bis der Tab geschlossen wird.
 
 Offen sind die Handtests APP-12 bis APP-15 ([Android-App](../handtests/android-app.md)): Download über HTTP, Warnungen des Browsers und Installation ohne Internet.
 
