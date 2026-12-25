@@ -241,6 +241,55 @@ public abstract class UsersTests : IAsyncLifetime
         (await own.GetAsync(new Uri("/api/timing/join-code", UriKind.Relative), Token)).StatusCode.Should().Be(HttpStatusCode.Unauthorized);
         (await ViewAsync(shared)).State.Should().Be("Locked");
         (await ViewAsync(robins)).State.Should().Be("SignedIn");
+
+        // Nobody who belongs to the club has ever used it now.
+        (await RemoveAsync(_alex, "Robin")).Should().Be(HttpStatusCode.NoContent);
+        (await ViewAsync(shared)).State.Should().Be("SignedOut");
+    }
+
+    // Both delete the same row, and removing a person must not fail because of that.
+    [Fact]
+    public async Task SignOut_WaitsForChangesToUsers()
+    {
+        var phone = NewClient(Phone);
+        await phone.SignInAsync();
+        Task<HttpResponseMessage> signingOut;
+        await Accounts.ChangeLock.WaitAsync(Token);
+        try
+        {
+            signingOut = phone.DeleteAsync(new Uri("/api/known-browser", UriKind.Relative), Token);
+            (await Task.WhenAny(signingOut, Task.Delay(500, Token))).Should().NotBeSameAs(signingOut);
+        }
+        finally
+        {
+            Accounts.ChangeLock.Release();
+        }
+
+        (await signingOut).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        (await ViewAsync(phone)).State.Should().Be("SignedOut");
+    }
+
+    // The right was checked before the request had to wait for another change, and that change can take it away.
+    [Theory]
+    [InlineData("change")]
+    [InlineData("remove")]
+    public async Task Manage_NeedsTheRightAlsoAfterWaiting(string what)
+    {
+        await AddAsync("Kim", "Administration");
+        var robin = await InviteAsync("Robin");
+        using var scope = _server.Services.CreateScope();
+        var users = scope.ServiceProvider.GetRequiredService<ClubUsers>();
+        var accounts = scope.ServiceProvider.GetRequiredService<Accounts>();
+        var (club, user, key, envelopeId) = (await accounts.SignInAsync("Kim", KimsPassword, Token))!.Value;
+        var http = new DefaultHttpContext();
+        await SignInEndpoints.StartAsync(http, accounts, scope.ServiceProvider.GetRequiredService<Sessions>(), club, user, key, envelopeId);
+        var session = FindSession(http)!;
+        await (what == "change" ? ChangeAsync(_alex, "Kim", "Kim", "Results") : RemoveAsync(_alex, "Kim"));
+
+        (await users.ChangeAsync(session, user.Id, "Kim", [ClubTasks.Administration], Token)).Should().Be(UserProblem.NotAllowed);
+        (await users.RemoveAsync(session, robin.Id, Token)).Should().Be(UserProblem.NotAllowed);
+        (await users.InviteAsync(session, "Mika", [ClubTasks.Results], Token)).Should().Be(((InvitationView?)null, (UserProblem?)UserProblem.NotAllowed));
+        (await users.InviteAgainAsync(session, robin.Id, Token)).Should().Be(((InvitationView?)null, (UserProblem?)UserProblem.NotAllowed));
     }
 
     // Checking the password takes a moment. What happens to the person in that moment has to count.
@@ -275,8 +324,7 @@ public abstract class UsersTests : IAsyncLifetime
         var cookies = http.Response.Headers.SetCookie.ToString();
         if (starts)
         {
-            var name = SignInCookies.Session + "=";
-            var session = sessions.Find(cookies[(cookies.IndexOf(name, StringComparison.Ordinal) + name.Length)..].Split(';')[0]);
+            var session = FindSession(http);
             session!.UserName.Should().Be("Kim M.");
             session.Rights.Should().NotContain(Right.ManageUsers);
         }
@@ -490,6 +538,14 @@ public abstract class UsersTests : IAsyncLifetime
         string[] secrets = [link.Secret, again.Secret, KimsPassword, NewPassword];
         rows.Should().NotContainAny(secrets);
         _factory.ReadLog().Should().Contain($"User \"{link.Id}\" has a new password").And.NotContainAny(secrets).And.NotContain("Kim");
+    }
+
+    /// <summary>The session whose cookie an answer sets.</summary>
+    private Session? FindSession(HttpContext http)
+    {
+        var (cookies, name) = (http.Response.Headers.SetCookie.ToString(), SignInCookies.Session + "=");
+        return _server.Services.GetRequiredService<Sessions>()
+            .Find(cookies[(cookies.IndexOf(name, StringComparison.Ordinal) + name.Length)..].Split(';')[0]);
     }
 
     private HttpClient NewClient(string? address = null)

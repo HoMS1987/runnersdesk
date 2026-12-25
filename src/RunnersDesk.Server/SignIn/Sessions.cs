@@ -121,6 +121,15 @@ internal sealed class Sessions : IDisposable
         }
     }
 
+    /// <summary>Whether a session has not ended and its person may still do something. For requests that had to wait.</summary>
+    /// <param name="session">The session the request came with.</param>
+    /// <param name="right">The right it needs.</param>
+    public bool StillHas(Session session, Right right)
+    {
+        ArgumentNullException.ThrowIfNull(session);
+        return session.Rights.Contains(right) && _sessions.Values.Contains(session);
+    }
+
     /// <summary>Ends all sessions of a person.</summary>
     /// <param name="userId">The person.</param>
     /// <param name="keep">The key of a session that stays, if any.</param>

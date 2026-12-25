@@ -25,7 +25,7 @@ internal sealed class Accounts(
     // Two people who set up at the same moment must not end up with two clubs.
     private static readonly SemaphoreSlim SetupLock = new(1, 1);
 
-    /// <summary>Held for every change to users and their passwords, and while a session starts. Otherwise somebody could be signed in
+    /// <summary>Held for every change to users, their passwords and browsers, and while a session starts. Otherwise somebody could be signed in
     /// with rights that were just taken away, a link could work twice, or two people could remove each other.</summary>
     /// <remarks>One process is enough, because the sessions are in its memory as well.</remarks>
     public static readonly SemaphoreSlim ChangeLock = new(1, 1);
@@ -213,16 +213,24 @@ internal sealed class Accounts(
     public async Task SaveRecoveryKeyAsync(Session session, RecoveryKey recoveryKey, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(session);
-        db.KeyEnvelopes.RemoveRange(await db.KeyEnvelopes.Where(e => e.Kind == EnvelopeKind.Recovery)
-            .ToListAsync(cancellationToken).ConfigureAwait(false));
-        db.KeyEnvelopes.Add(new KeyEnvelope
+        await ChangeLock.WaitAsync(cancellationToken).ConfigureAwait(false);
+        try
         {
-            HolderId = session.ClubId,
-            Kind = EnvelopeKind.Recovery,
-            Data = KeyEnvelopes.Seal(session.DataKey, new(session.ClubId, session.ClubId), recoveryKey),
-            CreatedAt = Now,
-        });
-        await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+            db.KeyEnvelopes.RemoveRange(await db.KeyEnvelopes.Where(e => e.Kind == EnvelopeKind.Recovery)
+                .ToListAsync(cancellationToken).ConfigureAwait(false));
+            db.KeyEnvelopes.Add(new KeyEnvelope
+            {
+                HolderId = session.ClubId,
+                Kind = EnvelopeKind.Recovery,
+                Data = KeyEnvelopes.Seal(session.DataKey, new(session.ClubId, session.ClubId), recoveryKey),
+                CreatedAt = Now,
+            });
+            await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        }
+        finally
+        {
+            ChangeLock.Release();
+        }
     }
 
     /// <summary>Whether somebody has signed in on the browser before.</summary>
@@ -256,8 +264,12 @@ internal sealed class Accounts(
         var replaced = await db.KnownBrowsers.Where(b => b.KeyHash == oldHash || b.SignedInAt < oldest).ToListAsync(cancellationToken)
             .ConfigureAwait(false);
         db.KnownBrowsers.RemoveRange(replaced);
-        var isShared = replaced.Any(b => b.KeyHash == oldHash && b.UserId != userId);
-        db.KnownBrowsers.Add(new KnownBrowser { KeyHash = Sessions.Hash(newKey), SignedInAt = Now, UserId = isShared ? null : userId });
+        db.KnownBrowsers.Add(new KnownBrowser
+        {
+            KeyHash = Sessions.Hash(newKey),
+            SignedInAt = Now,
+            UserIds = [.. replaced.Where(b => b.KeyHash == oldHash).SelectMany(b => b.UserIds).Append(userId).Distinct()],
+        });
         await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
         return newKey;
     }
@@ -265,11 +277,20 @@ internal sealed class Accounts(
     /// <summary>Forgets a browser.</summary>
     /// <param name="key">The key from the cookie.</param>
     /// <param name="cancellationToken">Cancels the request.</param>
-    public Task ForgetBrowserAsync(string key, CancellationToken cancellationToken)
+    public async Task ForgetBrowserAsync(string key, CancellationToken cancellationToken)
     {
         var hash = Sessions.Hash(key);
-        return db.KnownBrowsers.IgnoreQueryFilters([RunnersDeskDbContext.ClubFilter])
-            .Where(b => b.KeyHash == hash).ExecuteDeleteAsync(cancellationToken);
+        // Removing the person deletes the same row, and would fail as a whole if it were gone halfway.
+        await ChangeLock.WaitAsync(cancellationToken).ConfigureAwait(false);
+        try
+        {
+            await db.KnownBrowsers.IgnoreQueryFilters([RunnersDeskDbContext.ClubFilter])
+                .Where(b => b.KeyHash == hash).ExecuteDeleteAsync(cancellationToken).ConfigureAwait(false);
+        }
+        finally
+        {
+            ChangeLock.Release();
+        }
     }
 
     private long OldestSignIn => (time.GetUtcNow() - KnownBrowserLifetime).ToUnixTimeMilliseconds();

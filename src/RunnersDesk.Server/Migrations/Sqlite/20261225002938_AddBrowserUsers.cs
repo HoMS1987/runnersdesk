@@ -1,28 +1,28 @@
-﻿using System;
-using Microsoft.EntityFrameworkCore.Migrations;
+﻿using Microsoft.EntityFrameworkCore.Migrations;
 
 #nullable disable
 
 namespace RunnersDesk.Server.Migrations.Sqlite
 {
     /// <inheritdoc />
-    public partial class AddBrowserUser : Migration
+    public partial class AddBrowserUsers : Migration
     {
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
         {
-            migrationBuilder.AddColumn<Guid>(
-                name: "UserId",
+            migrationBuilder.AddColumn<string>(
+                name: "UserIds",
                 table: "KnownBrowsers",
                 type: "TEXT",
-                nullable: true);
+                nullable: false,
+                defaultValue: "[]");
         }
 
         /// <inheritdoc />
         protected override void Down(MigrationBuilder migrationBuilder)
         {
             migrationBuilder.DropColumn(
-                name: "UserId",
+                name: "UserIds",
                 table: "KnownBrowsers");
         }
     }

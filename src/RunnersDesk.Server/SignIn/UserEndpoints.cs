@@ -77,42 +77,29 @@ internal static class UserEndpoints
                 return Results.BadRequest();
             }
 
-            if (await users.InviteAsync(visitor.Session!, name, tasks, ct).ConfigureAwait(false) is not var (id, secret))
-            {
-                return Results.Conflict(new { Reason = UserProblem.NameTaken });
-            }
-
-            SignInLog.UserInvited(logger, id);
-            return Results.Ok(new InvitationView(id, secret.ToString()));
+            return Answer(await users.InviteAsync(visitor.Session!, name, tasks, ct).ConfigureAwait(false), logger);
         }).AllowSignedIn(Right.ManageUsers);
 
         app.MapPost("/api/users/{id:guid}/invitation", async (
             Guid id, Visitor visitor, ClubUsers users, ILogger<Sessions> logger, CancellationToken ct) =>
-        {
-            if (await users.InviteAgainAsync(visitor.Session!, id, ct).ConfigureAwait(false) is not { } secret)
-            {
-                return Results.NotFound();
-            }
-
-            SignInLog.UserInvited(logger, id);
-            return Results.Ok(new InvitationView(id, secret.ToString()));
-        }).AllowSignedIn(Right.ManageUsers);
+            Answer(await users.InviteAgainAsync(visitor.Session!, id, ct).ConfigureAwait(false), logger)).AllowSignedIn(Right.ManageUsers);
 
         app.MapPut("/api/users/{id:guid}", async (
-            Guid id, UserRequest request, ClubUsers users, IHubContext<TimingHub> hub, ILogger<Sessions> logger, CancellationToken ct) =>
+            Guid id, UserRequest request, Visitor visitor, ClubUsers users, IHubContext<TimingHub> hub, ILogger<Sessions> logger,
+            CancellationToken ct) =>
         {
             if (!TryRead(request, out var name, out var tasks))
             {
                 return Results.BadRequest();
             }
 
-            return await AnswerAsync(await users.ChangeAsync(id, name, tasks, ct).ConfigureAwait(false), hub, logger).ConfigureAwait(false);
+            return await AnswerAsync(await users.ChangeAsync(visitor.Session!, id, name, tasks, ct).ConfigureAwait(false), hub, logger).ConfigureAwait(false);
         }).AllowSignedIn(Right.ManageUsers);
 
         app.MapDelete("/api/users/{id:guid}", async (
-            Guid id, ClubUsers users, IHubContext<TimingHub> hub, ILogger<Sessions> logger, CancellationToken ct) =>
+            Guid id, Visitor visitor, ClubUsers users, IHubContext<TimingHub> hub, ILogger<Sessions> logger, CancellationToken ct) =>
         {
-            var problem = await users.RemoveAsync(id, ct).ConfigureAwait(false);
+            var problem = await users.RemoveAsync(visitor.Session!, id, ct).ConfigureAwait(false);
             if (problem is null)
             {
                 SignInLog.UserRemoved(logger, id);
@@ -308,18 +295,33 @@ internal static class UserEndpoints
         }
     }
 
+    private static IResult Answer((InvitationView? Link, UserProblem? Problem) result, ILogger logger)
+    {
+        if (result.Link is not { } link)
+        {
+            return Refuse(result.Problem);
+        }
+
+        SignInLog.UserInvited(logger, link.Id);
+        return Results.Ok(link);
+    }
+
+    private static IResult Refuse(UserProblem? problem) => problem switch
+    {
+        UserProblem.Unknown => Results.NotFound(),
+        UserProblem.NotAllowed => Results.StatusCode(StatusCodes.Status403Forbidden),
+        _ => Results.Conflict(new { Reason = problem }),
+    };
+
     private static async Task<IResult> AnswerAsync(UserProblem? problem, IHubContext<TimingHub> hub, ILogger logger)
     {
-        switch (problem)
+        if (problem is not null)
         {
-            case null:
-                await SignInEndpoints.NotifyAsync(hub, logger).ConfigureAwait(false);
-                return Results.NoContent();
-            case UserProblem.Unknown:
-                return Results.NotFound();
-            default:
-                return Results.Conflict(new { Reason = problem });
+            return Refuse(problem);
         }
+
+        await SignInEndpoints.NotifyAsync(hub, logger).ConfigureAwait(false);
+        return Results.NoContent();
     }
 
     private static bool TryRead(UserRequest request, out string name, out IReadOnlyList<string> tasks)

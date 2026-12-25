@@ -68,4 +68,30 @@ public sealed class MigrationTests(PostgresServer postgres)
 
         (await db.Events.SingleAsync(Token)).Should().BeEquivalentTo(new { Seq = 7L, MonoTs = 1.5, WallTs = 2.5, ReceivedAt = 3.5 });
     }
+
+    // A new column that must not be empty needs a value for the rows that are there already.
+    [Theory]
+    [InlineData(DatabaseSetup.Sqlite, "20261224213151_AddSignIn")]
+    [InlineData(DatabaseSetup.Postgres, "20261224213211_AddSignIn")]
+    public async Task Migrate_WithKnownBrowsers_KeepsThem(string type, string from)
+    {
+        using var database = await TestDatabase.CreateAsync(type, postgres);
+        await using (var old = Open(database, type))
+        {
+            await old.GetService<IMigrator>().MigrateAsync(from, Token);
+            await old.Database.ExecuteSqlRawAsync(
+                """
+                INSERT INTO "Clubs" ("Id", "Name") VALUES ('019B0000-0000-7000-8000-000000000001', 'SV Musterdorf');
+                INSERT INTO "KnownBrowsers" ("Id", "ClubId", "KeyHash", "SignedInAt")
+                VALUES ('019B0000-0000-7000-8000-000000000002', '019B0000-0000-7000-8000-000000000001', 'AB', 7);
+                """, Token);
+        }
+
+        await using var db = Open(database, type);
+        await db.Database.MigrateAsync(Token);
+
+        var browser = await db.KnownBrowsers.IgnoreQueryFilters().SingleAsync(Token);
+        browser.SignedInAt.Should().Be(7);
+        browser.UserIds.Should().BeEmpty();
+    }
 }

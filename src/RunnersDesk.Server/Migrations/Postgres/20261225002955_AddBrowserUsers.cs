@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Collections.Generic;
 using Microsoft.EntityFrameworkCore.Migrations;
 
 #nullable disable
@@ -6,23 +7,23 @@ using Microsoft.EntityFrameworkCore.Migrations;
 namespace RunnersDesk.Server.Migrations.Postgres
 {
     /// <inheritdoc />
-    public partial class AddBrowserUser : Migration
+    public partial class AddBrowserUsers : Migration
     {
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
         {
-            migrationBuilder.AddColumn<Guid>(
-                name: "UserId",
+            migrationBuilder.AddColumn<List<Guid>>(
+                name: "UserIds",
                 table: "KnownBrowsers",
-                type: "uuid",
-                nullable: true);
+                type: "uuid[]",
+                nullable: false);
         }
 
         /// <inheritdoc />
         protected override void Down(MigrationBuilder migrationBuilder)
         {
             migrationBuilder.DropColumn(
-                name: "UserId",
+                name: "UserIds",
                 table: "KnownBrowsers");
         }
     }

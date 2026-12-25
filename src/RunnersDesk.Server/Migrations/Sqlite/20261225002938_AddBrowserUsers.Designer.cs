@@ -11,8 +11,8 @@ using RunnersDesk.Server.Data;
 namespace RunnersDesk.Server.Migrations.Sqlite
 {
     [DbContext(typeof(RunnersDeskDbContext))]
-    [Migration("20261225001724_AddBrowserUser")]
-    partial class AddBrowserUser
+    [Migration("20261225002938_AddBrowserUsers")]
+    partial class AddBrowserUsers
     {
         /// <inheritdoc />
         protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -101,7 +101,8 @@ namespace RunnersDesk.Server.Migrations.Sqlite
                     b.Property<long>("SignedInAt")
                         .HasColumnType("INTEGER");
 
-                    b.Property<Guid?>("UserId")
+                    b.PrimitiveCollection<string>("UserIds")
+                        .IsRequired()
                         .HasColumnType("TEXT");
 
                     b.HasKey("Id");

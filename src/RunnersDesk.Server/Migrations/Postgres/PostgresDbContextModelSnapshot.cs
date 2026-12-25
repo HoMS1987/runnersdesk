@@ -104,8 +104,9 @@ namespace RunnersDesk.Server.Migrations.Postgres
                     b.Property<long>("SignedInAt")
                         .HasColumnType("bigint");
 
-                    b.Property<Guid?>("UserId")
-                        .HasColumnType("uuid");
+                    b.PrimitiveCollection<List<Guid>>("UserIds")
+                        .IsRequired()
+                        .HasColumnType("uuid[]");
 
                     b.HasKey("Id");
 

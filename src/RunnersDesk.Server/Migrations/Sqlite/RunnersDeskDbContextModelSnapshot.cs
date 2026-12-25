@@ -98,7 +98,8 @@ namespace RunnersDesk.Server.Migrations.Sqlite
                     b.Property<long>("SignedInAt")
                         .HasColumnType("INTEGER");
 
-                    b.Property<Guid?>("UserId")
+                    b.PrimitiveCollection<string>("UserIds")
+                        .IsRequired()
                         .HasColumnType("TEXT");
 
                     b.HasKey("Id");

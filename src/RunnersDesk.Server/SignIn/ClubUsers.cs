@@ -27,6 +27,9 @@ public enum UserProblem
 
     /// <summary>Nobody would be left who runs the club.</summary>
     LastAdministrator,
+
+    /// <summary>The person who asks has lost the right for it since.</summary>
+    NotAllowed,
 }
 
 /// <summary>Invites, changes and removes the users of the club and replaces their passwords (A-82, A-115, ADR 0036).</summary>
@@ -71,25 +74,30 @@ internal sealed class ClubUsers(RunnersDeskDbContext db, KeyEnvelopes envelopes,
     /// <param name="name">Name for signing in, already checked.</param>
     /// <param name="tasks">Tasks this version knows.</param>
     /// <param name="cancellationToken">Cancels the request.</param>
-    /// <returns>The user and the secret for the link; null if the name is taken.</returns>
-    public async Task<(Guid UserId, InvitationSecret Secret)?> InviteAsync(
+    /// <returns>The link, or why it is refused.</returns>
+    public async Task<(InvitationView? Link, UserProblem? Problem)> InviteAsync(
         Session session, string name, IReadOnlyList<string> tasks, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(session);
         await Accounts.ChangeLock.WaitAsync(cancellationToken).ConfigureAwait(false);
         try
         {
+            if (!sessions.StillHas(session, Right.ManageUsers))
+            {
+                return (null, UserProblem.NotAllowed);
+            }
+
             var nameKey = User.KeyOf(name);
             if (await db.Users.AnyAsync(u => u.NameKey == nameKey, cancellationToken).ConfigureAwait(false))
             {
-                return null;
+                return (null, UserProblem.NameTaken);
             }
 
             var user = new User { Id = Guid.CreateVersion7(), ClubId = session.ClubId, Name = name, NameKey = nameKey, Tasks = [.. tasks] };
             db.Users.Add(user);
             var secret = AddInvitation(session, user);
             await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
-            return (user.Id, secret);
+            return (new(user.Id, secret.ToString()), null);
         }
         finally
         {
@@ -102,22 +110,28 @@ internal sealed class ClubUsers(RunnersDeskDbContext db, KeyEnvelopes envelopes,
     /// <param name="session">Who makes it.</param>
     /// <param name="userId">The user.</param>
     /// <param name="cancellationToken">Cancels the request.</param>
-    /// <returns>The secret for the link; null if there is no such user.</returns>
-    public async Task<InvitationSecret?> InviteAgainAsync(Session session, Guid userId, CancellationToken cancellationToken)
+    /// <returns>The link, or why it is refused.</returns>
+    public async Task<(InvitationView? Link, UserProblem? Problem)> InviteAgainAsync(
+        Session session, Guid userId, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(session);
         await Accounts.ChangeLock.WaitAsync(cancellationToken).ConfigureAwait(false);
         try
         {
+            if (!sessions.StillHas(session, Right.ManageUsers))
+            {
+                return (null, UserProblem.NotAllowed);
+            }
+
             if (await db.Users.SingleOrDefaultAsync(u => u.Id == userId, cancellationToken).ConfigureAwait(false) is not { } user)
             {
-                return null;
+                return (null, UserProblem.Unknown);
             }
 
             await RemoveEnvelopesAsync(e => e.HolderId == userId && e.Kind == EnvelopeKind.Invitation, cancellationToken).ConfigureAwait(false);
             var secret = AddInvitation(session, user);
             await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
-            return secret;
+            return (new(userId, secret.ToString()), null);
         }
         finally
         {
@@ -126,16 +140,24 @@ internal sealed class ClubUsers(RunnersDeskDbContext db, KeyEnvelopes envelopes,
     }
 
     /// <summary>Changes name and tasks of a user. Open pages of that person follow at once.</summary>
+    /// <param name="session">Who changes it.</param>
     /// <param name="userId">The user.</param>
     /// <param name="name">The new name, already checked.</param>
     /// <param name="tasks">The new tasks.</param>
     /// <param name="cancellationToken">Cancels the request.</param>
     /// <returns>Why it is refused, or null.</returns>
-    public async Task<UserProblem?> ChangeAsync(Guid userId, string name, IReadOnlyList<string> tasks, CancellationToken cancellationToken)
+    public async Task<UserProblem?> ChangeAsync(
+        Session session, Guid userId, string name, IReadOnlyList<string> tasks, CancellationToken cancellationToken)
     {
+        ArgumentNullException.ThrowIfNull(session);
         await Accounts.ChangeLock.WaitAsync(cancellationToken).ConfigureAwait(false);
         try
         {
+            if (!sessions.StillHas(session, Right.ManageUsers))
+            {
+                return UserProblem.NotAllowed;
+            }
+
             if (await db.Users.SingleOrDefaultAsync(u => u.Id == userId, cancellationToken).ConfigureAwait(false) is not { } user)
             {
                 return UserProblem.Unknown;
@@ -165,14 +187,21 @@ internal sealed class ClubUsers(RunnersDeskDbContext db, KeyEnvelopes envelopes,
     }
 
     /// <summary>Removes a user and ends the access at once.</summary>
+    /// <param name="session">Who removes them.</param>
     /// <param name="userId">The user.</param>
     /// <param name="cancellationToken">Cancels the request.</param>
     /// <returns>Why it is refused, or null.</returns>
-    public async Task<UserProblem?> RemoveAsync(Guid userId, CancellationToken cancellationToken)
+    public async Task<UserProblem?> RemoveAsync(Session session, Guid userId, CancellationToken cancellationToken)
     {
+        ArgumentNullException.ThrowIfNull(session);
         await Accounts.ChangeLock.WaitAsync(cancellationToken).ConfigureAwait(false);
         try
         {
+            if (!sessions.StillHas(session, Right.ManageUsers))
+            {
+                return UserProblem.NotAllowed;
+            }
+
             if (await db.Users.SingleOrDefaultAsync(u => u.Id == userId, cancellationToken).ConfigureAwait(false) is not { } user)
             {
                 return UserProblem.Unknown;
@@ -185,7 +214,15 @@ internal sealed class ClubUsers(RunnersDeskDbContext db, KeyEnvelopes envelopes,
 
             await RemoveEnvelopesAsync(e => e.HolderId == userId, cancellationToken).ConfigureAwait(false);
             // Otherwise a private tablet would still show the times and the code for connecting phones.
-            db.KnownBrowsers.RemoveRange(await db.KnownBrowsers.Where(b => b.UserId == userId).ToListAsync(cancellationToken).ConfigureAwait(false));
+            foreach (var browser in await db.KnownBrowsers.Where(b => b.UserIds.Contains(userId)).ToListAsync(cancellationToken).ConfigureAwait(false))
+            {
+                browser.UserIds = [.. browser.UserIds.Where(u => u != userId)];
+                if (browser.UserIds.Count == 0)
+                {
+                    db.KnownBrowsers.Remove(browser);
+                }
+            }
+
             db.Users.Remove(user);
             await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
             sessions.EndUser(userId);
