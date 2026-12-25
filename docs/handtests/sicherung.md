@@ -1,0 +1,15 @@
+# Handtests: Sicherung
+
+Wie ein Ergebnis eingetragen wird, steht in der [Übersicht](README.md). **R** heißt: vor jedem Release neu prüfen.
+
+Nur mit Testdaten. S-05 schaltet den Laptop hart aus. Dafür einen Laptop nehmen, auf dem sonst nichts offen ist.
+
+| Nr. | Was tun | Was passieren muss | Zuletzt geprüft |
+|---|---|---|---|
+| S-01 **R** | USB-Stick anstecken, „Auf Stick kopieren“ | Kopie liegt auf dem Stick, die Kopfzeile und die Übersicht erinnern nicht mehr | offen |
+| S-02 | Stick während des Kopierens abziehen | Verständliche Meldung, die halbe Datei gilt nicht als Kopie, die Erinnerung bleibt | offen |
+| S-03 | Zwei Sticks anstecken | Es gibt eine Auswahl, die Kopie liegt auf dem gewählten | offen |
+| S-04 **R** | Neuer Rechner: RunnersDesk starten, Stick anstecken, „Aus Datei …“ wählen, mit dem alten Passwort anmelden | Alle Zeiten und Benutzer sind da | offen |
+| S-05 | Laptop während des Wiederherstellens hart ausschalten, wieder starten | Entweder der alte oder der neue Stand ist vollständig da, das Programm startet | offen |
+| S-06 | Sichern, danach drei Zeiten am Handy tippen, die Sicherung wiederherstellen | Das Handy sendet die drei Zeiten noch einmal, keine ist doppelt | offen |
+| S-07 | Sichern, ein Handy trennen, wiederherstellen | Der Dialog hat vorher darauf hingewiesen, dass das Handy wieder Zugang hat, und so ist es | offen |
