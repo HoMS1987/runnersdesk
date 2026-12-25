@@ -130,6 +130,7 @@ async function save(): Promise<void> {
     <h2>{{ t('rules.locked') }}</h2>
     <label class="check"><input id="locked-may-connect" v-model="input.lockedMayConnect" type="checkbox" aria-describedby="connect-hint" />{{ t('rules.connect') }}</label>
     <p id="connect-hint" class="hint">{{ t('rules.connectHint') }}</p>
+    <p v-if="!input.lockedMayConnect" class="note">{{ t('rules.oldCode') }}</p>
     <div class="form-actions"><button type="submit" class="primary">{{ t('rules.save') }}</button></div>
   </form>
   <StatusMessage v-model="message" />

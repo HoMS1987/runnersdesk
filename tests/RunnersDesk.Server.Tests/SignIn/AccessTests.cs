@@ -251,6 +251,19 @@ public sealed class AccessTests : IDisposable
         (await SendAsync(laptop, "GET /api/backups")).Should().Be(HttpStatusCode.OK);
     }
 
+    // The page asks for the rules of the club, and a value in that row can be the one that is lost.
+    [Theory]
+    [InlineData("UPDATE Clubs SET Name = NULL")]
+    [InlineData("UPDATE Clubs SET RequiredCharacters = 1099511627776")]
+    public async Task ClubUnreadable_WhoeverIsSignedIn_StillGetsToTheBackups(string damage)
+    {
+        using var laptop = await _factory.CreateClient().SetUpClubAsync();
+        await DamageAsync(damage);
+
+        (await laptop.GetStateAsync()).Should().Be("SignedIn");
+        (await SendAsync(laptop, "GET /api/backups")).Should().Be(HttpStatusCode.OK);
+    }
+
     // After a restart nobody is signed in, and signing in needs the database that cannot be read. Whoever sits at the laptop
     // could exchange its files anyway, so restoring works there; nobody else gets in.
     [Fact]
@@ -301,6 +314,7 @@ public sealed class AccessTests : IDisposable
     // Nothing wrong with the file, but with what is in it.
     [InlineData("UPDATE Users SET Tasks = 'broken'")]
     [InlineData("UPDATE Users SET Id = 'broken'")]
+    [InlineData("UPDATE Clubs SET RequiredCharacters = 1099511627776")]
     // The start stops halfway, because an update comes at the same time and cannot make its backup.
     [InlineData("DELETE FROM __EFMigrationsHistory WHERE MigrationId = (SELECT MAX(MigrationId) FROM __EFMigrationsHistory); TimingEvents")]
     public async Task Damage_AfterARestart_LeadsToTheBackups(string where)
@@ -556,6 +570,13 @@ public sealed class AccessTests : IDisposable
             await using var connection = new SqliteConnection($"Data Source={database};Pooling=False;Foreign Keys=False");
             await connection.OpenAsync(Token);
             using var command = connection.CreateCommand();
+            if (parts[0].EndsWith("NULL", StringComparison.Ordinal))
+            {
+                // Damage knows no constraints, SQLite does: the column has to lose its own first.
+                command.CommandText = "ALTER TABLE Clubs RENAME COLUMN Name TO Lost; ALTER TABLE Clubs ADD COLUMN Name TEXT NULL";
+                await command.ExecuteNonQueryAsync(Token);
+            }
+
 #pragma warning disable CA2100 // The statements are constants of this class.
             command.CommandText = parts[0];
 #pragma warning restore CA2100

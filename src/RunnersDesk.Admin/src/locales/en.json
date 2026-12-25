@@ -309,6 +309,7 @@
     "locked": "Locked computer",
     "connect": "New devices can also be connected at a locked computer",
     "connectHint": "This way a spare phone works on race day without a password. If the computer is left alone, better switch it off: somebody passing by could connect a phone of their own.",
+    "oldCode": "Whoever has already taken a photo of the code can still connect a device with it. Only “New code” under “Timing” ends that. Connected devices stay connected.",
     "save": "Save",
     "saved": "Saved. Applies from now on.",
     "retry": "Try again",

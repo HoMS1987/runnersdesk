@@ -51,7 +51,7 @@ internal static class SqliteFiles
     /// <param name="error">The error.</param>
     public static bool IsUnreadable(Exception error) =>
         IsDamage(error) || error is SqliteException { SqliteErrorCode: GenericError }
-            or FormatException or JsonException or InvalidCastException or InvalidOperationException;
+            or FormatException or OverflowException or JsonException or InvalidCastException or InvalidOperationException;
 
     /// <summary>Writes the current content of a database to a new file, also while the database is in use.</summary>
     /// <param name="database">The database.</param>

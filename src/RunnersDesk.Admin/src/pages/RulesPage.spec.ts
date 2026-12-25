@@ -68,6 +68,15 @@ describe('RulesPage', () => {
     expect(reload).toHaveBeenCalledOnce()
   })
 
+  it('says that a code somebody has seen goes on working when connecting is switched off', async () => {
+    const page = await open({ ...rules, lockedMayConnect: true })
+    expect(page.text()).not.toContain('fotografiert')
+
+    await field(page, 'locked-may-connect').setValue(false)
+
+    expect(page.text()).toContain('Wer den Code schon fotografiert hat')
+  })
+
   it('asks for the time only with the regular change, and suggests a year', async () => {
     const page = await open({ ...rules, maximumAgeDays: null })
     expect(page.find('#age').exists()).toBe(false)

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /** "Passwort ändern" for the person who is signed in. Opens by itself after a sign-in if the club wants another password. */
-import { nextTick, onMounted, ref, useTemplateRef } from 'vue'
+import { nextTick, onBeforeUnmount, onMounted, ref, useTemplateRef } from 'vue'
 import { useI18n } from 'vue-i18n'
 import NewPasswordField from './NewPasswordField.vue'
 import { refusal, send, useSession } from './session'
@@ -41,6 +41,8 @@ defineExpose({ open })
 onMounted(() => {
   if (newPassword.value) void open()
 })
+// Somebody has locked in another window. Leaving the page closes no dialog, and the question is not for whoever signs in next.
+onBeforeUnmount(() => (newPassword.value = null))
 
 async function save(): Promise<void> {
   if (busy.value) return

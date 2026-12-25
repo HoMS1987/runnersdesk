@@ -784,6 +784,51 @@ describe('App, signing in', () => {
     expect(dialog().element.open).toBe(false)
   })
 
+  it('does not ask the next person for a new password after somebody has locked in another window', async () => {
+    stubServer()
+    current = without('Locked')
+    effects['POST /api/session'] = () => (current = session())
+    replies['POST /api/session'] = { newPassword: 'Rules' }
+    const { app, messages } = await open()
+    await app.get('.locked button').trigger('click')
+    await flushPromises()
+    await app.get('#password').setValue('altes Passwort')
+    await app.get('dialog form').trigger('submit')
+    await flushPromises()
+    expect(app.get('dialog[aria-labelledby="password-title"]').text()).toContain('passt nicht mehr')
+
+    current = without('Locked')
+    messages.SessionChanged()
+    await flushPromises()
+    current = session({ user: 'Kim' })
+    messages.SessionChanged()
+    await flushPromises()
+
+    const dialog = app.get<HTMLDialogElement>('dialog[aria-labelledby="password-title"]')
+    expect(dialog.element.open).toBe(false)
+    expect(dialog.text()).not.toContain('passt nicht mehr')
+  })
+
+  it('does not leave the question to the next person when it missed the lock in between', async () => {
+    stubServer()
+    current = without('Locked')
+    effects['POST /api/session'] = () => (current = session())
+    replies['POST /api/session'] = { newPassword: 'Age' }
+    const { app, messages } = await open()
+    await app.get('.locked button').trigger('click')
+    await flushPromises()
+    await app.get('#password').setValue('altes Passwort')
+    await app.get('dialog form').trigger('submit')
+    await flushPromises()
+    expect(app.get<HTMLDialogElement>('dialog[aria-labelledby="password-title"]').element.open).toBe(true)
+
+    current = session({ user: 'Kim' })
+    messages.SessionChanged()
+    await flushPromises()
+
+    expect(app.get<HTMLDialogElement>('dialog[aria-labelledby="password-title"]').element.open).toBe(false)
+  })
+
   it('shows a locked computer the code for connecting only if the club allows it', async () => {
     stubServer()
     current = without('Locked')

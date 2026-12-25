@@ -309,6 +309,7 @@
     "locked": "Gesperrter Computer",
     "connect": "Neue Geräte lassen sich auch am gesperrten Computer verbinden",
     "connectHint": "So klappt es mit einem Ersatzhandy am Lauftag auch ohne Passwort. Steht der Computer unbeaufsichtigt, schalte es besser aus: Sonst könnte jemand im Vorbeigehen ein fremdes Handy verbinden.",
+    "oldCode": "Wer den Code schon fotografiert hat, kann damit weiter ein Gerät verbinden. Das endet erst mit „Neuer Code“ unter „Zeitnahme“. Verbundene Geräte bleiben dabei verbunden.",
     "save": "Speichern",
     "saved": "Gespeichert. Gilt ab jetzt.",
     "retry": "Noch einmal versuchen",

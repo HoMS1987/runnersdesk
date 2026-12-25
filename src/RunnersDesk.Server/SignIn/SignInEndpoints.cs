@@ -255,9 +255,9 @@ internal static class SignInEndpoints
         {
             return await accounts.ReadRulesAsync(cancellationToken).ConfigureAwait(false);
         }
-        catch (DbException)
+        catch (Exception e) when (e is DbException || SqliteFiles.IsUnreadable(e))
         {
-            // See LacksRecoveryKeyAsync. The limits of the installation still count.
+            // See LacksRecoveryKeyAsync; here a single value of the row can be the lost one. The limits of the installation still count.
             return null;
         }
     }
