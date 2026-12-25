@@ -286,6 +286,9 @@ public sealed partial class TimingBrowserTests(BrowserFixture browser) : IClassF
         await Expect(laptop.Locator(".rows")).ToContainTextAsync("Zuletzt angemeldet", new() { UseInnerText = true });
         await Expect(laptop.Locator(".rows")).Not.ToContainTextAsync("Eingeladen");
         await ShouldFitAsync("body");
+        // The longest help of all; its end must be reachable on a small screen.
+        await laptop.GetByRole(AriaRole.Button, new() { Name = "Hilfe zu dieser Seite" }).ClickAsync();
+        await laptop.Locator("#help").GetByRole(AriaRole.Button, new() { Name = "Schließen" }).ClickAsync(new() { Timeout = 5000 });
         await laptop.GetByRole(AriaRole.Button, new() { Name = "Kim bearbeiten" }).ClickAsync();
         await laptop.Locator("dialog[open]").GetByRole(AriaRole.Button, new() { Name = "Entfernen" }).ClickAsync();
         await laptop.Locator("dialog[open]").GetByRole(AriaRole.Button, new() { Name = "Entfernen" }).ClickAsync();

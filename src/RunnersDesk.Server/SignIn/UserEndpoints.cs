@@ -137,7 +137,7 @@ internal static class UserEndpoints
             }
 
             if (!PasswordRules.CanExist(request.Current)
-                || await users.OpenAsync(session, request.Current!, ct).ConfigureAwait(false) is not var (user, key))
+                || await users.OpenAsync(session, request.Current!, ct).ConfigureAwait(false) is not var (user, key, envelopeId))
             {
                 SignInLog.Refused(logger, http.Connection.RemoteIpAddress);
                 return Results.UnprocessableEntity(new { Reason = SecretProblem.WrongPassword });
@@ -145,11 +145,12 @@ internal static class UserEndpoints
 
             using (key)
             {
-                if (!await users.SetPasswordAsync(
-                    user, key, request.Password, () => Task.FromResult(true), usesRecoveryKey: false, http.Request.Cookies[SignInCookies.Session], ct)
-                    .ConfigureAwait(false))
+                // The password may have been replaced in the meantime, and then this one no longer counts.
+                if (await users.SetPasswordAsync(
+                    user, key, request.Password, () => users.HasEnvelopeAsync(envelopeId, ct), usesRecoveryKey: false,
+                    http.Request.Cookies[SignInCookies.Session], ct).ConfigureAwait(false) is null)
                 {
-                    return Results.NotFound();
+                    return Results.UnprocessableEntity(new { Reason = SecretProblem.WrongPassword });
                 }
             }
 
@@ -280,7 +281,8 @@ internal static class UserEndpoints
                 return Results.UnprocessableEntity(new { Reason = problem });
             }
 
-            if (!await users.SetPasswordAsync(user, key, password, isStillValid, usesRecoveryKey, keep: null, cancellationToken).ConfigureAwait(false))
+            if (await users.SetPasswordAsync(user, key, password, isStillValid, usesRecoveryKey, keep: null, cancellationToken).ConfigureAwait(false)
+                is not { } envelopeId)
             {
                 return Results.NotFound();
             }
@@ -289,8 +291,8 @@ internal static class UserEndpoints
             if (sessions.Find(http.Request.Cookies[SignInCookies.Session]) is null)
             {
                 handedOver = true;
-                accounts.NoteSignIn(user);
-                await SignInEndpoints.StartAsync(http, accounts, sessions, club, user, key).ConfigureAwait(false);
+                // Fails only if somebody has removed the person since; the page for signing in says the rest.
+                await SignInEndpoints.StartAsync(http, accounts, sessions, club, user, key, envelopeId).ConfigureAwait(false);
             }
 
             await SignInEndpoints.NotifyAsync(hub, logger).ConfigureAwait(false);

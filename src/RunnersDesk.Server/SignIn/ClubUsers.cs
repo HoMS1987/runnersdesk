@@ -32,7 +32,8 @@ public enum UserProblem
 /// <summary>Invites, changes and removes the users of the club and replaces their passwords (A-82, A-115, ADR 0036).</summary>
 /// <remarks>
 /// Every new password needs the open data key: from the session of the person, from an invitation, or from the recovery key.
-/// Nobody can set the password of somebody else; there is only a link with which that person chooses one.
+/// Nobody can set the password of somebody else; there is only a link with which that person chooses one. Changes wait for
+/// each other, see <see cref="Accounts.ChangeLock"/>.
 /// </remarks>
 /// <param name="db">The database.</param>
 /// <param name="envelopes">Opens and closes the data key.</param>
@@ -43,10 +44,6 @@ internal sealed class ClubUsers(RunnersDeskDbContext db, KeyEnvelopes envelopes,
 {
     /// <summary>How long a link for choosing a password can be used (ADR 0036).</summary>
     public static readonly TimeSpan InvitationLifetime = TimeSpan.FromDays(7);
-
-    // One change at a time: two people who remove each other at the same moment would leave the club without anybody, and a
-    // link must not work twice. One process is enough, because the sessions are in its memory as well.
-    private static readonly SemaphoreSlim ChangeLock = new(1, 1);
 
     private long Now => time.GetUtcNow().ToUnixTimeMilliseconds();
 
@@ -79,7 +76,7 @@ internal sealed class ClubUsers(RunnersDeskDbContext db, KeyEnvelopes envelopes,
         Session session, string name, IReadOnlyList<string> tasks, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(session);
-        await ChangeLock.WaitAsync(cancellationToken).ConfigureAwait(false);
+        await Accounts.ChangeLock.WaitAsync(cancellationToken).ConfigureAwait(false);
         try
         {
             var nameKey = User.KeyOf(name);
@@ -96,7 +93,7 @@ internal sealed class ClubUsers(RunnersDeskDbContext db, KeyEnvelopes envelopes,
         }
         finally
         {
-            ChangeLock.Release();
+            Accounts.ChangeLock.Release();
         }
     }
 
@@ -109,7 +106,7 @@ internal sealed class ClubUsers(RunnersDeskDbContext db, KeyEnvelopes envelopes,
     public async Task<InvitationSecret?> InviteAgainAsync(Session session, Guid userId, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(session);
-        await ChangeLock.WaitAsync(cancellationToken).ConfigureAwait(false);
+        await Accounts.ChangeLock.WaitAsync(cancellationToken).ConfigureAwait(false);
         try
         {
             if (await db.Users.SingleOrDefaultAsync(u => u.Id == userId, cancellationToken).ConfigureAwait(false) is not { } user)
@@ -124,7 +121,7 @@ internal sealed class ClubUsers(RunnersDeskDbContext db, KeyEnvelopes envelopes,
         }
         finally
         {
-            ChangeLock.Release();
+            Accounts.ChangeLock.Release();
         }
     }
 
@@ -136,7 +133,7 @@ internal sealed class ClubUsers(RunnersDeskDbContext db, KeyEnvelopes envelopes,
     /// <returns>Why it is refused, or null.</returns>
     public async Task<UserProblem?> ChangeAsync(Guid userId, string name, IReadOnlyList<string> tasks, CancellationToken cancellationToken)
     {
-        await ChangeLock.WaitAsync(cancellationToken).ConfigureAwait(false);
+        await Accounts.ChangeLock.WaitAsync(cancellationToken).ConfigureAwait(false);
         try
         {
             if (await db.Users.SingleOrDefaultAsync(u => u.Id == userId, cancellationToken).ConfigureAwait(false) is not { } user)
@@ -163,7 +160,7 @@ internal sealed class ClubUsers(RunnersDeskDbContext db, KeyEnvelopes envelopes,
         }
         finally
         {
-            ChangeLock.Release();
+            Accounts.ChangeLock.Release();
         }
     }
 
@@ -173,7 +170,7 @@ internal sealed class ClubUsers(RunnersDeskDbContext db, KeyEnvelopes envelopes,
     /// <returns>Why it is refused, or null.</returns>
     public async Task<UserProblem?> RemoveAsync(Guid userId, CancellationToken cancellationToken)
     {
-        await ChangeLock.WaitAsync(cancellationToken).ConfigureAwait(false);
+        await Accounts.ChangeLock.WaitAsync(cancellationToken).ConfigureAwait(false);
         try
         {
             if (await db.Users.SingleOrDefaultAsync(u => u.Id == userId, cancellationToken).ConfigureAwait(false) is not { } user)
@@ -187,6 +184,8 @@ internal sealed class ClubUsers(RunnersDeskDbContext db, KeyEnvelopes envelopes,
             }
 
             await RemoveEnvelopesAsync(e => e.HolderId == userId, cancellationToken).ConfigureAwait(false);
+            // Otherwise a private tablet would still show the times and the code for connecting phones.
+            db.KnownBrowsers.RemoveRange(await db.KnownBrowsers.Where(b => b.UserId == userId).ToListAsync(cancellationToken).ConfigureAwait(false));
             db.Users.Remove(user);
             await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
             sessions.EndUser(userId);
@@ -194,7 +193,7 @@ internal sealed class ClubUsers(RunnersDeskDbContext db, KeyEnvelopes envelopes,
         }
         finally
         {
-            ChangeLock.Release();
+            Accounts.ChangeLock.Release();
         }
     }
 
@@ -243,8 +242,8 @@ internal sealed class ClubUsers(RunnersDeskDbContext db, KeyEnvelopes envelopes,
     /// <param name="session">The person.</param>
     /// <param name="password">The password as typed.</param>
     /// <param name="cancellationToken">Cancels the request.</param>
-    /// <returns>The user and the open data key; null if the password is wrong.</returns>
-    public async Task<(User User, DataKey Key)?> OpenAsync(Session session, string password, CancellationToken cancellationToken)
+    /// <returns>The user, the open data key and its envelope; null if the password is wrong.</returns>
+    public async Task<(User User, DataKey Key, Guid EnvelopeId)?> OpenAsync(Session session, string password, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(session);
         var user = await db.Users.SingleOrDefaultAsync(u => u.Id == session.UserId, cancellationToken).ConfigureAwait(false);
@@ -253,47 +252,54 @@ internal sealed class ClubUsers(RunnersDeskDbContext db, KeyEnvelopes envelopes,
         return user is not null && envelope is not null
             && await envelopes.OpenAsync(envelope.Data, new(envelope.ClubId, envelope.HolderId), password, cancellationToken)
                 .ConfigureAwait(false) is { } key
-            ? (user, key)
+            ? (user, key, envelope.Id)
             : null;
     }
+
+    /// <summary>Whether a password still opens the envelope it has opened before.</summary>
+    /// <param name="envelopeId">The envelope.</param>
+    /// <param name="cancellationToken">Cancels the request.</param>
+    public Task<bool> HasEnvelopeAsync(Guid envelopeId, CancellationToken cancellationToken) =>
+        db.KeyEnvelopes.AnyAsync(e => e.Id == envelopeId, cancellationToken);
 
     /// <summary>Replaces the password of a user. Everybody who is signed in with the old one has to sign in again.</summary>
     /// <param name="user">The user.</param>
     /// <param name="key">The open data key; stays open.</param>
     /// <param name="password">The new password, already checked.</param>
     /// <param name="stillAllowed">Asked again right before saving, because the calculation takes a moment: a link may have been
-    /// used by then. The user may have been removed as well.</param>
+    /// used by then, or the old password replaced. The user may have been removed as well.</param>
     /// <param name="usesRecoveryKey">Whether the recovery key was used. It ends then, and the club prints another one.</param>
     /// <param name="keep">Key of a session that stays.</param>
     /// <param name="cancellationToken">Cancels the request.</param>
-    /// <returns>False if it was not allowed any more.</returns>
-    public async Task<bool> SetPasswordAsync(
+    /// <returns>The new envelope; null if it was not allowed any more.</returns>
+    public async Task<Guid?> SetPasswordAsync(
         User user, DataKey key, string password, Func<Task<bool>> stillAllowed, bool usesRecoveryKey, string? keep, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(user);
         ArgumentNullException.ThrowIfNull(stillAllowed);
         var data = await envelopes.SealAsync(key, new(user.ClubId, user.Id), password, cost, cancellationToken).ConfigureAwait(false);
-        await ChangeLock.WaitAsync(cancellationToken).ConfigureAwait(false);
+        await Accounts.ChangeLock.WaitAsync(cancellationToken).ConfigureAwait(false);
         try
         {
             if (!await stillAllowed().ConfigureAwait(false) || !await db.Users.AnyAsync(u => u.Id == user.Id, cancellationToken).ConfigureAwait(false))
             {
-                return false;
+                return null;
             }
 
             await RemoveEnvelopesAsync(
                 e => e.HolderId == user.Id || (usesRecoveryKey && e.Kind == EnvelopeKind.Recovery), cancellationToken).ConfigureAwait(false);
-            db.KeyEnvelopes.Add(new KeyEnvelope
+            var envelope = new KeyEnvelope
             {
                 ClubId = user.ClubId, HolderId = user.Id, Kind = EnvelopeKind.Password, Data = data, CreatedAt = Now,
-            });
+            };
+            db.KeyEnvelopes.Add(envelope);
             await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
             sessions.EndUser(user.Id, keep);
-            return true;
+            return envelope.Id;
         }
         finally
         {
-            ChangeLock.Release();
+            Accounts.ChangeLock.Release();
         }
     }
 

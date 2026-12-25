@@ -386,6 +386,8 @@ main:focus {
   inset: 60px 1rem auto auto;
   box-sizing: border-box;
   width: min(380px, calc(100vw - 2rem));
+  /* Scrolls inside, because it stays where it is when the page scrolls. */
+  max-height: calc(100dvh - 60px - 1rem);
   margin: 0;
   padding: 1.25rem;
   border: 1px solid var(--line);

@@ -111,7 +111,7 @@ internal static class SignInEndpoints
             }
 
             SignInLog.SetUp(logger);
-            await StartAsync(http, accounts, sessions, first.Club, first.User, first.Key).ConfigureAwait(false);
+            await StartAsync(http, accounts, sessions, first.Club, first.User, first.Key, first.EnvelopeId).ConfigureAwait(false);
             await NotifyAsync(hub, logger).ConfigureAwait(false);
             return Results.NoContent();
         }).AllowEveryone();
@@ -125,13 +125,13 @@ internal static class SignInEndpoints
                 return Results.Unauthorized();
             }
 
-            if (await accounts.SignInAsync(request.User, request.Password!, ct).ConfigureAwait(false) is not { } found)
+            if (await accounts.SignInAsync(request.User, request.Password!, ct).ConfigureAwait(false) is not { } found
+                || !await StartAsync(http, accounts, sessions, found.Club, found.User, found.Key, found.EnvelopeId).ConfigureAwait(false))
             {
                 SignInLog.Refused(logger, http.Connection.RemoteIpAddress);
                 return Results.Unauthorized();
             }
 
-            await StartAsync(http, accounts, sessions, found.Club, found.User, found.Key).ConfigureAwait(false);
             await NotifyAsync(hub, logger).ConfigureAwait(false);
             return Results.NoContent();
         }).AllowEveryone();
@@ -253,22 +253,36 @@ internal static class SignInEndpoints
     /// <param name="club">The club.</param>
     /// <param name="user">The person.</param>
     /// <param name="key">The open data key; wiped if the session cannot start.</param>
-    public static async Task StartAsync(HttpContext http, Accounts accounts, Sessions sessions, Club club, User user, DataKey key)
+    /// <param name="envelopeId">The envelope the password of the person has opened.</param>
+    /// <returns>False if the password was replaced or the person removed in the meantime.</returns>
+    public static async Task<bool> StartAsync(
+        HttpContext http, Accounts accounts, Sessions sessions, Club club, User user, DataKey key, Guid envelopeId)
     {
-        string browser;
+        var started = false;
+        await Accounts.ChangeLock.WaitAsync(CancellationToken.None).ConfigureAwait(false);
         try
         {
-            browser = await accounts.RememberBrowserAsync(http.Request.Cookies[SignInCookies.KnownBrowser], CancellationToken.None).ConfigureAwait(false);
-        }
-        catch
-        {
-            key.Dispose();
-            throw;
-        }
+            if (!await accounts.RefreshAsync(user, envelopeId, CancellationToken.None).ConfigureAwait(false))
+            {
+                return false;
+            }
 
-        sessions.End(http.Request.Cookies[SignInCookies.Session]);
-        SignInCookies.Set(http, SignInCookies.KnownBrowser, browser, Accounts.KnownBrowserLifetime);
-        SignInCookies.Set(http, SignInCookies.Session, sessions.Start(club.Name, user, key).Key);
+            var browser = await accounts.RememberBrowserAsync(http.Request.Cookies[SignInCookies.KnownBrowser], user.Id, CancellationToken.None)
+                .ConfigureAwait(false);
+            sessions.End(http.Request.Cookies[SignInCookies.Session]);
+            SignInCookies.Set(http, SignInCookies.KnownBrowser, browser, Accounts.KnownBrowserLifetime);
+            SignInCookies.Set(http, SignInCookies.Session, sessions.Start(club.Name, user, key).Key);
+            started = true;
+            return true;
+        }
+        finally
+        {
+            Accounts.ChangeLock.Release();
+            if (!started)
+            {
+                key.Dispose();
+            }
+        }
     }
 
     private static void End(HttpContext http, Sessions sessions)

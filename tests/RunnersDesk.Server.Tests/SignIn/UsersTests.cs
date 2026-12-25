@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Http.Json;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
@@ -219,6 +220,88 @@ public abstract class UsersTests : IAsyncLifetime
         (await ViewAsync(_alex)).State.Should().Be("SignedIn");
         (await ListAsync()).Users.Select(u => u.Name).Should().Equal("Alex", "Robin");
         (await CountEnvelopesAsync(null)).Should().Be(2);
+    }
+
+    // A private tablet of that person would otherwise still show the times and the code for connecting phones. A tablet of the
+    // club, where others sign in as well, has to go on taking times.
+    [Fact]
+    public async Task Remove_ForgetsTheBrowsersOnlyThatPersonHasUsed()
+    {
+        await AddAsync("Kim", "Results");
+        await AddAsync("Robin", "Results");
+        HttpClient own = NewClient(Phone), shared = NewClient(Phone), robins = NewClient(Phone);
+        foreach (var (client, name) in new[] { (own, "Kim"), (own, "Kim"), (shared, "Robin"), (shared, "Kim"), (shared, "Kim"), (robins, "Robin") })
+        {
+            (await SignInAsync(client, name, KimsPassword)).Should().Be(HttpStatusCode.NoContent);
+        }
+
+        (await RemoveAsync(_alex, "Kim")).Should().Be(HttpStatusCode.NoContent);
+
+        (await ViewAsync(own)).State.Should().Be("SignedOut");
+        (await own.GetAsync(new Uri("/api/timing/join-code", UriKind.Relative), Token)).StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+        (await ViewAsync(shared)).State.Should().Be("Locked");
+        (await ViewAsync(robins)).State.Should().Be("SignedIn");
+    }
+
+    // Checking the password takes a moment. What happens to the person in that moment has to count.
+    [Theory]
+    [InlineData("change", true)]
+    [InlineData("password", false)]
+    [InlineData("remove", false)]
+    public async Task SignIn_CountsWhatHappensWhileThePasswordIsChecked(string what, bool starts)
+    {
+        await AddAsync("Kim", "Administration");
+        using var scope = _server.Services.CreateScope();
+        var accounts = scope.ServiceProvider.GetRequiredService<Accounts>();
+        var sessions = scope.ServiceProvider.GetRequiredService<Sessions>();
+        var (club, user, key, envelopeId) = (await accounts.SignInAsync("Kim", KimsPassword, Token))!.Value;
+
+        switch (what)
+        {
+            case "change":
+                await ChangeAsync(_alex, "Kim", "Kim M.", "Results");
+                break;
+            case "password":
+                await AcceptAsync(NewClient(Phone), (await InviteAgainAsync(user.Id)).Secret, NewPassword);
+                break;
+            default:
+                await RemoveAsync(_alex, "Kim");
+                break;
+        }
+
+        var http = new DefaultHttpContext();
+        (await SignInEndpoints.StartAsync(http, accounts, sessions, club, user, key, envelopeId)).Should().Be(starts);
+
+        var cookies = http.Response.Headers.SetCookie.ToString();
+        if (starts)
+        {
+            var name = SignInCookies.Session + "=";
+            var session = sessions.Find(cookies[(cookies.IndexOf(name, StringComparison.Ordinal) + name.Length)..].Split(';')[0]);
+            session!.UserName.Should().Be("Kim M.");
+            session.Rights.Should().NotContain(Right.ManageUsers);
+        }
+        else
+        {
+            cookies.Should().BeEmpty();
+            key.Invoking(k => k.Bytes.Length).Should().Throw<ObjectDisposedException>("nobody uses the key any more");
+        }
+    }
+
+    // Somebody who knows the old password must not win against the link that replaces it.
+    [Fact]
+    public async Task ChangePassword_ManyAtOnce_CountsOnce()
+    {
+        var clients = Enumerable.Range(0, 5).Select(_ => NewClient()).ToList();
+        foreach (var client in clients)
+        {
+            await client.SignInAsync();
+        }
+
+        var answers = await Task.WhenAll(clients.Select((c, i) => PutPasswordAsync(c, SignInClient.Password, $"{NewPassword} {i}")));
+
+        answers.Should().ContainSingle(a => a.Status == HttpStatusCode.NoContent);
+        var winner = Array.FindIndex(answers, a => a.Status == HttpStatusCode.NoContent);
+        (await SignInAsync(NewClient(), "Alex", $"{NewPassword} {winner}")).Should().Be(HttpStatusCode.NoContent);
     }
 
     // Without anybody who runs the club, nobody could ever invite somebody again.
