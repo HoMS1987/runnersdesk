@@ -19,6 +19,7 @@ workload "ASP.NET and web development".
 | Path | Content |
 |---|---|
 | `src/RunnersDesk.Server` | ASP.NET Core server, serves both interfaces |
+| `src/RunnersDesk.Desktop` | Program for Windows: starts the server and shows its symbol near the clock (ADR 0045) |
 | `src/RunnersDesk.Admin` | Admin interface (Vue), served at `/` |
 | `src/RunnersDesk.Timing` | Timing app for phones (Vue), served at `/t/` |
 | `tests/RunnersDesk.Server.Tests` | xUnit v3 tests for the server |
@@ -37,6 +38,8 @@ npm test --prefix src/RunnersDesk.Admin
 npm test --prefix src/RunnersDesk.Timing
 dotnet run --project src/RunnersDesk.Server
 ```
+
+`dotnet run --project src/RunnersDesk.Desktop` starts the server with its symbol near the clock instead, but without the web pages; the package built by `build/package/make-packages.sh` has both. Only one server at a time can use a data folder.
 
 The tests against PostgreSQL start a container and need Docker. Without Docker they are skipped locally; CI always runs
 them.
