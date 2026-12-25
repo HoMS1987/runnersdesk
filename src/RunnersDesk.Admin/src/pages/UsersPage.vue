@@ -65,6 +65,8 @@ const busy = ref(false)
 const problem = ref('')
 /** What has worked. */
 const message = ref('')
+/** Name of a person who runs the club no longer and may know the key for the emergency. */
+const left = ref('')
 
 /** The user in the form; null for a new one. It stays after the dialog was closed, see BackupsPage. */
 const edited = ref<User | null>(null)
@@ -109,7 +111,7 @@ function closeForm(): void {
 async function run(request: () => Promise<Response>, done: (response: Response) => unknown): Promise<void> {
   if (busy.value) return
   busy.value = true
-  problem.value = message.value = ''
+  problem.value = message.value = left.value = ''
   try {
     const response = await request()
     if (response.status === 409) problem.value = `users.refused.${((await response.json()) as { reason: string }).reason}`
@@ -142,6 +144,9 @@ function save(): void {
     void run(() => send('PUT', `/api/users/${user.id}`, body), () => {
       closeForm()
       message.value = t('users.saved', { name: body.name })
+    }).then(() => {
+      // Only the server knows which tasks run the club.
+      if (user.runsClub && user.hasPassword && users.value?.find((other) => other.id === user.id)?.runsClub === false) left.value = body.name
     })
   } else void run(() => send('POST', '/api/users', body), (response) => showLink(response, body.name))
 }
@@ -157,7 +162,10 @@ function askRemoval(): void {
 }
 
 function remove(user: User): void {
-  void run(() => fetch(`/api/users/${user.id}`, { method: 'DELETE' }), () => (message.value = t('users.removed', { name: user.name }))).then(() => removal.value?.close())
+  void run(() => fetch(`/api/users/${user.id}`, { method: 'DELETE' }), () => {
+    message.value = t('users.removed', { name: user.name })
+    if (user.runsClub && user.hasPassword) left.value = user.name
+  }).then(() => removal.value?.close())
 }
 </script>
 
@@ -167,6 +175,10 @@ function remove(user: User): void {
   <p v-if="loadFailed" role="alert">{{ t('users.loadFailed') }}</p>
   <template v-if="users">
     <p v-if="problem && !formOpen" role="alert">{{ t(problem) }}</p>
+    <p v-if="left && can('ManageBackups')" class="note left">
+      {{ t('users.left', { name: left }) }}
+      <RouterLink to="/settings/backup/recovery-key">{{ t('users.newKey') }}</RouterLink>
+    </p>
     <p v-if="needsSecond" class="note">{{ t('users.needsSecond') }}</p>
     <div class="rows">
       <div v-for="user in users" :key="user.id">
@@ -220,6 +232,7 @@ function remove(user: User): void {
     <template v-if="edited">
       <h2 id="removal-title">{{ t('users.confirm.title', { name: edited.name }) }}</h2>
       <p>{{ t('users.confirm.effect') }}</p>
+      <p v-if="edited.runsClub">{{ t('users.confirm.invitations') }}</p>
       <div class="form-actions">
         <button type="button" class="primary" :disabled="busy" @click="remove(edited)">{{ t('users.remove') }}</button>
         <!-- Has the focus first, so that Enter by habit changes nothing. -->

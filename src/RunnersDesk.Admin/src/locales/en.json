@@ -60,7 +60,8 @@
       "title": "Sign in"
     },
     "recovery": {
-      "title": "Emergency key"
+      "title": "Emergency key",
+      "help": "With this key the people who run the club choose a new password when nobody knows one any more. Only one is valid at a time. Print a new one if the sheet is lost or known to somebody who should not know it any more."
     },
     "damaged": {
       "title": "The data are damaged"
@@ -288,7 +289,7 @@
     "lastSignIn": "Last signed in: {when}.",
     "neverSignedIn": "Not signed in yet.",
     "invited": "Invited, the link is valid until {when}.",
-    "expired": "The link has expired, a new one is needed.",
+    "expired": "The link is not valid any more, a new one is needed.",
     "edit": "Edit",
     "editOne": "Edit {name}",
     "invite": "Invite a person",
@@ -302,10 +303,13 @@
     "saved": "{name} has been saved.",
     "remove": "Remove",
     "removed": "{name} has been removed.",
+    "left": "{name} may still know the emergency key and could get back in with it. Open invitations are not valid any more.",
+    "newKey": "Print a new key",
     "withoutUser": "Without a user",
     "confirm": {
       "title": "Remove {name}?",
-      "effect": "The access ends at once, even if the person is signed in right now. Connected phones stay connected."
+      "effect": "The access ends at once, even if the person is signed in right now. Connected phones stay connected.",
+      "invitations": "Open invitations end as well, because this person could know the links."
     },
     "refused": {
       "NameTaken": "This user name exists already. Please choose another one.",
@@ -403,6 +407,10 @@
     "lead": "If nobody knows a password any more, this is the only way to the names. Keep it with the papers of the club, not at the computer.",
     "print": "Print",
     "save": "Save as a file",
+    "when": "Print a new one if the sheet is lost, or known to somebody who does not run the club any more.",
+    "create": "Create a new key",
+    "untilConfirmed": "The present key is valid until you confirm this one.",
+    "replaced": "The new key is valid. Please throw earlier sheets away.",
     "last": "To make sure: the last five characters",
     "lastHint": "This proves that the key is on paper.",
     "done": "Done",
