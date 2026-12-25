@@ -87,8 +87,8 @@ internal static class Access
             || await IsExemptAsync(http, rule.Exemption, http.RequestServices.GetRequiredService<Accounts>()).ConfigureAwait(false);
     }
 
-    /// <summary>The status to refuse a request with whose body took its time; null to let it pass.</summary>
-    /// <remarks>Sending slowly would otherwise keep a right that has been taken away since. Must run inside the database gate.</remarks>
+    /// <summary>The status to refuse a request with that had to wait, for its body or for a restore; null to let it pass.</summary>
+    /// <remarks>Waiting would otherwise keep a right that has been taken away since. Must run inside the database gate.</remarks>
     /// <param name="http">The request.</param>
     public static async Task<int?> RefusalAfterWaitingAsync(HttpContext http) =>
         http.GetEndpoint()?.Metadata.GetMetadata<AccessRule>()?.Audience != Audience.SignedIn || await IsStillAllowedAsync(http).ConfigureAwait(false) ? null

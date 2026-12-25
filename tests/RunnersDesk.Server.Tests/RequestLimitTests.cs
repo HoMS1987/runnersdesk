@@ -9,6 +9,7 @@ using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using RunnersDesk.Server.Backup;
+using RunnersDesk.Server.SignIn;
 using RunnersDesk.Server.Tests.SignIn;
 using RunnersDesk.Server.Timing;
 
@@ -99,6 +100,29 @@ public sealed class RequestLimitTests
         arriving.Finish();
 
         using var response = await request;
+        response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+    }
+
+    // Restoring ends every session. A click that waited for it would otherwise still work, in a club that may not know the person.
+    [Theory]
+    [InlineData("GET", "/api/users")]
+    [InlineData("DELETE", "/api/timing/devices/0198f0a0-0000-7000-8000-000000000001")]
+    public async Task Request_ThatWaitedForARestore_IsRefused(string method, string path)
+    {
+        await using var factory = new ServerFactory();
+        using var client = await factory.CreateClient().SetUpClubAsync();
+        var gate = factory.Services.GetRequiredService<DatabaseGate>();
+        Task<HttpResponseMessage> waiting;
+        using (await gate.CloseAsync(TimeSpan.FromSeconds(5)))
+        {
+            using var request = new HttpRequestMessage(new(method), new Uri(path, UriKind.Relative));
+            waiting = client.SendAsync(request, Token);
+            await Task.Delay(TimeSpan.FromMilliseconds(300), Token);
+            waiting.IsCompleted.Should().BeFalse();
+            factory.Services.GetRequiredService<Sessions>().EndAll();
+        }
+
+        using var response = await waiting;
         response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
     }
 
