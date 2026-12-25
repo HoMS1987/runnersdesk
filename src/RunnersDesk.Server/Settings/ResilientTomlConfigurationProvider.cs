@@ -40,10 +40,10 @@ public sealed class ResilientTomlConfigurationProvider : ConfigurationProvider, 
         }
 
         // The watcher needs an existing folder; the file may be created later and is then picked up as a change.
-        var directory = Path.GetDirectoryName(this.filePath)!;
+        string directory = Path.GetDirectoryName(this.filePath)!;
         Directory.CreateDirectory(directory);
         fileProvider = new PhysicalFileProvider(directory);
-        var fileName = Path.GetFileName(this.filePath);
+        string fileName = Path.GetFileName(this.filePath);
         // A change token fires only once, so the lambda asks for a new token after every change.
         watch = ChangeToken.OnChange(() => fileProvider.Watch(fileName), Reload);
     }
@@ -57,7 +57,7 @@ public sealed class ResilientTomlConfigurationProvider : ConfigurationProvider, 
     /// <exception cref="InvalidDataException">The file is invalid at startup.</exception>
     public override void Load()
     {
-        var isReload = loaded;
+        bool isReload = loaded;
         loaded = true;
 
         if (!File.Exists(filePath))
@@ -75,7 +75,7 @@ public sealed class ResilientTomlConfigurationProvider : ConfigurationProvider, 
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
-            var message = $"{Path.GetFileName(filePath)}: {ex.Message}";
+            string message = $"{Path.GetFileName(filePath)}: {ex.Message}";
             if (!isReload)
             {
                 throw new InvalidDataException(message, ex);
@@ -97,14 +97,14 @@ public sealed class ResilientTomlConfigurationProvider : ConfigurationProvider, 
         ArgumentNullException.ThrowIfNull(values);
         lock (saving)
         {
-            var before = File.Exists(filePath) ? File.ReadAllText(filePath) : "";
+            string before = File.Exists(filePath) ? File.ReadAllText(filePath) : "";
             if (TomlText.Set(before, section, values) is not { } after || !IsSafe(before, after, section, values))
             {
                 return false;
             }
 
             // Under another name first, so that a power cut leaves the old or the new file and never half of one.
-            var partial = filePath + ".partial";
+            string partial = filePath + ".partial";
             try
             {
                 File.WriteAllText(partial, after);
@@ -128,15 +128,15 @@ public sealed class ResilientTomlConfigurationProvider : ConfigurationProvider, 
     {
         try
         {
-            var expected = Parse(Encoding.UTF8.GetBytes(before));
-            foreach (var (key, value) in values)
+            Dictionary<string, string?> expected = Parse(Encoding.UTF8.GetBytes(before));
+            foreach ((string key, int value) in values)
             {
                 expected[$"{section}:{key}"] = value.ToString(CultureInfo.InvariantCulture);
             }
 
-            var actual = Parse(Encoding.UTF8.GetBytes(after));
+            Dictionary<string, string?> actual = Parse(Encoding.UTF8.GetBytes(after));
             return actual.Count == expected.Count
-                && expected.All(pair => actual.TryGetValue(pair.Key, out var value) && value == pair.Value);
+                && expected.All(pair => actual.TryGetValue(pair.Key, out string? value) && value == pair.Value);
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
@@ -163,8 +163,8 @@ public sealed class ResilientTomlConfigurationProvider : ConfigurationProvider, 
     /// <summary>Parses TOML into the flat <c>section:key</c> form of the configuration system.</summary>
     private static Dictionary<string, string?> Parse(byte[] content)
     {
-        using var stream = new MemoryStream(content);
-        var parsed = new ConfigurationBuilder().AddTomlStream(stream).Build();
+        using MemoryStream stream = new(content);
+        IConfigurationRoot parsed = new ConfigurationBuilder().AddTomlStream(stream).Build();
         // Sections themselves appear as keys with a null value; only real values are kept.
         // Case-insensitive like every other configuration provider.
         return parsed.AsEnumerable()

@@ -57,18 +57,18 @@ public static class Places
         }
 
         // The id decides nothing in the sport; it only keeps an undecided order from changing with every calculation.
-        var sorted = results.OrderBy(r => r.TimeMs).ThenBy(r => r.OrderAtSameTime).ThenBy(r => r.RunnerId).ToList();
-        var ranked = sorted.Where(HasValidResult).ToList();
+        List<RunnerResult> sorted = results.OrderBy(r => r.TimeMs).ThenBy(r => r.OrderAtSameTime).ThenBy(r => r.RunnerId).ToList();
+        List<RunnerResult> ranked = sorted.Where(HasValidResult).ToList();
 
         // GroupBy keeps the order of first appearance, so a group stands where its first runner arrived.
-        var groups = ranked.GroupBy(r => r.SharedPlace ?? r.RunnerId).Select(g => g.ToList()).ToList();
-        var undecidedTimes = groups.Select(g => g[0]).GroupBy(r => r.TimeMs).Where(IsUndecided).Select(g => g.Key).ToHashSet();
+        List<List<RunnerResult>> groups = ranked.GroupBy(r => r.SharedPlace ?? r.RunnerId).Select(g => g.ToList()).ToList();
+        HashSet<long?> undecidedTimes = groups.Select(g => g[0]).GroupBy(r => r.TimeMs).Where(IsUndecided).Select(g => g.Key).ToHashSet();
 
-        var places = new List<RunnerPlace>(results.Count);
-        foreach (var group in groups)
+        List<RunnerPlace> places = new(results.Count);
+        foreach (List<RunnerResult> group in groups)
         {
-            var place = places.Count + 1;
-            var undecided = undecidedTimes.Contains(group[0].TimeMs);
+            int place = places.Count + 1;
+            bool undecided = undecidedTimes.Contains(group[0].TimeMs);
             places.AddRange(group.Select(r => new RunnerPlace(r.RunnerId, place, undecided)));
         }
 
@@ -82,7 +82,7 @@ public static class Places
     /// <summary>Whether the order given by the club leaves open who of those with the same time comes first.</summary>
     private static bool IsUndecided(IEnumerable<RunnerResult> sameTime)
     {
-        var orders = sameTime.Select(r => r.OrderAtSameTime).ToList();
+        List<int?> orders = sameTime.Select(r => r.OrderAtSameTime).ToList();
         return orders.Count > 1 && (orders.Contains(null) || orders.Distinct().Count() < orders.Count);
     }
 }

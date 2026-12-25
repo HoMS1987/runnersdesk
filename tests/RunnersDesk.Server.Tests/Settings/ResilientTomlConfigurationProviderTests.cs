@@ -24,11 +24,11 @@ public sealed class ResilientTomlConfigurationProviderTests : IDisposable
     public void Load_ReadsValuesFromFile()
     {
         File.WriteAllText(FilePath, "[server]\nport = 5090\n");
-        var provider = CreateProvider();
+        ResilientTomlConfigurationProvider provider = CreateProvider();
 
         provider.Load();
 
-        provider.TryGet("server:port", out var port).Should().BeTrue();
+        provider.TryGet("server:port", out string? port).Should().BeTrue();
         port.Should().Be("5090");
         provider.LastError.Should().BeNull();
     }
@@ -37,7 +37,7 @@ public sealed class ResilientTomlConfigurationProviderTests : IDisposable
     [Fact]
     public void Load_WithoutFile_ProvidesNoValues()
     {
-        var provider = CreateProvider();
+        ResilientTomlConfigurationProvider provider = CreateProvider();
 
         provider.Load();
 
@@ -50,9 +50,9 @@ public sealed class ResilientTomlConfigurationProviderTests : IDisposable
     public void Load_InvalidFileAtStartup_ThrowsWithFileName()
     {
         File.WriteAllText(FilePath, "[server]\nport = = 5090\n");
-        var provider = CreateProvider();
+        ResilientTomlConfigurationProvider provider = CreateProvider();
 
-        var act = provider.Load;
+        Action act = provider.Load;
 
         act.Should().Throw<InvalidDataException>().WithMessage("*runnersdesk.toml*");
     }
@@ -62,13 +62,13 @@ public sealed class ResilientTomlConfigurationProviderTests : IDisposable
     public void Reload_InvalidFile_KeepsLastValidValuesAndReportsError()
     {
         File.WriteAllText(FilePath, "[server]\nport = 5090\n");
-        var provider = CreateProvider();
+        ResilientTomlConfigurationProvider provider = CreateProvider();
         provider.Load();
 
         File.WriteAllText(FilePath, "[server]\nport = = 5091\n");
         provider.Load();
 
-        provider.TryGet("server:port", out var port).Should().BeTrue();
+        provider.TryGet("server:port", out string? port).Should().BeTrue();
         port.Should().Be("5090");
         provider.LastError.Should().NotBeNull();
         provider.LastError!.Should().Contain("runnersdesk.toml");
@@ -79,13 +79,13 @@ public sealed class ResilientTomlConfigurationProviderTests : IDisposable
     public void Reload_DeletedFile_KeepsLastValidValues()
     {
         File.WriteAllText(FilePath, "[server]\nport = 5090\n");
-        var provider = CreateProvider();
+        ResilientTomlConfigurationProvider provider = CreateProvider();
         provider.Load();
 
         File.Delete(FilePath);
         provider.Load();
 
-        provider.TryGet("server:port", out var port).Should().BeTrue();
+        provider.TryGet("server:port", out string? port).Should().BeTrue();
         port.Should().Be("5090");
     }
 
@@ -94,7 +94,7 @@ public sealed class ResilientTomlConfigurationProviderTests : IDisposable
     public void Reload_ValidFileAfterError_AppliesValuesAndClearsError()
     {
         File.WriteAllText(FilePath, "[server]\nport = 5090\n");
-        var provider = CreateProvider();
+        ResilientTomlConfigurationProvider provider = CreateProvider();
         provider.Load();
         File.WriteAllText(FilePath, "port = = \n");
         provider.Load();
@@ -102,7 +102,7 @@ public sealed class ResilientTomlConfigurationProviderTests : IDisposable
         File.WriteAllText(FilePath, "[server]\nport = 5092\n");
         provider.Load();
 
-        provider.TryGet("server:port", out var port).Should().BeTrue();
+        provider.TryGet("server:port", out string? port).Should().BeTrue();
         port.Should().Be("5092");
         provider.LastError.Should().BeNull();
     }
@@ -117,13 +117,13 @@ public sealed class ResilientTomlConfigurationProviderTests : IDisposable
     public void TrySave_ChangesOnlyTheGivenValues(string before, string after)
     {
         File.WriteAllText(FilePath, before);
-        var provider = CreateProvider();
+        ResilientTomlConfigurationProvider provider = CreateProvider();
         provider.Load();
 
         provider.TrySave("backup", new Dictionary<string, int> { ["keep_days"] = 7, ["max_size_mb"] = 90 }).Should().BeTrue();
 
         File.ReadAllText(FilePath).Should().Be(after);
-        provider.TryGet("backup:keep_days", out var days).Should().BeTrue();
+        provider.TryGet("backup:keep_days", out string? days).Should().BeTrue();
         days.Should().Be("7", "a change applies at once");
         Directory.GetFiles(directory).Should().ContainSingle();
     }
@@ -131,7 +131,7 @@ public sealed class ResilientTomlConfigurationProviderTests : IDisposable
     [Fact]
     public void TrySave_WithoutFile_CreatesIt()
     {
-        var provider = CreateProvider();
+        ResilientTomlConfigurationProvider provider = CreateProvider();
         provider.Load();
 
         provider.TrySave("backup", new Dictionary<string, int> { ["keep_days"] = 7 }).Should().BeTrue();
@@ -147,7 +147,7 @@ public sealed class ResilientTomlConfigurationProviderTests : IDisposable
     [InlineData("[note]\ntext = \"\"\"\n[backup]\nkeep_days = 30\n\"\"\"\n")]
     public void TrySave_FileItCannotChangeSafely_LeavesItAlone(string before)
     {
-        var provider = CreateProvider();
+        ResilientTomlConfigurationProvider provider = CreateProvider();
         provider.Load();
         File.WriteAllText(FilePath, before);
 

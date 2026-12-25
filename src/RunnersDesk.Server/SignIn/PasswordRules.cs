@@ -56,7 +56,7 @@ internal static class PasswordRules
     public static PasswordProblem? Check(string password, PasswordRequirements requirements, params ReadOnlySpan<string> names)
     {
         ArgumentNullException.ThrowIfNull(requirements);
-        var normalized = password.Normalize(NormalizationForm.FormC);
+        string normalized = password.Normalize(NormalizationForm.FormC);
         if (Unmet(normalized, requirements) is { } unmet)
         {
             return unmet;
@@ -67,7 +67,7 @@ internal static class PasswordRules
             return PasswordProblem.TooLong;
         }
 
-        foreach (var name in names)
+        foreach (string name in names)
         {
             if (User.KeyOf(name) == User.KeyOf(password))
             {
@@ -108,9 +108,9 @@ internal static class PasswordRules
 
     private static HashSet<string> ReadCommon()
     {
-        using var file = typeof(PasswordRules).Assembly.GetManifestResourceStream("common-passwords.txt.gz")!;
-        using var reader = new StreamReader(new GZipStream(file, CompressionMode.Decompress), Encoding.UTF8);
-        var words = new HashSet<string>(StringComparer.Ordinal);
+        using Stream file = typeof(PasswordRules).Assembly.GetManifestResourceStream("common-passwords.txt.gz")!;
+        using StreamReader reader = new(new GZipStream(file, CompressionMode.Decompress), Encoding.UTF8);
+        HashSet<string> words = new(StringComparer.Ordinal);
         while (reader.ReadLine() is { } word)
         {
             words.Add(word);

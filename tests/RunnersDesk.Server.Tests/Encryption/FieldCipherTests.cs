@@ -15,7 +15,7 @@ public sealed class FieldCipherTests
     [InlineData("")]
     public void Decrypt_SamePlace_ReturnsText(string text)
     {
-        using var key = DataKey.Create();
+        using DataKey key = DataKey.Create();
 
         FieldCipher.Decrypt(key, Address, FieldCipher.Encrypt(key, Address, text)).Should().Be(text);
     }
@@ -24,7 +24,7 @@ public sealed class FieldCipherTests
     [Fact]
     public void Decrypt_ValueFromAnotherImplementation_ReturnsText()
     {
-        using var key = new DataKey(7, Enumerable.Range(0, DataKey.Size).Select(i => (byte)i).ToArray());
+        using DataKey key = new(7, Enumerable.Range(0, DataKey.Size).Select(i => (byte)i).ToArray());
         const string stored =
             "0100000007606162636465666768696a6b2f5aee36d121ba186003888608eafac689e13079072d";
 
@@ -36,14 +36,14 @@ public sealed class FieldCipherTests
     [Fact]
     public async Task Encrypt_WhileTheKeyIsWiped_NeverUsesAnotherKey()
     {
-        var bytes = Enumerable.Range(1, DataKey.Size).Select(i => (byte)i).ToArray();
-        using var reference = new DataKey(1, bytes);
-        for (var i = 0; i < 3000; i++)
+        byte[] bytes = Enumerable.Range(1, DataKey.Size).Select(i => (byte)i).ToArray();
+        using DataKey reference = new(1, bytes);
+        for (int i = 0; i < 3000; i++)
         {
-            var key = new DataKey(1, bytes);
+            DataKey key = new(1, bytes);
             // Wiped only once the encrypting is in full swing, so that every round compares something on any computer.
-            using var running = new ManualResetEventSlim();
-            var wiping = Task.Run(() =>
+            using ManualResetEventSlim running = new();
+            Task wiping = Task.Run(() =>
             {
                 running.Wait();
                 key.Dispose();
@@ -68,10 +68,10 @@ public sealed class FieldCipherTests
     [Fact]
     public void Encrypt_SameTextTwice_GivesDifferentBytes()
     {
-        using var key = DataKey.Create();
+        using DataKey key = DataKey.Create();
 
-        var first = FieldCipher.Encrypt(key, Address, "Muster");
-        var second = FieldCipher.Encrypt(key, Address, "Muster");
+        byte[] first = FieldCipher.Encrypt(key, Address, "Muster");
+        byte[] second = FieldCipher.Encrypt(key, Address, "Muster");
 
         // Nonce and ciphertext separately: a fixed nonce would be a serious flaw and must not hide behind the tag.
         first[5..17].Should().NotEqual(second[5..17]);
@@ -86,9 +86,9 @@ public sealed class FieldCipherTests
     [InlineData("boundary")]
     public void Decrypt_ValueFromAnotherPlace_Throws(string changed)
     {
-        using var key = DataKey.Create();
-        var stored = FieldCipher.Encrypt(key, Address, "Muster");
-        var other = changed switch
+        using DataKey key = DataKey.Create();
+        byte[] stored = FieldCipher.Encrypt(key, Address, "Muster");
+        FieldAddress other = changed switch
         {
             "club" => Address with { ClubId = Guid.NewGuid() },
             "table" => Address with { Table = "Teams" },
@@ -97,7 +97,7 @@ public sealed class FieldCipherTests
             _ => Address with { Table = "PeopleN", Column = "ame" },
         };
 
-        var act = () => FieldCipher.Decrypt(key, other, stored);
+        Func<string> act = () => FieldCipher.Decrypt(key, other, stored);
 
         act.Should().Throw<CryptographicException>();
     }
@@ -106,14 +106,14 @@ public sealed class FieldCipherTests
     [Fact]
     public void Decrypt_AnyByteChanged_Throws()
     {
-        using var key = DataKey.Create();
-        var stored = FieldCipher.Encrypt(key, Address, "Muster");
+        using DataKey key = DataKey.Create();
+        byte[] stored = FieldCipher.Encrypt(key, Address, "Muster");
 
-        for (var i = 0; i < stored.Length; i++)
+        for (int i = 0; i < stored.Length; i++)
         {
-            var damaged = stored.ToArray();
+            byte[] damaged = stored.ToArray();
             damaged[i] ^= 1;
-            var act = () => FieldCipher.Decrypt(key, Address, damaged);
+            Func<string> act = () => FieldCipher.Decrypt(key, Address, damaged);
             act.Should().Throw<CryptographicException>($"byte {i} was changed");
         }
     }
@@ -123,8 +123,8 @@ public sealed class FieldCipherTests
     [InlineData(32)]
     public void Decrypt_TooShort_Throws(int length)
     {
-        using var key = DataKey.Create();
-        var act = () => FieldCipher.Decrypt(key, Address, new byte[length]);
+        using DataKey key = DataKey.Create();
+        Func<string> act = () => FieldCipher.Decrypt(key, Address, new byte[length]);
 
         act.Should().Throw<CryptographicException>();
     }
@@ -132,10 +132,10 @@ public sealed class FieldCipherTests
     [Fact]
     public void Decrypt_OtherKeyWithSameNumber_Throws()
     {
-        using var key = DataKey.Create();
-        using var other = DataKey.Create();
-        var stored = FieldCipher.Encrypt(key, Address, "Muster");
-        var act = () => FieldCipher.Decrypt(other, Address, stored);
+        using DataKey key = DataKey.Create();
+        using DataKey other = DataKey.Create();
+        byte[] stored = FieldCipher.Encrypt(key, Address, "Muster");
+        Func<string> act = () => FieldCipher.Decrypt(other, Address, stored);
 
         act.Should().Throw<CryptographicException>();
     }
@@ -143,10 +143,10 @@ public sealed class FieldCipherTests
     [Fact]
     public void Decrypt_ValueOfOlderKey_NamesTheMissingKey()
     {
-        using var old = DataKey.Create(1);
-        using var current = DataKey.Create(2);
-        var stored = FieldCipher.Encrypt(old, Address, "Muster");
-        var act = () => FieldCipher.Decrypt(current, Address, stored);
+        using DataKey old = DataKey.Create(1);
+        using DataKey current = DataKey.Create(2);
+        byte[] stored = FieldCipher.Encrypt(old, Address, "Muster");
+        Func<string> act = () => FieldCipher.Decrypt(current, Address, stored);
 
         act.Should().Throw<CryptographicException>().WithMessage("*data key 1*key 2*");
     }
@@ -154,8 +154,8 @@ public sealed class FieldCipherTests
     [Fact]
     public void Encrypt_BrokenCharacter_ThrowsInsteadOfChangingTheName()
     {
-        using var key = DataKey.Create();
-        var act = () => FieldCipher.Encrypt(key, Address, "A\ud800");
+        using DataKey key = DataKey.Create();
+        Func<byte[]> act = () => FieldCipher.Encrypt(key, Address, "A\ud800");
 
         act.Should().Throw<ArgumentException>();
     }
@@ -163,9 +163,9 @@ public sealed class FieldCipherTests
     [Fact]
     public void Encrypt_DisposedKey_Throws()
     {
-        var key = DataKey.Create();
+        DataKey key = DataKey.Create();
         key.Dispose();
-        var act = () => FieldCipher.Encrypt(key, Address, "Muster");
+        Func<byte[]> act = () => FieldCipher.Encrypt(key, Address, "Muster");
 
         act.Should().Throw<ObjectDisposedException>();
     }

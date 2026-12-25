@@ -15,11 +15,11 @@ public sealed class ServerClockTests
     [Fact]
     public void Read_SmallCorrection_IsNotFollowed()
     {
-        var first = _clock.Read();
+        ServerTime first = _clock.Read();
         _time.Pass(TimeSpan.FromSeconds(10));
         _time.Wall += TimeSpan.FromMilliseconds(400);
 
-        var second = _clock.Read();
+        ServerTime second = _clock.Read();
 
         (second.Now - first.Now).Should().BeApproximately(10_000, 0.001);
         second.Base.Should().Be(first.Base);
@@ -30,13 +30,13 @@ public sealed class ServerClockTests
     [InlineData(-40)]
     public void Read_Jump_BeginsANewStretchWithTheNewTime(int seconds)
     {
-        var first = _clock.Read();
+        ServerTime first = _clock.Read();
         _time.Pass(TimeSpan.FromSeconds(10));
         _time.Wall += TimeSpan.FromSeconds(seconds);
 
-        var second = _clock.Read();
+        ServerTime second = _clock.Read();
         _time.Pass(TimeSpan.FromSeconds(1));
-        var third = _clock.Read();
+        ServerTime third = _clock.Read();
 
         second.Base.Should().NotBe(first.Base);
         second.Now.Should().BeApproximately((_time.Wall - TimeSpan.FromSeconds(1) - DateTimeOffset.UnixEpoch).TotalMilliseconds, 0.001);
@@ -48,7 +48,7 @@ public sealed class ServerClockTests
     [Fact]
     public void Since_JumpInBetween_StaysInTheStretch()
     {
-        var received = _clock.Read();
+        ServerTime received = _clock.Read();
         _time.Wall += TimeSpan.FromSeconds(40);
         _time.Pass(TimeSpan.FromMilliseconds(3));
         _clock.Read();

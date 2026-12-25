@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Http.Json;
+using System.Text.Json;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Time.Testing;
@@ -16,20 +17,20 @@ public sealed class ClockEndpointTests
     [Fact]
     public async Task Clock_ReturnsServerTimes()
     {
-        var now = new DateTimeOffset(2026, 5, 1, 10, 0, 0, TimeSpan.Zero);
-        var clock = new FakeTimeProvider(now);
-        using var factory = new ServerFactory();
-        using var client = factory
+        DateTimeOffset now = new(2026, 5, 1, 10, 0, 0, TimeSpan.Zero);
+        FakeTimeProvider clock = new(now);
+        using ServerFactory factory = new();
+        using HttpClient client = factory
             .WithWebHostBuilder(b => b.ConfigureTestServices(s => s.AddSingleton<TimeProvider>(clock)))
             .CreateClient();
         await client.JoinAsync();
 
-        var response = await client.PostAsJsonAsync(
+        HttpResponseMessage response = await client.PostAsJsonAsync(
             "/api/clock", new { t0 = 123.5 }, TestContext.Current.CancellationToken);
 
         response.EnsureSuccessStatusCode();
-        var body = (await response.Content.ReadFromJsonAsync<ClockResponse>(TestContext.Current.CancellationToken))!;
-        var expected = (now - DateTimeOffset.UnixEpoch).TotalMilliseconds;
+        ClockResponse body = (await response.Content.ReadFromJsonAsync<ClockResponse>(TestContext.Current.CancellationToken))!;
+        double expected = (now - DateTimeOffset.UnixEpoch).TotalMilliseconds;
         body.T0.Should().Be(123.5);
         body.T1.Should().Be(expected);
         body.T2.Should().Be(expected);
@@ -40,14 +41,14 @@ public sealed class ClockEndpointTests
     [Fact]
     public async Task Clock_PreflightAnswer_IsRemembered()
     {
-        using var factory = new ServerFactory();
-        using var client = factory.CreateClient();
-        using var question = new HttpRequestMessage(HttpMethod.Options, "/api/clock");
+        using ServerFactory factory = new();
+        using HttpClient client = factory.CreateClient();
+        using HttpRequestMessage question = new(HttpMethod.Options, "/api/clock");
         question.Headers.Add("Origin", "http://localhost");
         question.Headers.Add("Access-Control-Request-Method", "POST");
         question.Headers.Add("Access-Control-Request-Headers", "authorization,content-type");
 
-        using var answer = await client.SendAsync(question, TestContext.Current.CancellationToken);
+        using HttpResponseMessage answer = await client.SendAsync(question, TestContext.Current.CancellationToken);
 
         answer.Headers.GetValues("Access-Control-Max-Age").Should().Equal("7200");
     }
@@ -56,11 +57,11 @@ public sealed class ClockEndpointTests
     [Fact]
     public async Task Clock_WithoutT0_IsRejected()
     {
-        using var factory = new ServerFactory();
-        using var client = factory.CreateClient();
+        using ServerFactory factory = new();
+        using HttpClient client = factory.CreateClient();
         await client.JoinAsync();
 
-        var response = await client.PostAsJsonAsync(
+        HttpResponseMessage response = await client.PostAsJsonAsync(
             "/api/clock", new { }, TestContext.Current.CancellationToken);
 
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
@@ -70,19 +71,19 @@ public sealed class ClockEndpointTests
     [Fact]
     public async Task GetEvents_StretchesJoined_TellsTheTimesInTheOneThatRuns()
     {
-        var clock = new FakeTimeProvider(new DateTimeOffset(2026, 5, 1, 10, 0, 0, TimeSpan.Zero));
-        using var factory = new ServerFactory();
-        using var client = factory.WithWebHostBuilder(b => b.ConfigureTestServices(s => s.AddSingleton<TimeProvider>(clock))).CreateClient();
+        FakeTimeProvider clock = new(new DateTimeOffset(2026, 5, 1, 10, 0, 0, TimeSpan.Zero));
+        using ServerFactory factory = new();
+        using HttpClient client = factory.WithWebHostBuilder(b => b.ConfigureTestServices(s => s.AddSingleton<TimeProvider>(clock))).CreateClient();
         await client.JoinAsync();
-        using var answer = await client.PostAsJsonAsync("/api/clock", new { t0 = 0 }, TestContext.Current.CancellationToken);
-        var now = (await answer.Content.ReadFromJsonAsync<ClockResponse>(TestContext.Current.CancellationToken))!.ServerBase;
+        using HttpResponseMessage answer = await client.PostAsJsonAsync("/api/clock", new { t0 = 0 }, TestContext.Current.CancellationToken);
+        Guid now = (await answer.Content.ReadFromJsonAsync<ClockResponse>(TestContext.Current.CancellationToken))!.ServerBase;
         Guid first = Guid.CreateVersion7(), ahead = Guid.CreateVersion7(), phoneA = Guid.CreateVersion7(), phoneB = Guid.CreateVersion7();
 
         await UploadAsync(phoneB, (1, 1000, 0, first), (2, 3000, 50, now));
         clock.Advance(TimeSpan.FromMinutes(1));
         await UploadAsync(phoneA, (1, 1000, 0, first), (2, 2000, 3_600_000, ahead));
 
-        var list = await client.GetFromJsonAsync<System.Text.Json.JsonElement>("/api/timing/events", TestContext.Current.CancellationToken);
+        JsonElement list = await client.GetFromJsonAsync<System.Text.Json.JsonElement>("/api/timing/events", TestContext.Current.CancellationToken);
         list.GetProperty("devices").EnumerateArray().Single(d => d.GetProperty("deviceId").GetGuid() == phoneA)
             .GetProperty("lastOffsetMs").GetDouble().Should().Be(50);
         list.GetProperty("taps").EnumerateArray().Single(t => t.GetProperty("deviceId").GetGuid() == phoneA)
@@ -90,7 +91,7 @@ public sealed class ClockEndpointTests
 
         async Task UploadAsync(Guid device, params (int Seq, double T3, double Offset, Guid Stretch)[] samples)
         {
-            var timeBase = Guid.CreateVersion7();
+            Guid timeBase = Guid.CreateVersion7();
             object Event(int seq, string type, double monoTs, object? payload) =>
                 new { id = Guid.CreateVersion7(), deviceId = device, timeBase, seq, type, monoTs, wallTs = 0, payload };
             object[] events =
@@ -101,7 +102,7 @@ public sealed class ClockEndpointTests
                 })),
                 Event(samples.Length + 1, "Tap", 1500, null),
             ];
-            using var upload = await client.PostAsJsonAsync("/api/timing/events", new { events }, TestContext.Current.CancellationToken);
+            using HttpResponseMessage upload = await client.PostAsJsonAsync("/api/timing/events", new { events }, TestContext.Current.CancellationToken);
             upload.EnsureSuccessStatusCode();
         }
     }
@@ -110,8 +111,8 @@ public sealed class ClockEndpointTests
     [Fact]
     public async Task GetEvents_WithOverflowingSampleStored_StillReturnsOk()
     {
-        using var factory = new ServerFactory();
-        using var client = factory.CreateClient();
+        using ServerFactory factory = new();
+        using HttpClient client = factory.CreateClient();
         await client.JoinAsync();
         var sample = new
         {
@@ -124,11 +125,11 @@ public sealed class ClockEndpointTests
             wallTs = 1_700_000_000_000d,
             payload = new { t0 = -1e308, t1 = 1e308, t2 = 1e308, t3 = 1500, w0 = 0, w3 = 0 },
         };
-        var upload = await client.PostAsJsonAsync(
+        HttpResponseMessage upload = await client.PostAsJsonAsync(
             "/api/timing/events", new { events = new[] { sample } }, TestContext.Current.CancellationToken);
         upload.EnsureSuccessStatusCode();
 
-        var response = await client.GetAsync("/api/timing/events", TestContext.Current.CancellationToken);
+        HttpResponseMessage response = await client.GetAsync("/api/timing/events", TestContext.Current.CancellationToken);
 
         response.StatusCode.Should().Be(HttpStatusCode.OK);
     }

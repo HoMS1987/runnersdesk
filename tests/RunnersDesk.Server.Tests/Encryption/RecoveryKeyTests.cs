@@ -18,7 +18,7 @@ public sealed class RecoveryKeyTests
     [Fact]
     public void TryParse_PrintedKey_ReturnsSameBytes()
     {
-        var key = RecoveryKey.Create();
+        RecoveryKey key = RecoveryKey.Create();
 
         RecoveryKey.TryParse(key.ToString())!.Bytes.ToArray().Should().Equal(key.Bytes.ToArray());
     }
@@ -27,8 +27,8 @@ public sealed class RecoveryKeyTests
     [Fact]
     public void TryParse_TypedCarelessly_ReturnsSameKey()
     {
-        var printed = WithCheck("0011" + "ABCDEFGHJKMNPQRSTVWXYZ234567");
-        var typed = " oOiL " + printed[4..].Replace("-", " ", StringComparison.Ordinal).ToLowerInvariant();
+        string printed = WithCheck("0011" + "ABCDEFGHJKMNPQRSTVWXYZ234567");
+        string typed = " oOiL " + printed[4..].Replace("-", " ", StringComparison.Ordinal).ToLowerInvariant();
 
         RecoveryKey.TryParse(typed)!.ToString().Should().Be(printed);
     }
@@ -36,11 +36,11 @@ public sealed class RecoveryKeyTests
     [Fact]
     public void TryParse_AnySingleWrongCharacter_ReturnsNull()
     {
-        var text = RecoveryKey.Create().ToString().Replace("-", "", StringComparison.Ordinal);
+        string text = RecoveryKey.Create().ToString().Replace("-", "", StringComparison.Ordinal);
 
-        for (var i = 0; i < text.Length; i++)
+        for (int i = 0; i < text.Length; i++)
         {
-            foreach (var c in Alphabet.Where(c => c != text[i]))
+            foreach (char c in Alphabet.Where(c => c != text[i]))
             {
                 RecoveryKey.TryParse(text[..i] + c + text[(i + 1)..]).Should().BeNull($"position {i} became {c}");
             }
@@ -50,10 +50,10 @@ public sealed class RecoveryKeyTests
     [Fact]
     public void TryParse_AnyTwoNeighboursSwapped_ReturnsNull()
     {
-        var text = WithCheck(Alphabet).Replace("-", "", StringComparison.Ordinal);
-        var swaps = 0;
+        string text = WithCheck(Alphabet).Replace("-", "", StringComparison.Ordinal);
+        int swaps = 0;
 
-        for (var i = 0; i < text.Length - 1; i++)
+        for (int i = 0; i < text.Length - 1; i++)
         {
             if (text[i] == text[i + 1])
             {
@@ -79,7 +79,7 @@ public sealed class RecoveryKeyTests
     [Fact]
     public void Invitation_LinkText_ReturnsSameBytesAndNeedsNoEscaping()
     {
-        var secret = InvitationSecret.Create();
+        InvitationSecret secret = InvitationSecret.Create();
 
         secret.Bytes.Length.Should().Be(32);
         secret.ToString().Should().MatchRegex("^[A-Za-z0-9_-]{43}$");

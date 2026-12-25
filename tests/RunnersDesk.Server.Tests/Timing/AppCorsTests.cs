@@ -20,10 +20,10 @@ public sealed class AppCorsTests
     [InlineData("/api/timing/join")]
     public async Task Preflight_FromApp_IsAllowed(string path)
     {
-        using var factory = new ServerFactory();
-        using var client = factory.CreateClient();
+        using ServerFactory factory = new();
+        using HttpClient client = factory.CreateClient();
 
-        using var response = await client.SendAsync(Preflight(path, AppOrigin), TestContext.Current.CancellationToken);
+        using HttpResponseMessage response = await client.SendAsync(Preflight(path, AppOrigin), TestContext.Current.CancellationToken);
 
         response.IsSuccessStatusCode.Should().BeTrue();
         AllowedOrigin(response).Should().Be(AppOrigin);
@@ -33,10 +33,10 @@ public sealed class AppCorsTests
     [Fact]
     public async Task Preflight_FromOtherOrigin_IsNotAllowed()
     {
-        using var factory = new ServerFactory();
-        using var client = factory.CreateClient();
+        using ServerFactory factory = new();
+        using HttpClient client = factory.CreateClient();
 
-        using var response = await client.SendAsync(
+        using HttpResponseMessage response = await client.SendAsync(
             Preflight("/api/timing/events", "http://evil.example"), TestContext.Current.CancellationToken);
 
         AllowedOrigin(response).Should().BeNull();
@@ -46,16 +46,16 @@ public sealed class AppCorsTests
     [Fact]
     public async Task Clock_FromApp_CarriesAllowedOrigin()
     {
-        using var factory = new ServerFactory();
-        using var client = factory.CreateClient();
+        using ServerFactory factory = new();
+        using HttpClient client = factory.CreateClient();
         await client.JoinAsync();
-        using var request = new HttpRequestMessage(HttpMethod.Post, "/api/clock")
+        using HttpRequestMessage request = new(HttpMethod.Post, "/api/clock")
         {
             Content = JsonContent.Create(new { t0 = 1.5 }),
         };
         request.Headers.Add("Origin", AppOrigin);
 
-        using var response = await client.SendAsync(request, TestContext.Current.CancellationToken);
+        using HttpResponseMessage response = await client.SendAsync(request, TestContext.Current.CancellationToken);
 
         response.EnsureSuccessStatusCode();
         AllowedOrigin(response).Should().Be(AppOrigin);
@@ -65,12 +65,12 @@ public sealed class AppCorsTests
     [Fact]
     public async Task Status_FromApp_CarriesAllowedOrigin()
     {
-        using var factory = new ServerFactory();
-        using var client = factory.CreateClient();
-        using var request = new HttpRequestMessage(HttpMethod.Get, "/api/status");
+        using ServerFactory factory = new();
+        using HttpClient client = factory.CreateClient();
+        using HttpRequestMessage request = new(HttpMethod.Get, "/api/status");
         request.Headers.Add("Origin", AppOrigin);
 
-        using var response = await client.SendAsync(request, TestContext.Current.CancellationToken);
+        using HttpResponseMessage response = await client.SendAsync(request, TestContext.Current.CancellationToken);
 
         response.EnsureSuccessStatusCode();
         AllowedOrigin(response).Should().Be(AppOrigin);
@@ -80,15 +80,15 @@ public sealed class AppCorsTests
     [Fact]
     public async Task Refusal_ForApp_CarriesAllowedOrigin()
     {
-        using var factory = new ServerFactory();
-        using var client = factory.CreateClient();
-        using var request = new HttpRequestMessage(HttpMethod.Post, "/api/clock")
+        using ServerFactory factory = new();
+        using HttpClient client = factory.CreateClient();
+        using HttpRequestMessage request = new(HttpMethod.Post, "/api/clock")
         {
             Content = JsonContent.Create(new { t0 = 1.5 }),
         };
         request.Headers.Add("Origin", AppOrigin);
 
-        using var response = await client.SendAsync(request, TestContext.Current.CancellationToken);
+        using HttpResponseMessage response = await client.SendAsync(request, TestContext.Current.CancellationToken);
 
         response.StatusCode.Should().Be(System.Net.HttpStatusCode.Unauthorized);
         AllowedOrigin(response).Should().Be(AppOrigin);
@@ -98,12 +98,12 @@ public sealed class AppCorsTests
     [Fact]
     public async Task LiveList_FromApp_IsNotShared()
     {
-        using var factory = new ServerFactory();
-        using var client = factory.CreateClient();
-        using var request = new HttpRequestMessage(HttpMethod.Get, "/api/timing/events");
+        using ServerFactory factory = new();
+        using HttpClient client = factory.CreateClient();
+        using HttpRequestMessage request = new(HttpMethod.Get, "/api/timing/events");
         request.Headers.Add("Origin", AppOrigin);
 
-        using var response = await client.SendAsync(request, TestContext.Current.CancellationToken);
+        using HttpResponseMessage response = await client.SendAsync(request, TestContext.Current.CancellationToken);
 
         AllowedOrigin(response).Should().BeNull();
     }
@@ -111,7 +111,7 @@ public sealed class AppCorsTests
     /// <summary>A CORS preflight as a WebView sends it before posting JSON.</summary>
     private static HttpRequestMessage Preflight(string path, string origin)
     {
-        var request = new HttpRequestMessage(HttpMethod.Options, path);
+        HttpRequestMessage request = new(HttpMethod.Options, path);
         request.Headers.Add("Origin", origin);
         request.Headers.Add("Access-Control-Request-Method", "POST");
         request.Headers.Add("Access-Control-Request-Headers", "authorization,content-type");
@@ -120,5 +120,5 @@ public sealed class AppCorsTests
 
     /// <summary>The allowed origin the server answered with, or null if it gave none.</summary>
     private static string? AllowedOrigin(HttpResponseMessage response) =>
-        response.Headers.TryGetValues("Access-Control-Allow-Origin", out var values) ? values.Single() : null;
+        response.Headers.TryGetValues("Access-Control-Allow-Origin", out IEnumerable<string>? values) ? values.Single() : null;
 }

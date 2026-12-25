@@ -8,6 +8,8 @@
          Raise all three together when moving to the next LTS release. -->
     <LangVersion>14</LangVersion>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <!-- The rules of .editorconfig count for the build as well, not only in the editor. -->
+    <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
     <AnalysisLevel>10.0-recommended</AnalysisLevel>
     <!-- The one version of every part of RunnersDesk: server, web pages and Android app (ADR 0023).
          Semantic Versioning with two-digit pre-releases; the Android app reads it from here. -->

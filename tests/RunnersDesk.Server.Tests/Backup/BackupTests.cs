@@ -75,7 +75,7 @@ public sealed class BackupTests : IDisposable, IAsyncLifetime
         _factory.Dispose();
         Directory.Delete(_stick, recursive: true);
         // The server releases its log file a moment later.
-        for (var i = 0; Directory.Exists(_data) && i < 100; i++)
+        for (int i = 0; Directory.Exists(_data) && i < 100; i++)
         {
             try
             {
@@ -91,14 +91,14 @@ public sealed class BackupTests : IDisposable, IAsyncLifetime
     [Fact]
     public async Task Create_NothingChanged_MakesNoSecondFile()
     {
-        var backups = _server.Services.GetRequiredService<Backups>();
+        Backups backups = _server.Services.GetRequiredService<Backups>();
         await UploadAsync(1);
         await backups.CreateAsync(onlyIfChanged: true, Token);
         _clock.Advance(TimeSpan.FromHours(1));
 
         await backups.CreateAsync(onlyIfChanged: true, Token);
 
-        var overview = await OverviewAsync();
+        BackupOverview overview = await OverviewAsync();
         overview.Backups.Should().ContainSingle();
         overview.CheckedAt.Should().Be(_clock.GetUtcNow().ToUnixTimeMilliseconds());
 
@@ -122,8 +122,8 @@ public sealed class BackupTests : IDisposable, IAsyncLifetime
     public async Task Limits_ChangedOnThePage_ApplyToTheNextBackup()
     {
         (await LimitsAsync()).Should().Be(new BackupLimits(30, 500, 3650, 1_000_000, Fixed: false));
-        var backups = _server.Services.GetRequiredService<Backups>();
-        for (var day = 0; day < 5; day++)
+        Backups backups = _server.Services.GetRequiredService<Backups>();
+        for (int day = 0; day < 5; day++)
         {
             await UploadAsync(day + 1);
             await backups.CreateAsync(onlyIfChanged: true, Token);
@@ -131,7 +131,7 @@ public sealed class BackupTests : IDisposable, IAsyncLifetime
         }
 
         await _client.EnsureSignedInAsync();
-        using var answer = await _client.PutAsJsonAsync("/api/backups/limits", new { keepDays = 2, maxMegabytes = 400 }, Token);
+        using HttpResponseMessage answer = await _client.PutAsJsonAsync("/api/backups/limits", new { keepDays = 2, maxMegabytes = 400 }, Token);
 
         answer.StatusCode.Should().Be(HttpStatusCode.NoContent);
         (await LimitsAsync()).Should().Be(new BackupLimits(2, 400, 3650, 1_000_000, Fixed: false));
@@ -147,7 +147,7 @@ public sealed class BackupTests : IDisposable, IAsyncLifetime
     [InlineData(30, 1_000_001)]
     public async Task Limits_OutOfRange_AreRefused(int keepDays, int maxMegabytes)
     {
-        using var answer = await _client.PutAsJsonAsync("/api/backups/limits", new { keepDays, maxMegabytes }, Token);
+        using HttpResponseMessage answer = await _client.PutAsJsonAsync("/api/backups/limits", new { keepDays, maxMegabytes }, Token);
 
         answer.StatusCode.Should().Be(HttpStatusCode.BadRequest);
         (await LimitsAsync()).KeepDays.Should().Be(30);
@@ -157,14 +157,14 @@ public sealed class BackupTests : IDisposable, IAsyncLifetime
     [Fact]
     public async Task Limits_SetByTheOperator_CannotBeChanged()
     {
-        await using var server = _server.WithWebHostBuilder(b => b.ConfigureAppConfiguration(c =>
+        await using WebApplicationFactory<Program> server = _server.WithWebHostBuilder(b => b.ConfigureAppConfiguration(c =>
             c.AddInMemoryCollection(new Dictionary<string, string?> { [BackupSettings.MaxMegabytesKey] = "900" })));
-        using var client = server.CreateClient();
+        using HttpClient client = server.CreateClient();
         await client.SignInAsync();
 
         (await client.GetFromJsonAsync<BackupLimits>("/api/backups/limits", Token))
             .Should().Be(new BackupLimits(30, 900, 3650, 1_000_000, Fixed: true));
-        using var answer = await client.PutAsJsonAsync("/api/backups/limits", new { keepDays = 2, maxMegabytes = 400 }, Token);
+        using HttpResponseMessage answer = await client.PutAsJsonAsync("/api/backups/limits", new { keepDays = 2, maxMegabytes = 400 }, Token);
 
         answer.StatusCode.Should().Be(HttpStatusCode.Conflict);
         (await answer.Content.ReadFromJsonAsync<Conflict>(Token))!.Reason.Should().Be("Fixed");
@@ -177,7 +177,7 @@ public sealed class BackupTests : IDisposable, IAsyncLifetime
         await LimitsAsync();
         await File.WriteAllTextAsync(Path.Combine(_data, "runnersdesk.toml"), "[backup]\nkeep_days = = 2\n", Token);
 
-        using var answer = await _client.PutAsJsonAsync("/api/backups/limits", new { keepDays = 2, maxMegabytes = 400 }, Token);
+        using HttpResponseMessage answer = await _client.PutAsJsonAsync("/api/backups/limits", new { keepDays = 2, maxMegabytes = 400 }, Token);
 
         answer.StatusCode.Should().Be(HttpStatusCode.Conflict);
         (await answer.Content.ReadFromJsonAsync<Conflict>(Token))!.Reason.Should().Be("SettingsFile");
@@ -188,15 +188,15 @@ public sealed class BackupTests : IDisposable, IAsyncLifetime
     [Fact]
     public async Task Create_AppliesTheLimitsFromTheSettings()
     {
-        var backups = _server.Services.GetRequiredService<Backups>();
+        Backups backups = _server.Services.GetRequiredService<Backups>();
         await File.WriteAllTextAsync(Path.Combine(_data, "runnersdesk.toml"), "[backup]\nkeep_days = 2\n", Token);
-        var configuration = _server.Services.GetRequiredService<Microsoft.Extensions.Configuration.IConfiguration>();
-        for (var i = 0; configuration[BackupSettings.KeepDaysKey] is null && i < 200; i++)
+        IConfiguration configuration = _server.Services.GetRequiredService<Microsoft.Extensions.Configuration.IConfiguration>();
+        for (int i = 0; configuration[BackupSettings.KeepDaysKey] is null && i < 200; i++)
         {
             await Task.Delay(50, Token);
         }
 
-        for (var day = 0; day < 5; day++)
+        for (int day = 0; day < 5; day++)
         {
             await UploadAsync(day + 1);
             await backups.CreateAsync(onlyIfChanged: true, Token);
@@ -210,18 +210,18 @@ public sealed class BackupTests : IDisposable, IAsyncLifetime
     [Fact]
     public async Task Restore_BringsBackTheStateAndTellsPhonesToSendAgain()
     {
-        var first = await UploadAsync(1);
+        UploadAnswer first = await UploadAsync(1);
         await PostAsync("");
-        var name = (await OverviewAsync()).Backups.Single().Name;
+        string name = (await OverviewAsync()).Backups.Single().Name;
         _clock.Advance(TimeSpan.FromHours(1));
-        var second = await UploadAsync(2);
+        UploadAnswer second = await UploadAsync(2);
         (await SeqsAsync()).Should().BeEquivalentTo([1, 2]);
 
         (await PostAsync("/restore", new { name })).StatusCode.Should().Be(HttpStatusCode.NoContent);
 
         (await SeqsAsync()).Should().Equal(1);
         // Still connected, because the backup knows the phone.
-        var again = await UploadAsync(2);
+        UploadAnswer again = await UploadAsync(2);
         (await SeqsAsync()).Should().BeEquivalentTo([1, 2]);
         first.Server.Should().Be(second.Server);
         again.Server.Id.Should().Be(first.Server.Id);
@@ -240,7 +240,7 @@ public sealed class BackupTests : IDisposable, IAsyncLifetime
         await PostAsync("");
         _clock.Advance(TimeSpan.FromHours(1));
         await UploadAsync(2);
-        var old = (await OverviewAsync()).Backups.Single().Name;
+        string old = (await OverviewAsync()).Backups.Single().Name;
         await PostAsync("/restore", new { name = old });
 
         await PostAsync("/restore", new { (await OverviewAsync()).Backups[0].Name });
@@ -258,8 +258,8 @@ public sealed class BackupTests : IDisposable, IAsyncLifetime
 
         Read("PRAGMA journal_mode").Should().Be("wal");
         Directory.GetFiles(_data, "*.restore*").Should().BeEmpty();
-        using var restarted = new ServerFactory(_data);
-        using var client = restarted.CreateClient();
+        using ServerFactory restarted = new(_data);
+        using HttpClient client = restarted.CreateClient();
         (await client.GetFromJsonAsync<Times>("/api/timing/events", Token))!.Taps.Should().ContainSingle();
     }
 
@@ -267,18 +267,18 @@ public sealed class BackupTests : IDisposable, IAsyncLifetime
     [Fact]
     public async Task Upload_OnAnotherComputer_TakesOverTheIdentityOfTheServer()
     {
-        var answer = await UploadAsync(1);
+        UploadAnswer answer = await UploadAsync(1);
         await PostAsync("");
-        var name = (await OverviewAsync()).Backups.Single().Name;
-        var file = await _client.GetByteArrayAsync(new Uri($"/api/backups/{name}", UriKind.Relative), Token);
-        using var other = new ServerFactory();
-        using var laptop = other.CreateClient();
+        string name = (await OverviewAsync()).Backups.Single().Name;
+        byte[] file = await _client.GetByteArrayAsync(new Uri($"/api/backups/{name}", UriKind.Relative), Token);
+        using ServerFactory other = new();
+        using HttpClient laptop = other.CreateClient();
 
         (await PutAsync(laptop, file)).StatusCode.Should().Be(HttpStatusCode.NoContent);
 
         (await laptop.GetFromJsonAsync<Times>("/api/timing/events", Token))!.Taps.Should().ContainSingle();
         laptop.DefaultRequestHeaders.Authorization = _client.DefaultRequestHeaders.Authorization;
-        var there = await UploadAsync(2, laptop);
+        UploadAnswer there = await UploadAsync(2, laptop);
         there.Server.Id.Should().Be(answer.Server.Id);
         there.Server.Restore.Should().NotBe(answer.Server.Restore);
     }
@@ -293,9 +293,9 @@ public sealed class BackupTests : IDisposable, IAsyncLifetime
     [InlineData("newer")]
     public async Task Upload_UnusableFile_ChangesNothing(string kind)
     {
-        var before = await UploadAsync(1);
+        UploadAnswer before = await UploadAsync(1);
 
-        using var response = await PutAsync(_client, await UnusableAsync(kind));
+        using HttpResponseMessage response = await PutAsync(_client, await UnusableAsync(kind));
 
         response.StatusCode.Should().Be(HttpStatusCode.Conflict);
         (await response.Content.ReadFromJsonAsync<Conflict>(Token))!.Reason.Should().Be(kind == "newer" ? "Newer" : "Invalid");
@@ -308,15 +308,15 @@ public sealed class BackupTests : IDisposable, IAsyncLifetime
     [Fact]
     public async Task Restore_CopyOfAnOlderVersion_IsUpdatedAndKeepsTheServer()
     {
-        var before = await UploadAsync(1);
-        var old = await SnapshotAsync("DROP TABLE Installations; DELETE FROM __EFMigrationsHistory WHERE MigrationId LIKE '%AddInstallation'");
+        UploadAnswer before = await UploadAsync(1);
+        byte[] old = await SnapshotAsync("DROP TABLE Installations; DELETE FROM __EFMigrationsHistory WHERE MigrationId LIKE '%AddInstallation'");
         await File.WriteAllBytesAsync(Path.Combine(BackupFolder, "runnersdesk-20260401-080000.db"), old, Token);
         await UploadAsync(2);
 
         (await PostAsync("/restore", new { name = "runnersdesk-20260401-080000.db" })).StatusCode.Should().Be(HttpStatusCode.NoContent);
 
         (await SeqsAsync()).Should().Equal(1);
-        var after = await UploadAsync(2);
+        UploadAnswer after = await UploadAsync(2);
         after.Server.Id.Should().Be(before.Server.Id);
         after.Server.Restore.Should().NotBe(before.Server.Restore);
     }
@@ -326,13 +326,13 @@ public sealed class BackupTests : IDisposable, IAsyncLifetime
     public async Task Restore_CopyWithALeftoverUpdateLock_DoesNotWaitForEver()
     {
         await UploadAsync(1);
-        var locked = await SnapshotAsync(
+        byte[] locked = await SnapshotAsync(
             """
             CREATE TABLE IF NOT EXISTS "__EFMigrationsLock" ("Id" INTEGER NOT NULL CONSTRAINT "PK___EFMigrationsLock" PRIMARY KEY, "Timestamp" TEXT NOT NULL);
             INSERT INTO "__EFMigrationsLock" ("Id", "Timestamp") VALUES (1, '2026-12-24 10:00:00+00:00');
             """);
 
-        using var response = await PutAsync(await _client.EnsureSignedInAsync(), locked).WaitAsync(TimeSpan.FromSeconds(20), Token);
+        using HttpResponseMessage response = await PutAsync(await _client.EnsureSignedInAsync(), locked).WaitAsync(TimeSpan.FromSeconds(20), Token);
 
         response.StatusCode.Should().Be(HttpStatusCode.NoContent);
     }
@@ -342,19 +342,19 @@ public sealed class BackupTests : IDisposable, IAsyncLifetime
     [Fact]
     public async Task Restore_WhileAnotherIsExchangingTheDatabase_WaitsForIt()
     {
-        var before = await UploadAsync(1);
-        var old = await SnapshotAsync("DROP TABLE Installations; DELETE FROM __EFMigrationsHistory WHERE MigrationId LIKE '%AddInstallation'");
+        UploadAnswer before = await UploadAsync(1);
+        byte[] old = await SnapshotAsync("DROP TABLE Installations; DELETE FROM __EFMigrationsHistory WHERE MigrationId LIKE '%AddInstallation'");
         Task<HttpResponseMessage> second;
         using (await _server.Services.GetRequiredService<DatabaseGate>().CloseAsync(TimeSpan.FromSeconds(5)))
         {
             SqliteFiles.Checkpoint(DatabaseFile);
-            await using var exchanging = new FileStream(DatabaseFile, FileMode.Open, FileAccess.ReadWrite, FileShare.None);
+            await using FileStream exchanging = new(DatabaseFile, FileMode.Open, FileAccess.ReadWrite, FileShare.None);
             second = PutAsync(_client, old);
             // Longer than SQLite itself tries to open a file that is in use.
             await Task.Delay(TimeSpan.FromSeconds(3), Token);
         }
 
-        using var response = await second;
+        using HttpResponseMessage response = await second;
 
         response.StatusCode.Should().Be(HttpStatusCode.NoContent);
         (await UploadAsync(1)).Server.Id.Should().Be(before.Server.Id);
@@ -366,10 +366,10 @@ public sealed class BackupTests : IDisposable, IAsyncLifetime
     {
         await UploadAsync(1);
         await PostAsync("");
-        var name = (await OverviewAsync()).Backups.Single().Name;
+        string name = (await OverviewAsync()).Backups.Single().Name;
         await UploadAsync(2);
         SqliteFiles.Checkpoint(DatabaseFile);
-        var damaged = await File.ReadAllBytesAsync(DatabaseFile, Token);
+        byte[] damaged = await File.ReadAllBytesAsync(DatabaseFile, Token);
         Array.Fill(damaged, (byte)0xff, 4096, damaged.Length - 4096);
         await File.WriteAllBytesAsync(DatabaseFile, damaged, Token);
 
@@ -378,7 +378,7 @@ public sealed class BackupTests : IDisposable, IAsyncLifetime
         (await PostAsync("/restore", new { name })).StatusCode.Should().Be(HttpStatusCode.NoContent);
 
         (await SeqsAsync()).Should().Equal(1);
-        var kept = Directory.GetFiles(BackupFolder, "damaged-*.db").Should().ContainSingle().Which;
+        string kept = Directory.GetFiles(BackupFolder, "damaged-*.db").Should().ContainSingle().Which;
         (await File.ReadAllBytesAsync(kept, Token)).Should().Equal(damaged);
         (await OverviewAsync()).Backups.Should().ContainSingle("a damaged database is no backup");
     }
@@ -390,14 +390,14 @@ public sealed class BackupTests : IDisposable, IAsyncLifetime
         await UploadAsync(1);
         await PostAsync("");
         await UploadAsync(2);
-        using (var viewer = new SqliteConnection($"Data Source={DatabaseFile};Pooling=False"))
+        using (SqliteConnection viewer = new($"Data Source={DatabaseFile};Pooling=False"))
         {
             await viewer.OpenAsync(Token);
-            using var command = viewer.CreateCommand();
+            using SqliteCommand command = viewer.CreateCommand();
             command.CommandText = "SELECT COUNT(*) FROM TimingEvents";
             await command.ExecuteScalarAsync(Token);
 
-            using var response = await PostAsync("/restore", new { name = (await OverviewAsync()).Backups[^1].Name });
+            using HttpResponseMessage response = await PostAsync("/restore", new { name = (await OverviewAsync()).Backups[^1].Name });
 
             response.StatusCode.Should().Be(HttpStatusCode.Conflict);
             (await response.Content.ReadFromJsonAsync<Conflict>(Token))!.Reason.Should().Be("Busy");
@@ -412,26 +412,26 @@ public sealed class BackupTests : IDisposable, IAsyncLifetime
     {
         await UploadAsync(1);
         await PostAsync("");
-        var name = (await OverviewAsync()).Backups.Single().Name;
-        var restores = new List<(long Seq, Guid Restore)>();
-        var running = true;
-        var phone = Task.Run(async () =>
+        string name = (await OverviewAsync()).Backups.Single().Name;
+        List<(long Seq, Guid Restore)> restores = new();
+        bool running = true;
+        Task phone = Task.Run(async () =>
         {
-            for (var seq = 2L; Volatile.Read(ref running); seq++)
+            for (long seq = 2L; Volatile.Read(ref running); seq++)
             {
                 restores.Add((seq, (await UploadAsync(seq)).Server.Restore));
             }
         }, Token);
 
-        for (var i = 0; i < 3; i++)
+        for (int i = 0; i < 3; i++)
         {
             (await PostAsync("/restore", new { name })).StatusCode.Should().Be(HttpStatusCode.NoContent);
         }
 
         Volatile.Write(ref running, false);
         await phone;
-        var last = (await UploadAsync(1)).Server.Restore;
-        var stored = await SeqsAsync();
+        Guid last = (await UploadAsync(1)).Server.Restore;
+        IEnumerable<long> stored = await SeqsAsync();
         // Everything confirmed with the current state is there; the rest is what the phone sends again.
         stored.Should().Contain(restores.Where(r => r.Restore == last).Select(r => r.Seq));
         restores.Should().NotBeEmpty();
@@ -446,8 +446,8 @@ public sealed class BackupTests : IDisposable, IAsyncLifetime
 
         (await PostAsync("/copy", new { root = _stick })).StatusCode.Should().Be(HttpStatusCode.NoContent);
 
-        var copy = Directory.GetFiles(Path.Combine(_stick, Backups.DriveFolder)).Should().ContainSingle().Which;
-        var overview = await OverviewAsync();
+        string copy = Directory.GetFiles(Path.Combine(_stick, Backups.DriveFolder)).Should().ContainSingle().Which;
+        BackupOverview overview = await OverviewAsync();
         Path.GetFileName(copy).Should().Be(overview.Backups.Single().Name);
         (await File.ReadAllBytesAsync(copy, Token)).Should().Equal(
             await File.ReadAllBytesAsync(Path.Combine(BackupFolder, Path.GetFileName(copy)), Token));
@@ -466,7 +466,7 @@ public sealed class BackupTests : IDisposable, IAsyncLifetime
     [Fact]
     public async Task Copy_ToAnotherFolder_IsRefused()
     {
-        var elsewhere = Path.Combine(_data, "elsewhere");
+        string elsewhere = Path.Combine(_data, "elsewhere");
 
         (await PostAsync("/copy", new { root = elsewhere })).StatusCode.Should().Be(HttpStatusCode.NotFound);
 
@@ -489,9 +489,9 @@ public sealed class BackupTests : IDisposable, IAsyncLifetime
     [Fact]
     public async Task Schedule_BacksUpAtTheStartAndEveryHour()
     {
-        using var factory = new ServerFactory(automaticBackup: true);
-        using var server = factory.WithWebHostBuilder(b => b.ConfigureTestServices(s => s.AddSingleton<TimeProvider>(_clock)));
-        using var client = server.CreateClient();
+        using ServerFactory factory = new(automaticBackup: true);
+        using WebApplicationFactory<Program> server = factory.WithWebHostBuilder(b => b.ConfigureTestServices(s => s.AddSingleton<TimeProvider>(_clock)));
+        using HttpClient client = server.CreateClient();
         await WaitForBackupsAsync(client, 1);
         await client.JoinAsync();
 
@@ -504,7 +504,7 @@ public sealed class BackupTests : IDisposable, IAsyncLifetime
     {
         Directory.CreateDirectory(BackupFolder);
         string[] leftovers = [DatabaseFile + ".restore", DatabaseFile + ".restore-wal", Path.Combine(BackupFolder, "snapshot.partial")];
-        foreach (var file in leftovers)
+        foreach (string file in leftovers)
         {
             await File.WriteAllTextAsync(file, "half", Token);
             File.SetLastWriteTimeUtc(file, DateTime.UtcNow.AddHours(-1.1));
@@ -512,12 +512,12 @@ public sealed class BackupTests : IDisposable, IAsyncLifetime
 
         // Somebody has started the program twice, and the other one is writing these right now.
         string[] inUse = [DatabaseFile + ".restore-1", Path.Combine(BackupFolder, "runnersdesk-20261225-100000.db.gz.partial")];
-        foreach (var file in inUse)
+        foreach (string file in inUse)
         {
             await File.WriteAllTextAsync(file, "half", Token);
         }
 
-        using var restarted = new ServerFactory(_data);
+        using ServerFactory restarted = new(_data);
         restarted.Services.GetRequiredService<TimeProvider>();
 
         leftovers.Where(File.Exists).Should().BeEmpty();
@@ -536,7 +536,7 @@ public sealed class BackupTests : IDisposable, IAsyncLifetime
     [InlineData("127.0.0.1", "127.0.0.1", "localhost.example.org", false)]
     public void IsAtLaptop_ComparesBothEndsAndTheNameInTheBrowser(string remote, string local, string host, bool expected)
     {
-        var http = new DefaultHttpContext();
+        DefaultHttpContext http = new();
         http.Connection.RemoteIpAddress = IPAddress.Parse(remote);
         http.Connection.LocalIpAddress = IPAddress.Parse(local);
         http.Request.Host = new(host.Replace("THIS-COMPUTER", Dns.GetHostName(), StringComparison.Ordinal));
@@ -548,7 +548,7 @@ public sealed class BackupTests : IDisposable, IAsyncLifetime
 
     private static async Task WaitForBackupsAsync(HttpClient client, int count, Action? push = null)
     {
-        for (var i = 0; i < 200; i++)
+        for (int i = 0; i < 200; i++)
         {
             if ((await OverviewAsync(client)).Backups.Count >= count)
             {
@@ -571,24 +571,24 @@ public sealed class BackupTests : IDisposable, IAsyncLifetime
             case "empty":
                 return [];
             case "cut":
-                var whole = await SnapshotAsync();
+                byte[] whole = await SnapshotAsync();
                 return whole[..(whole.Length / 2)];
             case "damaged":
-                using (var packed = new MemoryStream())
+                using (MemoryStream packed = new())
                 {
-                    await using (var gzip = new GZipStream(packed, CompressionLevel.Optimal, leaveOpen: true))
+                    await using (GZipStream gzip = new(packed, CompressionLevel.Optimal, leaveOpen: true))
                     {
                         await gzip.WriteAsync(await SnapshotAsync(), Token);
                     }
 
-                    var bytes = packed.ToArray();
+                    byte[] bytes = packed.ToArray();
                     bytes[bytes.Length / 2] ^= 0xff;
                     return bytes;
                 }
 
             // Looks like a database from the outside and even answers some queries.
             case "broken page":
-                var broken = await SnapshotAsync();
+                byte[] broken = await SnapshotAsync();
                 Array.Fill(broken, (byte)0xff, broken.Length - 4096, 4096);
                 return broken;
             case "foreign":
@@ -602,13 +602,13 @@ public sealed class BackupTests : IDisposable, IAsyncLifetime
     private async Task<byte[]> SnapshotAsync(string? sql = null)
     {
         Directory.CreateDirectory(BackupFolder);
-        var file = Path.Combine(_stick, $"{Guid.NewGuid():N}.db");
+        string file = Path.Combine(_stick, $"{Guid.NewGuid():N}.db");
         SqliteFiles.Snapshot(DatabaseFile, file);
         if (sql is not null)
         {
-            using var connection = new SqliteConnection($"Data Source={file};Pooling=False");
+            using SqliteConnection connection = new($"Data Source={file};Pooling=False");
             await connection.OpenAsync(Token);
-            using var command = connection.CreateCommand();
+            using SqliteCommand command = connection.CreateCommand();
 #pragma warning disable CA2100 // The statements are constants of this class.
             command.CommandText = sql;
 #pragma warning restore CA2100
@@ -620,9 +620,9 @@ public sealed class BackupTests : IDisposable, IAsyncLifetime
 
     private object? Read(string sql)
     {
-        using var connection = new SqliteConnection($"Data Source={DatabaseFile};Pooling=False");
+        using SqliteConnection connection = new($"Data Source={DatabaseFile};Pooling=False");
         connection.Open();
-        using var command = connection.CreateCommand();
+        using SqliteCommand command = connection.CreateCommand();
 #pragma warning disable CA2100 // The statements are constants of this class.
         command.CommandText = sql;
 #pragma warning restore CA2100
@@ -634,7 +634,7 @@ public sealed class BackupTests : IDisposable, IAsyncLifetime
 
     private static async Task<HttpResponseMessage> PutAsync(HttpClient client, byte[] file)
     {
-        using var content = new ByteArrayContent(file);
+        using ByteArrayContent content = new(file);
         return await client.PutAsync(new Uri("/api/backups/restore", UriKind.Relative), content, Token);
     }
 
@@ -655,7 +655,7 @@ public sealed class BackupTests : IDisposable, IAsyncLifetime
             await client.JoinAsync(Phone);
         }
 
-        using var response = await client.PostAsJsonAsync("/api/timing/events", new
+        using HttpResponseMessage response = await client.PostAsJsonAsync("/api/timing/events", new
         {
             events = new[]
             {

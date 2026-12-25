@@ -19,27 +19,27 @@ internal static partial class TomlText
     {
         ArgumentNullException.ThrowIfNull(text);
         ArgumentNullException.ThrowIfNull(values);
-        var newLine = text.Contains("\r\n", StringComparison.Ordinal) ? "\r\n" : "\n";
-        var lines = text.ReplaceLineEndings("\n").Split('\n').ToList();
+        string newLine = text.Contains("\r\n", StringComparison.Ordinal) ? "\r\n" : "\n";
+        List<string> lines = text.ReplaceLineEndings("\n").Split('\n').ToList();
         // Our parser would accept the section a second time, but TOML forbids it, and other programs would reject the file.
         if (lines.Any(l => l.TrimStart().StartsWith(section, StringComparison.Ordinal) && l.TrimStart()[section.Length..].TrimStart() is ['.' or '=', ..]))
         {
             return null;
         }
 
-        var start = lines.FindIndex(l => Section().Match(l).Groups[1].Value == section);
+        int start = lines.FindIndex(l => Section().Match(l).Groups[1].Value == section);
         if (start < 0)
         {
             start = AppendSection(lines, section);
         }
 
         // From the last to the first, so that keys added below the heading end up in the given order.
-        foreach (var (key, value) in values.Reverse())
+        foreach ((string key, int value) in values.Reverse())
         {
-            var number = value.ToString(CultureInfo.InvariantCulture);
-            var next = lines.FindIndex(start + 1, l => l.TrimStart().StartsWith('['));
-            var end = next < 0 ? lines.Count : next;
-            var at = lines.FindIndex(start + 1, end - start - 1, l => Entry().Match(l).Groups["key"].Value == key);
+            string number = value.ToString(CultureInfo.InvariantCulture);
+            int next = lines.FindIndex(start + 1, l => l.TrimStart().StartsWith('['));
+            int end = next < 0 ? lines.Count : next;
+            int at = lines.FindIndex(start + 1, end - start - 1, l => Entry().Match(l).Groups["key"].Value == key);
             if (at < 0)
             {
                 lines.Insert(start + 1, $"{key} = {number}");

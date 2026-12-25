@@ -16,11 +16,11 @@ public static class DataDirectory
     public static string Resolve(IConfiguration configuration)
     {
         ArgumentNullException.ThrowIfNull(configuration);
-        var path = configuration["data"]
+        string path = configuration["data"]
             ?? Environment.GetEnvironmentVariable(EnvironmentVariable)
             ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "RunnersDesk");
         // A full path keeps the logged location unambiguous and independent of the working directory.
-        var fullPath = Path.GetFullPath(path);
+        string fullPath = Path.GetFullPath(path);
         // Created here so the database, the settings watcher and the log file can assume it exists.
         Directory.CreateDirectory(fullPath);
         return fullPath;

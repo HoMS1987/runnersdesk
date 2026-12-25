@@ -12,10 +12,10 @@ public sealed class StatusEndpointTests
     [Fact]
     public async Task GetStatus_ReturnsProductAndVersion()
     {
-        using var factory = new ServerFactory();
-        using var client = factory.CreateClient();
+        using ServerFactory factory = new();
+        using HttpClient client = factory.CreateClient();
 
-        var status = await client.GetFromJsonAsync<Status>("/api/status", TestContext.Current.CancellationToken);
+        Status? status = await client.GetFromJsonAsync<Status>("/api/status", TestContext.Current.CancellationToken);
 
         status.Should().NotBeNull();
         status!.Product.Should().Be("RunnersDesk");
@@ -27,10 +27,10 @@ public sealed class StatusEndpointTests
     [Fact]
     public void Start_WithInvalidSettingsFile_FailsWithFileName()
     {
-        using var factory = new ServerFactory();
+        using ServerFactory factory = new();
         File.WriteAllText(Path.Combine(factory.DataDirectory, "runnersdesk.toml"), "[server]\nport = = 1\n");
 
-        var act = () => factory.CreateClient();
+        Func<HttpClient> act = () => factory.CreateClient();
 
         act.Should().Throw<InvalidDataException>().WithMessage("*runnersdesk.toml*");
     }
@@ -39,8 +39,8 @@ public sealed class StatusEndpointTests
     [Fact]
     public async Task Start_WritesLogFileIntoDataDirectory()
     {
-        using var factory = new ServerFactory();
-        using var client = factory.CreateClient();
+        using ServerFactory factory = new();
+        using HttpClient client = factory.CreateClient();
         await client.GetAsync("/api/status", TestContext.Current.CancellationToken);
 
         Directory.GetFiles(Path.Combine(factory.DataDirectory, "logs"), "runnersdesk-*.log").Should().NotBeEmpty();

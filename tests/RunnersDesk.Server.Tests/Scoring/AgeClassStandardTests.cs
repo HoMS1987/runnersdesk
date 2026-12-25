@@ -54,7 +54,7 @@ public sealed class AgeClassStandardTests
     [Fact]
     public void Assign_BirthDateInOtherYear_IsRefused()
     {
-        var assign = () => ByDay.Assign(Gender.Male, 1987, RaceDay, new DateOnly(1978, 5, 1));
+        Func<AgeClassResult> assign = () => ByDay.Assign(Gender.Male, 1987, RaceDay, new DateOnly(1978, 5, 1));
 
         assign.Should().Throw<ArgumentException>().WithMessage("*does not match*");
     }
@@ -74,7 +74,7 @@ public sealed class AgeClassStandardTests
     [MemberData(nameof(Contradictions))]
     public void Create_ContradictoryClasses_IsRefusedWithReason(AgeClass[] classes, string message)
     {
-        var create = () => new AgeClassStandard("Test", AgeReference.CalendarYear, classes);
+        Func<AgeClassStandard> create = () => new AgeClassStandard("Test", AgeReference.CalendarYear, classes);
 
         create.Should().Throw<ArgumentException>().WithMessage(message);
     }
@@ -90,9 +90,9 @@ public sealed class AgeClassStandardTests
     [InlineData(AgeReference.EventDate)]
     public void Json_RoundTrip_KeepsEverything(AgeReference reference)
     {
-        var original = new AgeClassStandard("Kopie", reference, DlvAgeClasses.Standard.Classes);
+        AgeClassStandard original = new("Kopie", reference, DlvAgeClasses.Standard.Classes);
 
-        var copy = JsonSerializer.Deserialize<AgeClassStandard>(JsonSerializer.Serialize(original))!;
+        AgeClassStandard copy = JsonSerializer.Deserialize<AgeClassStandard>(JsonSerializer.Serialize(original))!;
 
         copy.Should().BeEquivalentTo(original, o => o.WithStrictOrdering());
     }
@@ -100,7 +100,7 @@ public sealed class AgeClassStandardTests
     [Fact]
     public void Json_RoundTrip_KeepsLabelsOfTheClub()
     {
-        var copy = JsonSerializer.Deserialize<AgeClassStandard>(JsonSerializer.Serialize(Walking))!;
+        AgeClassStandard copy = JsonSerializer.Deserialize<AgeClassStandard>(JsonSerializer.Serialize(Walking))!;
 
         copy.Classes.Select(c => c.CustomLabel).Should().Equal("bis 64", "ab 65");
     }

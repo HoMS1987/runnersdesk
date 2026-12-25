@@ -65,9 +65,9 @@ internal static class SqliteFiles
     {
         try
         {
-            using (var connection = Open(database, SqliteOpenMode.ReadWrite))
+            using (SqliteConnection connection = Open(database, SqliteOpenMode.ReadWrite))
             {
-                using var command = connection.CreateCommand();
+                using SqliteCommand command = connection.CreateCommand();
                 command.CommandText = "VACUUM INTO $copy";
                 command.Parameters.AddWithValue("$copy", copy);
                 command.ExecuteNonQuery();
@@ -89,17 +89,17 @@ internal static class SqliteFiles
     {
         try
         {
-            using var connection = Open(file, SqliteOpenMode.ReadOnly);
-            using var integrity = connection.CreateCommand();
+            using SqliteConnection connection = Open(file, SqliteOpenMode.ReadOnly);
+            using SqliteCommand integrity = connection.CreateCommand();
             integrity.CommandText = "PRAGMA integrity_check(1)";
             if (integrity.ExecuteScalar() is not "ok")
             {
                 return false;
             }
 
-            using var links = connection.CreateCommand();
+            using SqliteCommand links = connection.CreateCommand();
             links.CommandText = "PRAGMA foreign_key_check";
-            using var broken = links.ExecuteReader();
+            using SqliteDataReader broken = links.ExecuteReader();
             return !broken.Read();
         }
         catch (SqliteException e) when (IsDamage(e))
@@ -120,10 +120,10 @@ internal static class SqliteFiles
     /// either the old or the new database, never something in between.</remarks>
     public static async Task<RestoreResult> PrepareAsync(string file, Installation? fallback, CancellationToken cancellationToken)
     {
-        var db = OpenContext(file, new CurrentClub());
+        RunnersDeskDbContext db = OpenContext(file, new CurrentClub());
         await using (db.ConfigureAwait(false))
         {
-            var applied = (await db.Database.GetAppliedMigrationsAsync(cancellationToken).ConfigureAwait(false)).ToList();
+            List<string> applied = (await db.Database.GetAppliedMigrationsAsync(cancellationToken).ConfigureAwait(false)).ToList();
             if (applied.Count == 0)
             {
                 return RestoreResult.Invalid;
@@ -141,7 +141,7 @@ internal static class SqliteFiles
                 return RestoreResult.Invalid;
             }
 
-            var installation = await db.Installations.SingleOrDefaultAsync(cancellationToken).ConfigureAwait(false);
+            Installation? installation = await db.Installations.SingleOrDefaultAsync(cancellationToken).ConfigureAwait(false);
             if (installation is null)
             {
                 installation = new Installation { ServerId = fallback?.ServerId ?? Guid.CreateVersion7() };
@@ -166,10 +166,10 @@ internal static class SqliteFiles
     {
         try
         {
-            foreach (var table in new[] { nameof(db.Clubs), nameof(db.Users), nameof(db.KeyEnvelopes), nameof(db.KnownBrowsers) })
+            foreach (string table in new[] { nameof(db.Clubs), nameof(db.Users), nameof(db.KeyEnvelopes), nameof(db.KnownBrowsers) })
             {
                 // Includes the indexes of the table (https://www.sqlite.org/pragma.html#pragma_integrity_check).
-                var found = await db.Database.SqlQuery<string>($"SELECT integrity_check AS Value FROM pragma_integrity_check({table})")
+                List<string> found = await db.Database.SqlQuery<string>($"SELECT integrity_check AS Value FROM pragma_integrity_check({table})")
                     .ToListAsync(cancellationToken).ConfigureAwait(false);
                 if (found is not ["ok"])
                 {
@@ -197,8 +197,8 @@ internal static class SqliteFiles
     /// <param name="file">The backup that takes its place.</param>
     public static async Task KeepPeopleAsync(string database, string file)
     {
-        var currentClub = new CurrentClub();
-        var target = OpenContext(file, currentClub);
+        CurrentClub currentClub = new();
+        RunnersDeskDbContext target = OpenContext(file, currentClub);
         await using (target.ConfigureAwait(false))
         {
             if (await target.Clubs.AnyAsync().ConfigureAwait(false))
@@ -206,13 +206,13 @@ internal static class SqliteFiles
                 return;
             }
 
-            var source = OpenContext(database, currentClub);
+            RunnersDeskDbContext source = OpenContext(database, currentClub);
             await using (source.ConfigureAwait(false))
             {
                 // One club per installation for now, see Accounts.
-                var club = (await ReadableRowsAsync<Club>(source).ConfigureAwait(false)).FirstOrDefault();
-                var users = (await ReadableRowsAsync<User>(source).ConfigureAwait(false)).Where(u => u.ClubId == club?.Id).ToList();
-                var envelopes = (await ReadableRowsAsync<KeyEnvelope>(source).ConfigureAwait(false)).Where(e => e.ClubId == club?.Id).ToList();
+                Club? club = (await ReadableRowsAsync<Club>(source).ConfigureAwait(false)).FirstOrDefault();
+                List<User> users = (await ReadableRowsAsync<User>(source).ConfigureAwait(false)).Where(u => u.ClubId == club?.Id).ToList();
+                List<KeyEnvelope> envelopes = (await ReadableRowsAsync<KeyEnvelope>(source).ConfigureAwait(false)).Where(e => e.ClubId == club?.Id).ToList();
                 if (club is null || !users.Any(u => envelopes.Any(e => e.Kind == EnvelopeKind.Password && e.HolderId == u.Id)))
                 {
                     return;
@@ -222,7 +222,7 @@ internal static class SqliteFiles
                 target.Add(club);
                 target.AddRange(users);
                 target.AddRange(envelopes);
-                foreach (var browser in (await ReadableRowsAsync<KnownBrowser>(source).ConfigureAwait(false)).Where(b => b.ClubId == club.Id))
+                foreach (KnownBrowser browser in (await ReadableRowsAsync<KnownBrowser>(source).ConfigureAwait(false)).Where(b => b.ClubId == club.Id))
                 {
                     // Somebody who was lost can never be removed, and would keep the browser known.
                     browser.UserIds = [.. browser.UserIds.Where(id => users.Any(u => u.Id == id))];
@@ -243,13 +243,13 @@ internal static class SqliteFiles
     private static async Task<List<T>> ReadableRowsAsync<T>(RunnersDeskDbContext db)
         where T : class
     {
-        var table = db.Model.FindEntityType(typeof(T))!.GetTableName();
-        var numbers = new List<long>();
-        var rows = new List<T>();
+        string? table = db.Model.FindEntityType(typeof(T))!.GetTableName();
+        List<long> numbers = new();
+        List<T> rows = new();
 #pragma warning disable EF1002 // The name of the table comes from the model.
         try
         {
-            await foreach (var number in db.Database.SqlQueryRaw<long>($"SELECT rowid AS Value FROM {table} NOT INDEXED").AsAsyncEnumerable().ConfigureAwait(false))
+            await foreach (long number in db.Database.SqlQueryRaw<long>($"SELECT rowid AS Value FROM {table} NOT INDEXED").AsAsyncEnumerable().ConfigureAwait(false))
             {
                 numbers.Add(number);
             }
@@ -259,7 +259,7 @@ internal static class SqliteFiles
             // The rows up to here are fine.
         }
 
-        foreach (var number in numbers)
+        foreach (long number in numbers)
         {
             try
             {
@@ -281,8 +281,8 @@ internal static class SqliteFiles
     /// (https://www.sqlite.org/howtocorrupt.html, section 1.4).</remarks>
     public static void Checkpoint(string database)
     {
-        using var connection = Open(database, SqliteOpenMode.ReadWrite);
-        using var command = connection.CreateCommand();
+        using SqliteConnection connection = Open(database, SqliteOpenMode.ReadWrite);
+        using SqliteCommand command = connection.CreateCommand();
         command.CommandText = "PRAGMA wal_checkpoint(TRUNCATE)";
         command.ExecuteNonQuery();
     }
@@ -296,7 +296,7 @@ internal static class SqliteFiles
 
     private static SqliteConnection Open(string file, SqliteOpenMode mode)
     {
-        var connection = new SqliteConnection(ConnectionString(file, mode));
+        SqliteConnection connection = new(ConnectionString(file, mode));
         try
         {
             connection.Open();

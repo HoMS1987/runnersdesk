@@ -23,7 +23,7 @@ internal sealed partial record BackupFile(string Name, DateTimeOffset CreatedAt,
         ArgumentNullException.ThrowIfNull(file);
         ArgumentNullException.ThrowIfNull(zone);
         return NamePattern().Match(file.Name) is { Success: true } match
-            && DateTime.TryParseExact(match.Groups[1].Value, TimeFormat, CultureInfo.InvariantCulture, DateTimeStyles.None, out var local)
+            && DateTime.TryParseExact(match.Groups[1].Value, TimeFormat, CultureInfo.InvariantCulture, DateTimeStyles.None, out DateTime local)
             ? new(file.Name, new DateTimeOffset(local, zone.GetUtcOffset(local)), file.Length)
             : null;
     }

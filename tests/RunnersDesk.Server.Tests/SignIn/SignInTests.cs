@@ -66,7 +66,7 @@ public abstract class SignInTests : IAsyncLifetime
     [Fact]
     public async Task Setup_CreatesTheClubAndSignsTheFirstPersonIn()
     {
-        using var laptop = _server.CreateClient();
+        using HttpClient laptop = _server.CreateClient();
         (await ViewAsync(laptop)).Should().BeEquivalentTo(new Answer(
             "NewClub", null, null, [], [], false, false, 8, false, DatabaseSetup.IsSqlite(_server.Services.GetRequiredService<IConfiguration>())));
 
@@ -80,11 +80,11 @@ public abstract class SignInTests : IAsyncLifetime
     [Fact]
     public async Task Setup_ASecondTime_IsRefused()
     {
-        using var first = _server.CreateClient().From(Tablet);
-        using var second = _server.CreateClient().From("192.0.2.30");
+        using HttpClient first = _server.CreateClient().From(Tablet);
+        using HttpClient second = _server.CreateClient().From("192.0.2.30");
         await first.SetUpClubAsync();
 
-        using var response = await second.PostSetupAsync("Other", "Kim", "another long password");
+        using HttpResponseMessage response = await second.PostSetupAsync("Other", "Kim", "another long password");
 
         response.StatusCode.Should().Be(HttpStatusCode.Conflict);
         (await second.GetStateAsync()).Should().Be("SignedOut");
@@ -95,10 +95,10 @@ public abstract class SignInTests : IAsyncLifetime
     [Fact]
     public async Task Setup_ManyAtOnce_CreatesOneClub()
     {
-        var answers = await Task.WhenAll(Enumerable.Range(0, 5).Select(async _ =>
+        HttpStatusCode[] answers = await Task.WhenAll(Enumerable.Range(0, 5).Select(async _ =>
         {
-            using var client = _server.CreateClient();
-            using var response = await client.PostSetupAsync();
+            using HttpClient client = _server.CreateClient();
+            using HttpResponseMessage response = await client.PostSetupAsync();
             return response.StatusCode;
         }));
 
@@ -113,9 +113,9 @@ public abstract class SignInTests : IAsyncLifetime
     [InlineData("SV Musterdorf", "Alex", null)]
     public async Task Setup_SomethingMissing_IsBadRequest(string? club, string? user, string? password)
     {
-        using var client = _server.CreateClient();
+        using HttpClient client = _server.CreateClient();
 
-        using var response = await client.PostSetupAsync(club, user, password);
+        using HttpResponseMessage response = await client.PostSetupAsync(club, user, password);
 
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
         (await client.GetStateAsync()).Should().Be("NewClub");
@@ -127,9 +127,9 @@ public abstract class SignInTests : IAsyncLifetime
     [InlineData("sv MUSTERDORF", "Common")]
     public async Task Setup_WeakPassword_IsRefusedWithTheReason(string password, string reason)
     {
-        using var client = _server.CreateClient();
+        using HttpClient client = _server.CreateClient();
 
-        using var response = await client.PostSetupAsync(password: password);
+        using HttpResponseMessage response = await client.PostSetupAsync(password: password);
 
         response.StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity);
         (await response.Content.ReadFromJsonAsync<Refusal>(Token))!.Reason.Should().Be(reason);
@@ -142,11 +142,11 @@ public abstract class SignInTests : IAsyncLifetime
     [InlineData("/api/session")]
     public async Task Password_WithHalfACharacter_IsBadRequest(string path)
     {
-        using var client = _server.CreateClient();
-        using var body = new StringContent(
+        using HttpClient client = _server.CreateClient();
+        using StringContent body = new(
             """{"club":"SV Musterdorf","user":"Alex","password":"long enough \ud800"}""", Encoding.UTF8, "application/json");
 
-        using var response = await client.PostAsync(new Uri(path, UriKind.Relative), body, Token);
+        using HttpResponseMessage response = await client.PostAsync(new Uri(path, UriKind.Relative), body, Token);
 
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
     }
@@ -161,11 +161,11 @@ public abstract class SignInTests : IAsyncLifetime
     [InlineData("Alex", null, false)]
     public async Task SignIn_NeedsTheRightNameAndPassword(string? user, string? password, bool expected)
     {
-        using var laptop = await _server.CreateClient().SetUpClubAsync();
-        using var tablet = _server.CreateClient().From(Tablet);
+        using HttpClient laptop = await _server.CreateClient().SetUpClubAsync();
+        using HttpClient tablet = _server.CreateClient().From(Tablet);
         (await tablet.GetStateAsync()).Should().Be("SignedOut");
 
-        using var response = await tablet.PostSignInAsync(user, password);
+        using HttpResponseMessage response = await tablet.PostSignInAsync(user, password);
 
         response.StatusCode.Should().Be(expected ? HttpStatusCode.NoContent : HttpStatusCode.Unauthorized);
         (await tablet.GetStateAsync()).Should().Be(expected ? "SignedIn" : "SignedOut");
@@ -174,16 +174,16 @@ public abstract class SignInTests : IAsyncLifetime
     [Fact]
     public async Task SignIn_WithSeveralUsers_AsksForTheName()
     {
-        using var laptop = await _server.CreateClient().SetUpClubAsync();
+        using HttpClient laptop = await _server.CreateClient().SetUpClubAsync();
         await AddUserAsync("Kim", "kims sehr langes passwort", []);
-        using var tablet = _server.CreateClient().From(Tablet);
+        using HttpClient tablet = _server.CreateClient().From(Tablet);
 
         (await ViewAsync(tablet)).AsksForName.Should().BeTrue();
-        using var withoutName = await tablet.PostSignInAsync(null, SignInClient.Password);
+        using HttpResponseMessage withoutName = await tablet.PostSignInAsync(null, SignInClient.Password);
         withoutName.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
-        using var wrongPerson = await tablet.PostSignInAsync("Kim", SignInClient.Password);
+        using HttpResponseMessage wrongPerson = await tablet.PostSignInAsync("Kim", SignInClient.Password);
         wrongPerson.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
-        using var kim = await tablet.PostSignInAsync("Kim", "kims sehr langes passwort");
+        using HttpResponseMessage kim = await tablet.PostSignInAsync("Kim", "kims sehr langes passwort");
         kim.StatusCode.Should().Be(HttpStatusCode.NoContent);
         (await ViewAsync(tablet)).User.Should().Be("Kim");
     }
@@ -192,8 +192,8 @@ public abstract class SignInTests : IAsyncLifetime
     [Fact]
     public async Task LockAndSignOut_OnAnotherComputer()
     {
-        using var laptop = await _server.CreateClient().SetUpClubAsync();
-        using var tablet = _server.CreateClient().From(Tablet);
+        using HttpClient laptop = await _server.CreateClient().SetUpClubAsync();
+        using HttpClient tablet = _server.CreateClient().From(Tablet);
         await tablet.SignInAsync();
 
         await DeleteAsync(tablet, "/api/session");
@@ -214,7 +214,7 @@ public abstract class SignInTests : IAsyncLifetime
     [Fact]
     public async Task SignOut_AtTheLaptop_OnlyLocks()
     {
-        using var laptop = await _server.CreateClient().SetUpClubAsync();
+        using HttpClient laptop = await _server.CreateClient().SetUpClubAsync();
 
         await DeleteAsync(laptop, "/api/known-browser");
 
@@ -226,11 +226,11 @@ public abstract class SignInTests : IAsyncLifetime
     [Fact]
     public async Task Lock_MakesTheOldCookieWorthless()
     {
-        using var laptop = await _server.CreateClient().SetUpClubAsync();
-        var cookies = new CookieContainer();
-        using var tablet = CreateBrowser(cookies);
+        using HttpClient laptop = await _server.CreateClient().SetUpClubAsync();
+        CookieContainer cookies = new();
+        using HttpClient tablet = CreateBrowser(cookies);
         await tablet.SignInAsync();
-        var session = cookies.GetCookies(_server.Server.BaseAddress)[SignInCookies.Session]!.Value;
+        string session = cookies.GetCookies(_server.Server.BaseAddress)[SignInCookies.Session]!.Value;
         await DeleteAsync(tablet, "/api/session");
 
         cookies.Add(_server.Server.BaseAddress, new Cookie(SignInCookies.Session, session));
@@ -241,11 +241,11 @@ public abstract class SignInTests : IAsyncLifetime
     [Fact]
     public async Task SignOut_MakesTheOldCookieWorthless()
     {
-        using var laptop = await _server.CreateClient().SetUpClubAsync();
-        var cookies = new CookieContainer();
-        using var tablet = CreateBrowser(cookies);
+        using HttpClient laptop = await _server.CreateClient().SetUpClubAsync();
+        CookieContainer cookies = new();
+        using HttpClient tablet = CreateBrowser(cookies);
         await tablet.SignInAsync();
-        var known = cookies.GetCookies(_server.Server.BaseAddress)[SignInCookies.KnownBrowser]!.Value;
+        string known = cookies.GetCookies(_server.Server.BaseAddress)[SignInCookies.KnownBrowser]!.Value;
         await DeleteAsync(tablet, "/api/known-browser");
 
         cookies.Add(_server.Server.BaseAddress, new Cookie(SignInCookies.KnownBrowser, known));
@@ -257,9 +257,9 @@ public abstract class SignInTests : IAsyncLifetime
     [Fact]
     public async Task SignedIn_WithoutTheCookieOfTheBrowser_StillSeesTimes()
     {
-        using var laptop = await _server.CreateClient().SetUpClubAsync();
-        var cookies = new CookieContainer();
-        using var tablet = CreateBrowser(cookies);
+        using HttpClient laptop = await _server.CreateClient().SetUpClubAsync();
+        CookieContainer cookies = new();
+        using HttpClient tablet = CreateBrowser(cookies);
         await tablet.SignInAsync();
 
         cookies.GetCookies(_server.Server.BaseAddress)[SignInCookies.KnownBrowser]!.Expired = true;
@@ -271,16 +271,16 @@ public abstract class SignInTests : IAsyncLifetime
     [Fact]
     public async Task Restart_LocksKnownComputers()
     {
-        var cookies = new CookieContainer();
-        using (var laptop = await _server.CreateClient().SetUpClubAsync())
-        using (var tablet = CreateBrowser(cookies))
+        CookieContainer cookies = new();
+        using (HttpClient laptop = await _server.CreateClient().SetUpClubAsync())
+        using (HttpClient tablet = CreateBrowser(cookies))
         {
             await tablet.SignInAsync();
         }
 
-        await using var restarted = new ServerFactory(_factory.DataDirectory, _factory.Settings);
-        using var after = restarted.CreateDefaultClient(new CookieContainerHandler(cookies)).From(Tablet);
-        using var stranger = restarted.CreateClient().From(Tablet);
+        await using ServerFactory restarted = new(_factory.DataDirectory, _factory.Settings);
+        using HttpClient after = restarted.CreateDefaultClient(new CookieContainerHandler(cookies)).From(Tablet);
+        using HttpClient stranger = restarted.CreateClient().From(Tablet);
 
         (await after.GetStateAsync()).Should().Be("Locked");
         (await stranger.GetStateAsync()).Should().Be("SignedOut");
@@ -289,8 +289,8 @@ public abstract class SignInTests : IAsyncLifetime
     [Fact]
     public async Task Session_EndsTwelveHoursAfterTheLastPage()
     {
-        using var laptop = await _server.CreateClient().SetUpClubAsync();
-        for (var i = 0; i < 4; i++)
+        using HttpClient laptop = await _server.CreateClient().SetUpClubAsync();
+        for (int i = 0; i < 4; i++)
         {
             _clock.Advance(TimeSpan.FromHours(11));
             (await laptop.GetStateAsync()).Should().Be("SignedIn", "the page is still open");
@@ -306,8 +306,8 @@ public abstract class SignInTests : IAsyncLifetime
     [Fact]
     public async Task KnownComputer_IsForgottenAYearAfterTheLastSignIn()
     {
-        using var laptop = await _server.CreateClient().SetUpClubAsync();
-        using var tablet = _server.CreateClient().From(Tablet);
+        using HttpClient laptop = await _server.CreateClient().SetUpClubAsync();
+        using HttpClient tablet = _server.CreateClient().From(Tablet);
         await tablet.SignInAsync();
 
         _clock.Advance(TimeSpan.FromDays(364));
@@ -323,11 +323,11 @@ public abstract class SignInTests : IAsyncLifetime
     [Fact]
     public async Task SignIn_NeverAcceptsAKeyTheBrowserHadBefore()
     {
-        using var laptop = await _server.CreateClient().SetUpClubAsync();
-        var cookies = new CookieContainer();
+        using HttpClient laptop = await _server.CreateClient().SetUpClubAsync();
+        CookieContainer cookies = new();
         cookies.Add(_server.Server.BaseAddress, new Cookie(SignInCookies.KnownBrowser, "planted"));
         cookies.Add(_server.Server.BaseAddress, new Cookie(SignInCookies.Session, "planted"));
-        using var tablet = CreateBrowser(cookies);
+        using HttpClient tablet = CreateBrowser(cookies);
 
         await tablet.SignInAsync();
 
@@ -339,11 +339,11 @@ public abstract class SignInTests : IAsyncLifetime
     [InlineData("https", true)]
     public async Task Cookies_AreOutOfReachForScriptsAndOtherPages(string scheme, bool secure)
     {
-        using var client = _server.CreateClient(new() { BaseAddress = new Uri($"{scheme}://localhost") });
+        using HttpClient client = _server.CreateClient(new() { BaseAddress = new Uri($"{scheme}://localhost") });
 
-        using var response = await client.PostSetupAsync();
+        using HttpResponseMessage response = await client.PostSetupAsync();
 
-        var cookies = response.Headers.GetValues("Set-Cookie").ToList();
+        List<string> cookies = response.Headers.GetValues("Set-Cookie").ToList();
         cookies.Should().HaveCount(2).And.OnlyContain(c =>
             c.Contains("httponly", StringComparison.Ordinal) && c.Contains("samesite=strict", StringComparison.Ordinal)
             && c.Contains("secure", StringComparison.Ordinal) == secure);
@@ -358,7 +358,7 @@ public abstract class SignInTests : IAsyncLifetime
     [InlineData(Tablet, "https", false)]
     public async Task View_WarnsIfOthersCouldReadThePassword(string? address, string scheme, bool expected)
     {
-        using var client = _server.CreateClient(new() { BaseAddress = new Uri($"{scheme}://localhost") });
+        using HttpClient client = _server.CreateClient(new() { BaseAddress = new Uri($"{scheme}://localhost") });
         if (address is not null)
         {
             client.From(address);
@@ -370,9 +370,9 @@ public abstract class SignInTests : IAsyncLifetime
     [Fact]
     public async Task RecoveryKey_CountsOnlyAfterItsLastCharactersWereTyped()
     {
-        using var laptop = await _server.CreateClient().SetUpClubAsync();
+        using HttpClient laptop = await _server.CreateClient().SetUpClubAsync();
         (await ConfirmAsync(laptop, RecoveryKey.Create().ToString())).Should().Be(HttpStatusCode.Conflict, "the server did not show it");
-        var key = await CreateRecoveryKeyAsync(laptop);
+        string key = await CreateRecoveryKeyAsync(laptop);
 
         (await ConfirmAsync(laptop, key, LastOf(RecoveryKey.Create().ToString()))).Should().Be(HttpStatusCode.UnprocessableEntity);
         (await ConfirmAsync(laptop, key, "")).Should().Be(HttpStatusCode.UnprocessableEntity);
@@ -389,10 +389,10 @@ public abstract class SignInTests : IAsyncLifetime
     [Fact]
     public async Task RecoveryKey_IsTheSameEverywhereUntilItIsConfirmed()
     {
-        using var laptop = await _server.CreateClient().SetUpClubAsync();
-        using var tablet = _server.CreateClient().From(Tablet);
+        using HttpClient laptop = await _server.CreateClient().SetUpClubAsync();
+        using HttpClient tablet = _server.CreateClient().From(Tablet);
         await tablet.SignInAsync();
-        var key = await CreateRecoveryKeyAsync(laptop);
+        string key = await CreateRecoveryKeyAsync(laptop);
 
         (await CreateRecoveryKeyAsync(laptop)).Should().Be(key, "a second tab");
         (await CreateRecoveryKeyAsync(tablet)).Should().Be(key, "a second computer");
@@ -407,9 +407,9 @@ public abstract class SignInTests : IAsyncLifetime
     [Fact]
     public async Task RecoveryKey_StaysTheSameAfterLocking()
     {
-        using var laptop = await _server.CreateClient().SetUpClubAsync();
-        var key = await CreateRecoveryKeyAsync(laptop);
-        using var locking = await laptop.DeleteAsync(new Uri("/api/session", UriKind.Relative), Token);
+        using HttpClient laptop = await _server.CreateClient().SetUpClubAsync();
+        string key = await CreateRecoveryKeyAsync(laptop);
+        using HttpResponseMessage locking = await laptop.DeleteAsync(new Uri("/api/session", UriKind.Relative), Token);
         await laptop.SignInAsync();
 
         (await CreateRecoveryKeyAsync(laptop)).Should().Be(key);
@@ -420,11 +420,11 @@ public abstract class SignInTests : IAsyncLifetime
     [Fact]
     public async Task RecoveryKey_FromBeforeARestart_IsRefused()
     {
-        using var laptop = await _server.CreateClient().SetUpClubAsync();
-        var old = await CreateRecoveryKeyAsync(laptop);
+        using HttpClient laptop = await _server.CreateClient().SetUpClubAsync();
+        string old = await CreateRecoveryKeyAsync(laptop);
         _server.Services.GetRequiredService<Sessions>().EndAll();
         await laptop.SignInAsync();
-        var key = await CreateRecoveryKeyAsync(laptop);
+        string key = await CreateRecoveryKeyAsync(laptop);
         key.Should().NotBe(old);
 
         (await ConfirmAsync(laptop, old)).Should().Be(HttpStatusCode.Conflict);
@@ -440,10 +440,10 @@ public abstract class SignInTests : IAsyncLifetime
     [InlineData('1', 'l')]
     public async Task RecoveryKey_AcceptsLettersThatLookLikeDigits(char printed, char typed)
     {
-        using var laptop = await _server.CreateClient().SetUpClubAsync();
+        using HttpClient laptop = await _server.CreateClient().SetUpClubAsync();
         // One key in seven ends with such a digit. Only a confirmed key makes room for another.
-        var key = await CreateRecoveryKeyAsync(laptop);
-        for (var i = 0; !LastOf(key).Contains(printed); i++)
+        string key = await CreateRecoveryKeyAsync(laptop);
+        for (int i = 0; !LastOf(key).Contains(printed); i++)
         {
             i.Should().BeLessThan(500);
             await ConfirmAsync(laptop, key);
@@ -456,11 +456,11 @@ public abstract class SignInTests : IAsyncLifetime
     [Fact]
     public async Task RecoveryKey_ANewOneReplacesTheOldOneOnlyWhenConfirmed()
     {
-        using var laptop = await _server.CreateClient().SetUpClubAsync();
-        var old = await CreateRecoveryKeyAsync(laptop);
+        using HttpClient laptop = await _server.CreateClient().SetUpClubAsync();
+        string old = await CreateRecoveryKeyAsync(laptop);
         await ConfirmAsync(laptop, old);
 
-        var next = await CreateRecoveryKeyAsync(laptop);
+        string next = await CreateRecoveryKeyAsync(laptop);
 
         (await OpensAsync(old)).Should().BeTrue("the new one may never have been printed");
         await ConfirmAsync(laptop, next);
@@ -471,12 +471,12 @@ public abstract class SignInTests : IAsyncLifetime
     [Fact]
     public async Task Secrets_AppearNeitherInDatabaseNorInLog()
     {
-        var cookies = new CookieContainer();
-        using var laptop = await _server.CreateClient().SetUpClubAsync();
-        using var tablet = CreateBrowser(cookies);
-        using var wrong = await tablet.PostSignInAsync("Alex", "ein falsches passwort");
+        CookieContainer cookies = new();
+        using HttpClient laptop = await _server.CreateClient().SetUpClubAsync();
+        using HttpClient tablet = CreateBrowser(cookies);
+        using HttpResponseMessage wrong = await tablet.PostSignInAsync("Alex", "ein falsches passwort");
         await tablet.SignInAsync();
-        var key = await CreateRecoveryKeyAsync(tablet);
+        string key = await CreateRecoveryKeyAsync(tablet);
         await ConfirmAsync(tablet, key);
         string[] secrets =
         [
@@ -485,9 +485,9 @@ public abstract class SignInTests : IAsyncLifetime
         ];
         secrets.Should().HaveCount(6);
 
-        using var scope = _server.Services.CreateScope();
-        var db = scope.ServiceProvider.GetRequiredService<RunnersDeskDbContext>();
-        var rows = System.Text.Json.JsonSerializer.Serialize(new
+        using IServiceScope scope = _server.Services.CreateScope();
+        RunnersDeskDbContext db = scope.ServiceProvider.GetRequiredService<RunnersDeskDbContext>();
+        string rows = System.Text.Json.JsonSerializer.Serialize(new
         {
             Users = await db.Users.IgnoreQueryFilters().ToListAsync(Token),
             Envelopes = await db.KeyEnvelopes.IgnoreQueryFilters().ToListAsync(Token),
@@ -501,13 +501,13 @@ public abstract class SignInTests : IAsyncLifetime
     [Fact]
     public async Task SignIn_NotesWhenItWas()
     {
-        using var laptop = await _server.CreateClient().SetUpClubAsync();
+        using HttpClient laptop = await _server.CreateClient().SetUpClubAsync();
         _clock.Advance(TimeSpan.FromHours(1));
 
         await laptop.SignInAsync();
 
-        using var scope = _server.Services.CreateScope();
-        var user = await scope.ServiceProvider.GetRequiredService<RunnersDeskDbContext>().Users.IgnoreQueryFilters().SingleAsync(Token);
+        using IServiceScope scope = _server.Services.CreateScope();
+        User user = await scope.ServiceProvider.GetRequiredService<RunnersDeskDbContext>().Users.IgnoreQueryFilters().SingleAsync(Token);
         user.LastSignInAt.Should().Be(_clock.GetUtcNow().ToUnixTimeMilliseconds());
     }
 
@@ -515,10 +515,10 @@ public abstract class SignInTests : IAsyncLifetime
     [Fact]
     public async Task Tables_BelongToAClub()
     {
-        using var laptop = await _server.CreateClient().SetUpClubAsync();
-        using var scope = _server.Services.CreateScope();
+        using HttpClient laptop = await _server.CreateClient().SetUpClubAsync();
+        using IServiceScope scope = _server.Services.CreateScope();
         scope.ServiceProvider.GetRequiredService<CurrentClub>().ClubId = Guid.CreateVersion7();
-        var db = scope.ServiceProvider.GetRequiredService<RunnersDeskDbContext>();
+        RunnersDeskDbContext db = scope.ServiceProvider.GetRequiredService<RunnersDeskDbContext>();
 
         (await db.Users.AnyAsync(Token)).Should().BeFalse();
         (await db.KeyEnvelopes.AnyAsync(Token)).Should().BeFalse();
@@ -533,25 +533,25 @@ public abstract class SignInTests : IAsyncLifetime
 
     private static async Task<HttpStatusCode> GetStatusAsync(HttpClient client, string path)
     {
-        using var response = await client.GetAsync(new Uri(path, UriKind.Relative), Token);
+        using HttpResponseMessage response = await client.GetAsync(new Uri(path, UriKind.Relative), Token);
         return response.StatusCode;
     }
 
     private static async Task DeleteAsync(HttpClient client, string path)
     {
-        using var response = await client.DeleteAsync(new Uri(path, UriKind.Relative), Token);
+        using HttpResponseMessage response = await client.DeleteAsync(new Uri(path, UriKind.Relative), Token);
         response.StatusCode.Should().Be(HttpStatusCode.NoContent);
     }
 
     private static async Task<string> CreateRecoveryKeyAsync(HttpClient client)
     {
-        using var response = await client.PostAsync(new Uri("/api/recovery-key", UriKind.Relative), null, Token);
+        using HttpResponseMessage response = await client.PostAsync(new Uri("/api/recovery-key", UriKind.Relative), null, Token);
         return (await response.Content.ReadFromJsonAsync<KeyAnswer>(Token))!.Key;
     }
 
     private static async Task<HttpStatusCode> ConfirmAsync(HttpClient client, string key, string? lastCharacters = null)
     {
-        using var response = await client.PutAsJsonAsync("/api/recovery-key", new { key, lastCharacters = lastCharacters ?? LastOf(key) }, Token);
+        using HttpResponseMessage response = await client.PutAsJsonAsync("/api/recovery-key", new { key, lastCharacters = lastCharacters ?? LastOf(key) }, Token);
         return response.StatusCode;
     }
 
@@ -560,16 +560,16 @@ public abstract class SignInTests : IAsyncLifetime
     /// <summary>Whether a recovery key opens the data key that is in the database.</summary>
     private async Task<bool> OpensAsync(string key)
     {
-        using var scope = _server.Services.CreateScope();
-        var row = await scope.ServiceProvider.GetRequiredService<RunnersDeskDbContext>().KeyEnvelopes.IgnoreQueryFilters()
+        using IServiceScope scope = _server.Services.CreateScope();
+        KeyEnvelope row = await scope.ServiceProvider.GetRequiredService<RunnersDeskDbContext>().KeyEnvelopes.IgnoreQueryFilters()
             .SingleAsync(e => e.Kind == EnvelopeKind.Recovery, Token);
-        using var opened = KeyEnvelopes.Open(row.Data, new(row.ClubId, row.ClubId), RecoveryKey.TryParse(key)!);
+        using DataKey? opened = KeyEnvelopes.Open(row.Data, new(row.ClubId, row.ClubId), RecoveryKey.TryParse(key)!);
         return opened is not null;
     }
 
     private async Task<int> CountAsync<T>(Func<RunnersDeskDbContext, IQueryable<T>> rows)
     {
-        using var scope = _server.Services.CreateScope();
+        using IServiceScope scope = _server.Services.CreateScope();
         return await rows(scope.ServiceProvider.GetRequiredService<RunnersDeskDbContext>()).CountAsync(Token);
     }
 

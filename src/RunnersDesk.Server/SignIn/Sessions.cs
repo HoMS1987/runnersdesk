@@ -77,8 +77,8 @@ internal sealed class Sessions : IDisposable
     /// <returns>The random key for the cookie, which is not kept, and the session.</returns>
     public (string Key, Session Session) Start(string clubName, User user, DataKey dataKey)
     {
-        var key = NewKey();
-        var session = new Session(clubName, user, dataKey) { SeenAt = _time.GetUtcNow() };
+        string key = NewKey();
+        Session session = new(clubName, user, dataKey) { SeenAt = _time.GetUtcNow() };
         _sessions[Hash(key)] = session;
         return (key, session);
     }
@@ -87,8 +87,8 @@ internal sealed class Sessions : IDisposable
     /// <param name="key">The key from the cookie.</param>
     public Session? Find(string? key)
     {
-        var now = _time.GetUtcNow();
-        if (string.IsNullOrEmpty(key) || !_sessions.TryGetValue(Hash(key), out var session) || now - session.SeenAt > Lifetime)
+        DateTimeOffset now = _time.GetUtcNow();
+        if (string.IsNullOrEmpty(key) || !_sessions.TryGetValue(Hash(key), out Session? session) || now - session.SeenAt > Lifetime)
         {
             return null;
         }
@@ -135,8 +135,8 @@ internal sealed class Sessions : IDisposable
     /// <param name="keep">The key of a session that stays, if any.</param>
     public void EndUser(Guid userId, string? keep = null)
     {
-        var kept = Hash(keep ?? "");
-        foreach (var (hash, session) in _sessions)
+        string kept = Hash(keep ?? "");
+        foreach ((string hash, Session session) in _sessions)
         {
             if (session.UserId == userId && hash != kept)
             {
@@ -149,7 +149,7 @@ internal sealed class Sessions : IDisposable
     /// <param name="user">The person.</param>
     public void Update(User user)
     {
-        foreach (var session in _sessions.Values.Where(s => s.UserId == user.Id))
+        foreach (Session session in _sessions.Values.Where(s => s.UserId == user.Id))
         {
             session.Update(user);
         }
@@ -158,7 +158,7 @@ internal sealed class Sessions : IDisposable
     /// <summary>Ends all sessions, for example because another database with other users is there now.</summary>
     public void EndAll()
     {
-        foreach (var hash in _sessions.Keys)
+        foreach (string hash in _sessions.Keys)
         {
             Remove(hash);
         }
@@ -182,7 +182,7 @@ internal sealed class Sessions : IDisposable
 
     private void EndOld()
     {
-        foreach (var (hash, session) in _sessions)
+        foreach ((string hash, Session session) in _sessions)
         {
             if (_time.GetUtcNow() - session.SeenAt > Lifetime)
             {
@@ -193,7 +193,7 @@ internal sealed class Sessions : IDisposable
 
     private void Remove(string hash)
     {
-        if (_sessions.TryRemove(hash, out var session))
+        if (_sessions.TryRemove(hash, out Session? session))
         {
             session.DataKey.Dispose();
         }

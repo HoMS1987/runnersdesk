@@ -35,8 +35,8 @@ internal static class SignInRulesEndpoints
         app.MapGet("/api/sign-in-rules", async (Accounts accounts, ServerMode mode, CancellationToken ct) =>
         {
             // Somebody is signed in, so there is a club.
-            var club = (await accounts.ReadRulesAsync(ct).ConfigureAwait(false))!;
-            var requirements = PasswordRequirements.For(mode, club);
+            Club club = (await accounts.ReadRulesAsync(ct).ConfigureAwait(false))!;
+            PasswordRequirements requirements = PasswordRequirements.For(mode, club);
             return new SignInRulesView(
                 requirements.MinimumLength, mode.MinimumPasswordLength, PasswordRequirements.MinimumLengthLimit, requirements.Characters.ToList(),
                 club.PasswordMaximumAgeDays, PasswordRequirements.ShortestMaximumAgeDays, PasswordRequirements.LongestMaximumAgeDays,

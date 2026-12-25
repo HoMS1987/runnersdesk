@@ -31,7 +31,7 @@ public sealed class ServerFactory(
     /// <summary>Reads what the running server has logged so far; empty while there is no file.</summary>
     public string ReadLog()
     {
-        var directory = Path.Combine(DataDirectory, "logs");
+        string directory = Path.Combine(DataDirectory, "logs");
         if (!Directory.Exists(directory))
         {
             return "";
@@ -40,8 +40,8 @@ public sealed class ServerFactory(
         return string.Concat(Directory.GetFiles(directory, "runnersdesk-*.log").Order().Select(file =>
         {
             // The server still has the file open for writing.
-            using var stream = new FileStream(file, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
-            using var reader = new StreamReader(stream);
+            using FileStream stream = new(file, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
+            using StreamReader reader = new(stream);
             return reader.ReadToEnd();
         }));
     }
@@ -53,7 +53,7 @@ public sealed class ServerFactory(
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseSetting("data", DataDirectory);
-        foreach (var (key, value) in Settings)
+        foreach ((string key, string value) in Settings)
         {
             builder.UseSetting(key, value);
         }
@@ -88,7 +88,7 @@ public sealed class ServerFactory(
     // moment after base.Dispose returns; keep trying until the file is released.
     private void DeleteDataDirectory()
     {
-        var deadline = DateTime.UtcNow + ReleaseTimeout;
+        DateTime deadline = DateTime.UtcNow + ReleaseTimeout;
         while (Directory.Exists(DataDirectory))
         {
             try

@@ -51,12 +51,12 @@ public sealed class BackupRetentionTests
     [InlineData("1.5")]
     public void Read_UnusableValue_UsesTheDefaultAndSaysSo(string value)
     {
-        var configuration = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
+        IConfigurationRoot configuration = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
         {
             [BackupSettings.KeepDaysKey] = value,
             [BackupSettings.MaxMegabytesKey] = "200",
         }).Build();
-        var invalid = new List<string>();
+        List<string> invalid = new();
 
         BackupSettings.Read(configuration, invalid.Add).Should().Be(new BackupSettings(30, 200));
 
@@ -70,14 +70,14 @@ public sealed class BackupRetentionTests
     [InlineData("99999999999")]
     public void Read_VeryLargeValue_KeepsAsMuchAsPossible(string value)
     {
-        var configuration = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
+        IConfigurationRoot configuration = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
         {
             [BackupSettings.KeepDaysKey] = value,
             [BackupSettings.MaxMegabytesKey] = value,
         }).Build();
-        var invalid = new List<string>();
+        List<string> invalid = new();
 
-        var settings = BackupSettings.Read(configuration, invalid.Add);
+        BackupSettings settings = BackupSettings.Read(configuration, invalid.Add);
 
         Expired(settings, At("2026-05-31T08:00"), At("2020-05-31T08:00")).Should().BeEmpty();
         invalid.Should().BeEmpty();

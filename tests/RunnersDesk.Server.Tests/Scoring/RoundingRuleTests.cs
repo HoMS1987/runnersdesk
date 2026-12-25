@@ -64,7 +64,7 @@ public sealed class RoundingRuleTests
     [Fact]
     public void Round_NegativeTime_IsRefused()
     {
-        var round = () => RoundingRule.Road.Round(-1);
+        Func<long> round = () => RoundingRule.Road.Round(-1);
 
         round.Should().Throw<ArgumentOutOfRangeException>();
     }
@@ -74,7 +74,7 @@ public sealed class RoundingRuleTests
     [InlineData(RoundingMode.Up, (TimePrecision)99)]
     public void Round_UnknownSetting_IsRefused(RoundingMode mode, TimePrecision precision)
     {
-        var round = () => new RoundingRule(mode, precision).Round(1);
+        Func<long> round = () => new RoundingRule(mode, precision).Round(1);
 
         round.Should().Throw<InvalidOperationException>();
     }

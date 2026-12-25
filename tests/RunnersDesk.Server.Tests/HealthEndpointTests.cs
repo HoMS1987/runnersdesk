@@ -1,4 +1,5 @@
 using System.Net;
+using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -14,10 +15,10 @@ public sealed class HealthEndpointTests
     [InlineData("/health/ready")]
     public async Task RunningServer_IsHealthy(string path)
     {
-        using var factory = new ServerFactory();
-        using var client = factory.CreateClient();
+        using ServerFactory factory = new();
+        using HttpClient client = factory.CreateClient();
 
-        using var response = await client.GetAsync(path, TestContext.Current.CancellationToken);
+        using HttpResponseMessage response = await client.GetAsync(path, TestContext.Current.CancellationToken);
 
         response.StatusCode.Should().Be(HttpStatusCode.OK);
         // The page for unknown addresses also answers 200, so the text proves that the check itself did.
@@ -30,14 +31,14 @@ public sealed class HealthEndpointTests
     [InlineData("/health/ready", HttpStatusCode.ServiceUnavailable)]
     public async Task WithoutDatabase_ServerIsAliveButNotReady(string path, HttpStatusCode expected)
     {
-        using var factory = new ServerFactory();
-        using var broken = factory.WithWebHostBuilder(b => b.ConfigureTestServices(s =>
+        using ServerFactory factory = new();
+        using WebApplicationFactory<Program> broken = factory.WithWebHostBuilder(b => b.ConfigureTestServices(s =>
             s.AddScoped<DatabaseHealthCheck>(p => new DatabaseHealthCheck(new RunnersDeskDbContext(
                 new DbContextOptionsBuilder<RunnersDeskDbContext>().UseSqlite("Data Source=/not/there/x.db;Mode=ReadOnly").Options,
                 p.GetRequiredService<CurrentClub>())))));
-        using var client = broken.CreateClient();
+        using HttpClient client = broken.CreateClient();
 
-        using var response = await client.GetAsync(path, TestContext.Current.CancellationToken);
+        using HttpResponseMessage response = await client.GetAsync(path, TestContext.Current.CancellationToken);
 
         response.StatusCode.Should().Be(expected);
     }

@@ -32,7 +32,7 @@ public static class DatabaseSetup
         builder.Services.AddScoped<CurrentClub>();
         builder.Services.AddSingleton<StartupDamage>();
 
-        var provider = builder.Configuration[TypeKey] ?? Sqlite;
+        string provider = builder.Configuration[TypeKey] ?? Sqlite;
         if (IsSqlite(builder.Configuration))
         {
             // Pooling off: a pooled connection would keep the file locked after the host has stopped.
@@ -41,7 +41,7 @@ public static class DatabaseSetup
         }
         else if (provider.Equals(Postgres, StringComparison.OrdinalIgnoreCase))
         {
-            var connection = builder.Configuration[ConnectionKey];
+            string? connection = builder.Configuration[ConnectionKey];
             if (string.IsNullOrWhiteSpace(connection))
             {
                 throw new InvalidOperationException(
@@ -68,8 +68,8 @@ public static class DatabaseSetup
     {
         ArgumentNullException.ThrowIfNull(app);
         // A scope of its own: the context is scoped and no request exists yet at startup.
-        using var scope = app.Services.CreateScope();
-        var db = scope.ServiceProvider.GetRequiredService<RunnersDeskDbContext>();
+        using IServiceScope scope = app.Services.CreateScope();
+        RunnersDeskDbContext db = scope.ServiceProvider.GetRequiredService<RunnersDeskDbContext>();
         if (db.Database.IsNpgsql())
         {
             await DatabaseWait.ForServerAsync(
@@ -77,10 +77,10 @@ public static class DatabaseSetup
                 .ConfigureAwait(false);
         }
 
-        await using var alone = db.Database.IsSqlite()
+        await using FileStream? alone = db.Database.IsSqlite()
             ? await WaitForOtherProgramAsync(db.Database.GetDbConnection().DataSource).ConfigureAwait(false) : null;
         app.Services.GetService<Backups>()?.CleanUp();
-        var applied = (await db.Database.GetAppliedMigrationsAsync().ConfigureAwait(false)).ToList();
+        List<string> applied = (await db.Database.GetAppliedMigrationsAsync().ConfigureAwait(false)).ToList();
         // EF Core ignores migrations it does not know, so an older program would start and could write wrong data.
         if (applied.Except(db.Database.GetMigrations()).LastOrDefault() is { } unknown)
         {
@@ -93,7 +93,7 @@ public static class DatabaseSetup
         if (applied.Count > 0 && applied.Count < db.Database.GetMigrations().Count() && db.Database.IsSqlite())
         {
             // If it fails, for example on a full disk, the exception stops the start and the database stays as it was.
-            var backup = await app.Services.GetRequiredService<Backups>().CreateAsync(onlyIfChanged: false, CancellationToken.None)
+            BackupFile backup = await app.Services.GetRequiredService<Backups>().CreateAsync(onlyIfChanged: false, CancellationToken.None)
                 .ConfigureAwait(false);
             StartupLog.BackedUp(app.Logger, backup.Name);
         }
@@ -119,7 +119,7 @@ public static class DatabaseSetup
             // No other program is updating now (see WaitForOtherProgramAsync; a restore works on a file of its own), so a row found
             // here is a leftover. The table stays: creating it again would change the database at every start, and the next backup
             // would be a new file with the same content.
-            var tables = db.Database.SqlQueryRaw<int>("SELECT COUNT(*) AS Value FROM sqlite_master WHERE name = '__EFMigrationsLock'");
+            IQueryable<int> tables = db.Database.SqlQueryRaw<int>("SELECT COUNT(*) AS Value FROM sqlite_master WHERE name = '__EFMigrationsLock'");
             if (await tables.SingleAsync(cancellationToken).ConfigureAwait(false) > 0)
             {
                 await db.Database.ExecuteSqlRawAsync("DELETE FROM \"__EFMigrationsLock\"", cancellationToken).ConfigureAwait(false);
@@ -136,7 +136,7 @@ public static class DatabaseSetup
     /// <param name="database">The database file.</param>
     internal static async Task<FileStream> WaitForOtherProgramAsync(string database)
     {
-        for (var attempt = 1; ; attempt++)
+        for (int attempt = 1; ; attempt++)
         {
             try
             {

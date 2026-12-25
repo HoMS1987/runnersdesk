@@ -44,7 +44,7 @@ internal sealed class PasswordKeyDerivation(int maxConcurrent = 2) : IDisposable
     {
         ArgumentNullException.ThrowIfNull(password);
         // Two devices can send the same "ü" as one or as two characters. NFC makes them equal.
-        var bytes = Encoding.UTF8.GetBytes(password.Normalize(NormalizationForm.FormC));
+        byte[] bytes = Encoding.UTF8.GetBytes(password.Normalize(NormalizationForm.FormC));
         try
         {
             await _slots.WaitAsync(cancellationToken).ConfigureAwait(false);
@@ -70,7 +70,7 @@ internal sealed class PasswordKeyDerivation(int maxConcurrent = 2) : IDisposable
 
     private static byte[] Derive(byte[] password, byte[] salt, PasswordCost cost)
     {
-        var generator = new Argon2BytesGenerator();
+        Argon2BytesGenerator generator = new();
         generator.Init(new Argon2Parameters.Builder(Argon2Parameters.Argon2id)
             .WithVersion(Argon2Parameters.Version13)
             .WithMemoryAsKB(cost.MemoryKiB)
@@ -78,7 +78,7 @@ internal sealed class PasswordKeyDerivation(int maxConcurrent = 2) : IDisposable
             .WithParallelism(cost.Parallelism)
             .WithSalt(salt)
             .Build());
-        var key = new byte[DataKey.Size];
+        byte[] key = new byte[DataKey.Size];
         generator.GenerateBytes(password, key);
         return key;
     }

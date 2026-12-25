@@ -42,14 +42,14 @@ internal static class FieldCipher
         ArgumentNullException.ThrowIfNull(key);
         ArgumentNullException.ThrowIfNull(text);
 
-        var plain = Utf8.GetBytes(text);
-        var result = new byte[Overhead + plain.Length];
+        byte[] plain = Utf8.GetBytes(text);
+        byte[] result = new byte[Overhead + plain.Length];
         result[0] = FormatVersion;
         BinaryPrimitives.WriteInt32BigEndian(result.AsSpan(1), key.Number);
-        var nonce = result.AsSpan(HeaderSize, NonceSize);
+        Span<byte> nonce = result.AsSpan(HeaderSize, NonceSize);
         RandomNumberGenerator.Fill(nonce);
 
-        using var aes = key.OpenCipher(TagSize);
+        using AesGcm aes = key.OpenCipher(TagSize);
         aes.Encrypt(
             nonce,
             plain,
@@ -77,29 +77,29 @@ internal static class FieldCipher
             throw new CryptographicException("The encrypted value has an unknown format.");
         }
 
-        var number = BinaryPrimitives.ReadInt32BigEndian(stored[1..]);
+        int number = BinaryPrimitives.ReadInt32BigEndian(stored[1..]);
         if (number != key.Number)
         {
             throw new CryptographicException($"The value needs data key {number}, but key {key.Number} is open.");
         }
 
-        var plain = new byte[stored.Length - Overhead];
-        using var aes = key.OpenCipher(TagSize);
+        byte[] plain = new byte[stored.Length - Overhead];
+        using AesGcm aes = key.OpenCipher(TagSize);
         aes.Decrypt(
             stored.Slice(HeaderSize, NonceSize),
             stored.Slice(HeaderSize + NonceSize, plain.Length),
             stored[^TagSize..],
             plain,
             AssociatedData(stored[..HeaderSize], address));
-        var text = Utf8.GetString(plain);
+        string text = Utf8.GetString(plain);
         CryptographicOperations.ZeroMemory(plain);
         return text;
     }
 
     private static byte[] AssociatedData(ReadOnlySpan<byte> header, FieldAddress address)
     {
-        using var stream = new MemoryStream();
-        using var writer = new BinaryWriter(stream, Utf8);
+        using MemoryStream stream = new();
+        using BinaryWriter writer = new(stream, Utf8);
         writer.Write(header);
         writer.Write(address.ClubId.ToByteArray(bigEndian: true));
         // BinaryWriter puts the length in front of a string, so "ab" + "c" and "a" + "bc" stay different.
