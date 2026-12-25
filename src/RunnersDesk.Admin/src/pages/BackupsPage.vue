@@ -53,8 +53,9 @@ const message = ref('')
 /** Key of the text for what has not. */
 const problem = ref('')
 const problemText = useTemplateRef('problemText')
-// It is at the top, but the button for an old backup can be far below.
-watch(problemText, (text) => text?.scrollIntoView({ block: 'nearest' }))
+// It is at the top, but the button for an old backup can be far below. Not to the edge, where the warning about a lost connection
+// would cover it.
+watch(problemText, (text) => text?.scrollIntoView({ block: 'center' }))
 
 /**
  * Sends a request and says how it went.

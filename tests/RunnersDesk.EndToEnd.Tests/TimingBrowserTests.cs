@@ -632,6 +632,34 @@ public sealed partial class TimingBrowserTests(BrowserFixture browser) : IClassF
         await Expect(heading).Not.ToBeInViewportAsync();
     }
 
+    // The page scrolls to the message at its top. It must not end up behind the warning that stays there.
+    [Theory]
+    [InlineData(1000)]
+    [InlineData(375)]
+    public async Task BackupPage_RestoreFailsWhileServerIsAway_ShowsBothMessages(int width)
+    {
+        var (server, _) = await StartServerAsync();
+        var page = await OpenLaptopAsync(server, "settings/backup", new() { ViewportSize = new() { Width = width, Height = 320 } });
+        await page.GetByRole(AriaRole.Button, new() { Name = "Jetzt sichern" }).ClickAsync();
+        var restore = page.Locator("table").GetByRole(AriaRole.Button).First;
+        await restore.EvaluateAsync("e => e.scrollIntoView({ block: 'end' })");
+        await server.StopAsync();
+        var away = page.GetByRole(AriaRole.Alert).Filter(new() { HasText = "Keine Verbindung zum Server" });
+        await Expect(away).ToBeInViewportAsync();
+
+        await restore.ClickAsync();
+        await page.GetByRole(AriaRole.Dialog).GetByRole(AriaRole.Button, new() { Name = "Wiederherstellen" }).ClickAsync();
+
+        foreach (var message in new[] { page.GetByRole(AriaRole.Alert).Last, away })
+        {
+            await Expect(message).ToBeInViewportAsync(new() { Ratio = 1 });
+            (await message.EvaluateAsync<bool>("e => { const r = e.getBoundingClientRect(); return [2, r.height - 2].every(y => e.contains(document.elementFromPoint(r.x + r.width / 2, r.y + y))) }"))
+                .Should().BeTrue("nothing covers it");
+        }
+
+        (await page.GetByRole(AriaRole.Alert).CountAsync()).Should().Be(2);
+    }
+
     // The AGPL wants every user to find licence and source code. Only the built page shows whether both files are delivered and
     // whether the list holds what is shipped: the packages of page and server, but not the tools they are built with.
     [Fact]
