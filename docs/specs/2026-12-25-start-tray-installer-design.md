@@ -209,6 +209,13 @@ Dafür braucht es eine Ausnahme von unserer Regel, nur Bestandteile mit OSI-Lize
 
 Das ZIP enthält dasselbe Programm. Die Daten bleiben im Ordner `data` daneben. Sie bekommt das Symbol, aber keine Verknüpfungen. Ob sie sich später auch über die Oberfläche aktualisieren kann, zeigt der Versuch mit Velopack **[O]**.
 
+### Linux und macOS
+
+- Ein Installer für Linux und macOS kommt später **[E]**, 25.12.2026. Bis dahin starten beide wie bisher, ohne Symbol.
+- Ein Symbol ist auf beiden möglich, geprüft am 25.12.2026 in der Doku, nicht ausprobiert. Windows Forms kann das nicht. [Avalonia](https://docs.avaloniaui.net/controls/navigation/trayicon) (MIT) zeigt eines auf Windows, in der Menüleiste von macOS und auf Linux.
+- Unter Linux hängt es von der Oberfläche ab: KDE zeigt solche Symbole von sich aus, Ubuntu mit einer mitgelieferten Erweiterung. Unter GNOME ohne diese Erweiterung, etwa bei Fedora, bleibt es unsichtbar. Dort muss „Beenden“ im Menü der Oberfläche reichen.
+- Vorschlag **[V]**: Windows bleibt bei der gebauten Lösung. Kommt der Installer für Linux und macOS, bekommen beide ein Symbol mit Avalonia. Dann entscheidet ein Versuch, ob Windows dieselbe Lösung übernimmt. Der Server im selben Prozess, die Sperrdatei und „Beenden“ in der Oberfläche sind nicht an Windows gebunden.
+
 ## Schritte
 
 1. **Start und Symbol:** gemeinsames Programm, Sperrdatei, Browser öffnen, Menü, Beenden, Meldungen, Firewall. Geht schon mit dem ZIP, ohne Installer. Gebaut am 25.12.2026.
