@@ -173,21 +173,25 @@ watch(
       <BrandMark :key="markRuns" />
     </RouterLink>
     <strong>{{ session?.club }}</strong>
-    <RouterLink v-if="connectedDevices !== null" to="/timing" class="state">
-      <AppIcon name="device" :size="18" />{{ t('frame.devices', connectedDevices) }}
-    </RouterLink>
-    <component :is="can('ManageBackups') ? 'RouterLink' : 'span'" v-if="backups?.supported" :to="can('ManageBackups') ? '/settings/backup' : undefined" class="state backup">
-      <template v-if="backups.failed"><AppIcon name="warning" :size="18" />{{ t('frame.backupFailed') }}</template>
-      <template v-else><AppIcon name="backup" :size="18" />{{ backedUpAt ? t('frame.backedUp', { when: whenShort(backedUpAt) }) : t('frame.noBackup') }}</template>
-    </component>
-    <span class="state clock">{{ t('frame.time', { time: d(now + clockAhead, 'time') }) }}</span>
-    <button v-if="!locked" type="button" class="icon" :aria-label="t('frame.lock')" :title="t('frame.lock')" @click="end('/api/session')">
-      <AppIcon name="lock" />
-    </button>
-    <button type="button" class="icon menu" popovertarget="menu" :aria-label="t('frame.menu')" :title="t('frame.menu')"><AppIcon name="menu" /></button>
-    <button type="button" class="icon help" popovertarget="help" :aria-label="t('frame.help')" :title="t('frame.help')">
-      <span aria-hidden="true">?</span>
-    </button>
+    <div class="states">
+      <RouterLink v-if="connectedDevices !== null" to="/timing" class="state">
+        <AppIcon name="device" :size="18" />{{ t('frame.devices', connectedDevices) }}
+      </RouterLink>
+      <component :is="can('ManageBackups') ? 'RouterLink' : 'span'" v-if="backups?.supported" :to="can('ManageBackups') ? '/settings/backup' : undefined" class="state backup">
+        <template v-if="backups.failed"><AppIcon name="warning" :size="18" />{{ t('frame.backupFailed') }}</template>
+        <template v-else><AppIcon name="backup" :size="18" />{{ backedUpAt ? t('frame.backedUp', { when: whenShort(backedUpAt) }) : t('frame.noBackup') }}</template>
+      </component>
+      <span class="state clock">{{ t('frame.time', { time: d(now + clockAhead, 'time') }) }}</span>
+    </div>
+    <div class="buttons">
+      <button v-if="!locked" type="button" class="icon" :aria-label="t('frame.lock')" :title="t('frame.lock')" @click="end('/api/session')">
+        <AppIcon name="lock" />
+      </button>
+      <button type="button" class="icon menu" popovertarget="menu" :aria-label="t('frame.menu')" :title="t('frame.menu')"><AppIcon name="menu" /></button>
+      <button type="button" class="icon help" popovertarget="help" :aria-label="t('frame.help')" :title="t('frame.help')">
+        <span aria-hidden="true">?</span>
+      </button>
+    </div>
   </header>
 
   <nav :aria-label="t('frame.navigation')">
@@ -261,6 +265,10 @@ strong {
 .logo {
   display: flex;
 }
+.states {
+  display: flex;
+  gap: 0.75rem;
+}
 .state {
   display: inline-flex;
   align-items: center;
@@ -274,6 +282,10 @@ strong {
 }
 .clock {
   font-variant-numeric: tabular-nums;
+}
+.buttons {
+  display: flex;
+  gap: 0.75rem;
 }
 .icon {
   display: grid;
@@ -419,6 +431,31 @@ main:focus {
 @media (max-width: 720px) {
   header {
     flex-wrap: wrap;
+    gap: 0 0.5rem;
+    padding-left: 1rem;
+  }
+  /* Logo, club and buttons share the first row, so that the menu is at the top right as in a wide window. */
+  header > strong {
+    /* Without it, a long word would push the buttons into the next row. */
+    min-width: 0;
+    margin: 0;
+    font-size: 1rem;
+    hyphens: auto;
+    overflow-wrap: anywhere;
+  }
+  .states {
+    flex-basis: 100%;
+    flex-wrap: wrap;
+    row-gap: 0;
+    order: 1;
+  }
+  .state {
+    padding: 0;
+  }
+  .buttons {
+    gap: 0;
+    min-height: 52px;
+    align-items: center;
   }
   nav {
     flex-direction: row;

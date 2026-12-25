@@ -204,6 +204,7 @@ async function restore(): Promise<void> {
       <h2 id="restore-title">{{ t('backups.confirm.title', { name: asked?.name }) }}</h2>
       <p>{{ t('backups.confirm.lost') }}</p>
       <p>{{ t('backups.confirm.devices') }}</p>
+      <p>{{ t('backups.confirm.access') }}</p>
       <p>{{ t('backups.confirm.users') }}</p>
       <button type="button" class="primary" @click="restore">{{ t('backups.restore') }}</button>
       <!-- Has the focus first, so that Enter by habit changes nothing. -->
