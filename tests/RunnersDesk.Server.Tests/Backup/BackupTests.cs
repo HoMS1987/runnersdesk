@@ -500,11 +500,19 @@ public sealed class BackupTests : IDisposable, IAsyncLifetime
     }
 
     [Fact]
-    public async Task Start_RemovesWhatAnInterruptedRunLeft()
+    public async Task Start_RemovesOnlyWhatAnInterruptedRunLeft()
     {
         Directory.CreateDirectory(BackupFolder);
         string[] leftovers = [DatabaseFile + ".restore", DatabaseFile + ".restore-wal", Path.Combine(BackupFolder, "snapshot.partial")];
         foreach (var file in leftovers)
+        {
+            await File.WriteAllTextAsync(file, "half", Token);
+            File.SetLastWriteTimeUtc(file, DateTime.UtcNow.AddHours(-1.1));
+        }
+
+        // Somebody has started the program twice, and the other one is writing these right now.
+        string[] inUse = [DatabaseFile + ".restore-1", Path.Combine(BackupFolder, "runnersdesk-20261225-100000.db.gz.partial")];
+        foreach (var file in inUse)
         {
             await File.WriteAllTextAsync(file, "half", Token);
         }
@@ -513,6 +521,7 @@ public sealed class BackupTests : IDisposable, IAsyncLifetime
         restarted.Services.GetRequiredService<TimeProvider>();
 
         leftovers.Where(File.Exists).Should().BeEmpty();
+        inUse.Should().OnlyContain(f => File.Exists(f));
     }
 
     [Theory]

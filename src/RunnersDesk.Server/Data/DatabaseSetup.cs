@@ -79,7 +79,6 @@ public static class DatabaseSetup
 
         await using var alone = db.Database.IsSqlite()
             ? await WaitForOtherProgramAsync(db.Database.GetDbConnection().DataSource).ConfigureAwait(false) : null;
-        // Only now, because another program may just have been writing the backup before its update.
         app.Services.GetService<Backups>()?.CleanUp();
         var applied = (await db.Database.GetAppliedMigrationsAsync().ConfigureAwait(false)).ToList();
         // EF Core ignores migrations it does not know, so an older program would start and could write wrong data.

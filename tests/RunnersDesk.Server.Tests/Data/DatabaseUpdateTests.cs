@@ -89,7 +89,7 @@ public sealed class DatabaseUpdateTests : IDisposable
         }
 
         await starting.WaitAsync(TimeSpan.FromSeconds(20), Token);
-        File.Exists(unfinished).Should().BeFalse("nobody needs it any more");
+        File.Exists(unfinished).Should().BeTrue("the other one may make its first backup right after the update");
     }
 
     [Fact]
