@@ -1,0 +1,127 @@
+using System.ComponentModel;
+using System.Diagnostics;
+
+namespace RunnersDesk.Desktop.Firewall;
+
+/// <summary>Asks the Windows firewall whether devices can reach RunnersDesk, and lets them in with the consent of an administrator.</summary>
+/// <remarks>
+/// Uses the interface INetFwPolicy2 of Windows (https://learn.microsoft.com/windows/win32/api/netfw/nn-netfw-inetfwpolicy2).
+/// Reading needs no administrator, changing does.
+/// </remarks>
+internal static class WindowsFirewall
+{
+    /// <summary>Argument that makes this program only add the rule. Windows starts it a second time for that, as administrator.</summary>
+    public const string AllowArgument = "--allow-in-firewall";
+
+    private const string RuleName = "RunnersDesk";
+    private const int DirectionIn = 1;
+    private const int ActionBlock = 0;
+    private const int ActionAllow = 1;
+    private const int ProtocolTcp = 6;
+    private const int ProtocolAny = 256;
+    private const int AllProfiles = int.MaxValue;
+    private static readonly int[] Profiles = [1, 2, 4];
+
+    /// <summary>Error of Windows when somebody answers the question for an administrator with no.</summary>
+    private const int Cancelled = 1223;
+
+    private static string Program => Environment.ProcessPath!;
+
+    /// <summary>Whether devices can reach RunnersDesk. If the firewall cannot be asked, the answer is yes: then it is probably another one.</summary>
+    public static bool LetsDevicesIn()
+    {
+        try
+        {
+            dynamic policy = Open();
+            int current = policy.CurrentProfileTypes;
+            int guarded = 0;
+            foreach (int profile in Profiles)
+            {
+                if ((current & profile) != 0 && (bool)policy.FirewallEnabled[profile])
+                {
+                    guarded |= profile;
+                }
+            }
+
+            List<FirewallRule> rules = [];
+            foreach (dynamic rule in policy.Rules)
+            {
+                if ((int)rule.Direction == DirectionIn && (bool)rule.Enabled)
+                {
+                    rules.Add(Read(rule));
+                }
+            }
+
+            return FirewallDecision.LetsIn(Program, guarded, rules);
+        }
+        catch (Exception e) when (e is System.Runtime.InteropServices.COMException or InvalidOperationException or UnauthorizedAccessException)
+        {
+            return true;
+        }
+    }
+
+    /// <summary>Lets Windows ask for an administrator and adds the rule.</summary>
+    /// <param name="cancellationToken">Ends waiting for the answer.</param>
+    /// <returns>Whether devices can reach RunnersDesk now.</returns>
+    public static async Task<bool> AskAsync(CancellationToken cancellationToken)
+    {
+        try
+        {
+            using Process? helper = Process.Start(new ProcessStartInfo(Program, AllowArgument) { UseShellExecute = true, Verb = "runas" });
+            if (helper is null)
+            {
+                return false;
+            }
+
+            await helper.WaitForExitAsync(cancellationToken).ConfigureAwait(false);
+            return helper.ExitCode == 0;
+        }
+        catch (Win32Exception e) when (e.NativeErrorCode == Cancelled)
+        {
+            return false;
+        }
+    }
+
+    /// <summary>Adds the rule for this program. Needs an administrator.</summary>
+    public static void Allow()
+    {
+        dynamic policy = Open();
+        foreach (dynamic rule in policy.Rules)
+        {
+            // Windows adds blocking rules by itself when somebody has answered its question with no. Switched off and not
+            // removed: rules can only be removed by their name, which another program may use as well.
+            if ((int)rule.Direction == DirectionIn && (int)rule.Action == ActionBlock && FirewallDecision.IsFor(Read(rule), Program))
+            {
+                rule.Enabled = false;
+            }
+        }
+
+        dynamic added = Create("HNetCfg.FWRule");
+        added.Name = RuleName;
+        added.Description = Text.Get("FirewallRule");
+        added.ApplicationName = Program;
+        added.Protocol = ProtocolTcp;
+        added.Direction = DirectionIn;
+        added.Action = ActionAllow;
+        // Phones are in the same network as the laptop; nobody else needs to get in.
+        added.RemoteAddresses = "LocalSubnet";
+        // Windows counts most Wi-Fi networks as public, above all a hotspot.
+        added.Profiles = AllProfiles;
+        added.Enabled = true;
+        policy.Rules.Add(added);
+    }
+
+    private static FirewallRule Read(dynamic rule)
+    {
+        string? program = rule.ApplicationName;
+        int protocol = rule.Protocol;
+        return new(
+            program is null ? null : Environment.ExpandEnvironmentVariables(program), (int)rule.Action == ActionAllow,
+            protocol is ProtocolTcp or ProtocolAny, (int)rule.Profiles);
+    }
+
+    private static dynamic Open() => Create("HNetCfg.FwPolicy2");
+
+    private static dynamic Create(string name) => Activator.CreateInstance(
+        Type.GetTypeFromProgID(name) ?? throw new InvalidOperationException($"This Windows does not know {name}."))!;
+}
