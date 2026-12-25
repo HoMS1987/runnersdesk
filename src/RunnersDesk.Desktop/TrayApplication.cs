@@ -80,6 +80,9 @@ internal sealed class TrayApplication : ApplicationContext
                 isOpen = await WindowsFirewall.AskAsync();
             }
 
+            // Without an administrator devices still get in where the firewall lets them.
+            isOpen = isOpen || await Task.Run(WindowsFirewall.LetsDevicesInNow);
+
             _network = new(isOpen, WindowsFirewall.AskAsync);
             // On another thread, because the symbol has to stay alive while the database is updated.
             _server = await Task.Run(() => RunnersDeskServer.StartAsync(args, _data, _network));

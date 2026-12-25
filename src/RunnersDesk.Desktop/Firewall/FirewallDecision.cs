@@ -29,6 +29,14 @@ internal static class FirewallDecision
         return (guardedProfiles & ~covered) == 0;
     }
 
+    /// <summary>Whether devices get through at least in the networks this computer is in right now.</summary>
+    /// <param name="program">Path of the program.</param>
+    /// <param name="guardedProfiles">The kinds of networks whose firewall is switched on, as bits.</param>
+    /// <param name="currentProfiles">The kinds of networks this computer is in, as bits; 0 if it is in none, where nobody can get through.</param>
+    /// <param name="rules">The rules that are switched on.</param>
+    public static bool LetsInNow(string program, int guardedProfiles, int currentProfiles, IEnumerable<FirewallRule> rules) =>
+        currentProfiles != 0 && LetsIn(program, guardedProfiles & currentProfiles, rules);
+
     /// <summary>Whether a rule names exactly this program.</summary>
     /// <param name="rule">The rule.</param>
     /// <param name="program">Path of the program.</param>

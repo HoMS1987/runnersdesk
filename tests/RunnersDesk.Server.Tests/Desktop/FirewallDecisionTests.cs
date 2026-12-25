@@ -56,6 +56,22 @@ public sealed class FirewallDecisionTests
     public void LetsIn_OnlyOneOfTwoNetworksAllowed_IsFalse() =>
         FirewallDecision.LetsIn(Program, Private | Public, [Allow with { Profiles = Private }]).Should().BeFalse();
 
+    /// <summary>Nobody can agree as administrator, but the network the laptop is in lets devices through anyway.</summary>
+    [Fact]
+    public void LetsInNow_OnlyTheCurrentNetworkAllowed_IsTrue() =>
+        FirewallDecision.LetsInNow(Program, Private | Public, Private, [Allow with { Profiles = Private }]).Should().BeTrue();
+
+    [Fact]
+    public void LetsInNow_FirewallOffInTheCurrentNetwork_IsTrue() => FirewallDecision.LetsInNow(Program, Public, Private, []).Should().BeTrue();
+
+    [Fact]
+    public void LetsInNow_OnlyAnotherNetworkAllowed_IsFalse() =>
+        FirewallDecision.LetsInNow(Program, Private | Public, Public, [Allow with { Profiles = Private }]).Should().BeFalse();
+
+    /// <summary>Without a network nothing says which rules will count in the next one.</summary>
+    [Fact]
+    public void LetsInNow_WithoutNetwork_IsFalse() => FirewallDecision.LetsInNow(Program, Private | Public, 0, []).Should().BeFalse();
+
     [Fact]
     public void LetsIn_TwoRulesShareTheNetworks_IsTrue() =>
         FirewallDecision.LetsIn(Program, Private | Public, [Allow with { Profiles = Private }, Allow with { Profiles = Public | Domain }])

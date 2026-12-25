@@ -155,6 +155,22 @@ describe('JoinCode', () => {
     expect(fetch.mock.calls.filter(([url]) => url === '/api/network-access')).toHaveLength(2)
   })
 
+  // The server gives the permission away a moment before it changes over, and only then is it gone for some seconds.
+  it('uses the first answer without being blocked, because the next ones may fail', async () => {
+    const answers = [{ ...view, isBlocked: true }, { ...view, isBlocked: false }]
+    const { wrapper } = await open(local, vi.fn((url) => {
+      if (url === '/api/network-access') return Promise.resolve(new Response(null, { status: 204 }))
+      const next = answers.shift()
+      return next ? json(next) : Promise.reject(new TypeError('Failed to fetch'))
+    }))
+
+    await wrapper.get('button').trigger('click')
+    await flushPromises()
+
+    expect(wrapper.get('svg path').attributes('d')).toBe(pathOf('http://192.0.2.10:5080/t/#c=K7QF2M9XPT'))
+    expect(wrapper.find('[role="alert"]').exists()).toBe(false)
+  })
+
   it('says so if the server does not come back, and stops asking when the page is gone', async () => {
     const { wrapper, fetch } = await open(local, vi.fn((url) => (url === '/api/network-access' ? Promise.resolve(new Response(null, { status: 204 })) : json({ ...view, isBlocked: true }))))
 

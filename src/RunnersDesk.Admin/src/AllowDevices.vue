@@ -5,8 +5,11 @@ import { useI18n } from 'vue-i18n'
 import type { ServerAddresses } from './serverAddress'
 
 const emit = defineEmits<{
-  /** Other devices can reach the server now. */
-  allowed: []
+  /**
+   * Other devices can reach the server now. Comes with its answer to GET /api/timing/join-code, because asking again right away may fail:
+   * it can be the last answer before the server changes over to the network.
+   */
+  allowed: [answer: ServerAddresses]
 }>()
 
 const { t } = useI18n()
@@ -46,8 +49,9 @@ async function isReachable(): Promise<boolean> {
   for (let i = 0; i < attempts && !disposed; i++) {
     try {
       const response = await fetch('/api/timing/join-code')
-      if (response.ok && !((await response.json()) as ServerAddresses).isBlocked) {
-        emit('allowed')
+      const answer = response.ok ? ((await response.json()) as ServerAddresses) : null
+      if (answer && !answer.isBlocked) {
+        emit('allowed', answer)
         return true
       }
     } catch {

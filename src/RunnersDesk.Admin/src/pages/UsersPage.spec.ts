@@ -239,8 +239,12 @@ describe('UsersPage', () => {
 
   // The link would lead to this computer, where no other device gets in yet.
   it('offers to let devices in instead of a link while Windows keeps them out', async () => {
-    let blocked = true
-    network = () => json({ code: 'K7QF2M9XPT', port: 5080, addresses: [{ network: 'WLAN', address: '192.0.2.10' }], isBlocked: blocked })
+    // After the first answer without being blocked the server is gone for some seconds, and the link is shown only once.
+    const answers = [true, false]
+    network = () => {
+      if (answers.length === 0) throw new TypeError('Failed to fetch')
+      return json({ code: 'K7QF2M9XPT', port: 5080, addresses: [{ network: 'WLAN', address: '192.0.2.10' }], isBlocked: answers.shift() })
+    }
     reply = () => json({ id: 'k', secret: 'geheim' })
     const page = await open()
     await click(page, 'Kim bearbeiten')
@@ -248,7 +252,6 @@ describe('UsersPage', () => {
     expect(dialogOf(page, 'link-title').find('input').exists()).toBe(false)
     expect(dialogOf(page, 'link-title').text()).toContain('Windows lässt Handys und Tablets noch nicht')
 
-    blocked = false
     reply = () => new Response(null, { status: 204 })
     await click(page, 'Geräte zulassen')
 
