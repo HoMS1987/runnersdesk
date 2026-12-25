@@ -283,6 +283,8 @@ describe('App', () => {
     await choice(a)!.get('.in-browser').trigger('click')
 
     expect(choice(a)).toBeNull()
+    // Only the one in the hint below the button is left, none in the closed dialog.
+    await vi.waitFor(() => expect(a.findAll('a.open-app')).toHaveLength(1))
     await tapButton(a)
     await vi.waitFor(() => expect(a.text()).toContain('übertragen'))
   })
@@ -333,6 +335,9 @@ describe('App', () => {
     behaviour.offline = true
     await tapButton(a)
     await vi.waitFor(() => expect(a.text()).toContain('Hier sind noch nicht alle Zeiten übertragen'))
+    window.location.hash = '#app-missing'
+    await vi.waitFor(() => expect(window.location.hash).toBe(''))
+    expect(choice(a)).toBeNull()
     a.unmount()
     history.replaceState(null, '', `/t/#c=${joinCode}`)
     a = await open(dbName)
