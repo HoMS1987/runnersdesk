@@ -55,6 +55,7 @@ Begründung und Umsetzung:
 - Leerzeichen zählen als Sonderzeichen, damit mehrere Wörter mit Leerzeichen erlaubt bleiben und die Vorgabe erfüllen. Beim Eintippen zeigt die Software, welche Vorgaben schon erfüllt sind.
 - Die Anwendung kennt bestehende Passwörter nicht. Eine höhere Mindestlänge und neue Vorgaben zu Zeichen prüft sie bei der nächsten Anmeldung und bittet dann um ein neues Passwort. Das gilt auch, wenn ein Verein vom Laptop auf einen Server umzieht.
 - Für den regelmäßigen Wechsel speichert die Hülle, wann das Passwort gesetzt wurde. Während eine Veranstaltung läuft, verlangt die Software kein neues Passwort.
+- Vom Eigentümer entschieden am 2026-12-25: Vorerst bittet die Software nur um ein neues Passwort, mit „Später“ geht es ohne weiter. Die Bitte kommt bei jeder Anmeldung wieder.
 
 ### Zweiter Faktor auf dem Server
 

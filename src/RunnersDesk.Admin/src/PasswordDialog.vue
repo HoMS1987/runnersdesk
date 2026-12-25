@@ -1,12 +1,12 @@
 <script setup lang="ts">
-/** "Passwort ändern" for the person who is signed in. */
-import { nextTick, ref, useTemplateRef } from 'vue'
+/** "Passwort ändern" for the person who is signed in. Opens by itself after a sign-in if the club wants another password. */
+import { nextTick, onMounted, ref, useTemplateRef } from 'vue'
 import { useI18n } from 'vue-i18n'
 import NewPasswordField from './NewPasswordField.vue'
 import { refusal, send, useSession } from './session'
 
 const { t } = useI18n()
-const { session, notice, reload } = useSession()
+const { session, notice, newPassword, reload } = useSession()
 
 const dialog = useTemplateRef('dialog')
 /** Counts how often the dialog was opened and closed. Each time the form is a new one, so that no password stays in it. */
@@ -23,6 +23,12 @@ function clear(): void {
   current.value = password.value = problem.value = ''
 }
 
+/** Whoever closes the dialog without a new password is asked again at the next sign-in, and not before. */
+function closed(): void {
+  clear()
+  newPassword.value = null
+}
+
 /** Opens the dialog. */
 async function open(): Promise<void> {
   clear()
@@ -30,6 +36,11 @@ async function open(): Promise<void> {
   dialog.value?.showModal()
 }
 defineExpose({ open })
+
+// The frame, and this dialog with it, appears only once somebody is signed in.
+onMounted(() => {
+  if (newPassword.value) void open()
+})
 
 async function save(): Promise<void> {
   if (busy.value) return
@@ -53,9 +64,10 @@ async function save(): Promise<void> {
 </script>
 
 <template>
-  <dialog ref="dialog" aria-labelledby="password-title" @close="clear">
+  <dialog ref="dialog" aria-labelledby="password-title" @close="closed">
     <h2 id="password-title">{{ t('password.change') }}</h2>
     <form :key="form" class="stacked" @submit.prevent="save">
+      <p v-if="newPassword" class="note">{{ t(`password.reason.${newPassword}`) }}</p>
       <p v-if="session?.passwordIsExposed" class="note">{{ t('signIn.exposed') }}</p>
       <p v-if="problem" role="alert">{{ t(problem, { minimum: session?.minimumPasswordLength }) }}</p>
       <!-- Tells the password manager of the browser whose password it is. -->
@@ -66,7 +78,7 @@ async function save(): Promise<void> {
       <p class="hint">{{ t('password.elsewhere') }}</p>
       <div class="form-actions">
         <button type="submit" class="primary" :disabled="busy">{{ t(busy ? 'setup.busy' : 'password.save') }}</button>
-        <button type="button" @click="dialog?.close()">{{ t('frame.cancel') }}</button>
+        <button type="button" @click="dialog?.close()">{{ t(newPassword ? 'password.later' : 'frame.cancel') }}</button>
       </div>
     </form>
   </dialog>

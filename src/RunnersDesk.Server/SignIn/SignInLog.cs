@@ -36,4 +36,9 @@ internal static partial class SignInLog
     /// <param name="user">The user, by number.</param>
     [LoggerMessage(Level = LogLevel.Information, Message = "User {User} has a new password")]
     public static partial void PasswordChanged(ILogger logger, Guid user);
+
+    /// <summary>Records that the club has changed its rules for passwords and locked computers.</summary>
+    /// <param name="logger">The logger to write to.</param>
+    [LoggerMessage(Level = LogLevel.Information, Message = "The rules for signing in were changed")]
+    public static partial void RulesChanged(ILogger logger);
 }

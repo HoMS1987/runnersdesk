@@ -77,6 +77,7 @@ app.UseAccessRules();
 app.UseDatabaseGate();
 app.MapSignIn();
 app.MapUsers();
+app.MapSignInRules();
 app.MapTiming();
 app.MapBackups(settings);
 

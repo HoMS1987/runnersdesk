@@ -50,9 +50,12 @@ internal static class DeviceAccessEndpoints
     /// <summary>Maps the endpoints for the laptop and for joining.</summary>
     public static void MapDeviceAccess(this WebApplication app)
     {
-        app.MapGet("/api/timing/join-code", async (DeviceAccessStore store, IConfiguration configuration, CancellationToken ct) =>
-            View(await store.GetCodeAsync(ct).ConfigureAwait(false), configuration))
-            // Also while locked: a spare phone on race day must not depend on a password.
+        app.MapGet("/api/timing/join-code", async (
+            Visitor visitor, Accounts accounts, DeviceAccessStore store, IConfiguration configuration, CancellationToken ct) =>
+            // Usually also while locked: a spare phone on race day must not depend on a password. The club can switch that off.
+            visitor.Session is null && await accounts.ReadRulesAsync(ct).ConfigureAwait(false) is { LockedMayConnect: false }
+                ? Results.Unauthorized()
+                : Results.Ok(View(await store.GetCodeAsync(ct).ConfigureAwait(false), configuration)))
             .AllowKnownBrowsers();
 
         app.MapPost("/api/timing/join-code", async (

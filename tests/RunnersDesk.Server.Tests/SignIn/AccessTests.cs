@@ -60,6 +60,8 @@ public sealed class AccessTests : IDisposable
         ["PUT /api/recovery"] = "Everyone",
         ["PUT /api/password"] = "SignedIn",
         ["GET /api/users"] = "SignedIn ManageUsers",
+        ["GET /api/sign-in-rules"] = "SignedIn ManageUsers",
+        ["PUT /api/sign-in-rules"] = "SignedIn ManageUsers",
         ["POST /api/users"] = "SignedIn ManageUsers",
         ["PUT /api/users/{id:guid}"] = "SignedIn ManageUsers",
         ["DELETE /api/users/{id:guid}"] = "SignedIn ManageUsers",

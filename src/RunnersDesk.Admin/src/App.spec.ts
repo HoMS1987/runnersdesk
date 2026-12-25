@@ -26,7 +26,7 @@ function backups(over: Record<string, unknown> = {}) {
 function session(over: Record<string, unknown> = {}) {
   return {
     state: 'SignedIn', club: 'SV Musterdorf', user: 'Alex', tasks: ['Administration'], rights: ['ManageDevices', 'SeeBackups', 'ManageBackups', 'ManageUsers'],
-    needsRecoveryKey: false, asksForName: false, minimumPasswordLength: 8, passwordIsExposed: false, canRestore: false, ...over,
+    needsRecoveryKey: false, asksForName: false, minimumPasswordLength: 8, requiredCharacters: [], mayConnectDevices: true, passwordIsExposed: false, canRestore: false, ...over,
   }
 }
 
@@ -737,6 +737,81 @@ describe('App, signing in', () => {
     // Somebody else at this computer must not find it.
     expect((dialog.get('#current-password').element as HTMLInputElement).value).toBe('')
     expect((dialog.get('#new-password').element as HTMLInputElement).value).toBe('')
+  })
+
+  it.each([
+    ['Rules', 'passt nicht mehr zu den Regeln'],
+    ['Age', 'schon lange'],
+  ])('asks for a new password after signing in (%s) and lets the person put it off', async (reason, text) => {
+    stubServer()
+    current = without('Locked')
+    effects['POST /api/session'] = () => (current = session())
+    replies['POST /api/session'] = { newPassword: reason }
+    const { app } = await open()
+    const dialog = () => app.get<HTMLDialogElement>('dialog[aria-labelledby="password-title"]')
+    const unlock = async () => {
+      await app.get('.locked button').trigger('click')
+      await flushPromises()
+      await app.get('#password').setValue('altes Passwort')
+      await app.get('dialog form').trigger('submit')
+      await flushPromises()
+    }
+
+    await unlock()
+    expect(dialog().element.open).toBe(true)
+    expect(dialog().get('.note').text()).toContain(text)
+    const later = dialog().get('.form-actions button[type="button"]')
+    expect(later.text()).toBe('Später')
+    await later.trigger('click')
+    expect(dialog().element.open).toBe(false)
+    // Whoever opens it from the menu now has decided so alone.
+    await app.findAll('#menu button').find((b) => b.text() === 'Passwort ändern')!.trigger('click')
+    await flushPromises()
+    expect(dialog().find('.note').exists()).toBe(false)
+    expect(dialog().text()).toContain('Abbrechen')
+
+    // It comes back with the next sign-in, and no longer once the password is fine.
+    current = without('Locked')
+    window.dispatchEvent(new Event('focus'))
+    await flushPromises()
+    await unlock()
+    expect(dialog().element.open).toBe(true)
+    current = without('Locked')
+    window.dispatchEvent(new Event('focus'))
+    await flushPromises()
+    delete replies['POST /api/session']
+    await unlock()
+    expect(dialog().element.open).toBe(false)
+  })
+
+  it('shows a locked computer the code for connecting only if the club allows it', async () => {
+    stubServer()
+    current = without('Locked')
+    const { app } = await open('/timing')
+    // The test has no network, so the code itself does not show.
+    expect(app.text()).toContain('Kein Netzwerk gefunden')
+
+    current = without('Locked', { mayConnectDevices: false })
+    window.dispatchEvent(new Event('focus'))
+    await flushPromises()
+
+    expect(app.text()).not.toContain('Kein Netzwerk gefunden')
+    expect(app.text()).toContain('Neue Geräte verbindet hier nur, wer angemeldet ist.')
+    expect(app.text()).toContain('Eingegangene Zeiten')
+  })
+
+  it('leads from the users to the rules for passwords, and only people who manage users', async () => {
+    stubServer()
+    const { app, router } = await open('/settings/users')
+    await app.findAll('.settings a').find((a) => a.text() === 'Passwörter und Sperren')!.trigger('click')
+    await flushPromises()
+    expect(router.currentRoute.value.path).toBe('/settings/users/rules')
+    expect(app.get('main h1').text()).toBe('Passwörter und Sperren')
+
+    current = session({ rights: ['ManageDevices', 'SeeBackups', 'ManageBackups'] })
+    window.dispatchEvent(new Event('focus'))
+    await flushPromises()
+    expect(router.currentRoute.value.path).toBe('/')
   })
 
   it('offers no change of the password while locked', async () => {

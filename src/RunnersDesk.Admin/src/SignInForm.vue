@@ -2,7 +2,7 @@
 /** The fields for signing in, on the page of an unknown browser and in the dialog that ends the lock. */
 import { onMounted, ref, useTemplateRef } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { send, useSession } from './session'
+import { send, useSession, type NewPasswordReason } from './session'
 
 defineProps<{
   /** Text of the button, if it is not the usual one. */
@@ -10,7 +10,7 @@ defineProps<{
 }>()
 
 const { t } = useI18n()
-const { session, reload } = useSession()
+const { session, newPassword, reload } = useSession()
 
 /** Where the browser keeps the last name; only a convenience. */
 const nameKey = 'runnersdesk.user'
@@ -56,6 +56,8 @@ async function signIn(): Promise<void> {
       } catch {
         // See lastName.
       }
+      // Without a body the password is fine.
+      newPassword.value = response.status === 204 ? null : ((await response.json()) as { newPassword: NewPasswordReason }).newPassword
       await reload()
     }
   } catch {

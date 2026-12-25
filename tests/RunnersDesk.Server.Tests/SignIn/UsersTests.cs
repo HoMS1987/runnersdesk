@@ -305,7 +305,7 @@ public abstract class UsersTests : IAsyncLifetime
         using var scope = _server.Services.CreateScope();
         var users = scope.ServiceProvider.GetRequiredService<ClubUsers>();
         var accounts = scope.ServiceProvider.GetRequiredService<Accounts>();
-        var (club, user, key, envelopeId) = (await accounts.SignInAsync("Kim", KimsPassword, Token))!.Value;
+        var (club, user, key, envelopeId, _) = (await accounts.SignInAsync("Kim", KimsPassword, Token))!.Value;
         var http = new DefaultHttpContext();
         await SignInEndpoints.StartAsync(http, accounts, scope.ServiceProvider.GetRequiredService<Sessions>(), club, user, key, envelopeId);
         var session = FindSession(http)!;
@@ -330,7 +330,7 @@ public abstract class UsersTests : IAsyncLifetime
         using var scope = _server.Services.CreateScope();
         var accounts = scope.ServiceProvider.GetRequiredService<Accounts>();
         var sessions = scope.ServiceProvider.GetRequiredService<Sessions>();
-        var (club, user, key, envelopeId) = (await accounts.SignInAsync("Kim", KimsPassword, Token))!.Value;
+        var (club, user, key, envelopeId, _) = (await accounts.SignInAsync("Kim", KimsPassword, Token))!.Value;
 
         switch (what)
         {

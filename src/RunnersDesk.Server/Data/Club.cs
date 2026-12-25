@@ -12,4 +12,16 @@ public sealed class Club
 
     /// <summary>Name of the club as shown in the interface and on lists.</summary>
     public required string Name { get; set; }
+
+    /// <summary>Fewest characters of a password, if the club wants more than the installation needs (A-112); otherwise 0.</summary>
+    public int MinimumPasswordLength { get; set; }
+
+    /// <summary>Kinds of characters every new password needs.</summary>
+    public CharacterKinds RequiredCharacters { get; set; }
+
+    /// <summary>Days after which people are asked for a new password; null for never.</summary>
+    public int? PasswordMaximumAgeDays { get; set; }
+
+    /// <summary>Whether a locked computer shows the code for connecting devices, so that a spare phone on race day needs no password.</summary>
+    public bool LockedMayConnect { get; set; } = true;
 }

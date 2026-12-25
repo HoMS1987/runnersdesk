@@ -69,6 +69,10 @@
       "title": "Users",
       "help": "Here you invite people and decide what they do. Nobody needs a user for taking times with a phone. This is what the tasks allow, some of it only once there are pages for it:"
     },
+    "rules": {
+      "title": "Passwords and locking",
+      "help": "The defaults suit most clubs, so you need not change anything here. A long password of four to five words protects best. New rules count for every new password. Whoever still has an old one that does not fit is asked for a new one when signing in, but always gets in."
+    },
     "invite": {
       "title": "Choose a password"
     },
@@ -198,6 +202,7 @@
     "settingsError": "Error in the settings: {message}"
   },
   "join": {
+    "locked": "Only people who are signed in can connect new devices here. Connected devices keep recording times.",
     "heading": "Connect a phone or tablet",
     "failed": "The code could not be loaded. Trying again …",
     "noNetwork": "No network found. Please connect this computer to the Wi-Fi or a network cable.",
@@ -280,6 +285,36 @@
       "sees": "Sees everything."
     }
   },
+  "rules": {
+    "lead": "What the club sets for everybody.",
+    "passwords": "Passwords",
+    "length": "At least",
+    "characters": "characters",
+    "lengthHint": "Fewer than {smallest} is not possible",
+    "range": "Please enter a whole number from {smallest} to {largest}",
+    "kinds": "Also required",
+    "kind": {
+      "Capital": "Capital letter",
+      "Small": "Small letter",
+      "Digit": "Digit",
+      "Special": "Special character, a space counts as well"
+    },
+    "kindsHint": "Not recommended: length protects better. Such rules often lead to passwords like “Password1!”, which are easy to guess.",
+    "change": "Regular change",
+    "changeLabel": "Ask for a new password after some time",
+    "age": "After",
+    "days": "days",
+    "changeHint": "Not recommended: people who have to change often tend to choose simpler passwords.",
+    "applies": "If a password no longer fits these rules, RunnersDesk asks for a new one when signing in. “Later” goes on anyway, nobody is locked out.",
+    "locked": "Locked computer",
+    "connect": "New devices can also be connected at a locked computer",
+    "connectHint": "This way a spare phone works on race day without a password. If the computer is left alone, better switch it off: somebody passing by could connect a phone of their own.",
+    "save": "Save",
+    "saved": "Saved. Applies from now on.",
+    "retry": "Try again",
+    "loadFailed": "The rules could not be loaded.",
+    "saveFailed": "The rules could not be saved. Please try again."
+  },
   "users": {
     "lead": "Who may sign in and with which tasks.",
     "loadFailed": "The users could not be loaded.",
@@ -361,6 +396,20 @@
     "show": "Show",
     "tip": "Tip: use four or five words. At least {minimum} characters.",
     "tooShort": "Too short.",
+    "reason": {
+      "Rules": "Your password no longer fits the rules of the club. Please choose a new one. No time? You can also do it later.",
+      "Age": "You have used your password for a long time. The club asks you to choose a new one. No time? You can also do it later."
+    },
+    "later": "Later",
+    "required": "It also needs:",
+    "kind": {
+      "Capital": "Capital letter",
+      "Small": "Small letter",
+      "Digit": "Digit",
+      "Special": "Special character or space"
+    },
+    "met": "there",
+    "unmet": "still missing",
     "strength": {
       "weak": "Weak. Others could get at the names of the runners.",
       "medium": "Fair.",
@@ -371,6 +420,8 @@
       "TooShort": "The password is too short. It needs at least {minimum} characters.",
       "TooLong": "The password is too long. Up to 256 characters are allowed.",
       "Common": "This password is used very often or is your name. Please choose another one.",
+      "MissingCharacters": "The password still lacks something the club requires: capital letters, small letters, digits or special characters.",
+      "Unchanged": "This is your current password. Please choose another one.",
       "WrongPassword": "The current password is wrong.",
       "Mistyped": "There is a typing error in this key. Please compare it with the printed sheet.",
       "Outdated": "This key does not belong to this club, or there is a newer one by now. Please look for the newest printed sheet."

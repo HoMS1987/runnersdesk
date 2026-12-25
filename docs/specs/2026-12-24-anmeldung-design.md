@@ -4,7 +4,7 @@ Stand: 25.12.2026. **[E]** = vom Eigentümer entschieden, **[V]** = Vorschlag, *
 
 ## Auf einen Blick
 
-- Der Eigentümer hat den Entwurf am 24.12.2026 angenommen. Schritt 1 ist umgesetzt (Einrichten, Anmelden, Sperren), von Schritt 2 die Benutzer und alle Wege zu einem neuen Passwort. Offen sind der Schalter für neue Handys, eigene Passwortregeln und Schritt 3.
+- Der Eigentümer hat den Entwurf am 24.12.2026 angenommen. Umgesetzt sind Schritt 1 (Einrichten, Anmelden, Sperren) und Schritt 2 (Benutzer, neue Passwörter und die Regeln dafür). Offen ist Schritt 3.
 - Beim ersten Start legt der Verein seinen Namen, die erste Person und ein Passwort an und druckt einen Schlüssel für den Notfall.
 - Wer nicht angemeldet ist, sieht nur die Anmeldeseite. Sicherungen, Einstellungen und der QR-Code sind damit geschützt.
 - Ein Computer, an dem sich schon jemand angemeldet hat, bleibt bekannt: Ist er gesperrt, läuft die Zeitnahme weiter, nur die Namen fehlen.
@@ -99,7 +99,7 @@ Damit die Kopfzeile nicht überladen wirkt, kommt für die Anmeldung nur ein Sch
 
 Entsperren kann jede Person des Vereins mit ihrem Passwort. Gesperrt bleiben Übersicht und Zeitnahme bedienbar, ohne Namen. Einstellungen und Sicherungen sind weg.
 
-Ob sich am gesperrten Computer neue Handys verbinden lassen, stellt die Vereinsverwaltung ein **[E]**, 24.12.2026. Der Schalter steht unter Einstellungen › Benutzer. Voreingestellt ist „ja“ **[V]**, damit ein Ersatzhandy am Lauftag nie am Passwort scheitert. Wer den Laptop unbeaufsichtigt stehen lässt, schaltet es aus: Sonst könnte jemand im Vorbeigehen ein fremdes Handy verbinden. Es sieht nur Nummern und Zeiten und lässt sich wieder trennen.
+Ob sich am gesperrten Computer neue Handys verbinden lassen, stellt die Vereinsverwaltung ein **[E]**, 24.12.2026. Der Schalter steht unter Einstellungen › Benutzer › Passwörter und Sperren. Voreingestellt ist „ja“ **[V]**, damit ein Ersatzhandy am Lauftag nie am Passwort scheitert. Wer den Laptop unbeaufsichtigt stehen lässt, schaltet es aus: Sonst könnte jemand im Vorbeigehen ein fremdes Handy verbinden. Es sieht nur Nummern und Zeiten und lässt sich wieder trennen.
 
 ### Benutzer
 
@@ -109,6 +109,16 @@ Die Seite steht in den Einstellungen im Bereich „Benutzer“ und ist nur für 
 - **Aufgaben:** Eine Person kann mehrere haben. Was jede darf, steht im nächsten Abschnitt. Mindestens eine muss es sein. Zunächst unterscheidet das Programm nur zwischen Vereinsverwaltung und allen anderen, weil es die übrigen Seiten noch nicht gibt.
 - **Entfernen** beendet den Zugang sofort. Computer, an denen sich nur diese Person angemeldet hat, sind danach unbekannt **[V]**. Ein Gerät, das mehrere benutzen, bleibt bekannt, bis die letzte von ihnen entfernt ist, damit dort die Zeitnahme nicht stehen bleibt. Verbundene Handys bleiben verbunden; soll auch der bisherige QR-Code nicht mehr gelten, hilft „Neuer Code“. Die letzte Person mit Vereinsverwaltung lässt sich nicht entfernen und behält diese Aufgabe. Wer nur eingeladen ist, zählt dabei noch nicht. Geänderte Aufgaben gelten sofort, auch auf offenen Seiten.
 - **Hinweis:** Verwaltet nur eine Person den Verein, rät die Seite zu einer zweiten.
+
+### Regeln für Passwörter
+
+Sie stehen mit dem Schalter für neue Handys auf der Seite „Passwörter und Sperren“ im Bereich „Benutzer“. Was sich einstellen lässt, legt [ADR 0036](../adrs/0036-verfahren-der-verschluesselung.md) fest: eine größere Mindestlänge, vier Arten von Zeichen und ein regelmäßiger Wechsel.
+
+- **Grenzen [V]:** Die Mindestlänge reicht bis 64 Zeichen, sonst käme nach einem Tippfehler niemand mehr zu einem gültigen Passwort. Der Wechsel ist frühestens nach 30 Tagen möglich, vorgeschlagen ist ein Jahr.
+- **Für jedes neue Passwort** gelten die Regeln sofort, auch bei Einladungen und mit dem Notfallschlüssel. Unter dem Feld steht, was noch fehlt.
+- **Passt ein altes Passwort nicht mehr,** bittet das Programm gleich nach dem Anmelden um ein neues **[E]**, 25.12.2026. Mit „Später“ geht es weiter, bei der nächsten Anmeldung kommt die Bitte wieder. Niemand wird ausgesperrt: Solange es keine Veranstaltungen gibt, weiß das Programm nicht, wann Lauftag ist. Verlangen lässt es sich später immer noch.
+- **Nur beim Anmelden** lässt sich das prüfen, denn das Programm kennt die Passwörter nicht. Als neues Passwort zählt das bisherige nicht.
+- **Umzug auf einen Server:** Die Regeln stehen in der Datenbank beim Verein und ziehen mit der Sicherung um. Die Untergrenze des Servers gilt trotzdem.
 
 ### Aufgaben
 
