@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.SignalR;
 using RunnersDesk.Server.Backup;
 using RunnersDesk.Server.Data;
 using RunnersDesk.Server.Encryption;
+using RunnersDesk.Server.Start;
 using RunnersDesk.Server.Timing;
 
 namespace RunnersDesk.Server.SignIn;
@@ -40,9 +41,10 @@ public enum SignInState
 /// <param name="PasswordIsExposed">Whether others in the network could read a password that is typed now.</param>
 /// <param name="CanRestore">Whether a backup can be restored without a sign-in: on a new computer, or at the laptop if the
 /// database is damaged.</param>
+/// <param name="CanQuit">Whether RunnersDesk can be ended on this browser.</param>
 public sealed record SessionView(
     SignInState State, string? Club, string? User, IReadOnlyList<string> Tasks, IReadOnlyList<Right> Rights, bool NeedsRecoveryKey,
-    bool AsksForName, int MinimumPasswordLength, IReadOnlyList<CharacterKinds> RequiredCharacters, bool MayConnectDevices, bool PasswordIsExposed, bool CanRestore);
+    bool AsksForName, int MinimumPasswordLength, IReadOnlyList<CharacterKinds> RequiredCharacters, bool MayConnectDevices, bool PasswordIsExposed, bool CanRestore, bool CanQuit = false);
 
 /// <summary>Body of POST /api/setup.</summary>
 /// <param name="Club">Name of the club.</param>
@@ -231,7 +233,8 @@ internal static class SignInEndpoints
             return new(
                 SignInState.SignedIn, session.ClubName, session.UserName, session.Tasks, [.. session.Rights],
                 session.Rights.Contains(Right.ManageBackups) && await LacksRecoveryKeyAsync(accounts, cancellationToken).ConfigureAwait(false),
-                false, own.MinimumLength, own.Characters.ToList(), MayConnectDevices: true, exposed, CanRestore: false);
+                false, own.MinimumLength, own.Characters.ToList(), MayConnectDevices: true, exposed, CanRestore: false,
+                mode.MayQuit(http));
         }
 
         // With PostgreSQL there are no backups of our own.

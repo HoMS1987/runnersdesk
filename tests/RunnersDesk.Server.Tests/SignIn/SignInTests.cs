@@ -278,6 +278,7 @@ public abstract class SignInTests : IAsyncLifetime
             await tablet.SignInAsync();
         }
 
+        _factory.StopServer();
         await using ServerFactory restarted = new(_factory.DataDirectory, _factory.Settings);
         using HttpClient after = restarted.CreateDefaultClient(new CookieContainerHandler(cookies)).From(Tablet);
         using HttpClient stranger = restarted.CreateClient().From(Tablet);

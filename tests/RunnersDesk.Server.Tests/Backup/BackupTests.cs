@@ -157,7 +157,9 @@ public sealed class BackupTests : IDisposable, IAsyncLifetime
     [Fact]
     public async Task Limits_SetByTheOperator_CannotBeChanged()
     {
-        await using WebApplicationFactory<Program> server = _server.WithWebHostBuilder(b => b.ConfigureAppConfiguration(c =>
+        _factory.StopServer();
+        await using ServerFactory restarted = new(_data);
+        await using WebApplicationFactory<Program> server = restarted.WithWebHostBuilder(b => b.ConfigureAppConfiguration(c =>
             c.AddInMemoryCollection(new Dictionary<string, string?> { [BackupSettings.MaxMegabytesKey] = "900" })));
         using HttpClient client = server.CreateClient();
         await client.SignInAsync();
@@ -258,6 +260,7 @@ public sealed class BackupTests : IDisposable, IAsyncLifetime
 
         Read("PRAGMA journal_mode").Should().Be("wal");
         Directory.GetFiles(_data, "*.restore*").Should().BeEmpty();
+        _factory.StopServer();
         using ServerFactory restarted = new(_data);
         using HttpClient client = restarted.CreateClient();
         (await client.GetFromJsonAsync<Times>("/api/timing/events", Token))!.Taps.Should().ContainSingle();
@@ -517,6 +520,7 @@ public sealed class BackupTests : IDisposable, IAsyncLifetime
             await File.WriteAllTextAsync(file, "half", Token);
         }
 
+        _factory.StopServer();
         using ServerFactory restarted = new(_data);
         restarted.Services.GetRequiredService<TimeProvider>();
 

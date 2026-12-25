@@ -1,0 +1,76 @@
+using RunnersDesk.Server.Start;
+
+namespace RunnersDesk.Server.Tests.Start;
+
+/// <summary>Checks that only one program uses a data directory.</summary>
+public sealed class DataDirectoryLockTests : IDisposable
+{
+    private readonly string _directory = Directory.CreateTempSubdirectory("runnersdesk-tests-").FullName;
+
+    /// <inheritdoc />
+    public void Dispose() => Directory.Delete(_directory, recursive: true);
+
+    [Fact]
+    public void TryTake_WhileAnotherHoldsIt_GivesNothing()
+    {
+        using DataDirectoryLock? first = DataDirectoryLock.TryTake(_directory);
+
+        first.Should().NotBeNull();
+        DataDirectoryLock.TryTake(_directory).Should().BeNull();
+    }
+
+    [Fact]
+    public void TryTake_AfterTheFirstEnded_Works()
+    {
+        DataDirectoryLock.TryTake(_directory)!.Dispose();
+
+        using DataDirectoryLock? second = DataDirectoryLock.TryTake(_directory);
+
+        second.Should().NotBeNull();
+    }
+
+    /// <summary>Two copies with their own data, for example one on a USB stick, are no concern of each other.</summary>
+    [Fact]
+    public void TryTake_OtherDirectory_Works()
+    {
+        using DataDirectoryLock? first = DataDirectoryLock.TryTake(_directory);
+        string other = Directory.CreateDirectory(Path.Combine(_directory, "other")).FullName;
+
+        using DataDirectoryLock? second = DataDirectoryLock.TryTake(other);
+
+        second.Should().NotBeNull();
+    }
+
+    /// <summary>A missing directory is a mistake and must not look like a RunnersDesk that is already running.</summary>
+    [Fact]
+    public void TryTake_MissingDirectory_Fails()
+    {
+        Action take = () => DataDirectoryLock.TryTake(Path.Combine(_directory, "missing"));
+
+        take.Should().Throw<DirectoryNotFoundException>();
+    }
+
+    [Fact]
+    public void FindPort_TellsWhereTheFirstListens_UntilItEnds()
+    {
+        using (DataDirectoryLock first = DataDirectoryLock.TryTake(_directory)!)
+        {
+            DataDirectoryLock.FindPort(_directory).Should().BeNull("it is still starting");
+            first.Announce(5123);
+            DataDirectoryLock.FindPort(_directory).Should().Be(5123);
+        }
+
+        DataDirectoryLock.FindPort(_directory).Should().BeNull("it has ended");
+    }
+
+    /// <summary>After a crash the port of the last time is still there, but nobody listens on it.</summary>
+    [Fact]
+    public void TryTake_ForgetsThePortOfACrashedProgram()
+    {
+        File.WriteAllText(Path.Combine(_directory, "runnersdesk.port"), "5123");
+
+        using DataDirectoryLock? taken = DataDirectoryLock.TryTake(_directory);
+
+        DataDirectoryLock.FindPort(_directory).Should().BeNull();
+    }
+}

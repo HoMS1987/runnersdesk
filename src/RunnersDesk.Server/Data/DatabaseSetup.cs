@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Storage;
 using RunnersDesk.Server.Backup;
 using RunnersDesk.Server.Logging;
+using RunnersDesk.Server.Start;
 
 namespace RunnersDesk.Server.Data;
 
@@ -63,7 +64,7 @@ public static class DatabaseSetup
     /// first; for PostgreSQL the operator makes the backup.
     /// </summary>
     /// <param name="app">The built application.</param>
-    /// <exception cref="InvalidOperationException">A newer version of RunnersDesk has already changed the database.</exception>
+    /// <exception cref="StartFailedException">A newer version of RunnersDesk has already changed the database.</exception>
     public static async Task MigrateDatabaseAsync(this WebApplication app)
     {
         ArgumentNullException.ThrowIfNull(app);
@@ -84,7 +85,7 @@ public static class DatabaseSetup
         // EF Core ignores migrations it does not know, so an older program would start and could write wrong data.
         if (applied.Except(db.Database.GetMigrations()).LastOrDefault() is { } unknown)
         {
-            throw new InvalidOperationException(
+            throw new StartFailedException(StartFailure.NewerDatabase, port: null,
                 $"A newer version of RunnersDesk has already changed the database ({unknown}). Install that version "
                 + "again, or restore the backup from before the update.");
         }

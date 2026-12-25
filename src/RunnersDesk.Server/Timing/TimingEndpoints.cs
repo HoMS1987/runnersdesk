@@ -96,6 +96,7 @@ public static class TimingEndpoints
         // Scoped because it uses the scoped DbContext; one instance per request.
         builder.Services.AddScoped<EventStore>();
         builder.Services.AddScoped<DeviceAccessStore>();
+        builder.Services.AddSingleton<ActiveDevices>();
         // SignalR only pushes news to the admin interface (ADR 0029); it never carries times or events.
         builder.Services.AddSignalR();
         // The Android app is a page from another origin, so the WebView needs the server's consent (ADR 0018).
