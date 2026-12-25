@@ -272,6 +272,7 @@ In der Oberfläche steht für dieselbe Sache immer dasselbe Wort **[E]**:
 | Wettbewerb | z. B. der 10-km-Lauf innerhalb der Veranstaltung |
 | Server | der Rechner, auf dem RunnersDesk läuft und bei dem alle Daten zusammenlaufen; im lokalen Betrieb der Laptop am Ziel, sonst ein Server im Internet. Die Handys verbinden sich immer mit dem Server **[E]**, 21.12.2026 |
 | Laptop | nur das Gerät, an dem jemand sitzt und bedient, z. B. „Start am Laptop“; nie für die Rolle des Servers **[E]**, 21.12.2026 |
+| Port | die Nummer, unter der der Server erreichbar ist, z. B. 5080; nicht „Anschluss“ **[E]**, 25.12.2026 |
 
 Teilnehmer und Meldungen werden getrennt gezählt.
 

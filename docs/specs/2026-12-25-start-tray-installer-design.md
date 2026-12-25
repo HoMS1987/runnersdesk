@@ -17,7 +17,7 @@ Stand: 25.12.2026, Entwurf. **[E]** = vom Eigentümer entschieden, **[V]** = Vor
 
 - Das ZIP-Paket enthält `start.cmd`. Es öffnet ein schwarzes Fenster, das offen bleiben muss, und den Browser öffnet man selbst.
 - Für eine neue Version muss der Ordner `data` von Hand kopiert werden.
-- Ein zweiter Start öffnet zuerst die Datenbank und bricht danach ab, weil der Anschluss belegt ist **[getestet]**. Ist das zweite Programm neuer, hätte es die Datenbank dann schon umgestellt **[Einschätzung]**.
+- Ein zweiter Start öffnet zuerst die Datenbank und bricht danach ab, weil der Port belegt ist **[getestet]**. Ist das zweite Programm neuer, hätte es die Datenbank dann schon umgestellt **[Einschätzung]**.
 - [ADR 0004](../adrs/0004-lokaler-server-mit-browser.md) entscheidet: lokaler Server, normaler Browser, Symbol im Infobereich. [ADR 0013](../adrs/0013-auslieferung-und-plattformen.md) entscheidet: Installer und ZIP, Windows zuerst, Werkzeug offen.
 
 ## Nicht-Ziele
@@ -41,7 +41,7 @@ Stand: 25.12.2026, Entwurf. **[E]** = vom Eigentümer entschieden, **[V]** = Vor
 
 | Fall | Meldung |
 |---|---|
-| Der Anschluss ist von einem anderen Programm belegt | „Ein anderes Programm benutzt den Anschluss 5080.“ |
+| Der Port ist von einem anderen Programm belegt | „Port 5080 ist belegt. Ein anderes Programm benutzt ihn schon.“ |
 | Ein RunnersDesk mit anderen Daten läuft, z. B. vom USB-Stick | „Auf diesem Computer läuft schon ein RunnersDesk mit anderen Daten.“, Knopf „Dieses öffnen“ |
 | Die Datenbank stammt von einer neueren Version | „Diese Daten gehören zu einer neueren Version von RunnersDesk.“ |
 
@@ -92,9 +92,9 @@ Der Server bekommt dafür einen Einstieg, der sich aufrufen und wieder beenden l
 
 ### Nur einmal je Datenordner
 
-Der Server hält eine Datei `runnersdesk.lock` im Datenordner offen, bevor er die Datenbank öffnet **[V]**. In ihr steht der Anschluss.
+Der Server hält eine Datei `runnersdesk.lock` im Datenordner offen, bevor er die Datenbank öffnet **[V]**. In ihr steht der Port.
 
-- Kann ein zweiter Start sie nicht öffnen, liest er den Anschluss, öffnet den Browser und beendet sich.
+- Kann ein zweiter Start sie nicht öffnen, liest er den Port, öffnet den Browser und beendet sich.
 - Nach einem Absturz gibt das Betriebssystem die Datei von selbst frei.
 - Das schützt auch bei zwei angemeldeten Windows-Benutzern und beim Start über `start.cmd`. Ein Merkmal von Windows (benannter Mutex) gälte entweder nur für einen Benutzer oder für jeden Datenordner zugleich.
 - Auf dem Server entfällt sie, dort sorgt die Plattform dafür (ADR 0014).
@@ -187,7 +187,7 @@ Das ZIP enthält dasselbe Programm. Die Daten bleiben im Ordner `data` daneben. 
 
 ## Tests
 
-**Automatisch:** zweiter Start mit denselben und mit anderen Daten, belegter Anschluss, Sperrdatei nach einem Absturz, Beenden während eine Zeit ankommt, Paketname ungleich Datenordner, Webseiten im Paket vorhanden, Vergleich der Versionen, Hinweis ohne Internet und bei einer Antwort mit Fehler, kein Update auf dem Server, Texte auf Deutsch und Englisch.
+**Automatisch:** zweiter Start mit denselben und mit anderen Daten, belegter Port, Sperrdatei nach einem Absturz, Beenden während eine Zeit ankommt, Paketname ungleich Datenordner, Webseiten im Paket vorhanden, Vergleich der Versionen, Hinweis ohne Internet und bei einer Antwort mit Fehler, kein Update auf dem Server, Texte auf Deutsch und Englisch.
 
 **Von Hand** (eigene Liste in `docs/handtests/`, sobald Schritt 1 gebaut ist): Klick auf die Verknüpfung, während RunnersDesk läuft; Herunterfahren mit verbundenen Geräten; Freigabe der Firewall mit und ohne Administratorrechte; Installer über eine ältere Version, einmal beendet und einmal laufend; Update über die Oberfläche; Deinstallation lässt die Daten stehen.
 
