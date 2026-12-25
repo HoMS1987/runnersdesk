@@ -6,7 +6,7 @@
  * Lifecycle (Spec 6.2, 6.5, 6.6): this component owns the event store, time base, sender and clock
  * sampler. It never shows a time as sent before the store says `confirmed`, and it never reloads the page.
  */
-import { computed, onMounted, onUnmounted, ref, useTemplateRef } from 'vue'
+import { computed, onMounted, onUnmounted, ref, shallowRef, useTemplateRef } from 'vue'
 import { useI18n } from 'vue-i18n'
 import AboutDialog from './AboutDialog.vue'
 import AppIcon from './AppIcon.vue'
@@ -15,7 +15,8 @@ import JoinForm from './JoinForm.vue'
 import { createAccess, readJoinCode, type Access, type AccessState } from './timing/access'
 import { buildAppLink, isAppMissing, listenForAppLinks, loadKey, loadOrder, readAppLink, removeOrder, saveKey, saveOrder, type JoinOrder } from './timing/appLink'
 import { createClockSampler, createTimeBase, monoNow, type ClockOffset, type ClockSampler, type TimeBase } from './timing/clock'
-import { openEventStore, type EventStatus, type EventStore } from './timing/eventStore'
+import { openEventStore, type EventStatus, type EventStore, type NewEvent } from './timing/eventStore'
+import { newUuid } from './timing/ids'
 import { createNativeEventBackup, type EventBackup, type EventBackupPlugin } from './timing/eventBackup'
 import { createTapFeedback, type TapFeedback } from './timing/feedback'
 import { isHomeScreenHintClosed, rememberHomeScreenHintClosed, shouldOfferHomeScreen } from './timing/homeScreenHint'
@@ -81,26 +82,36 @@ const rows = ref<Row[]>([])
 const openTaps = ref(0)
 /** Taps the server refused for good. */
 const rejectedTaps = ref(0)
+/** Taps that would be lost or late if the helper left now: also those that could not even be stored. */
+const waitingTaps = computed(() => openTaps.value + (tapError.value ? unsaved.value.length : 0))
 const connected = ref<boolean | null>(null)
 const clockOffset = ref<ClockOffset | null>(null)
 const persistent = ref(false)
+/**
+ * Taps on their way into the store, oldest first. Usually empty again within milliseconds; if storing fails, they stay here
+ * with their times and are tried again until it works.
+ */
+const unsaved = shallowRef<(NewEvent & { id: string })[]>([])
+/** True while taps wait here because storing failed or takes unusually long. */
 const tapError = ref(false)
 
 let store: EventStore | undefined
+/** Why the database could not be opened the last time; undefined while it is being opened or open. */
+let openFailure: unknown
+/** The running attempt to store the waiting taps; there is only one at a time, so they keep their order. */
+let storing: Promise<void> | undefined
+/** Next attempt to store the waiting taps after a failure. */
+let retryTimer: ReturnType<typeof setTimeout> | undefined
+/** Next attempt to open the database. One of its own, because every tap replaces the other one. */
+let openTimer: ReturnType<typeof setTimeout> | undefined
+/** Ids of waiting taps that are in the log already. */
+const loggedTaps = new Set<string>()
+/** Pause between two attempts to store the waiting taps or to open the database. */
+const STORE_RETRY_MS = 2000
+/** How long storing may take before the helper is told. Longer than any phone needs, also right after the start. */
+const STORE_SLOW_MS = 3000
 /** Created at once (it needs no I/O) so a tap that arrives while the database opens still gets its time base. */
 const timeBase: TimeBase = createTimeBase()
-/**
- * Resolves with the store once the database is open; a tap during startup waits for it instead of being dropped.
- * Rejects when the database cannot be opened, so a tap shows the error instead of waiting forever (Spec 6.2).
- */
-let resolveStore: (opened: EventStore) => void = () => {}
-let rejectStore: (reason: unknown) => void = () => {}
-const storeReady = new Promise<EventStore>((resolve, reject) => {
-  resolveStore = resolve
-  rejectStore = reject
-})
-// Every tap handles the rejection itself; this keeps it from counting as unhandled when no tap happens.
-storeReady.catch(() => {})
 /** Counts refreshes; a slower, older refresh must not overwrite the result of a newer one. */
 let refreshGeneration = 0
 let sender: Sender | undefined
@@ -172,7 +183,7 @@ const homeScreenOffer = ref(
   }) && !isHomeScreenHintClosed(),
 )
 /** Only before the first time: the web app would not show times that were taken in this tab. */
-const showHomeScreenHint = computed(() => homeScreenOffer.value && listLoaded.value && rows.value.length === 0)
+const showHomeScreenHint = computed(() => homeScreenOffer.value && listLoaded.value && rows.value.length === 0 && waitingTaps.value === 0)
 
 /** Closes the hint for good on this phone. */
 function closeHomeScreenHint(): void {
@@ -304,8 +315,9 @@ function noteNetwork(): void {
 }
 
 /** Notes uploaded taps and refusals. Clock samples go out every 10 s and would push everything else out. */
-function noteBatch({ storedTaps, rejected, label, sentAgain }: BatchResult): void {
+function noteBatch({ storedTaps, rejected, label, sentAgain, renumbered }: BatchResult): void {
   onLabel(label)
+  if (renumbered > 0) log.add('upload.renumbered', `${renumbered} events, the server had their numbers already`)
   if (sentAgain > 0) log.add('upload.again', `${sentAgain} events, the server restored a backup`)
   if (storedTaps.length > 0) log.add('upload.done', storedTaps.map((seq) => `#${seq}`).join(' '))
   for (const r of rejected) log.add('upload.rejected', `${r.type} #${r.seq}: ${r.reason}`)
@@ -468,24 +480,79 @@ async function refresh(): Promise<void> {
  * server cannot delay or lose a tap (Spec 6.2).
  */
 async function tap(): Promise<void> {
-  // Read the clocks first: the time belongs to the moment of the tap, not to when the write finishes.
-  const monoTs = monoNow()
-  const wallTs = Date.now()
-  try {
-    const target = await storeReady
-    await target.record({ type: 'Tap', timeBase: timeBase.id, monoTs, wallTs, payload: null })
-    tapError.value = false
-  } catch (error) {
-    log.add('tap.failed', describeError(error))
+  // Everything that belongs to the moment of the tap comes first and without waiting. The time base is checked here as well:
+  // after the phone slept, the finger can be faster than the event that reports the page as visible.
+  const slept = timeBase.checkJump()
+  const event = { id: newUuid(), type: 'Tap' as const, timeBase: timeBase.id, monoTs: monoNow(), wallTs: Date.now(), payload: null }
+  unsaved.value = [...unsaved.value, event]
+  // The new time base has no measurement yet, and without one the time is less exact.
+  if (slept) void sampler?.sampleNow()
+  // A database can also hang without an error.
+  setTimeout(() => {
+    if (disposed || !unsaved.value.includes(event)) return
     tapError.value = true
-    feedback.failed()
-    return
-  }
-  // Only now, with the time durable: the helper feels and sees that this tap counted.
-  feedback.saved()
-  flashSaved()
+    noteUnsaved(new Error('Storing takes too long.'))
+  }, STORE_SLOW_MS)
+  await storeTaps()
+}
+
+/** Moves the waiting taps into the store. After a failure they stay, and it tries again by itself. */
+async function storeTaps(): Promise<void> {
+  // While the database is being opened, the taps wait; openStore() comes back here.
+  if (!store && openFailure === undefined) return
+  // The running attempt takes a new tap as well, because it goes on until none is left.
+  if (storing) return storing
+  storing = moveTaps().finally(() => (storing = undefined))
+  await storing
+  if (tapError.value || disposed) return
+  // Made after the attempt had looked for the last time.
+  if (unsaved.value.length > 0) return storeTaps()
+  // Only after the attempt has ended: reading the list takes a while, and a tap made meanwhile needs an attempt of its own.
   await refresh()
   sender?.trigger()
+}
+
+/** One attempt of {@link storeTaps}, up to the first failure. */
+async function moveTaps(): Promise<void> {
+  clearTimeout(retryTimer)
+  while (unsaved.value[0] && !disposed) {
+    const next = unsaved.value[0]
+    try {
+      if (!store) throw openFailure
+      await store.record(next)
+    } catch (error) {
+      if (disposed) return
+      noteUnsaved(error)
+      tapError.value = true
+      if (store) retryTimer = setTimeout(() => void storeTaps(), STORE_RETRY_MS)
+      return
+    }
+    unsaved.value = unsaved.value.slice(1)
+    if (loggedTaps.delete(next.id)) log.add('tap.savedLater', new Date(next.wallTs).toISOString())
+    // Only now, with the time durable: the helper feels and sees that this tap counted.
+    feedback.saved()
+    flashSaved()
+  }
+  tapError.value = false
+}
+
+/**
+ * Signals taps that could not be stored, each once, and writes their times to the log, so that they are not lost with the page.
+ */
+function noteUnsaved(error: unknown): void {
+  const news = unsaved.value.filter((e) => !loggedTaps.has(e.id))
+  if (news.length === 0) return
+  feedback.failed()
+  for (const e of news) {
+    loggedTaps.add(e.id)
+    // A line of its own for each, because the log cuts long ones.
+    log.add('tap.failed', `${new Date(e.wallTs).toISOString()}: ${describeError(error)}`)
+  }
+}
+
+/** Asks before the page is closed or loaded again while times exist only here. Not every browser does. */
+function onBeforeUnload(event: BeforeUnloadEvent): void {
+  if (unsaved.value.length > 0) event.preventDefault()
 }
 
 /**
@@ -591,6 +658,12 @@ onMounted(async () => {
       (error: unknown) => log.add('app.linkFailed', describeError(error)),
     )
   }
+  window.addEventListener('beforeunload', onBeforeUnload)
+  await openStore()
+})
+
+/** Opens the database and starts everything that needs it. Tries again until it works, because no time can be saved without it. */
+async function openStore(): Promise<void> {
   let opened: EventStore
   try {
     const backup = await resolveBackup()
@@ -603,9 +676,12 @@ onMounted(async () => {
       },
     })
   } catch (error) {
+    if (disposed) return
     // Without a store no time can be saved; every tap now reports the error (Spec 6.2).
-    log.add('storage.failed', describeError(error))
-    rejectStore(error)
+    if (openFailure === undefined) log.add('storage.failed', describeError(error))
+    openFailure = error ?? new Error('The database could not be opened.')
+    await storeTaps()
+    openTimer = setTimeout(() => void openStore(), STORE_RETRY_MS)
     return
   }
   if (disposed) {
@@ -614,20 +690,23 @@ onMounted(async () => {
     return
   }
   store = opened
-  resolveStore(opened)
+  openFailure = undefined
   startNetwork()
   window.addEventListener('online', onOnline)
   window.addEventListener('hashchange', joinFromAddress)
   document.addEventListener('visibilitychange', onVisibility)
+  await storeTaps()
   await refresh()
   void requestPersistence()
-})
+}
 
 onUnmounted(() => {
   disposed = true
   stopLinks?.()
   screenLock?.stop()
   clearTimeout(flashTimer)
+  clearTimeout(retryTimer)
+  clearTimeout(openTimer)
   sender?.stop()
   sampler?.stop()
   logSender?.stop()
@@ -635,6 +714,7 @@ onUnmounted(() => {
   window.removeEventListener('online', onOnline)
   window.removeEventListener('hashchange', joinFromAddress)
   document.removeEventListener('visibilitychange', onVisibility)
+  window.removeEventListener('beforeunload', onBeforeUnload)
   window.removeEventListener('error', onUncaught)
   window.removeEventListener('unhandledrejection', onUncaught)
   log.close()
@@ -650,7 +730,7 @@ onUnmounted(() => {
         <button type="button" class="open-about" :aria-label="t('about.title')" aria-haspopup="dialog" @click="about?.open()"><AppIcon name="info" /></button>
       </div>
       <p v-if="deviceName" class="device">{{ deviceName }}</p>
-      <p class="connection">{{ connectionLine }} · {{ t('header.open', { count: openTaps }) }}</p>
+      <p class="connection">{{ connectionLine }} · {{ t('header.open', { count: waitingTaps }) }}</p>
       <p v-if="rejectedTaps > 0" role="alert">{{ t('header.rejected', rejectedTaps) }}</p>
       <!-- Android app only: the time is saved, but its second copy outside the WebView is missing. -->
       <p v-if="backupProblem" role="alert">{{ t(`backup.${backupProblem}`) }}</p>
@@ -677,7 +757,10 @@ onUnmounted(() => {
 
     <!-- Never disabled: fast repeated taps must all be stored. -->
     <button type="button" class="tap" :class="{ saved: savedFlash }" @click="tap">{{ t('tap.button') }}</button>
-    <p v-if="tapError" role="alert">{{ t('tap.failed') }}</p>
+    <!-- With the times, so that the helper can write them down if it lasts. -->
+    <p v-if="tapError" role="alert" class="unsaved">
+      {{ t('tap.failed', { times: unsaved.map((e) => d(e.wallTs, 'clock')).join(', ') }, unsaved.length) }}
+    </p>
 
     <!-- Below the button, so that a phone losing its access in the middle of a race does not move the button. -->
     <JoinForm
@@ -691,7 +774,7 @@ onUnmounted(() => {
     <!-- Browser on Android only: the QR code always opens the browser first. -->
     <aside v-if="appLink" class="hint">
       <!-- Android soon stops a page in the background, so its times should be on their way before the helper leaves it. -->
-      <p v-if="openTaps > 0">{{ t('openApp.waiting') }}</p>
+      <p v-if="waitingTaps > 0">{{ t('openApp.waiting') }}</p>
       <template v-else>
         <p>{{ t('openApp.text') }}</p>
         <a class="open-app" :href="appLink">{{ t('openApp.button') }}</a>
@@ -791,12 +874,22 @@ header p {
   min-height: 8rem;
   margin: 1rem 0;
   font-size: 2.5rem;
+  /* Two fast taps are two times, never a zoom. */
+  touch-action: manipulation;
 }
 
 /* Short flash after a time is stored; also visible where the phone cannot vibrate (iPhone browser). */
 .tap.saved {
   background: #1b7f3b;
   color: #fff;
+}
+
+.unsaved {
+  padding: 0.75rem 1rem;
+  border-radius: 0.5rem;
+  background: var(--warning-surface);
+  color: var(--warning-text);
+  font-weight: bold;
 }
 
 .hint {

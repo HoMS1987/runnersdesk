@@ -3,8 +3,11 @@
 
     <!-- A server in the local network has no certificate (ADR 0007), so the app talks plain HTTP to it (ADR 0018). -->
 
+    <!-- No copy of the data to the cloud or another phone: an old state, or two phones with the same id, would use numbers for
+         times that the server already has. The times themselves are on the server. -->
     <application
-        android:allowBackup="true"
+        android:allowBackup="false"
+        android:dataExtractionRules="@xml/data_extraction_rules"
         android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
         android:roundIcon="@mipmap/ic_launcher_round"

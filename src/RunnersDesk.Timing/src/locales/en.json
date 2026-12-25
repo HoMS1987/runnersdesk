@@ -63,7 +63,7 @@
   },
   "tap": {
     "button": "Time",
-    "failed": "The time could not be saved"
+    "failed": "{count} time not saved yet: {times}. The device keeps trying. Please do not close the page, and write the time down. | {count} times not saved yet: {times}. The device keeps trying. Please do not close the page, and write the times down."
   },
   "eventStatus": {
     "saved": "saved",

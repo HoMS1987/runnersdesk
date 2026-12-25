@@ -30,7 +30,9 @@ public sealed record TimingEventDto(
 /// <summary>An event the server did not store, with the reason the phone gets back.</summary>
 /// <param name="Id">The id text exactly as the phone sent it, even if malformed; null only when the entry or its id is absent.</param>
 /// <param name="Reason">Either <see cref="EventStore.Invalid"/> or <see cref="EventStore.Conflict"/>.</param>
-public sealed record Rejection(string? Id, string Reason);
+/// <param name="NextSeq">Set if only the number of the event is taken: the lowest free one of this phone. The phone then sends
+/// the event again with a new number.</param>
+public sealed record Rejection(string? Id, string Reason, long? NextSeq = null);
 
 /// <summary>Answer to an upload: which events are safely stored and which were refused.</summary>
 /// <param name="Stored">Ids of events that are in the database, including ones that were already there.</param>
@@ -65,13 +67,15 @@ internal sealed class EventStore(RunnersDeskDbContext db, TimeProvider time, ILo
     /// Stores the new events of an upload and decides per event: new, already stored, or rejected.
     /// </summary>
     /// <param name="dtos">The events as sent by the phone.</param>
+    /// <param name="renumbers">Whether the phone gives refused events new numbers. An older app gives up every event that is
+    /// refused, so nothing is held back for it.</param>
     /// <param name="cancellationToken">Cancels the request.</param>
     /// <returns>
     /// The ids that are stored and the rejected events. The result is returned only after the changes are saved,
     /// so a phone that sees an id in <see cref="UploadResult.Stored"/> may drop its local copy (Spec 6.3).
     /// <see cref="UploadResult.Added"/> counts only the events inserted by this call.
     /// </returns>
-    public async Task<UploadResult> AppendAsync(IReadOnlyList<TimingEventDto> dtos, CancellationToken cancellationToken)
+    public async Task<UploadResult> AppendAsync(IReadOnlyList<TimingEventDto> dtos, bool renumbers, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(dtos);
         var stored = new List<string>();
@@ -113,6 +117,7 @@ internal sealed class EventStore(RunnersDeskDbContext db, TimeProvider time, ILo
             // One timestamp for the whole batch: it is the moment the server received this upload.
             var receivedAt = (double)time.GetUtcNow().ToUnixTimeMilliseconds();
             var added = new List<TimingEvent>();
+            var renumber = new List<TimingEvent>();
 
             foreach (var candidate in candidates)
             {
@@ -130,10 +135,13 @@ internal sealed class EventStore(RunnersDeskDbContext db, TimeProvider time, ILo
                         Reject(rejected, id, Conflict);
                     }
                 }
-                else if (byKey.ContainsKey((candidate.DeviceId, candidate.Seq)))
+                else if (byKey.ContainsKey((candidate.DeviceId, candidate.Seq)) || (renumbers && renumber.Any(e => e.DeviceId == candidate.DeviceId)))
                 {
-                    // New id but the device already used this sequence number for another event.
-                    Reject(rejected, id, Conflict);
+                    // New id but the device already used this sequence number for another event. Its storage fell back to an
+                    // earlier state, for example after a power cut, and the event is a time like any other. The later ones of this
+                    // upload wait for a new number too, so that the numbers still tell which tap came first.
+                    renumber.Add(candidate);
+                    TimingLog.Rejected(logger, id, Conflict);
                 }
                 else
                 {
@@ -151,6 +159,13 @@ internal sealed class EventStore(RunnersDeskDbContext db, TimeProvider time, ILo
                 db.Events.AddRange(added);
                 // Saved before the method returns, so "stored" in the answer always means "committed" (Spec 6.3).
                 await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+            }
+
+            foreach (var taken in renumber.GroupBy(e => e.DeviceId))
+            {
+                // After saving, so that the new events of this upload count as well.
+                var highest = await db.Events.Where(e => e.DeviceId == taken.Key).MaxAsync(e => e.Seq, cancellationToken).ConfigureAwait(false);
+                rejected.AddRange(taken.Select(e => new Rejection(e.Id.ToString("D"), Conflict, highest + 1)));
             }
 
             return new UploadResult(stored, rejected, added.Count);
@@ -176,9 +191,10 @@ internal sealed class EventStore(RunnersDeskDbContext db, TimeProvider time, ILo
     }
 
     // ReceivedAt is left out on purpose: it is set by the server and differs between the first upload and a resend.
+    // So is Seq: a phone that got its storage back from its backup may only know the number from before a renumbering.
     // Doubles are compared with Equals so the check is exact; a resent event carries the identical numbers.
     private static bool SameContent(TimingEvent a, TimingEvent b) =>
-        a.DeviceId == b.DeviceId && a.TimeBase == b.TimeBase && a.Seq == b.Seq && a.Type == b.Type
+        a.DeviceId == b.DeviceId && a.TimeBase == b.TimeBase && a.Type == b.Type
         && a.MonoTs.Equals(b.MonoTs) && a.WallTs.Equals(b.WallTs) && a.Payload == b.Payload;
 
     /// <summary>Checks one event of the upload and turns it into an entity.</summary>

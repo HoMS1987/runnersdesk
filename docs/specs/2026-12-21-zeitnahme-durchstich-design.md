@@ -145,6 +145,8 @@ Ein Ereignis ist unveränderlich. Felder (Teilmenge von tech-analyse 3.5) **[V]*
   `device` (Gerätekennung, nächste `seq`) und `events` (Ereignisse mit Status `saved` oder `confirmed`).
 - **Tippen:** Der Knopf schreibt das Ereignis und wartet auf das Ende der Transaktion. Erst dann erscheint der Eintrag
   als „gespeichert“. Schlägt das Schreiben fehl, zeigt die Seite einen deutlichen Fehler.
+- **Nicht gespeicherte Zeiten**, ergänzt am 25.12.2026: Scheitert das Schreiben oder öffnet sich die Datenbank nicht, behält die Seite die Zeit im Arbeitsspeicher und versucht es alle 2 Sekunden erneut, notfalls mit einer neuen Verbindung zur Datenbank. So lange stehen die Uhrzeiten unter dem Knopf, damit der Helfer sie notieren kann, und auch im Protokoll des Geräts. Vor dem Schließen der Seite fragt der Browser nach, sofern er das unterstützt.
+- **Schreiben bis auf den Datenträger:** „Gespeichert“ erscheint erst, wenn der Browser die Zeit dauerhaft geschrieben hat (`durability: 'strict'`).
 - **Sender:** schickt alle Ereignisse mit Status `saved` in aufsteigender `seq`, höchstens 100 pro Anfrage **[V]**.
   Auslöser: nach jedem Tipp, beim Ereignis `online`, bei `visibilitychange` und alle 5 Sekunden, solange etwas offen
   ist. Es läuft immer nur eine Anfrage gleichzeitig. Nach einem Fehler wartet der Sender länger (1, 2, 4 … bis 30 s).
@@ -169,8 +171,9 @@ Ein Ereignis ist unveränderlich. Felder (Teilmenge von tech-analyse 3.5) **[V]*
   - `Id` schon vorhanden mit gleichem Inhalt → als gespeichert melden, nichts ändern.
   - `Id` vorhanden mit anderem Inhalt, oder `(DeviceId, Seq)` mit anderer `Id` → ablehnen, ins Protokoll schreiben,
     in der Antwort als abgelehnt melden. Das darf im Betrieb nicht vorkommen.
+  - Ist nur die Nummer vergeben, nennt die Antwort die nächste freie (`nextSeq`), ergänzt am 25.12.2026. Das passiert, wenn der Speicher des Handys auf einen älteren Stand zurückfällt. Das Handy gibt der Zeit und allen späteren, die noch offen sind, dann neue Nummern und sendet sie erneut. Spätere Tipps derselben Sendung nimmt der Server so lange nicht an, denn die Nummer sagt, welcher von zwei Tipps der erste war. Das gilt nur für Handys, die in der Sendung `renumbers: true` mitschicken. Ältere Fassungen geben jede abgelehnte Zeit auf, deshalb speichert der Server bei ihnen alles, dessen Nummer frei ist.
   - Die Antwort kommt erst, nachdem die Transaktion festgeschrieben ist.
-  - Antwort: `{ stored: [ids], rejected: [{ id, reason }] }`.
+  - Antwort: `{ stored: [ids], rejected: [{ id, reason, nextSeq }] }`.
 - **`GET /api/timing/events`** liefert alle Ereignisse für die Live-Liste.
 - **SignalR-Hub** `/hubs/timing`: Nach jedem Speichern sendet der Server die neu gespeicherten Ereignisse als
   `EventsStored` an alle verbundenen Laptop-Seiten.
