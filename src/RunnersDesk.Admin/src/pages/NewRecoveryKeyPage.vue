@@ -31,7 +31,7 @@ function onConfirmed(): void {
   </template>
   <div v-else class="narrow">
     <p>{{ t('recovery.untilConfirmed') }}</p>
-    <RecoveryKeyForm ref="form" @confirmed="onConfirmed" @outdated="form?.load()" />
+    <RecoveryKeyForm ref="form" replacing @confirmed="onConfirmed" @outdated="form?.load()" />
   </div>
   <StatusMessage v-model="message" />
 </template>

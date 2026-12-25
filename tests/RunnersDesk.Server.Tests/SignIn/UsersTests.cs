@@ -258,6 +258,68 @@ public abstract class UsersTests : IAsyncLifetime
         (await AcceptAsync(NewClient(Phone), link.Secret, NewPassword)).Should().Be(HttpStatusCode.NoContent);
     }
 
+    // Whoever has never been in cannot have seen a link, for example because the wrong task was ticked at first.
+    [Theory]
+    [InlineData("remove")]
+    [InlineData("change")]
+    public async Task Invitation_StaysIfSomebodyWhoWasOnlyInvitedLosesTheRight(string what)
+    {
+        var kim = await InviteAsync("Kim", "Administration");
+        var mika = await InviteAsync("Mika");
+        var shown = await ShowRecoveryKeyAsync(_alex);
+
+        await (what == "remove" ? RemoveAsync(_alex, "Kim") : ChangeAsync(_alex, "Kim", "Kim", "Registration"));
+
+        (await AcceptAsync(NewClient(Phone), mika.Secret, NewPassword)).Should().Be(HttpStatusCode.NoContent);
+        (await AcceptAsync(NewClient(Phone), kim.Secret, NewPassword)).Should().Be(what == "remove" ? HttpStatusCode.NotFound : HttpStatusCode.NoContent);
+        (await ConfirmRecoveryKeyAsync(shown)).Should().Be(HttpStatusCode.NoContent);
+    }
+
+    // Two people have the same sheet in front of them. Calling it worthless would make one of them throw the valid key away.
+    [Fact]
+    public async Task RecoveryKey_ConfirmedTwiceAtOnce_CountsForBoth()
+    {
+        var key = await ShowRecoveryKeyAsync(_alex);
+        Task<HttpStatusCode> first, second;
+        await Accounts.ChangeLock.WaitAsync(Token);
+        try
+        {
+            (first, second) = (ConfirmRecoveryKeyAsync(key), ConfirmRecoveryKeyAsync(key));
+            // Both have compared the key by then.
+            await Task.Delay(TimeSpan.FromMilliseconds(300), Token);
+        }
+        finally
+        {
+            Accounts.ChangeLock.Release();
+        }
+
+        (await Task.WhenAll(first, second)).Should().Equal(HttpStatusCode.NoContent, HttpStatusCode.NoContent);
+        (await PostRecoveryAsync(NewClient(Phone), key)).Status.Should().Be(HttpStatusCode.OK);
+    }
+
+    // Showing one waits for the change that removes the person. Otherwise it could come right after the old one was dropped.
+    [Fact]
+    public async Task RecoveryKey_ShownWhileThePersonIsRemoved_IsRefused()
+    {
+        var kim = await AddAsync("Kim", "Administration");
+        var id = (await FindAsync("Kim")).Id;
+        Task<HttpResponseMessage> showing;
+        await Accounts.ChangeLock.WaitAsync(Token);
+        try
+        {
+            showing = kim.PostAsync(new Uri("/api/recovery-key", UriKind.Relative), null, Token);
+            await Task.Delay(TimeSpan.FromMilliseconds(300), Token);
+            _server.Services.GetRequiredService<Sessions>().EndUser(id);
+        }
+        finally
+        {
+            Accounts.ChangeLock.Release();
+        }
+
+        using var answer = await showing;
+        answer.StatusCode.Should().Be(HttpStatusCode.Forbidden);
+    }
+
     // It opens nothing yet, but somebody else could print and confirm the same one later.
     [Theory]
     [InlineData("remove")]

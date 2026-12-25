@@ -5,6 +5,10 @@ import { useI18n } from 'vue-i18n'
 import AppIcon from './AppIcon.vue'
 import { send, useSession } from './session'
 
+const { replacing = false } = defineProps<{
+  /** The club has a confirmed key already, which counts until this one is confirmed. */
+  replacing?: boolean
+}>()
 const emit = defineEmits<{
   /** The key counts now, and the session was asked for again. */
   confirmed: []
@@ -69,8 +73,9 @@ async function confirm(): Promise<void> {
     const response = await send('PUT', '/api/recovery-key', { key: key.value, lastCharacters: typed.value })
     if (response.status === 422) problem.value = 'wrong'
     else if (response.status === 409) {
-      // The program was restarted since, or somebody has restored a backup. The message outlives this page.
-      notice.value = t('recovery.outdated')
+      // The program was restarted since, somebody who has seen it was removed, or another one was confirmed. The message outlives
+      // this page.
+      notice.value = t(replacing ? 'recovery.unusable' : 'recovery.outdated')
       typed.value = ''
       await reload()
       emit('outdated')

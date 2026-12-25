@@ -206,6 +206,28 @@ internal sealed class Accounts(
         return opened is not null;
     }
 
+    /// <summary>The recovery key that waits for its confirmation; a new one if there is none.</summary>
+    /// <remarks>Waits for a change of the users. Otherwise somebody who is being removed could get a key right after the one they
+    /// had seen was dropped.</remarks>
+    /// <param name="sessions">Keeps the key and knows whether that person may still see it after waiting.</param>
+    /// <param name="session">Who wants to see it.</param>
+    /// <param name="cancellationToken">Cancels the request.</param>
+    /// <returns>The key; null if the person has lost the right for it since.</returns>
+    public static async Task<RecoveryKey?> ShowRecoveryKeyAsync(Sessions sessions, Session session, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(sessions);
+        ArgumentNullException.ThrowIfNull(session);
+        await ChangeLock.WaitAsync(cancellationToken).ConfigureAwait(false);
+        try
+        {
+            return sessions.StillHas(session, Right.ManageBackups) ? sessions.ShowRecoveryKey(session.ClubId) : null;
+        }
+        finally
+        {
+            ChangeLock.Release();
+        }
+    }
+
     /// <summary>Stores a recovery key. An earlier one no longer works.</summary>
     /// <param name="sessions">Knows whether that person may still do it after waiting.</param>
     /// <param name="session">Who confirmed it.</param>
@@ -237,6 +259,7 @@ internal sealed class Accounts(
                 CreatedAt = Now,
             });
             await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+            sessions.ForgetRecoveryKey(session.ClubId);
             return true;
         }
         finally

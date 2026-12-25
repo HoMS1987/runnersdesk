@@ -76,7 +76,7 @@ internal static class Access
     /// Whether a request that got in may still go on. That can change while a large file arrives: the club may have been set up
     /// by then, or the person has locked the page.
     /// </summary>
-    /// <remarks>Does not enter the database gate, because the caller has closed it.</remarks>
+    /// <remarks>Does not enter the database gate, because the caller has closed it or is inside.</remarks>
     /// <param name="http">The request.</param>
     public static async Task<bool> IsStillAllowedAsync(HttpContext http)
     {
@@ -86,6 +86,14 @@ internal static class Access
         return HasRight(session, rule)
             || await IsExemptAsync(http, rule.Exemption, http.RequestServices.GetRequiredService<Accounts>()).ConfigureAwait(false);
     }
+
+    /// <summary>The status to refuse a request with whose body took its time; null to let it pass.</summary>
+    /// <remarks>Sending slowly would otherwise keep a right that has been taken away since. Must run inside the database gate.</remarks>
+    /// <param name="http">The request.</param>
+    public static async Task<int?> RefusalAfterWaitingAsync(HttpContext http) =>
+        http.GetEndpoint()?.Metadata.GetMetadata<AccessRule>()?.Audience != Audience.SignedIn || await IsStillAllowedAsync(http).ConfigureAwait(false) ? null
+            : http.RequestServices.GetRequiredService<Sessions>().Find(http.Request.Cookies[SignInCookies.Session]) is null
+                ? StatusCodes.Status401Unauthorized : StatusCodes.Status403Forbidden;
 
     /// <summary>Finds out who sent a request and refuses it if the endpoint is not for that visitor.</summary>
     /// <remarks>

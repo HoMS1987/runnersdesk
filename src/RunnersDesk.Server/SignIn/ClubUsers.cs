@@ -174,7 +174,7 @@ internal sealed class ClubUsers(RunnersDeskDbContext db, KeyEnvelopes envelopes,
                 return UserProblem.LastAdministrator;
             }
 
-            var before = ClubTasks.RightsOf(user.Tasks);
+            var before = await KnownRightsOfAsync(user, cancellationToken).ConfigureAwait(false);
             // A task from a newer version cannot be shown here, so nobody has decided to take it away.
             (user.Name, user.NameKey, user.Tasks) = (name, nameKey, [.. tasks, .. user.Tasks.Except(ClubTasks.Names)]);
             var lost = before.Except(ClubTasks.RightsOf(user.Tasks)).ToHashSet();
@@ -216,7 +216,7 @@ internal sealed class ClubUsers(RunnersDeskDbContext db, KeyEnvelopes envelopes,
                 return UserProblem.LastAdministrator;
             }
 
-            var lost = ClubTasks.RightsOf(user.Tasks);
+            var lost = await KnownRightsOfAsync(user, cancellationToken).ConfigureAwait(false);
             await RemoveEnvelopesAsync(e => e.HolderId == userId, cancellationToken).ConfigureAwait(false);
             await RemoveKnownInvitationsAsync(lost, cancellationToken).ConfigureAwait(false);
             // Otherwise a private tablet would still show the times and the code for connecting phones.
@@ -371,6 +371,13 @@ internal sealed class ClubUsers(RunnersDeskDbContext db, KeyEnvelopes envelopes,
         });
         return secret;
     }
+
+    /// <summary>The rights a person can have used. Whoever was only invited has never been in and knows neither links nor keys.</summary>
+    /// <param name="user">The person.</param>
+    /// <param name="cancellationToken">Cancels the request.</param>
+    private async Task<IReadOnlySet<Right>> KnownRightsOfAsync(User user, CancellationToken cancellationToken) =>
+        await db.KeyEnvelopes.AnyAsync(e => e.HolderId == user.Id && e.Kind == EnvelopeKind.Password, cancellationToken).ConfigureAwait(false)
+            ? ClubTasks.RightsOf(user.Tasks) : new HashSet<Right>();
 
     /// <summary>Removes every open invitation with the next save if somebody loses the right to make them.</summary>
     /// <remarks>That person may have kept a link, and with it a way back in for seven days. Nobody knows who has which link, so all

@@ -161,8 +161,10 @@ internal static class SignInEndpoints
         }).AllowEveryone();
 
         // Shows a new key. The old one stays valid until the new one is confirmed, so nobody is left without any.
-        app.MapPost("/api/recovery-key", (Visitor visitor, Sessions sessions) =>
-            new RecoveryKeyView(sessions.ShowRecoveryKey(visitor.Session!.ClubId).ToString())).AllowSignedIn(Right.ManageBackups);
+        app.MapPost("/api/recovery-key", async (Visitor visitor, Sessions sessions, CancellationToken ct) =>
+            await Accounts.ShowRecoveryKeyAsync(sessions, visitor.Session!, ct).ConfigureAwait(false) is { } key
+                ? Results.Ok(new RecoveryKeyView(key.ToString()))
+                : Results.StatusCode(StatusCodes.Status403Forbidden)).AllowSignedIn(Right.ManageBackups);
 
         app.MapPut("/api/recovery-key", async (
             RecoveryKeyConfirmation request, Visitor visitor, Accounts accounts, Sessions sessions, ILogger<Sessions> logger, CancellationToken ct) =>
@@ -186,10 +188,11 @@ internal static class SignInEndpoints
 
             if (!await accounts.SaveRecoveryKeyAsync(sessions, session, key, ct).ConfigureAwait(false))
             {
-                return sessions.StillHas(session, Right.ManageBackups) ? Results.Conflict() : Results.StatusCode(StatusCodes.Status403Forbidden);
+                return !sessions.StillHas(session, Right.ManageBackups) ? Results.StatusCode(StatusCodes.Status403Forbidden)
+                    // Somebody else may have confirmed the same one while this request waited.
+                    : await accounts.IsRecoveryKeyAsync(session, key, ct).ConfigureAwait(false) ? Results.NoContent() : Results.Conflict();
             }
 
-            sessions.ForgetRecoveryKey(session.ClubId);
             SignInLog.RecoveryKeySaved(logger);
             return Results.NoContent();
         }).AllowSignedIn(Right.ManageBackups);

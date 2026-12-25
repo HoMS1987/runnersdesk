@@ -3,7 +3,9 @@ using System.Net.Http.Json;
 using System.Net.Sockets;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.TestHost;
+using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using RunnersDesk.Server.Backup;
@@ -76,6 +78,44 @@ public sealed class RequestLimitTests
         arriving.Finish();
         using var response = await request;
         response.StatusCode.Should().Be(HttpStatusCode.NoContent, "the body still reaches the endpoint");
+    }
+
+    // Sending slowly would otherwise keep a right that has been taken away since.
+    [Theory]
+    [InlineData("/api/recovery-key")]
+    [InlineData("/api/timing/join-code")]
+    public async Task Request_WhoseSenderHasLeftMeanwhile_IsRefused(string path)
+    {
+        var arriving = new SlowBody();
+        await using var factory = new ServerFactory();
+        await using var server = factory.WithWebHostBuilder(b => b.ConfigureTestServices(s => s.AddSingleton<IStartupFilter>(arriving)));
+        using var client = await server.CreateClient().SetUpClubAsync();
+        arriving.IsSlow = true;
+        var request = client.PostAsJsonAsync(path, new { filler = "x" }, Token);
+        await arriving.Reading.WaitAsync(TimeSpan.FromSeconds(10), Token);
+        arriving.IsSlow = false;
+        using var locking = await client.DeleteAsync(new Uri("/api/session", UriKind.Relative), Token);
+
+        arriving.Finish();
+
+        using var response = await request;
+        response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+    }
+
+    // In the container only the folder for the data can be written to, so there is no place for temporary files.
+    [Fact]
+    public async Task Receive_LargestUpload_StaysInMemory()
+    {
+        using var body = new MemoryStream(new byte[TimingEndpoints.MaxUploadBytes]);
+        var http = new DefaultHttpContext();
+        http.Request.Body = new WaitingStream(body, new(), Task.CompletedTask);
+
+        await BackupEndpoints.ReceiveAsync(http);
+
+        var received = http.Request.Body.Should().BeOfType<FileBufferingReadStream>().Subject;
+        received.InMemory.Should().BeTrue();
+        received.Position.Should().Be(0);
+        received.Length.Should().Be(TimingEndpoints.MaxUploadBytes);
     }
 
     // The new port only counts after a restart, so a phone that scanned it would find nobody.

@@ -254,7 +254,7 @@ describe('UsersPage', () => {
     await click(page, `${person.name} bearbeiten`)
     if (what === 'remove') {
       await click(page, 'Entfernen')
-      expect(dialogOf(page, 'removal-title').text().includes('Offene Einladungen gelten danach nicht mehr')).toBe(person.runsClub)
+      expect(dialogOf(page, 'removal-title').text().includes('Offene Einladungen gelten danach nicht mehr')).toBe(person.runsClub && person.hasPassword)
       users = [alex]
       await click(page, 'Entfernen')
     } else {
@@ -273,6 +273,27 @@ describe('UsersPage', () => {
     await page.get('form').trigger('submit')
     await flushPromises()
     expect(page.find('.left').exists()).toBe(false)
+  })
+
+  // The server tells every page to ask again, and that overtakes the list this page asks for itself.
+  it('advises it as well when the list is asked for twice at once', async () => {
+    users = [alex, robin]
+    const page = await open()
+    await click(page, 'Robin bearbeiten')
+    users = [alex, { ...robin, runsClub: false }]
+    const answer = vi.mocked(fetch).getMockImplementation()!
+    let first = true
+    vi.mocked(fetch).mockImplementation(async (url, init) => {
+      if (url === '/api/users' && !init && first) {
+        first = false
+        session.value = {} as SessionView
+        await new Promise((resolve) => setTimeout(resolve, 20))
+      } else if (url === '/api/users' && !init) await new Promise((resolve) => setTimeout(resolve, 60))
+      return answer(url, init)
+    })
+    await page.get('form').trigger('submit')
+
+    await vi.waitFor(() => expect(page.find('.left').exists()).toBe(true))
   })
 
   it('says on the page why the last person cannot be removed', async () => {

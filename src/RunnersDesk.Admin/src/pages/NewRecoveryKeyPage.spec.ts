@@ -67,6 +67,13 @@ describe('NewRecoveryKeyPage', () => {
     expect(page.text()).toContain('Der neue Schlüssel gilt.')
   })
 
+  // The page can be left without confirming, and then the earlier sheet is the one that works.
+  it('says on the sheet that the key has to be confirmed first', async () => {
+    const page = await open()
+    await create(page)
+    expect(page.get('.sheet').text()).toContain('Gilt erst, wenn er in RunnersDesk bestätigt ist. Erst dann sind frühere Schlüssel ungültig.')
+  })
+
   it('stays open after a typing error', async () => {
     const page = await open()
     await create(page)
@@ -82,7 +89,8 @@ describe('NewRecoveryKeyPage', () => {
     await create(page)
     status = 409
     await confirm(page, '5sa8k')
-    expect(notice.value).toContain('gilt nicht mehr')
+    // The one on paper still counts. Without these words somebody would throw it away.
+    expect(notice.value).toBe('Der eben gezeigte Schlüssel lässt sich nicht mehr verwenden, bitte wirf seinen Ausdruck weg. Bis du den neuen hier bestätigst, gilt weiter der zuletzt bestätigte.')
     expect(page.get('.key').text()).toContain('AAAA')
   })
 })

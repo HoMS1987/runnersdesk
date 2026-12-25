@@ -36,20 +36,28 @@ const tasks = ref<string[]>([])
 const loadFailed = ref(false)
 /** Counts loads so a slow, older answer cannot overwrite a newer one. */
 let generation = 0
+/** The load started last. */
+let newest: Promise<void> | undefined
 
-async function load(): Promise<void> {
+/** Asks for the list. Completes only with the newest one, also if another load overtakes this one. */
+function load(): Promise<void> {
+  return (newest = ask())
+}
+
+async function ask(): Promise<void> {
   if (!can('ManageUsers')) return
   const mine = ++generation
   try {
     const response = await fetch('/api/users')
     if (!response.ok) throw new Error(`HTTP ${response.status}`)
     const body = (await response.json()) as { users: User[]; tasks: string[] }
-    if (mine !== generation) return
+    if (mine !== generation) return newest
     users.value = body.users
     tasks.value = body.tasks
     loadFailed.value = false
   } catch {
-    if (mine === generation) loadFailed.value = true
+    if (mine !== generation) return newest
+    loadFailed.value = true
   }
 }
 // The server makes every page ask for its session again when somebody has accepted, changed or left.
@@ -232,7 +240,7 @@ function remove(user: User): void {
     <template v-if="edited">
       <h2 id="removal-title">{{ t('users.confirm.title', { name: edited.name }) }}</h2>
       <p>{{ t('users.confirm.effect') }}</p>
-      <p v-if="edited.runsClub">{{ t('users.confirm.invitations') }}</p>
+      <p v-if="edited.runsClub && edited.hasPassword">{{ t('users.confirm.invitations') }}</p>
       <div class="form-actions">
         <button type="button" class="primary" :disabled="busy" @click="remove(edited)">{{ t('users.remove') }}</button>
         <!-- Has the focus first, so that Enter by habit changes nothing. -->

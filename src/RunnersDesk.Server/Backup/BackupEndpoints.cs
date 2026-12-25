@@ -93,24 +93,35 @@ internal static class BackupEndpoints
                 return;
             }
 
-            await ReceiveAsync(context).ConfigureAwait(false);
+            var hadBody = await ReceiveAsync(context).ConfigureAwait(false);
             using var inside = await gate.EnterAsync(context.RequestAborted).ConfigureAwait(false);
+            if (hadBody && await Access.RefusalAfterWaitingAsync(context).ConfigureAwait(false) is { } status)
+            {
+                context.Response.StatusCode = status;
+                return;
+            }
+
             await next(context).ConfigureAwait(false);
         });
     }
 
-    /// <summary>Reads the body of a request into memory, or a temporary file if it is large, and rewinds it for the endpoint.</summary>
-    private static async Task ReceiveAsync(HttpContext http)
+    /// <summary>Reads the body of a request into memory and rewinds it for the endpoint.</summary>
+    /// <remarks>Never into a temporary file, as ASP.NET Core does with more than 30 KB: in the container only the folder for the
+    /// data can be written to (ADR 0039). The server allows no larger bodies than fit into memory here.</remarks>
+    /// <param name="http">The request.</param>
+    /// <returns>Whether there was one that may have taken its time.</returns>
+    internal static async Task<bool> ReceiveAsync(HttpContext http)
     {
         // Set by the server; without it there is certainly nothing to read, as with every GET.
         if (http.Features.Get<IHttpRequestBodyDetectionFeature>() is { CanHaveBody: false })
         {
-            return;
+            return false;
         }
 
-        http.Request.EnableBuffering();
+        http.Request.EnableBuffering((int)Math.Min(http.Request.ContentLength ?? TimingEndpoints.MaxUploadBytes, TimingEndpoints.MaxUploadBytes));
         await http.Request.Body.CopyToAsync(Stream.Null, http.RequestAborted).ConfigureAwait(false);
         http.Request.Body.Position = 0;
+        return true;
     }
 
     /// <summary>Maps the endpoints for the laptop.</summary>
