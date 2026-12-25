@@ -208,7 +208,8 @@
     "network": "Netzwerk:",
     "networkOption": "{network}, {address}",
     "renew": "Neuer Code",
-    "renewHint": "Verbundene Geräte bleiben verbunden."
+    "renewHint": "Verbundene Geräte bleiben verbunden.",
+    "renewFailed": "Das hat nicht geklappt, vielleicht gilt noch der bisherige Code. Bitte noch einmal versuchen."
   },
   "devices": {
     "heading": "Verbundene Geräte",
@@ -397,7 +398,8 @@
     "lead": "RunnersDesk kann seine Daten nicht mehr lesen, zum Beispiel nach einem Stromausfall. Stelle eine Sicherung wieder her, am besten die neueste.",
     "phones": "Zeiten, die danach genommen wurden, senden die Geräte von selbst noch einmal. Die beschädigten Daten werden aufgehoben.",
     "choose": "Stand wiederherstellen von",
-    "elsewhere": "Das geht nur direkt an dem Computer, auf dem RunnersDesk läuft. Auf einem Server macht es der Betreiber."
+    "elsewhere": "Das geht nur direkt an dem Computer, auf dem RunnersDesk läuft. Auf einem Server macht es der Betreiber.",
+    "listFailed": "Die Liste der Sicherungen konnte nicht geladen werden. Eine Datei kannst du trotzdem auswählen."
   },
   "recovery": {
     "lead": "Ist kein Passwort mehr bekannt, kommt ihr nur damit an die Namen. Bewahrt ihn bei den Vereinsunterlagen auf, nicht am Computer.",

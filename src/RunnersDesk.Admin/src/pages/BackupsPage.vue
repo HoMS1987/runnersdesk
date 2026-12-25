@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /** Backing up, copying to a USB drive, downloading and restoring. */
-import { computed, nextTick, onMounted, onUnmounted, ref, useTemplateRef } from 'vue'
+import { computed, nextTick, onMounted, onUnmounted, ref, useTemplateRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import AppIcon from '../AppIcon.vue'
 import { useBackups, useWhen, type BackupView, type Drive } from '../backups'
@@ -52,6 +52,9 @@ const busy = ref<'' | 'backup' | 'copy' | 'restore'>('')
 const message = ref('')
 /** Key of the text for what has not. */
 const problem = ref('')
+const problemText = useTemplateRef('problemText')
+// It is at the top, but the button for an old backup can be far below.
+watch(problemText, (text) => text?.scrollIntoView({ block: 'nearest' }))
 
 /**
  * Sends a request and says how it went.
@@ -124,7 +127,7 @@ async function restore(): Promise<void> {
   <p v-else-if="!overview && loadFailed" role="alert">{{ t('backups.loadFailed') }}</p>
   <template v-else-if="overview">
     <p class="muted lead">{{ t('backups.lead') }}</p>
-    <p v-if="problem" role="alert">{{ t(`backups.${problem}`) }}</p>
+    <p v-if="problem" ref="problemText" role="alert">{{ t(`backups.${problem}`) }}</p>
 
     <div class="rows">
       <div>

@@ -25,13 +25,15 @@ const tasks = computed(() => {
   return found
 })
 
-/** "Nothing to do" is only true once everything has been asked. */
-const known = computed(() => timing.value && (backups.value || backupsUnknown.value || !can('SeeBackups')))
+/** "Nothing to do" is only true once everything has been answered. */
+const known = computed(() => timing.value && (backups.value || !can('ManageBackups')))
+/** Nobody knows whether the data are backed up. */
+const unknown = computed(() => can('ManageBackups') && !backups.value && backupsUnknown.value)
 </script>
 
 <template>
   <h1>{{ t('pages.overview.title') }}</h1>
-  <template v-if="tasks.length || known">
+  <template v-if="tasks.length || known || unknown">
     <h2>{{ t('overview.toDo') }}</h2>
     <ul v-if="tasks.length">
       <li v-for="task in tasks" :key="task.key">
@@ -43,7 +45,8 @@ const known = computed(() => timing.value && (backups.value || backupsUnknown.va
         <RouterLink :to="task.to" class="button">{{ t(`overview.${task.key}.action`) }}</RouterLink>
       </li>
     </ul>
-    <p v-else class="muted">{{ t('overview.nothingToDo') }}</p>
+    <p v-if="unknown" role="alert">{{ t('backups.loadFailed') }}</p>
+    <p v-else-if="!tasks.length" class="muted">{{ t('overview.nothingToDo') }}</p>
   </template>
 </template>
 

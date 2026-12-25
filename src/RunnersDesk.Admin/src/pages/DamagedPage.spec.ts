@@ -59,6 +59,20 @@ describe('DamagedPage', () => {
     expect(notice.value).toBe('Stand „gestern, 18:42“ ist wiederhergestellt. Melde dich mit einem Passwort vom Tag der Sicherung an.')
   })
 
+  // An empty page would look as if there were no backups.
+  it('says that the backups could not be loaded and tries again on a click', async () => {
+    fetched.mockImplementationOnce(() => Promise.resolve(new Response('{}', { status: 500 })))
+    const page = await open()
+    expect(page.get('[role="alert"]').text()).toContain('konnte nicht geladen werden')
+    expect(page.findAll('li')).toHaveLength(0)
+
+    await page.findAll('button').find((b) => b.text() === 'Noch einmal versuchen')!.trigger('click')
+    await flushPromises()
+
+    expect(page.find('[role="alert"]').exists()).toBe(false)
+    expect(page.findAll('li')).toHaveLength(2)
+  })
+
   it('takes a file as well', async () => {
     const page = await open()
     const input = page.get('input[type="file"]')

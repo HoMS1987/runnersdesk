@@ -32,7 +32,7 @@ const json = (body: unknown, status = 200) => new Response(JSON.stringify(body),
 async function open() {
   const provided: Session = { session: computed(() => session.value), failed: ref(false), notice: ref(''), reload, can: () => true }
   const frame = defineComponent(() => {
-    provideTiming(() => ({ on: () => {}, onreconnected: () => {}, onclose: () => {}, start: () => Promise.resolve(), stop: () => Promise.resolve() }))
+    provideTiming(() => ({ on: () => {}, onreconnecting: () => {}, onreconnected: () => {}, onclose: () => {}, start: () => Promise.resolve(), stop: () => Promise.resolve() }))
     return () => h(UsersPage)
   })
   const page = mount(frame, { global: { plugins: [createAppRouter(createMemoryHistory())], provide: { [sessionKey as symbol]: provided } }, attachTo: document.body })
@@ -218,6 +218,23 @@ describe('UsersPage', () => {
     await click(page, 'Abbrechen')
 
     expect(page.find('[role="alert"]').exists()).toBe(false)
+  })
+
+  // The warning about a missing network would flash up every time.
+  it('waits for the network before it says that there is none', async () => {
+    reply = () => json({ id: 'k', secret: 'geheim' })
+    let found: (response: Response) => void = () => {}
+    const answered = vi.mocked(fetch).getMockImplementation()!
+    vi.mocked(fetch).mockImplementation((url, init) => (url === '/api/timing/join-code' ? new Promise((resolve) => (found = resolve)) : answered(url, init)))
+    const page = await open()
+    await click(page, 'Kim bearbeiten')
+    await click(page, 'Neuer Link für das Passwort')
+    expect(isOpen(page, 'link-title')).toBe(true)
+    expect(dialogOf(page, 'link-title').find('[role="alert"]').exists()).toBe(false)
+
+    found(json({ code: 'K7QF2M9XPT', port: 5080, addresses: [] }))
+    await flushPromises()
+    expect(dialogOf(page, 'link-title').get('[role="alert"]').text()).toContain('fehlt ein Netzwerk')
   })
 
   it('removes a user only after asking', async () => {

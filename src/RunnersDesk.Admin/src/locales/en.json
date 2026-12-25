@@ -208,7 +208,8 @@
     "network": "Network:",
     "networkOption": "{network}, {address}",
     "renew": "New code",
-    "renewHint": "Connected devices stay connected."
+    "renewHint": "Connected devices stay connected.",
+    "renewFailed": "That did not work, the previous code may still be valid. Please try again."
   },
   "devices": {
     "heading": "Connected devices",
@@ -397,7 +398,8 @@
     "lead": "RunnersDesk can no longer read its data, for example after a power cut. Restore a backup, preferably the newest one.",
     "phones": "Devices send times taken after that again by themselves. The damaged data are kept.",
     "choose": "Restore state from",
-    "elsewhere": "This only works directly at the computer RunnersDesk runs on. On a server its operator does it."
+    "elsewhere": "This only works directly at the computer RunnersDesk runs on. On a server its operator does it.",
+    "listFailed": "The list of backups could not be loaded. You can still choose a file."
   },
   "recovery": {
     "lead": "If nobody knows a password any more, this is the only way to the names. Keep it with the papers of the club, not at the computer.",
