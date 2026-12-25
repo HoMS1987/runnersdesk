@@ -38,31 +38,31 @@ public sealed class FieldCipherTests
     {
         var bytes = Enumerable.Range(1, DataKey.Size).Select(i => (byte)i).ToArray();
         using var reference = new DataKey(1, bytes);
-        var encrypted = 0;
         for (var i = 0; i < 3000; i++)
         {
             var key = new DataKey(1, bytes);
-            using var start = new Barrier(2);
+            // Wiped only once the encrypting is in full swing, so that every round compares something on any computer.
+            using var running = new ManualResetEventSlim();
             var wiping = Task.Run(() =>
             {
-                start.SignalAndWait();
+                running.Wait();
                 key.Dispose();
             }, TestContext.Current.CancellationToken);
-            start.SignalAndWait(TestContext.Current.CancellationToken);
             try
             {
-                FieldCipher.Decrypt(reference, Address, FieldCipher.Encrypt(key, Address, "Muster")).Should().Be("Muster");
-                encrypted++;
+                while (true)
+                {
+                    FieldCipher.Decrypt(reference, Address, FieldCipher.Encrypt(key, Address, "Muster")).Should().Be("Muster");
+                    running.Set();
+                }
             }
             catch (ObjectDisposedException)
             {
-                // Signed out first.
+                // Signed out.
             }
 
             await wiping;
         }
-
-        encrypted.Should().BePositive("otherwise nothing was compared");
     }
 
     [Fact]
