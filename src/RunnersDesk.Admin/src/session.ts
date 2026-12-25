@@ -2,7 +2,7 @@
 import { inject, onMounted, onUnmounted, provide, ref, type InjectionKey, type Ref } from 'vue'
 
 /** A single right, as the server names it (Rights.cs). The interface asks for rights and never for the task of a person. */
-export type Right = 'ManageDevices' | 'SeeBackups' | 'ManageBackups'
+export type Right = 'ManageDevices' | 'SeeBackups' | 'ManageBackups' | 'ManageUsers'
 
 /** Answer of GET /api/session. */
 export interface SessionView {
@@ -102,6 +102,11 @@ export function useSession(): Session {
   const session = inject(sessionKey)
   if (!session) throw new Error('useSession needs provideSession in a component around it')
   return session
+}
+
+/** The key of the text for a refused password or key, from an answer with status 422. */
+export async function refusal(response: Response): Promise<string> {
+  return `password.refused.${((await response.json()) as { reason: string }).reason}`
 }
 
 /** Sends JSON to the server. */

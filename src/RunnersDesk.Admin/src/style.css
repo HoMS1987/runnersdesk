@@ -220,6 +220,9 @@ dialog::backdrop {
 .stacked > input {
   width: 100%;
 }
+.stacked > select {
+  width: 100%;
+}
 .field > input {
   flex: 1;
   min-width: 0;

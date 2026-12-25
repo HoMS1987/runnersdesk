@@ -9,6 +9,7 @@ const route = useRoute()
 
 /** The areas. One with several pages shows them below its name while it is open; one with a single page is just a link. */
 const areas = [
+  { key: 'users', pages: [{ key: 'users', path: '/settings/users' }] },
   {
     key: 'backup',
     pages: [

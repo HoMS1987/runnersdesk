@@ -25,7 +25,7 @@ function backups(over: Record<string, unknown> = {}) {
 /** What the server says about this browser; by default somebody who runs the club. */
 function session(over: Record<string, unknown> = {}) {
   return {
-    state: 'SignedIn', club: 'SV Musterdorf', user: 'Alex', tasks: ['Administration'], rights: ['ManageDevices', 'SeeBackups', 'ManageBackups'],
+    state: 'SignedIn', club: 'SV Musterdorf', user: 'Alex', tasks: ['Administration'], rights: ['ManageDevices', 'SeeBackups', 'ManageBackups', 'ManageUsers'],
     needsRecoveryKey: false, asksForName: false, minimumPasswordLength: 8, passwordIsExposed: false, canRestore: false, ...over,
   }
 }
@@ -39,6 +39,8 @@ let current = session()
 let sent: [string, unknown][] = []
 /** Status for these requests, by `METHOD address`. */
 let statuses: Record<string, number> = {}
+/** Body of the answer to these requests, by `METHOD address`. */
+let replies: Record<string, unknown> = {}
 /** Changes the session when a request arrives, by `METHOD address`. */
 let effects: Record<string, () => void> = {}
 
@@ -50,7 +52,8 @@ function stubServer(statusAnswer: () => Promise<Response> = () => answer(status)
     if (init?.method && init.method !== 'GET') {
       sent.push([request, typeof init.body === 'string' ? JSON.parse(init.body) : undefined])
       if ((statuses[request] ?? 204) < 400) effects[request]?.()
-      if (statuses[request]) return answer({ reason: 'Common' }, { status: statuses[request] })
+      if (statuses[request]) return answer(replies[request] ?? { reason: 'Common' }, { status: statuses[request] })
+      if (replies[request]) return answer(replies[request])
       if (request === 'POST /api/recovery-key') return answer({ key: '7KQ2-M9XD-4HTR-0PWN-C3VB-6ZFG-1JYE-5SA8-K' })
       return Promise.resolve(new Response(null, { status: 204 }))
     }
@@ -58,6 +61,7 @@ function stubServer(statusAnswer: () => Promise<Response> = () => answer(status)
     if (url === '/api/timing/events') return answer({ taps: [], devices, now })
     if (url === '/api/timing/join-code') return answer({ code: 'K7QF2M9XPT', port: 5080, addresses: [] })
     if (url === '/api/backups') return answer(backupState)
+    if (url === '/api/users') return answer({ users: [], tasks: ['Registration', 'Results', 'Administration'] })
     return asked()
   }))
   return asked
@@ -85,6 +89,7 @@ describe('App', () => {
     current = session()
     sent = []
     statuses = {}
+    replies = {}
     effects = {}
   })
   afterEach(() => {
@@ -308,6 +313,7 @@ describe('App, signing in', () => {
     current = session()
     sent = []
     statuses = {}
+    replies = {}
     effects = {}
   })
   afterEach(() => {
@@ -575,5 +581,182 @@ describe('App, signing in', () => {
     await flushPromises()
 
     expect(app.get('main h1').text()).toBe('Übersicht')
+  })
+
+  // Proves the way of an invited person (design "Anmeldung", "Benutzer").
+  it.each(['SignedOut', 'Locked'] as const)('lets an invited person choose a password on a browser that is %s', async (state) => {
+    stubServer()
+    current = without(state)
+    replies['POST /api/invitation'] = { club: 'SV Musterdorf', user: 'Kim' }
+    effects['PUT /api/invitation'] = () => (current = session({ user: 'Kim', tasks: ['Results'], rights: ['ManageDevices', 'SeeBackups'] }))
+    const { app, router } = await open('/invite#geheim')
+    expect(app.get('h1').text()).toBe('Hallo Kim')
+    expect(app.find('header').exists()).toBe(false)
+    expect(document.title).toBe('Passwort festlegen – RunnersDesk')
+
+    await app.get('#new-password').setValue('kim rennt gern im regen')
+    await app.get('form').trigger('submit')
+    await flushPromises()
+
+    expect(sent).toEqual([
+      ['POST /api/invitation', { secret: 'geheim' }],
+      ['PUT /api/invitation', { secret: 'geheim', password: 'kim rennt gern im regen' }],
+    ])
+    expect(router.currentRoute.value.fullPath).toBe('/')
+    expect(app.get('.who').text()).toContain('Kim')
+    expect(app.text()).not.toContain('ist festgelegt')
+  })
+
+  it('goes back to the users after somebody has chosen a password at the computer of another person', async () => {
+    stubServer()
+    replies['POST /api/invitation'] = { club: 'SV Musterdorf', user: 'Kim' }
+    const { app, router } = await open('/invite#geheim')
+
+    await app.get('#new-password').setValue('kim rennt gern im regen')
+    await app.get('form').trigger('submit')
+    await flushPromises()
+
+    expect(router.currentRoute.value.fullPath).toBe('/settings/users')
+    expect(app.text()).toContain('Das Passwort für Kim ist festgelegt.')
+  })
+
+  it.each([
+    ['POST /api/invitation', 404, 'Dieser Link gilt nicht mehr.'],
+    ['POST /api/invitation', 500, 'Das hat nicht geklappt.'],
+    ['PUT /api/invitation', 404, 'Dieser Link gilt nicht mehr.'],
+    ['PUT /api/invitation', 422, 'wird sehr oft benutzt'],
+    ['PUT /api/invitation', 500, 'Das hat nicht geklappt.'],
+  ])('says what is wrong with an invitation after %s gives %i', async (request, status, text) => {
+    stubServer()
+    current = without('SignedOut')
+    replies['POST /api/invitation'] = { club: 'SV Musterdorf', user: 'Kim' }
+    statuses[request] = status
+    if (status === 422) replies[request] = { reason: 'Common' }
+    const { app, router } = await open('/invite#geheim')
+
+    if (request.startsWith('PUT')) await app.get('form').trigger('submit')
+    await flushPromises()
+
+    expect(app.get('[role="alert"]').text()).toContain(text)
+    expect(router.currentRoute.value.fullPath).toBe('/invite#geheim')
+  })
+
+  it('takes over another link that is opened in the same window', async () => {
+    stubServer()
+    current = without('SignedOut')
+    statuses['POST /api/invitation'] = 404
+    const { app, router } = await open('/invite#alt')
+
+    statuses = {}
+    replies['POST /api/invitation'] = { club: 'SV Musterdorf', user: 'Kim' }
+    await router.push('/invite#neu')
+    await flushPromises()
+
+    expect(sent.at(-1)).toEqual(['POST /api/invitation', { secret: 'neu' }])
+    expect(app.get('h1').text()).toBe('Hallo Kim')
+  })
+
+  it('does not ask for an invitation while the club is not set up', async () => {
+    stubServer()
+    current = without('NewClub', { club: null })
+    const { app } = await open('/invite#geheim')
+    expect(app.get('h1').text()).toBe('Willkommen')
+    expect(sent).toEqual([])
+  })
+
+  // The key replaces the password of one of the people who run the club, and a new key has to be printed.
+  it('opens the club again with the key for the emergency', async () => {
+    stubServer()
+    current = without('SignedOut', { asksForName: true })
+    replies['POST /api/recovery'] = [{ id: 'a', name: 'Alex' }, { id: 'r', name: 'Robin' }]
+    effects['PUT /api/recovery'] = () => (current = session({ user: 'Robin', needsRecoveryKey: true }))
+    const { app, router } = await open()
+    await app.findAll('a').find((link) => link.text() === 'Passwort vergessen?')!.trigger('click')
+    await flushPromises()
+    expect(app.get('h1').text()).toBe('Passwort vergessen')
+
+    await app.get('#key').setValue('7kq2 m9xd')
+    await app.get('form').trigger('submit')
+    await flushPromises()
+    await app.get('#administrator').setValue('r')
+    await app.get('#new-password').setValue('ein ganz neues passwort')
+    await app.get('form').trigger('submit')
+    await flushPromises()
+
+    expect(sent.slice(0, 2)).toEqual([
+      ['POST /api/recovery', { key: '7kq2 m9xd' }],
+      ['PUT /api/recovery', { key: '7kq2 m9xd', userId: 'r', password: 'ein ganz neues passwort' }],
+    ])
+    expect(router.currentRoute.value.path).toBe('/')
+    expect(app.get('h1').text()).toBe('Schlüssel für den Notfall')
+  })
+
+  it.each([
+    [422, 'Mistyped', 'steckt ein Tippfehler'],
+    [422, 'Outdated', 'gibt inzwischen einen neueren'],
+    [500, '', 'Das hat nicht geklappt.'],
+  ])('says what is wrong with the key: %i %s', async (status, reason, text) => {
+    stubServer()
+    current = without('Locked')
+    statuses['POST /api/recovery'] = status
+    replies['POST /api/recovery'] = { reason }
+    const { app } = await open('/forgot')
+
+    await app.get('form').trigger('submit')
+    await flushPromises()
+
+    expect(app.get('[role="alert"]').text()).toContain(text)
+    expect(app.find('#new-password').exists()).toBe(false)
+  })
+
+  it('changes the password from the menu', async () => {
+    stubServer()
+    const { app } = await open()
+    const dialog = app.get('[aria-labelledby="password-title"]')
+    const openDialog = () => app.findAll('#menu button').find((button) => button.text() === 'Passwort ändern')!.trigger('click')
+    await openDialog()
+    await flushPromises()
+    expect((dialog.element as HTMLDialogElement).open).toBe(true)
+
+    statuses['PUT /api/password'] = 422
+    replies['PUT /api/password'] = { reason: 'WrongPassword' }
+    await dialog.get('#current-password').setValue('alt')
+    await dialog.get('#new-password').setValue('ein ganz neues passwort')
+    await dialog.get('form').trigger('submit')
+    await flushPromises()
+    expect(dialog.get('[role="alert"]').text()).toBe('Das bisherige Passwort stimmt nicht.')
+
+    statuses = {}
+    replies = {}
+    await dialog.get('form').trigger('submit')
+    await flushPromises()
+
+    expect(sent.at(-1)).toEqual(['PUT /api/password', { current: 'alt', password: 'ein ganz neues passwort' }])
+    expect((dialog.element as HTMLDialogElement).open).toBe(false)
+    expect(app.text()).toContain('Dein neues Passwort gilt ab jetzt.')
+    // Somebody else at this computer must not find it.
+    expect((dialog.get('#current-password').element as HTMLInputElement).value).toBe('')
+    expect((dialog.get('#new-password').element as HTMLInputElement).value).toBe('')
+  })
+
+  it('offers no change of the password while locked', async () => {
+    stubServer()
+    current = without('Locked')
+    const { app } = await open()
+    expect(app.get('#menu').text()).not.toContain('Passwort ändern')
+  })
+
+  it('explains the tasks in the help of the users', async () => {
+    stubServer()
+    const { app } = await open('/settings/users')
+    expect(app.get('#help').text()).toContain('MeldestelleAnmeldungen aufnehmen')
+    expect(app.get('.settings nav [aria-current="page"], .settings nav .open').text()).toBe('Benutzer')
+  })
+
+  it('keeps the users away from somebody who may not manage them', async () => {
+    stubServer()
+    current = session({ tasks: ['Results'], rights: ['ManageDevices', 'SeeBackups'] })
+    const { router } = await open('/settings/users')
+    expect(router.currentRoute.value.path).toBe('/')
   })
 })

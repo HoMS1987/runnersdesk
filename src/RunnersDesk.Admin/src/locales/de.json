@@ -64,6 +64,16 @@
     },
     "damaged": {
       "title": "Die Daten sind beschädigt"
+    },
+    "users": {
+      "title": "Benutzer",
+      "help": "Hier lädst du Personen ein und legst fest, was sie tun. Zum Zeitnehmen am Handy braucht niemand einen Benutzer. Das dürfen die Aufgaben, manches davon erst, wenn es die Seiten dafür gibt:"
+    },
+    "invite": {
+      "title": "Passwort festlegen"
+    },
+    "forgot": {
+      "title": "Passwort vergessen"
     }
   },
   "overview": {
@@ -97,7 +107,8 @@
   },
   "settings": {
     "navigation": "Bereiche der Einstellungen",
-    "backup": "Sicherung"
+    "backup": "Sicherung",
+    "users": "Benutzer"
   },
   "backups": {
     "lead": "Beim Start und danach jede Stunde wird von selbst gesichert, wenn sich etwas geändert hat.",
@@ -247,7 +258,73 @@
     }
   },
   "tasks": {
+    "Registration": "Meldestelle",
+    "Results": "Auswertung",
     "Administration": "Vereinsverwaltung"
+  },
+  "taskHelp": {
+    "none": {
+      "may": "Zeiten nehmen, am Handy und am gesperrten Computer.",
+      "sees": "Sieht nur Startnummern."
+    },
+    "Registration": {
+      "may": "Anmeldungen aufnehmen, Startnummern vergeben und Zahlungen abhaken.",
+      "sees": "Sieht Namen und Kontaktdaten."
+    },
+    "Results": {
+      "may": "Zeiten prüfen und korrigieren, Ergebnisse und Urkunden erstellen.",
+      "sees": "Sieht Namen, keine Kontaktdaten."
+    },
+    "Administration": {
+      "may": "Alles, auch Benutzer, Einstellungen, Sicherungen und Löschen.",
+      "sees": "Sieht alles."
+    }
+  },
+  "users": {
+    "lead": "Wer sich anmelden darf und mit welchen Aufgaben.",
+    "loadFailed": "Die Benutzer konnten nicht geladen werden.",
+    "needsSecond": "Nur eine Person verwaltet den Verein. Lade am besten eine zweite ein: Vergisst eine ihr Passwort, kann die andere helfen.",
+    "self": "(du)",
+    "lastSignIn": "Zuletzt angemeldet: {when}.",
+    "neverSignedIn": "Noch nicht angemeldet.",
+    "invited": "Eingeladen, der Link gilt bis {when}.",
+    "expired": "Der Link ist abgelaufen, es braucht einen neuen.",
+    "edit": "Bearbeiten",
+    "editOne": "{name} bearbeiten",
+    "invite": "Person einladen",
+    "nameHint": "Damit meldet sich die Person an. Vorname oder Aufgabe genügt.",
+    "tasks": "Aufgaben",
+    "tasksLater": "Meldestelle und Auswertung dürfen im Moment dasselbe. Der Unterschied kommt mit den Seiten dafür.",
+    "noTask": "Bitte wähle mindestens eine Aufgabe.",
+    "createLink": "Link erstellen",
+    "newLink": "Neuer Link für das Passwort",
+    "save": "Speichern",
+    "saved": "{name} ist gespeichert.",
+    "remove": "Entfernen",
+    "removed": "{name} ist entfernt.",
+    "withoutUser": "Ohne Benutzer",
+    "confirm": {
+      "title": "{name} entfernen?",
+      "effect": "Der Zugang endet sofort, auch wenn die Person gerade angemeldet ist. Verbundene Handys bleiben verbunden."
+    },
+    "refused": {
+      "NameTaken": "Diesen Benutzernamen gibt es schon. Bitte wähle einen anderen.",
+      "LastAdministrator": "Mindestens eine Person mit eigenem Passwort muss den Verein verwalten. Lade zuerst eine andere dafür ein.",
+      "Unknown": "Diese Person wurde inzwischen entfernt."
+    }
+  },
+  "link": {
+    "title": "Link für {name}",
+    "lead": "Damit wählt {name} ein eigenes Passwort: den Code mit dem Handy scannen oder den Link schicken.",
+    "qrLabel": "QR-Code mit dem Link",
+    "label": "Link",
+    "copy": "Kopieren",
+    "copied": "Der Link ist kopiert. Schicke ihn nur an diese Person.",
+    "copyFailed": "Das Kopieren hat nicht geklappt. Markiere den Link und kopiere ihn von Hand.",
+    "once": "Der Link gilt einmal und sieben Tage. Später lässt er sich nicht mehr anzeigen, aber neu erstellen.",
+    "noAddress": "Für andere Geräte fehlt ein Netzwerk. Verbinde diesen Computer mit dem WLAN oder einem Kabel und erstelle dann einen neuen Link.",
+    "here": "Sitzt {name} neben dir? Dann geht es auch gleich an diesem Computer.",
+    "setHere": "Hier festlegen"
   },
   "signIn": {
     "user": "Benutzername",
@@ -258,13 +335,28 @@
     "wrongPassword": "Das Passwort stimmt nicht.",
     "failed": "Die Anmeldung hat nicht geklappt. Ist der Server erreichbar?",
     "exposed": "Diese Verbindung ist nicht verschlüsselt. Wer im selben WLAN ist, könnte das Passwort mitlesen. Sicher ist es direkt an dem Computer, auf dem RunnersDesk läuft.",
-    "phones": "Verbundene Handys nehmen auch ohne Anmeldung weiter Zeiten."
+    "phones": "Verbundene Handys nehmen auch ohne Anmeldung weiter Zeiten.",
+    "forgot": "Passwort vergessen?"
   },
   "setup": {
     "step": "Schritt {step} von 2",
     "lead": "Lege deinen Verein an. Das dauert zwei Minuten.",
     "club": "Name des Vereins",
     "userHint": "Damit meldest du dich an. Vorname oder Aufgabe genügt.",
+    "next": "Weiter",
+    "busy": "Einen Moment …",
+    "restore": "Aus Sicherung wiederherstellen …",
+    "restoredWithoutClub": "Stand „{name}“ ist wiederhergestellt. Er stammt von vor der Anmeldung, lege deshalb noch den Verein an.",
+    "restoreFailed": "Das Wiederherstellen ist fehlgeschlagen. Bitte noch einmal versuchen.",
+    "failed": "Das hat nicht geklappt. Ist der Server erreichbar?"
+  },
+  "password": {
+    "change": "Passwort ändern",
+    "current": "Bisheriges Passwort",
+    "new": "Neues Passwort",
+    "save": "Passwort speichern",
+    "changed": "Dein neues Passwort gilt ab jetzt.",
+    "elsewhere": "Bist du noch an anderen Geräten angemeldet, musst du dich dort neu anmelden.",
     "hide": "Verbergen",
     "show": "Anzeigen",
     "tip": "Tipp: Nimm vier bis fünf Wörter. Mindestens {minimum} Zeichen.",
@@ -275,17 +367,30 @@
       "good": "Gut.",
       "veryGood": "Sehr gut."
     },
-    "next": "Weiter",
-    "busy": "Einen Moment …",
-    "restore": "Aus Sicherung wiederherstellen …",
-    "restoredWithoutClub": "Stand „{name}“ ist wiederhergestellt. Er stammt von vor der Anmeldung, lege deshalb noch den Verein an.",
-    "restoreFailed": "Das Wiederherstellen ist fehlgeschlagen. Bitte noch einmal versuchen.",
-    "failed": "Das hat nicht geklappt. Ist der Server erreichbar?",
     "refused": {
       "TooShort": "Das Passwort ist zu kurz. Es braucht mindestens {minimum} Zeichen.",
       "TooLong": "Das Passwort ist zu lang. Erlaubt sind 256 Zeichen.",
-      "Common": "Dieses Passwort wird sehr oft benutzt oder ist dein Name. Bitte wähle ein anderes."
+      "Common": "Dieses Passwort wird sehr oft benutzt oder ist dein Name. Bitte wähle ein anderes.",
+      "WrongPassword": "Das bisherige Passwort stimmt nicht.",
+      "Mistyped": "In diesem Schlüssel steckt ein Tippfehler. Bitte vergleiche ihn mit dem Ausdruck.",
+      "Outdated": "Dieser Schlüssel gehört nicht zu diesem Verein, oder es gibt inzwischen einen neueren. Schau bitte nach dem neuesten Ausdruck."
     }
+  },
+  "invite": {
+    "welcome": "Hallo {user}",
+    "lead": "{club} hat dich eingeladen. Wähle dein Passwort, dann kann es losgehen.",
+    "name": "Zum Anmelden brauchst du später deinen Benutzernamen „{user}“ und dieses Passwort.",
+    "done": "Das Passwort für {user} ist festgelegt.",
+    "invalid": "Dieser Link gilt nicht mehr. Er funktioniert nur einmal und höchstens sieben Tage. Bitte die Vereinsverwaltung um einen neuen.",
+    "toStart": "Zur Startseite"
+  },
+  "forgot": {
+    "ask": "Vereinsverwaltung fragen",
+    "askHint": "Sie kann dir unter Einstellungen › Benutzer einen neuen Link geben. Damit wählst du ein neues Passwort.",
+    "key": "Notfallschlüssel eingeben",
+    "keyHint": "Kommt niemand mehr hinein, hilft der ausgedruckte Schlüssel aus den Vereinsunterlagen.",
+    "choose": "Der Schlüssel stimmt. Wähle jetzt ein neues Passwort.",
+    "newKey": "Der benutzte Schlüssel gilt danach nicht mehr. Im nächsten Schritt druckst du einen neuen."
   },
   "damaged": {
     "lead": "RunnersDesk kann seine Daten nicht mehr lesen, zum Beispiel nach einem Stromausfall. Stelle eine Sicherung wieder her, am besten die neueste.",

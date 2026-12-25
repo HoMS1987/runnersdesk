@@ -34,7 +34,7 @@ public abstract class UsersTests : IAsyncLifetime
     /// <summary>A server with an empty database of the kind under test.</summary>
     protected abstract Task<ServerFactory> CreateServerAsync();
 
-    private sealed record Row(Guid Id, string Name, List<string> Tasks, long? LastSignInAt, bool HasPassword, long? InvitedUntil, bool IsSelf);
+    private sealed record Row(Guid Id, string Name, List<string> Tasks, long? LastSignInAt, bool HasPassword, long? InvitedUntil, bool IsSelf, bool RunsClub);
 
     private sealed record Rows(List<Row> Users, List<string> Tasks);
 
@@ -181,9 +181,9 @@ public abstract class UsersTests : IAsyncLifetime
         list.Tasks.Should().Equal("Registration", "Results", "Administration");
         Row[] expected =
         [
-            new(list.Users[0].Id, "Alex", ["Administration"], now, true, null, true),
-            new(kim.Id, "Kim", ["Registration", "Results"], null, false, now + (7 * 24 * 3_600_000L), false),
-            new(robin.Id, "Robin", ["Administration"], now, true, null, false),
+            new(list.Users[0].Id, "Alex", ["Administration"], now, true, null, true, true),
+            new(kim.Id, "Kim", ["Registration", "Results"], null, false, now + (7 * 24 * 3_600_000L), false, false),
+            new(robin.Id, "Robin", ["Administration"], now, true, null, false, true),
         ];
         list.Users.Should().BeEquivalentTo(expected, o => o.WithStrictOrdering());
     }
@@ -265,6 +265,17 @@ public abstract class UsersTests : IAsyncLifetime
         (await SignInAsync(NewClient(), "kim m.", KimsPassword)).Should().Be(HttpStatusCode.NoContent);
         (await ChangeAsync(_alex, "Kim M.", "ROBIN", "Results")).Should().Be(HttpStatusCode.Conflict);
         (await ChangeAsync(_alex, "Kim M.", "Kim")).Should().Be(HttpStatusCode.BadRequest);
+    }
+
+    // This version cannot show such a task, so nobody has decided to take it away.
+    [Fact]
+    public async Task Change_KeepsATaskFromANewerVersion()
+    {
+        await _server.Services.AddUserAsync("Kim", KimsPassword, ["Future", "Results"]);
+
+        (await ChangeAsync(_alex, "Kim", "Kim", "Registration")).Should().Be(HttpStatusCode.NoContent);
+
+        (await FindAsync("Kim")).Tasks.Should().Equal("Registration", "Future");
     }
 
     [Fact]

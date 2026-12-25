@@ -12,8 +12,9 @@ namespace RunnersDesk.Server.SignIn;
 /// <param name="HasPassword">False until the person has accepted the invitation.</param>
 /// <param name="InvitedUntil">Until when an open link can be used, in Unix milliseconds; null if there is none.</param>
 /// <param name="IsSelf">Whether it is the person who asks.</param>
+/// <param name="RunsClub">Whether the person may manage users. The interface asks for that and not for a task.</param>
 public sealed record UserView(
-    Guid Id, string Name, IReadOnlyList<string> Tasks, long? LastSignInAt, bool HasPassword, long? InvitedUntil, bool IsSelf);
+    Guid Id, string Name, IReadOnlyList<string> Tasks, long? LastSignInAt, bool HasPassword, long? InvitedUntil, bool IsSelf, bool RunsClub);
 
 /// <summary>Why a change to a user is refused.</summary>
 public enum UserProblem
@@ -64,7 +65,8 @@ internal sealed class ClubUsers(RunnersDeskDbContext db, KeyEnvelopes envelopes,
             ways.Any(w => w.HolderId == u.Id && w.Kind == EnvelopeKind.Password),
             ways.Where(w => w.HolderId == u.Id && w.Kind == EnvelopeKind.Invitation && w.CreatedAt > OldestInvitation)
                 .Select(w => (long?)w.CreatedAt + (long)InvitationLifetime.TotalMilliseconds).Max(),
-            u.Id == self))];
+            u.Id == self,
+            RunsTheClub(u.Tasks)))];
     }
 
     /// <summary>Adds a user, who chooses a password with the returned secret.</summary>
@@ -153,7 +155,8 @@ internal sealed class ClubUsers(RunnersDeskDbContext db, KeyEnvelopes envelopes,
                 return UserProblem.LastAdministrator;
             }
 
-            (user.Name, user.NameKey, user.Tasks) = (name, nameKey, [.. tasks]);
+            // A task from a newer version cannot be shown here, so nobody has decided to take it away.
+            (user.Name, user.NameKey, user.Tasks) = (name, nameKey, [.. tasks, .. user.Tasks.Except(ClubTasks.Names)]);
             await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
             sessions.Update(user);
             return null;
