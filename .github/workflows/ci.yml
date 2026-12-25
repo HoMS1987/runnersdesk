@@ -264,7 +264,8 @@ jobs:
           name: runnersdesk-timing-apk
           path: apk/
           if-no-files-found: error
-          retention-days: 14
+          # A full run leaves about 140 MB, and GitHub Free includes 500 MB over the month for a private repository.
+          retention-days: 3
 
   package:
     # Portable server packages for Windows and Linux, built on every run so a broken package shows up in the pull
@@ -326,7 +327,7 @@ jobs:
           name: runnersdesk-packages
           path: dist/
           if-no-files-found: error
-          retention-days: 14
+          retention-days: 3
 
       - name: Build and test the container image
         # Only built here; the release job builds it for both architectures from the same files and pushes it (ADR 0039).
@@ -361,7 +362,7 @@ jobs:
           # data/ holds only a hidden file
           include-hidden-files: true
           if-no-files-found: error
-          retention-days: 14
+          retention-days: 3
 
   verified:
     # Marks the fingerprint as checked once build, android, sign and package all passed; later runs with the same files
@@ -377,7 +378,7 @@ jobs:
           name: verified-${{ needs.reuse.outputs.fingerprint }}
           path: verified.txt
           # One day shorter than the packages and the APK, so a marker never points at expired files.
-          retention-days: 13
+          retention-days: 2
 
   release:
     # A push whose version has no tag yet becomes a GitHub release with that tag (ADR 0034). Final versions only from

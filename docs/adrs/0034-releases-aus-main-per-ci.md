@@ -38,7 +38,8 @@ Der Eigentümer hat den Ablauf am 22.12.2026 so festgelegt **[E]**:
   nicht noch einmal. Das Release nimmt dann die Pakete und das APK dieses Laufs **[E]**, 22.12.2026. Maßstab ist ein
   Fingerabdruck über alle Dateien außer `docs/` und `website/`, die die CI ohnehin nicht auslösen. Typisch teilen sich
   der PR nach `dev`, der Push nach `dev` und der Fast-Forward von `main` einen Lauf. Es zählen nur Läufe aus diesem
-  Repository, nicht aus Forks. Die Markierung verfällt einen Tag vor den Paketen; danach wird wieder alles gebaut. Ein
+  Repository, nicht aus Forks. Die Markierung verfällt einen Tag vor den Paketen; danach wird wieder alles gebaut. Die Pakete
+  bleiben 3 Tage liegen **[E]**, 25.12.2026, denn GitHub zählt den Speicher über den ganzen Monat. Ein
   Tag, den jemand von Hand setzt, wird immer vollständig geprüft.
 - **Release-Text:** CHANGELOG und Release Notes beginnen erst mit der ersten Version, die nicht nur zum Testen gedacht
   ist **[E]**. Bis dahin bekommen Pre-Releases den Hinweis „Test build …, not for use at events“ und die von GitHub aus
