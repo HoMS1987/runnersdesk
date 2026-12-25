@@ -256,6 +256,59 @@ describe('eventStore when the storage misbehaves', () => {
     spy.mockRestore()
   })
 
+  // They were shown as saved, so they must be there although the second copy does not have them yet or could not take them.
+  it('keeps the times that are not in the backup yet when the database is made anew', async () => {
+    const lines: TimingEventDto[] = []
+    const backup: EventBackup = {
+      append: vi.fn(async (e: TimingEventDto) => void lines.push(e)).mockRejectedValueOnce(new Error('disk full')).mockReturnValueOnce(new Promise(() => {})),
+      readAll: async () => [...lines],
+    }
+    const connections: IDBDatabase[] = []
+    const original = IDBDatabase.prototype.transaction
+    const spy = vi.spyOn(IDBDatabase.prototype, 'transaction').mockImplementation(function (this: IDBDatabase, ...args) {
+      if (!connections.includes(this)) connections.push(this)
+      return original.apply(this, args)
+    })
+    const name = uniqueName()
+    const store = await openEventStore(name, { backup, onBackupError: () => {} })
+    const before = [await store.record(tap()), await store.record(tap()), await store.record(tap())]
+    expect(lines).toEqual([])
+    connections[0].close()
+    await new Promise((resolve) => (indexedDB.deleteDatabase(name).onsuccess = resolve))
+
+    const after = await store.record(tap())
+
+    expect((await store.list()).reverse().map((e) => [e.id, e.seq])).toEqual([...before, after].map((e, i) => [e.id, i + 1]))
+    store.close()
+    spy.mockRestore()
+  })
+
+  // The first state could not be written, the one with the new number could.
+  it('takes the newest state of an event when the database is made anew', async () => {
+    const lines: TimingEventDto[] = []
+    const backup: EventBackup = {
+      append: vi.fn(async (e: TimingEventDto) => void lines.push(e)).mockRejectedValueOnce(new Error('disk full')),
+      readAll: async () => [...lines],
+    }
+    const connections: IDBDatabase[] = []
+    const original = IDBDatabase.prototype.transaction
+    const spy = vi.spyOn(IDBDatabase.prototype, 'transaction').mockImplementation(function (this: IDBDatabase, ...args) {
+      if (!connections.includes(this)) connections.push(this)
+      return original.apply(this, args)
+    })
+    const name = uniqueName()
+    const store = await openEventStore(name, { backup, onBackupError: () => {} })
+    const event = await store.record(tap())
+    await store.renumber([event.id], 40)
+    await vi.waitFor(() => expect(lines).toHaveLength(1))
+    connections[0].close()
+    await new Promise((resolve) => (indexedDB.deleteDatabase(name).onsuccess = resolve))
+
+    expect((await store.list()).map((e) => [e.id, e.seq])).toEqual([[event.id, 40]])
+    store.close()
+    spy.mockRestore()
+  })
+
   it('does not wait for a backup that does not answer, and writes to it in order', async () => {
     const started: string[] = []
     const open: (() => void)[] = []

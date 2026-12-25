@@ -44,10 +44,13 @@ public abstract class UploadEndpointTests
     };
 
     /// <summary>Uploads events and returns the answer; fails the test on a non-success status.</summary>
-    private static async Task<UploadResponse> UploadAsync(HttpClient client, params object[] events)
+    private static Task<UploadResponse> UploadAsync(HttpClient client, params object[] events) =>
+        PostAsync(client, new { events, renumbers = true });
+
+    /// <summary>Uploads a body and returns the answer; fails the test on a non-success status.</summary>
+    private static async Task<UploadResponse> PostAsync(HttpClient client, object body)
     {
-        var response = await client.PostAsJsonAsync(
-            "/api/timing/events", new { events }, TestContext.Current.CancellationToken);
+        var response = await client.PostAsJsonAsync("/api/timing/events", body, TestContext.Current.CancellationToken);
         response.EnsureSuccessStatusCode();
         return (await response.Content.ReadFromJsonAsync<UploadResponse>(TestContext.Current.CancellationToken))!;
     }
@@ -165,6 +168,22 @@ public abstract class UploadEndpointTests
             new Rejection(IdOf(first), "conflict", 6), new Rejection(IdOf(second), "conflict", 6), new Rejection(IdOf(later), "conflict", 6));
         var again = await UploadAsync(client, Tap(IdOf(first), seq: 6), Tap(IdOf(second), seq: 7), Tap(IdOf(later), seq: 8));
         again.Stored.Should().Equal(IdOf(first), IdOf(second), IdOf(later));
+    }
+
+    // An app from before the renumbering gives up every time that is refused. It must lose no more than those whose number is taken.
+    [Fact]
+    public async Task Upload_NumbersTakenAndPhoneCannotRenumber_StoresTheLaterOnes()
+    {
+        using var factory = await CreateServerAsync();
+        using var client = factory.CreateClient();
+        await client.JoinAsync();
+        await UploadAsync(client, Tap(seq: 1));
+        object taken = Tap(seq: 1), later = Tap(seq: 2), last = Tap(seq: 3);
+
+        var result = await PostAsync(client, new { events = new[] { taken, later, last } });
+
+        result.Stored.Should().Equal(IdOf(later), IdOf(last));
+        result.Rejected.Select(r => r.Id).Should().Equal(IdOf(taken));
     }
 
     // One bad event (seq 0, unknown type) must not take the valid one in the same batch down with it.

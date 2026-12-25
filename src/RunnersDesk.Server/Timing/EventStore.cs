@@ -67,13 +67,15 @@ internal sealed class EventStore(RunnersDeskDbContext db, TimeProvider time, ILo
     /// Stores the new events of an upload and decides per event: new, already stored, or rejected.
     /// </summary>
     /// <param name="dtos">The events as sent by the phone.</param>
+    /// <param name="renumbers">Whether the phone gives refused events new numbers. An older app gives up every event that is
+    /// refused, so nothing is held back for it.</param>
     /// <param name="cancellationToken">Cancels the request.</param>
     /// <returns>
     /// The ids that are stored and the rejected events. The result is returned only after the changes are saved,
     /// so a phone that sees an id in <see cref="UploadResult.Stored"/> may drop its local copy (Spec 6.3).
     /// <see cref="UploadResult.Added"/> counts only the events inserted by this call.
     /// </returns>
-    public async Task<UploadResult> AppendAsync(IReadOnlyList<TimingEventDto> dtos, CancellationToken cancellationToken)
+    public async Task<UploadResult> AppendAsync(IReadOnlyList<TimingEventDto> dtos, bool renumbers, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(dtos);
         var stored = new List<string>();
@@ -133,7 +135,7 @@ internal sealed class EventStore(RunnersDeskDbContext db, TimeProvider time, ILo
                         Reject(rejected, id, Conflict);
                     }
                 }
-                else if (byKey.ContainsKey((candidate.DeviceId, candidate.Seq)) || renumber.Any(e => e.DeviceId == candidate.DeviceId))
+                else if (byKey.ContainsKey((candidate.DeviceId, candidate.Seq)) || (renumbers && renumber.Any(e => e.DeviceId == candidate.DeviceId)))
                 {
                     // New id but the device already used this sequence number for another event. Its storage fell back to an
                     // earlier state, for example after a power cut, and the event is a time like any other. The later ones of this

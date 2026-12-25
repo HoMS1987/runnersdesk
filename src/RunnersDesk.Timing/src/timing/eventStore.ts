@@ -197,10 +197,14 @@ export async function openEventStore(name = 'runnersdesk-timing', options: Event
   if (!device) throw new Error('Device record is missing in the event database.')
   return createStore(db, reconnect, device.deviceId, options)
 
-  /** Opens the database again. It can be gone by now, so what goes into a new one is read again as well. */
-  async function reconnect(): Promise<IDBPDatabase<TimingDb>> {
+  /**
+   * Opens the database again. It can be gone by now, so what goes into a new one is read again as well.
+   *
+   * @param unwritten Events that are not in the backup, because it is slow or could not take them.
+   */
+  async function reconnect(unwritten: Iterable<StoredEvent>): Promise<IDBPDatabase<TimingDb>> {
     // If that fails, what was read at the start is still better than nothing.
-    if (backup) backedUp = await within(answerMs, backup.readAll()).catch(() => backedUp)
+    if (backup) backedUp = [...(await within(answerMs, backup.readAll()).catch(() => backedUp)), ...unwritten]
     const opening = connect(device!.deviceId)
     let late = false
     void opening.then((opened) => late && opened.close(), () => {})
@@ -216,7 +220,7 @@ const DURABLE: IDBTransactionOptions = { durability: 'strict' }
 
 /** Builds the {@link EventStore} operations on top of an open database; `connect` opens it again. */
 function createStore(
-  first: IDBPDatabase<TimingDb>, connect: () => Promise<IDBPDatabase<TimingDb>>, deviceId: string, options: EventStoreOptions,
+  first: IDBPDatabase<TimingDb>, connect: (unwritten: Iterable<StoredEvent>) => Promise<IDBPDatabase<TimingDb>>, deviceId: string, options: EventStoreOptions,
 ): EventStore {
   const { backup, onBackupError, answerMs = ANSWER_MS } = options
   let current = first
@@ -226,7 +230,7 @@ function createStore(
 
   async function renew(): Promise<void> {
     current.close()
-    const next = await connect()
+    const next = await connect(unwritten.values())
     // close() may have run meanwhile.
     if (closed) next.close()
     current = next
@@ -252,6 +256,8 @@ function createStore(
 
   /** The writes to the second copy, one after the other: reading it back takes the last line of an event. */
   let backingUp = Promise.resolve()
+  /** The newest state of every event that is not in the second copy yet, by its id. A database made anew would lack them. */
+  const unwritten = new Map<string, StoredEvent>()
 
   /**
    * Writes events to the second copy. They are in IndexedDB already, so nobody waits for it, and its failure is only reported.
@@ -259,7 +265,12 @@ function createStore(
   function backUp(events: StoredEvent[]): void {
     if (!backup) return
     for (const e of events) {
-      backingUp = backingUp.then(() => within(answerMs, backup.append(e))).catch((error: unknown) => onBackupError?.(error))
+      unwritten.set(e.id, e)
+      // An answer that comes too late still counts here.
+      const write = () => backup.append(e).then(() => {
+        if (unwritten.get(e.id) === e) unwritten.delete(e.id)
+      })
+      backingUp = backingUp.then(() => within(answerMs, write())).catch((error: unknown) => onBackupError?.(error))
     }
   }
 

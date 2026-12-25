@@ -171,7 +171,7 @@ Ein Ereignis ist unveränderlich. Felder (Teilmenge von tech-analyse 3.5) **[V]*
   - `Id` schon vorhanden mit gleichem Inhalt → als gespeichert melden, nichts ändern.
   - `Id` vorhanden mit anderem Inhalt, oder `(DeviceId, Seq)` mit anderer `Id` → ablehnen, ins Protokoll schreiben,
     in der Antwort als abgelehnt melden. Das darf im Betrieb nicht vorkommen.
-  - Ist nur die Nummer vergeben, nennt die Antwort die nächste freie (`nextSeq`), ergänzt am 25.12.2026. Das passiert, wenn der Speicher des Handys auf einen älteren Stand zurückfällt. Das Handy gibt der Zeit und allen späteren, die noch offen sind, dann neue Nummern und sendet sie erneut. Spätere Tipps derselben Sendung nimmt der Server so lange nicht an, denn die Nummer sagt, welcher von zwei Tipps der erste war.
+  - Ist nur die Nummer vergeben, nennt die Antwort die nächste freie (`nextSeq`), ergänzt am 25.12.2026. Das passiert, wenn der Speicher des Handys auf einen älteren Stand zurückfällt. Das Handy gibt der Zeit und allen späteren, die noch offen sind, dann neue Nummern und sendet sie erneut. Spätere Tipps derselben Sendung nimmt der Server so lange nicht an, denn die Nummer sagt, welcher von zwei Tipps der erste war. Das gilt nur für Handys, die in der Sendung `renumbers: true` mitschicken. Ältere Fassungen geben jede abgelehnte Zeit auf, deshalb speichert der Server bei ihnen alles, dessen Nummer frei ist.
   - Die Antwort kommt erst, nachdem die Transaktion festgeschrieben ist.
   - Antwort: `{ stored: [ids], rejected: [{ id, reason, nextSeq }] }`.
 - **`GET /api/timing/events`** liefert alle Ereignisse für die Live-Liste.

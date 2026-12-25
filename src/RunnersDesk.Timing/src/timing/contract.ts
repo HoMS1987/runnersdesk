@@ -62,6 +62,8 @@ export interface ClockSamplePayload {
 export interface UploadRequest {
   /** Events in ascending `seq` order, at most 100 per request (Spec 6.2). */
   events: TimingEventDto[]
+  /** This phone gives events new numbers when the server names a free one, so the server may hold back later events meanwhile. */
+  renumbers: true
 }
 
 /** Answer of `POST /api/timing/events`. */

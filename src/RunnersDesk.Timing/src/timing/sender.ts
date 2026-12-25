@@ -1,4 +1,4 @@
-import type { EventType, ServerState, UploadResponse } from './contract'
+import type { EventType, ServerState, UploadRequest, UploadResponse } from './contract'
 import type { EventStore } from './eventStore'
 import { readDeviceLabel, type DeviceLabel } from './deviceLabel'
 import { apiUrl } from './serverAddress'
@@ -166,7 +166,7 @@ export function createSender(options: SenderOptions): Sender {
           const response = await doFetch(apiUrl(options.baseUrl ?? '', UPLOAD_URL), {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ events }),
+            body: JSON.stringify({ events, renumbers: true } satisfies UploadRequest),
             signal: controller.signal,
           })
           if (!response.ok) throw new Error(`The server answered with HTTP ${response.status}.`)

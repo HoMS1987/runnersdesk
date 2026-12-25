@@ -22,7 +22,8 @@ public enum Precision
 
 /// <summary>Body of POST /api/timing/events.</summary>
 /// <param name="Events">The events to store; null is treated like an empty list.</param>
-public sealed record UploadRequest(List<TimingEventDto>? Events);
+/// <param name="Renumbers">Whether the phone gives events new numbers when the server names a free one; older apps do not.</param>
+public sealed record UploadRequest(List<TimingEventDto>? Events, bool Renumbers = false);
 
 /// <summary>Which database the server uses; a phone sends everything again when <paramref name="Restore"/> changes.</summary>
 /// <param name="Id">See <see cref="Installation.ServerId"/>.</param>
@@ -126,7 +127,7 @@ public static class TimingEndpoints
             ILogger<TimingHub> logger,
             CancellationToken ct) =>
         {
-            var result = await store.AppendAsync(request.Events ?? [], ct).ConfigureAwait(false);
+            var result = await store.AppendAsync(request.Events ?? [], request.Renumbers, ct).ConfigureAwait(false);
             Device? device = null;
             if (request.Events?.FirstOrDefault()?.DeviceId is { } sender && Guid.TryParse(sender, out var deviceId)
                 && deviceId != Guid.Empty)

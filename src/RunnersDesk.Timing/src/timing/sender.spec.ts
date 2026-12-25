@@ -241,7 +241,8 @@ describe('sender', () => {
     const [a, b] = [await store.record(tap()), await store.record(tap())]
     const seqs: Record<string, number>[] = []
     const fetchStub = vi.fn(async (_u: unknown, init?: RequestInit) => {
-      const { events } = JSON.parse(init!.body as string) as UploadRequest
+      const { events, renumbers } = JSON.parse(init!.body as string) as UploadRequest
+      expect(renumbers).toBe(true)
       seqs.push(Object.fromEntries(events.map((e) => [e.id, e.seq])))
       return seqs.length === 1
         ? json({ stored: [], rejected: [{ id: a.id, reason: 'conflict', nextSeq: 8 }, { id: b.id, reason: 'conflict', nextSeq: null }] })
