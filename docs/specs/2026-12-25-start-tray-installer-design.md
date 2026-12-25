@@ -7,11 +7,11 @@ Stand: 25.12.2026, Entwurf. **[E]** = vom Eigentümer entschieden, **[V]** = Vor
 - Ein Klick auf das Symbol startet RunnersDesk und öffnet die Oberfläche im Browser. Läuft es schon, öffnet der Klick nur die Oberfläche **[E]** (A-120).
 - Ein Symbol neben der Uhr zeigt, dass RunnersDesk läuft. Darüber lässt es sich öffnen und beenden **[E]** (A-121).
 - Symbol und Server laufen auf Windows in einem gemeinsamen Programm **[V]**. Ein Versuch damit hat funktioniert **[getestet]**.
-- Der Installer liegt bei jeder Version auf GitHub. Er richtet RunnersDesk neu ein oder bringt eine vorhandene Installation auf den neuen Stand, ohne dass jemand Daten kopiert **[E]** (A-122). Als Werkzeug wird Velopack ausprobiert **[V]**.
+- Der Installer liegt bei jeder Version auf GitHub. Er richtet RunnersDesk für alle Benutzer oder nur für einen ein, erkennt eine vorhandene Installation und bringt sie auf den neuen Stand, ohne dass jemand Daten kopiert **[E]** (A-122). Ausprobiert werden Inno Setup und Velopack **[V]**.
 - Mit Internet zeigt die Oberfläche eine neue Version an und bietet das Update an. Auf einem Server zeigt sie nur den Hinweis **[E]** (A-123).
 - Die Firewall ist der heikelste Punkt: Fragt Windows jemanden ohne Administratorrechte, sperrt es die Handys aus, egal was die Person antwortet. Das Programm holt die Erlaubnis deshalb selbst ein, bevor Windows fragt **[V]**.
 - Gebaut wird in drei Schritten; der erste braucht keinen Installer (Abschnitt „Schritte“).
-- Der Eigentümer hat die Fragen beantwortet und Schritt 1 freigegeben (Abschnitt „Fragen“).
+- Schritt 1 ist freigegeben. Zum Installer sind zwei Fragen offen (Abschnitt „Fragen“).
 
 ## Ausgangslage
 
@@ -116,18 +116,23 @@ Ob eine Regel nur für das eigene Netz auch beim Laptop als Hotspot reicht, wird
 
 ### Installer
 
-Der Installer liegt bei jeder Version auf der Release-Seite bei GitHub **[E]**. Dieselbe Datei dient für die erste Installation und für ein Update:
+Der Installer liegt bei jeder Version auf der Release-Seite bei GitHub **[E]**. Dieselbe Datei dient für die erste Installation und für ein Update **[E]**:
 
 | Auf dem Computer ist | Der Installer |
 |---|---|
-| nichts | richtet RunnersDesk ein und legt die Verknüpfungen an |
-| eine ältere Version | fragt, ob er sie aktualisieren soll |
+| nichts | fragt, ob er RunnersDesk für alle Benutzer oder nur für den angemeldeten einrichtet, und legt die Verknüpfungen an |
+| eine ältere Version, für alle oder nur für diesen Benutzer | erkennt sie und bietet an, genau diese zu aktualisieren |
 | dieselbe Version | bietet eine Reparatur an |
 | eine neuere Version | bietet das Herabstufen an. RunnersDesk startet danach nicht, wenn die neuere Version die Datenbank schon umgestellt hat ([ADR 0035](../adrs/0035-ein-modell-zwei-migrationssaetze.md)) |
 
-So verhält sich Velopack laut [Quelltext](https://github.com/velopack/velopack/blob/develop/src/l18n/src/dialogs.rs), Stand 25.12.2026. Ausprobiert ist es noch nicht.
+**Für alle oder nur für einen:**
 
-**Läuft RunnersDesk gerade,** beendet Velopack es nach dieser Frage ohne weitere Warnung ([Quelltext](https://github.com/velopack/velopack/blob/develop/src/bins/src/commands/install.rs)). Bestätigte Zeiten sind dann schon gespeichert, und die Handys behalten ihre Zeiten, bis der Server wieder da ist. Das gehört trotzdem in den Versuch und in die Liste der Handtests.
+- „Für alle“ braucht einen Administrator. Dabei legt der Installer gleich die Freigabe in der Firewall an, und das Programm muss später nicht danach fragen **[V]**.
+- „Nur für mich“ geht ohne Administrator. Die Freigabe holt dann das Programm beim ersten Start ein.
+- Ein Wechsel von „nur für mich“ zu „für alle“ oder zurück geht über Deinstallieren und neu Installieren. Der Installer legt nie eine zweite Installation neben die erste **[V]**.
+- Hat ein **anderer** Benutzer RunnersDesk nur für sich eingerichtet, kann der Installer das ohne Administrator nicht sehen **[Einschätzung]**.
+
+**Läuft RunnersDesk gerade,** fragt der Installer, bevor er es beendet **[V]**. Bestätigte Zeiten sind dann schon gespeichert, und die Handys behalten ihre Zeiten, bis der Server wieder da ist.
 
 **Werkzeug [V]:**
 
@@ -136,11 +141,17 @@ So verhält sich Velopack laut [Quelltext](https://github.com/velopack/velopack/
 | Lizenz | MIT | eigene Lizenz, [von der OSI nicht anerkannt](https://spdx.org/licenses/) | zlib, Teile unter bzip2 und CPL 1.0 ([Quelle](https://nsis.sourceforge.io/License)) |
 | Vorhandene Installation aktualisieren | ja, laut Quelltext | ja, schlägt den alten Ordner vor und fragt vor dem Schließen ([Doku](https://jrsoftware.org/ishelp/topic_setup_closeapplications.htm)) | selbst zu bauen **[Einschätzung]** |
 | Update aus der Oberfläche | eingebaut, auch direkt von GitHub ([Doku](https://docs.velopack.io/integrating/update-sources)) | selbst zu bauen **[Einschätzung]** | selbst zu bauen **[Einschätzung]** |
-| Administrator nötig | nein, Installation je Benutzer | beides möglich | beides möglich **[ungeprüft]** |
+| Für alle oder nur für einen | nur über ein zweites Paket im Format MSI ([Doku](https://docs.velopack.io/packaging/installer)) | ja, fragt beim Start ([Doku](https://jrsoftware.org/ishelp/topic_setup_privilegesrequiredoverridesallowed.htm)) | selbst zu bauen **[Einschätzung]** |
+| Erkennt, ob für alle oder für einen installiert ist | in der Doku nicht beschrieben | ja, und verwendet dieselbe Art wieder ([Doku](https://jrsoftware.org/ishelp/topic_setup_usepreviousprivileges.htm)) | selbst zu bauen **[Einschätzung]** |
+| Läuft das Programm noch | beendet es nach der Frage zum Update ohne weitere Warnung ([Quelltext](https://github.com/velopack/velopack/blob/develop/src/bins/src/commands/install.rs)) | fragt vorher | selbst zu bauen **[Einschätzung]** |
 
-Empfehlung: Velopack ausprobieren. Inno Setup verstößt gegen unsere Regel, nur Bestandteile mit OSI-Lizenz auszuliefern ([ADR 0012](../adrs/0012-lizenzen-und-code-signatur.md)), und bräuchte eine Ausnahme. NSIS bleibt der Ersatz, falls Velopack im Versuch nicht überzeugt; bei seinem bzip2-Teil ist die Lizenz dann noch zu prüfen. Die Entscheidung kommt in einen ADR.
+Empfehlung: Inno Setup **[V]**. Es erfüllt die Vorgaben zum Installieren und Erkennen von Haus aus. Das Update aus der Oberfläche lädt dann denselben Installer und startet ihn, das ist überschaubar **[Einschätzung]**.
 
-**Wo was liegt.** Velopack installiert nach `%LocalAppData%\<Paketname>`. Beim Deinstallieren entfernt es den ganzen Ordner ([Doku](https://docs.velopack.io/integrating/uninstalling)), und der Installer ersetzt ihn laut Quelltext auch bei einem Update. Unsere Daten liegen in `%LocalAppData%\RunnersDesk`. Der Paketname wird deshalb ein anderer, z. B. `RunnersDesk.App` **[V]**. Ein automatischer Test vergleicht beide Namen, denn eine Verwechslung löscht die Daten eines Vereins.
+Dafür braucht es eine Ausnahme von unserer Regel, nur Bestandteile mit OSI-Lizenz auszuliefern ([ADR 0012](../adrs/0012-lizenzen-und-code-signatur.md)). Der [Lizenztext](https://jrsoftware.org/files/is/license.txt) erlaubt jede Nutzung, auch geschäftlich, und das Ändern und Weitergeben; nur geprüft hat ihn die OSI nicht. Ob SignPath das akzeptiert, ist noch zu klären **[O]**. Ohne Ausnahme bleibt Velopack mit MSI, und das Erkennen müssten wir selbst bauen. Die Entscheidung kommt nach dem Versuch in einen ADR.
+
+**Wo die Daten liegen.** Heute hat jeder Windows-Benutzer eigene Daten in `%LocalAppData%\RunnersDesk`. Bei „für alle“ sähe ein zweiter Benutzer am selben Laptop deshalb einen leeren Verein. Vorschlag: Bei „für alle“ liegen die Daten gemeinsam in `%ProgramData%\RunnersDesk` **[V]** (Frage 2). Eine Deinstallation lässt sie in beiden Fällen stehen.
+
+**Falls es Velopack wird:** Es installiert nach `%LocalAppData%\<Paketname>`. Beim Deinstallieren entfernt es den ganzen Ordner ([Doku](https://docs.velopack.io/integrating/uninstalling)), und der Installer ersetzt ihn laut Quelltext auch bei einem Update. Unsere Daten liegen in `%LocalAppData%\RunnersDesk`. Der Paketname wird deshalb ein anderer, z. B. `RunnersDesk.App` **[V]**. Ein automatischer Test vergleicht beide Namen, denn eine Verwechslung löscht die Daten eines Vereins.
 
 **Signatur:** Ohne sie warnt Windows vor dem Installer. Sie ist über SignPath vorgesehen (ADR 0012) und verlangt ein öffentliches Repository.
 
@@ -182,14 +193,14 @@ Das ZIP enthält dasselbe Programm. Die Daten bleiben im Ordner `data` daneben. 
 ## Schritte
 
 1. **Start und Symbol:** gemeinsames Programm, Sperrdatei, Browser öffnen, Menü, Beenden, Meldungen, Firewall. Geht schon mit dem ZIP, ohne Installer.
-2. **Installer ausprobieren:** Velopack auf dem Surface, erst als Wegwerfversuch: neu installieren, über eine ältere Version installieren, auch während RunnersDesk läuft, und deinstallieren. Danach ein ADR.
+2. **Installer ausprobieren:** auf dem Surface, erst als Wegwerfversuch, jeweils für alle und nur für einen: neu installieren, über eine ältere Version installieren, auch während RunnersDesk läuft, und deinstallieren. Danach ein ADR.
 3. **Hinweis und Update in der Oberfläche:** sobald die Releases öffentlich sind.
 
 ## Tests
 
 **Automatisch:** zweiter Start mit denselben und mit anderen Daten, belegter Port, Sperrdatei nach einem Absturz, Beenden während eine Zeit ankommt, Paketname ungleich Datenordner, Webseiten im Paket vorhanden, Vergleich der Versionen, Hinweis ohne Internet und bei einer Antwort mit Fehler, kein Update auf dem Server, Texte auf Deutsch und Englisch.
 
-**Von Hand** (eigene Liste in `docs/handtests/`, sobald Schritt 1 gebaut ist): Klick auf die Verknüpfung, während RunnersDesk läuft; Herunterfahren mit verbundenen Geräten; Freigabe der Firewall mit und ohne Administratorrechte; Installer über eine ältere Version, einmal beendet und einmal laufend; Update über die Oberfläche; Deinstallation lässt die Daten stehen.
+**Von Hand** (eigene Liste in `docs/handtests/`, sobald Schritt 1 gebaut ist): Klick auf die Verknüpfung, während RunnersDesk läuft; Herunterfahren mit verbundenen Geräten; Freigabe der Firewall mit und ohne Administratorrechte; Installer über eine ältere Version, für alle und nur für einen, einmal beendet und einmal laufend; Update über die Oberfläche; Deinstallation lässt die Daten stehen.
 
 ## Fragen
 
@@ -198,3 +209,9 @@ Beantwortet am 25.12.2026: Der Installer liegt auf GitHub und aktualisiert eine 
 - **Stufe von A-123:** Stufe 2. Stufe 2 meint vorerst alles nach dem ersten Release; später lassen sich die Anforderungen genauer auf Versionen verteilen **[E]**.
 - **„Beenden“ auch in der Oberfläche:** ja **[E]**.
 - **Schritt 1 bauen:** ja **[E]**.
+- **Installation:** wahlweise für alle oder nur für einen; eine vorhandene wird erkannt und zum Update angeboten **[E]**.
+
+Offen, vor Schritt 2:
+
+1. **Ausnahme für die Lizenz von Inno Setup?** Empfehlung: ja, wenn SignPath sie akzeptiert.
+2. **Gemeinsame Daten bei „für alle“?** Empfehlung: ja, sonst hat jeder Windows-Benutzer einen eigenen, leeren Verein.
