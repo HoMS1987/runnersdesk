@@ -203,7 +203,7 @@ watch(
     </div>
     <p v-if="lockFailed" role="alert">{{ t('frame.lockFailed') }}</p>
     <!-- Otherwise the last numbers would stay and look as if nobody crossed the line any more. -->
-    <p v-if="failed || disconnected || sessionFailed" role="alert">{{ t('status.retrying') }}</p>
+    <p v-if="failed || disconnected || sessionFailed" class="away" role="alert">{{ t('status.retrying') }}</p>
     <p v-if="status?.settingsError" role="alert">{{ t('status.settingsError', { message: status.settingsError }) }}</p>
     <RouterView />
   </main>
@@ -331,6 +331,12 @@ main {
   overflow: auto;
   padding: 1rem 2rem 1.5rem;
 }
+/* Stays at the top while the page scrolls below it, because it matters most to somebody who watches the last times. */
+.away {
+  position: sticky;
+  z-index: 1;
+  top: 0;
+}
 /* It only gets the focus from the script after a change of the page, never by the Tab key. */
 main:focus {
   outline: none;
@@ -424,6 +430,8 @@ main:focus {
     flex: 1;
   }
   main {
+    /* The whole page scrolls here. If this part could scroll as well, nothing in it would stay at the top of the window. */
+    overflow: visible;
     padding: 1rem;
   }
 }
