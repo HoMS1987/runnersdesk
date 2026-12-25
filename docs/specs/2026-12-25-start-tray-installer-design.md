@@ -11,7 +11,7 @@ Stand: 25.12.2026, Entwurf. **[E]** = vom Eigentümer entschieden, **[V]** = Vor
 - Mit Internet zeigt die Oberfläche eine neue Version an und bietet das Update an. Auf einem Server zeigt sie nur den Hinweis **[E]** (A-123).
 - Die Firewall ist der heikelste Punkt: Fragt Windows jemanden ohne Administratorrechte, sperrt es die Handys aus, egal was die Person antwortet. Das Programm holt die Erlaubnis deshalb selbst ein, bevor Windows fragt **[V]**.
 - Gebaut wird in drei Schritten; der erste braucht keinen Installer (Abschnitt „Schritte“).
-- Offen sind drei Fragen an den Eigentümer (Abschnitt „Fragen“).
+- Der Eigentümer hat die Fragen beantwortet und Schritt 1 freigegeben (Abschnitt „Fragen“).
 
 ## Ausgangslage
 
@@ -61,7 +61,7 @@ Eine beschädigte Datenbank bleibt wie heute: Das Programm startet und zeigt die
 
 - „Gerät verbinden“ und „Jetzt sichern“ öffnen die passende Seite. Dort gelten Anmeldung und Sperre wie sonst **[V]**. Das Menü selbst führt nichts davon aus, damit es keinen Weg an der Sperre vorbei gibt.
 - Fährt die Maus über das Symbol, steht dort „RunnersDesk läuft, 3 Geräte verbunden“.
-- Windows versteckt neue Symbole oft hinter dem Pfeil neben der Uhr. Deshalb steht „Beenden“ zusätzlich im Menü der Oberfläche, nur direkt am Laptop und nicht gesperrt **[V]**.
+- Windows versteckt neue Symbole oft hinter dem Pfeil neben der Uhr. Deshalb steht „Beenden“ zusätzlich im Menü der Oberfläche, nur direkt am Laptop und nicht gesperrt **[E]**.
 
 ### Beenden
 
@@ -195,6 +195,6 @@ Das ZIP enthält dasselbe Programm. Die Daten bleiben im Ordner `data` daneben. 
 
 Beantwortet am 25.12.2026: Der Installer liegt auf GitHub und aktualisiert eine vorhandene Installation. Die Oberfläche bietet das Update an, auf einem Server zeigt sie nur den Hinweis **[E]**.
 
-1. **Stufe von A-123:** Hinweis und Update in der Oberfläche in Stufe 1 oder 2? Empfehlung: Stufe 2, denn mit dem Installer kommt ein Verein auch vorher schon an neue Versionen.
-2. **„Beenden“ auch in der Oberfläche:** Empfehlung: ja, weil Windows das Symbol oft versteckt.
-3. **Schritt 1 bauen?** Er braucht eine eigene Freigabe, weil er neue Funktionen enthält.
+- **Stufe von A-123:** Stufe 2. Stufe 2 meint vorerst alles nach dem ersten Release; später lassen sich die Anforderungen genauer auf Versionen verteilen **[E]**.
+- **„Beenden“ auch in der Oberfläche:** ja **[E]**.
+- **Schritt 1 bauen:** ja **[E]**.
