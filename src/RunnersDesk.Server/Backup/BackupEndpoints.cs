@@ -6,6 +6,7 @@ using Microsoft.EntityFrameworkCore;
 using RunnersDesk.Server.Data;
 using RunnersDesk.Server.Settings;
 using RunnersDesk.Server.SignIn;
+using RunnersDesk.Server.Start;
 using RunnersDesk.Server.Timing;
 
 namespace RunnersDesk.Server.Backup;
@@ -87,7 +88,9 @@ internal static class BackupEndpoints
         {
             PathString path = context.Request.Path;
             if ((!path.StartsWithSegments("/api") && !path.StartsWithSegments("/health/ready"))
-                || path.StartsWithSegments(Prefix) || path.StartsWithSegments("/api/clock"))
+                || path.StartsWithSegments(Prefix) || path.StartsWithSegments("/api/clock")
+                // Needs no database, but may wait minutes for somebody at the laptop.
+                || path.StartsWithSegments(NetworkAccessEndpoints.Path))
             {
                 await next(context).ConfigureAwait(false);
                 return;

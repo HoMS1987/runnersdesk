@@ -4,6 +4,7 @@
  */
 import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
+import AllowDevices from './AllowDevices.vue'
 import NetworkChoice from './NetworkChoice.vue'
 import QrCode from './QrCode.vue'
 import { useServerAddress, type PageAddress, type ServerAddresses } from './serverAddress'
@@ -43,14 +44,19 @@ async function request(method: 'GET' | 'POST'): Promise<void> {
   try {
     const response = await fetch('/api/timing/join-code', { method })
     if (!response.ok) throw new Error(`HTTP ${response.status}`)
-    view.value = (await response.json()) as JoinCodeView
-    failed.value = false
+    show((await response.json()) as JoinCodeView)
   } catch {
     // The code on the screen may be the one somebody wanted to get rid of, so this is not only about loading.
     if (method === 'POST') renewFailed.value = true
     else failed.value = true
     if (!disposed) retry = setTimeout(load, retryAfterMs)
   }
+}
+
+/** Shows an answer of the server. */
+function show(answer: JoinCodeView): void {
+  view.value = answer
+  failed.value = false
 }
 
 /** Loads the code and the current addresses. */
@@ -81,8 +87,10 @@ const shownCode = computed(() => view.value?.code.replace(/^(.{5})/, '$1-') ?? '
 <template>
   <section>
     <h2>{{ t('join.heading') }}</h2>
-    <p v-if="failed" role="alert">{{ t('join.failed') }}</p>
-    <template v-if="view">
+    <!-- Not while devices are let in: then the server is away for a moment on purpose, and nothing here needs the code yet. -->
+    <p v-if="failed && !view?.isBlocked" role="alert">{{ t('join.failed') }}</p>
+    <AllowDevices v-if="view?.isBlocked" @allowed="show($event as JoinCodeView)" />
+    <template v-else-if="view">
       <p v-if="!timingPage" role="alert">{{ t('join.noNetwork') }}</p>
       <div v-else class="join">
         <!-- The code follows the `#`, which browsers never send, so it stays out of every log. -->

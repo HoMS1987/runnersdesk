@@ -23,6 +23,15 @@
     "signOut": "Abmelden",
     "cancel": "Abbrechen"
   },
+  "quit": {
+    "action": "RunnersDesk beenden",
+    "heading": "RunnersDesk beenden?",
+    "devices": "Kein Gerät ist verbunden. | {count} Gerät ist verbunden. Zeiten bleiben auf den Geräten und kommen erst an, wenn RunnersDesk wieder läuft. | {count} Geräte sind verbunden. Zeiten bleiben auf den Geräten und kommen erst an, wenn RunnersDesk wieder läuft.",
+    "failed": "Das hat nicht geklappt, RunnersDesk läuft noch. Bitte noch einmal versuchen.",
+    "keep": "Weiterlaufen lassen",
+    "confirm": "Beenden",
+    "done": "Dieses Fenster kann geschlossen werden. Zum Weiterarbeiten RunnersDesk neu starten."
+  },
   "about": {
     "title": "Über RunnersDesk",
     "version": "Version {version}",
@@ -55,6 +64,9 @@
     },
     "setup": {
       "title": "Willkommen"
+    },
+    "stopped": {
+      "title": "RunnersDesk ist beendet"
     },
     "signIn": {
       "title": "Anmelden"
@@ -202,6 +214,13 @@
     "version": "Version {version}",
     "retrying": "Keine Verbindung zum Server. Neuer Versuch läuft …",
     "settingsError": "Fehler in den Einstellungen: {message}"
+  },
+  "allow": {
+    "blocked": "Windows lässt Handys und Tablets noch nicht zu RunnersDesk durch. Zum Zulassen fragt Windows einmal nach einem Administrator.",
+    "allow": "Geräte zulassen",
+    "asking": "Windows fragt gerade …",
+    "opening": "Einen Moment, Geräte werden zugelassen …",
+    "refused": "Das hat nicht geklappt, Geräte sind noch nicht zugelassen. Jemand mit Administratorrechten muss zustimmen."
   },
   "join": {
     "locked": "Neue Geräte verbindet hier nur, wer angemeldet ist. Verbundene Geräte nehmen weiter Zeiten.",

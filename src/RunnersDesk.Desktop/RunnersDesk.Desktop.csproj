@@ -1,0 +1,27 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- RunnersDesk for Windows: the server and its symbol near the clock in one process (ADR 0045). -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWindowsForms>true</UseWindowsForms>
+    <!-- CI builds the packages on Linux. -->
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+    <AssemblyName>RunnersDesk</AssemblyName>
+    <RootNamespace>RunnersDesk.Desktop</RootNamespace>
+    <!-- Windows shows it in the task manager and in the question for an administrator. -->
+    <AssemblyTitle>RunnersDesk</AssemblyTitle>
+    <ApplicationIcon>..\..\assets\brand\favicon.ico</ApplicationIcon>
+    <NeutralLanguage>en</NeutralLanguage>
+    <SatelliteResourceLanguages>de</SatelliteResourceLanguages>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\RunnersDesk.Server\RunnersDesk.Server.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Include="..\..\assets\brand\favicon.ico" LogicalName="icon.ico" />
+  </ItemGroup>
+
+</Project>

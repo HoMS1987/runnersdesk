@@ -15,6 +15,8 @@ export interface ServerAddresses {
   port: number
   /** Addresses of the server, the most likely one first. */
   addresses: LocalAddress[]
+  /** The firewall keeps other devices out, so no address works for them. */
+  isBlocked: boolean
 }
 
 /** Where a page was opened; tests pass one. */

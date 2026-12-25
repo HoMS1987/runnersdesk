@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms</value></resheader>
+  <data name="Name" xml:space="preserve"><value>RunnersDesk</value></data>
+  <data name="Open" xml:space="preserve"><value>Open RunnersDesk</value></data>
+  <data name="Connect" xml:space="preserve"><value>Connect a device</value></data>
+  <data name="BackUp" xml:space="preserve"><value>Back up now</value></data>
+  <data name="Quit" xml:space="preserve"><value>Quit</value></data>
+  <data name="Starting" xml:space="preserve"><value>RunnersDesk is starting …</value></data>
+  <data name="Stopping" xml:space="preserve"><value>RunnersDesk is closing …</value></data>
+  <data name="RunningOne" xml:space="preserve"><value>RunnersDesk is running, {0} device connected</value></data>
+  <data name="RunningMany" xml:space="preserve"><value>RunnersDesk is running, {0} devices connected</value></data>
+  <data name="QuitHeading" xml:space="preserve"><value>Quit RunnersDesk?</value></data>
+  <data name="QuitDevicesOne" xml:space="preserve"><value>{0} device is connected.</value></data>
+  <data name="QuitDevicesMany" xml:space="preserve"><value>{0} devices are connected.</value></data>
+  <data name="QuitText" xml:space="preserve"><value>Times stay on the devices and arrive only when RunnersDesk is running again.</value></data>
+  <data name="KeepRunning" xml:space="preserve"><value>Keep running</value></data>
+  <data name="FirewallHeading" xml:space="preserve"><value>Allow phones and tablets</value></data>
+  <data name="FirewallText" xml:space="preserve"><value>So that they can send times, Windows has to let them reach RunnersDesk on this computer. Windows now asks for an administrator. Only devices in the same network get in.</value></data>
+  <data name="FirewallGo" xml:space="preserve"><value>Continue</value></data>
+  <data name="FirewallSkip" xml:space="preserve"><value>Start without devices</value></data>
+  <data name="FirewallRule" xml:space="preserve"><value>Lets phones and tablets in the same network send times to RunnersDesk.</value></data>
+  <data name="FailureHeading" xml:space="preserve"><value>RunnersDesk could not start</value></data>
+  <data name="PortInUse" xml:space="preserve"><value>Port {0} is in use. Another program already uses it.</value></data>
+  <data name="PortForbidden" xml:space="preserve"><value>Windows does not let programs use port {0}.</value></data>
+  <data name="NewerDatabase" xml:space="preserve"><value>These data belong to a newer version of RunnersDesk. Please start that version.</value></data>
+  <data name="CannotSave" xml:space="preserve"><value>RunnersDesk cannot save its data. Perhaps the folder or the USB drive is write-protected. Reason: {0}</value></data>
+  <data name="UnknownFailure" xml:space="preserve"><value>Reason: {0}</value></data>
+  <data name="OtherDataHeading" xml:space="preserve"><value>RunnersDesk is already running with other data</value></data>
+  <data name="OtherDataText" xml:space="preserve"><value>Another RunnersDesk is open on this computer, for example from a USB drive. Please quit it before you start this one.</value></data>
+  <data name="OpenOther" xml:space="preserve"><value>Open the running one</value></data>
+  <data name="OpenLog" xml:space="preserve"><value>Open log</value></data>
+  <data name="Close" xml:space="preserve"><value>Close</value></data>
+  <data name="OpenByHand" xml:space="preserve"><value>Please open this yourself: {0}</value></data>
+</root>

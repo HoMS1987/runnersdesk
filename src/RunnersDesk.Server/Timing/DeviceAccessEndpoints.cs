@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.SignalR;
 using RunnersDesk.Server.SignIn;
+using RunnersDesk.Server.Start;
 
 namespace RunnersDesk.Server.Timing;
 
@@ -34,7 +35,8 @@ public sealed record JoinResponse(string? Key, DeviceLabel Device);
 /// <param name="Code">The current code.</param>
 /// <param name="Port">The port devices connect to when the page is open under <c>localhost</c>.</param>
 /// <param name="Addresses">Addresses of this computer, the most likely one first.</param>
-public sealed record JoinCodeView(string Code, int Port, IReadOnlyList<LocalAddress> Addresses);
+/// <param name="IsBlocked">Whether the firewall of this computer still keeps devices out.</param>
+public sealed record JoinCodeView(string Code, int Port, IReadOnlyList<LocalAddress> Addresses, bool IsBlocked);
 
 /// <summary>Joining and disconnecting devices, and the check on the endpoints only connected devices may use.</summary>
 internal static class DeviceAccessEndpoints
@@ -51,19 +53,19 @@ internal static class DeviceAccessEndpoints
     public static void MapDeviceAccess(this WebApplication app)
     {
         app.MapGet("/api/timing/join-code", async (
-            Visitor visitor, Accounts accounts, DeviceAccessStore store, ServerPort port, CancellationToken ct) =>
+            Visitor visitor, Accounts accounts, DeviceAccessStore store, ServerPort port, IServiceProvider services, CancellationToken ct) =>
             // Usually also while locked: a spare phone on race day must not depend on a password. The club can switch that off.
             visitor.Session is null && await accounts.ReadRulesAsync(ct).ConfigureAwait(false) is { LockedMayConnect: false }
                 ? Results.Unauthorized()
-                : Results.Ok(View(await store.GetCodeAsync(ct).ConfigureAwait(false), port)))
+                : Results.Ok(View(await store.GetCodeAsync(ct).ConfigureAwait(false), port, services)))
             .AllowKnownBrowsers();
 
         app.MapPost("/api/timing/join-code", async (
-            DeviceAccessStore store, ServerPort port, ILogger<TimingHub> logger, CancellationToken ct) =>
+            DeviceAccessStore store, ServerPort port, IServiceProvider services, ILogger<TimingHub> logger, CancellationToken ct) =>
         {
             string code = await store.RenewCodeAsync(ct).ConfigureAwait(false);
             TimingLog.CodeRenewed(logger);
-            return View(code, port);
+            return View(code, port, services);
         }).AllowSignedIn(Right.ManageDevices);
 
         app.MapPost("/api/timing/join", async (
@@ -167,7 +169,8 @@ internal static class DeviceAccessEndpoints
             : request.Cookies[CookieName];
     }
 
-    private static JoinCodeView View(string code, ServerPort port) => new(code, port.Number, LocalAddresses.Find());
+    private static JoinCodeView View(string code, ServerPort port, IServiceProvider services) =>
+        new(code, port.Number, LocalAddresses.Find(), services.GetService<NetworkAccess>() is { IsOpen: false });
 
     /// <summary>Tells open pages on the laptop to reload the list. A failure must not undo what is already saved.</summary>
     public static async Task NotifyAsync(IHubContext<TimingHub> hub, ILogger logger)

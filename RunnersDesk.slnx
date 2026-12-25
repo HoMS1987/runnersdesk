@@ -4,6 +4,7 @@
       <Build />
       <Deploy />
     </Project>
+    <Project Path="src/RunnersDesk.Desktop/RunnersDesk.Desktop.csproj" />
     <Project Path="src/RunnersDesk.Server/RunnersDesk.Server.csproj" />
     <Project Path="src/RunnersDesk.Timing/RunnersDesk.Timing.esproj">
       <Build />

@@ -16,6 +16,7 @@ export default defineConfig({
       others: [passwordList()],
       root: import.meta.dirname,
       serverAssets: fileURLToPath(new URL('../RunnersDesk.Server/obj/project.assets.json', import.meta.url)),
+      desktopAssets: fileURLToPath(new URL('../RunnersDesk.Desktop/obj/project.assets.json', import.meta.url)),
     }),
   ],
   server: {

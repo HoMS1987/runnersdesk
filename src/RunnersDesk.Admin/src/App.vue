@@ -20,10 +20,11 @@ defineProps<{
 
 const { t } = useI18n()
 const route = useRoute()
-const { session, failed, notice } = provideSession()
+const { session, failed, notice, stopped } = provideSession()
 
 /** The page before the interface; null for the interface itself and for pages that need no sign-in. */
 const entry = computed(() => {
+  if (stopped.value) return 'stopped'
   if (session.value?.state === 'NewClub') return 'setup'
   if (session.value?.state === 'Damaged') return 'damaged'
   if (route.meta.entry) return null
@@ -44,6 +45,10 @@ watch(
 <template>
   <EntryCard v-if="!session">
     <p v-if="failed" role="alert">{{ t('status.retrying') }}</p>
+  </EntryCard>
+  <EntryCard v-else-if="entry === 'stopped'">
+    <h1>{{ t('pages.stopped.title') }}</h1>
+    <p>{{ t('quit.done') }}</p>
   </EntryCard>
   <SetupPage v-else-if="entry === 'setup'" />
   <DamagedPage v-else-if="entry === 'damaged'" />

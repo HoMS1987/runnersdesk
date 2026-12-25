@@ -120,6 +120,23 @@ describe('about build step', () => {
     }))
   })
 
+  it('adds the part of .NET for windows only where the server is made for Windows', () => {
+    const exactly = '[10.0.7, 10.0.7]'
+    const runtime = (part: string, system: string) => {
+      const name = `Microsoft.${part}.App.Runtime.${system}`
+      nuget(`${name}/10.0.7`, mit, { 'LICENSE.TXT': name })
+      return { name, version: exactly }
+    }
+    const assets = (name: string, framework: string, downloadDependencies: object[]) => write(`${name}/project.assets.json`, JSON.stringify({
+      targets: {}, libraries: {}, packageFolders: { [folder]: {} }, project: { frameworks: { [framework]: { dependencies: {}, downloadDependencies } } },
+    }))
+    const desktop = assets('desktop', 'net10.0-windows', [runtime('NETCore', 'win-x64'), runtime('WindowsDesktop', 'win-x64')])
+    const names = (system: string) => serverLibraries(assets('server', 'net10.0', [runtime('NETCore', system)]), desktop).map(({ name }) => name)
+
+    expect(names('win-x64')).toEqual(['Microsoft.NETCore.App.Runtime.win-x64', 'Microsoft.WindowsDesktop.App.Runtime.win-x64'])
+    expect(names('linux-x64')).toEqual(['Microsoft.NETCore.App.Runtime.linux-x64'])
+  })
+
   // Passing a library on without its licence would break its terms; that must stop the build and not only leave a gap.
   it('refuses a library whose licence text it does not have', () => {
     const report = (moduleLicense: string) => write('index.json', JSON.stringify({ dependencies: [{ moduleName: 'org.example:a', moduleVersion: '1.0', moduleLicense }] }))

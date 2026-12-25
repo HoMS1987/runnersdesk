@@ -25,4 +25,6 @@ Ein zweiter Start auf demselben Rechner startet keinen zweiten Server, sondern �
 - Wirkt weniger wie ein klassisches Programm; Port-Konflikte und Browserwahl sind zu behandeln.
 - Eine Hülle kann später ergänzt werden, falls Rückmeldungen das nahelegen.
 
+Umsetzung auf Windows: [ADR 0045](0045-start-und-symbol-in-einem-prozess.md)
+
 Siehe auch: [Gesamtdesign](../specs/2026-12-18-gesamtdesign-design.md)

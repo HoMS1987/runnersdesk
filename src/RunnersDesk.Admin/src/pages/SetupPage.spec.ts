@@ -12,7 +12,7 @@ const notice = ref('')
 
 /** Mounts a page of the first start. */
 async function open(page: typeof SetupPage | typeof RecoveryKeyPage) {
-  const provided: Session = { session: computed(() => session.value), failed: ref(false), notice, newPassword: ref(null), reload, can: () => true }
+  const provided: Session = { session: computed(() => session.value), failed: ref(false), notice, newPassword: ref(null), stopped: ref(false), stop: () => {}, reload, can: () => true }
   const wrapper = mount(page, { global: { provide: { [sessionKey as symbol]: provided } }, attachTo: document.body })
   // The list of common passwords arrives a moment after the page.
   await vi.dynamicImportSettled()
@@ -33,7 +33,7 @@ beforeEach(() => {
   notice.value = ''
   session.value = {
     state: 'NewClub', club: null, user: null, tasks: [], rights: [], needsRecoveryKey: false, asksForName: false,
-    minimumPasswordLength: 8, requiredCharacters: [], mayConnectDevices: false, passwordIsExposed: false, canRestore: true,
+    minimumPasswordLength: 8, requiredCharacters: [], mayConnectDevices: false, passwordIsExposed: false, canQuit: false, canRestore: true,
   }
 })
 

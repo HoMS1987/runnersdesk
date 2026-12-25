@@ -18,6 +18,15 @@
     <ProjectReference Include="..\..\src\RunnersDesk.Server\RunnersDesk.Server.csproj" />
   </ItemGroup>
 
+  <!-- The program for Windows cannot be referenced, because these tests also run on Linux. What decides there is tested as
+       source, and its texts as files. -->
+  <ItemGroup>
+    <Compile Include="..\..\src\RunnersDesk.Desktop\Firewall\FirewallDecision.cs" Link="Desktop\FirewallDecision.cs" />
+    <None Include="..\..\src\RunnersDesk.Desktop\Texts\*.resx" Link="Desktop\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\..\src\RunnersDesk.Desktop\*.cs" Link="Desktop\Source\%(Filename).txt" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\..\src\RunnersDesk.Desktop\Firewall\WindowsFirewall.cs" Link="Desktop\Source\WindowsFirewall.txt" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
   <ItemGroup>
     <Using Include="Xunit" />
     <Using Include="AwesomeAssertions" />

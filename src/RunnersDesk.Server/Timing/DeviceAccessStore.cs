@@ -13,7 +13,8 @@ namespace RunnersDesk.Server.Timing;
 /// </remarks>
 /// <param name="db">The database.</param>
 /// <param name="time">Clock used for <see cref="DeviceAccess.JoinedAt"/>.</param>
-internal sealed class DeviceAccessStore(RunnersDeskDbContext db, TimeProvider time)
+/// <param name="active">Learns which devices are in touch.</param>
+internal sealed class DeviceAccessStore(RunnersDeskDbContext db, TimeProvider time, ActiveDevices active)
 {
     /// <summary>Digits and capital letters without the ones that look alike (0 and O, 1 and I and L).</summary>
     public const string CodeAlphabet = "23456789ABCDEFGHJKMNPQRSTUVWXYZ";
@@ -114,7 +115,13 @@ internal sealed class DeviceAccessStore(RunnersDeskDbContext db, TimeProvider ti
         }
 
         string hash = Hash(key);
-        return await db.DeviceAccesses.AnyAsync(a => a.KeyHash == hash, cancellationToken).ConfigureAwait(false);
+        if (!await db.DeviceAccesses.AnyAsync(a => a.KeyHash == hash, cancellationToken).ConfigureAwait(false))
+        {
+            return false;
+        }
+
+        active.Note(hash);
+        return true;
     }
 
     /// <summary>

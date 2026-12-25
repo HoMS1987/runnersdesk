@@ -6,14 +6,16 @@ Stand: 25.12.2026, Entwurf. **[E]** = vom Eigentümer entschieden, **[V]** = Vor
 
 - Ein Klick auf das Symbol startet RunnersDesk und öffnet die Oberfläche im Browser. Läuft es schon, öffnet der Klick nur die Oberfläche **[E]** (A-120).
 - Ein Symbol neben der Uhr zeigt, dass RunnersDesk läuft. Darüber lässt es sich öffnen und beenden **[E]** (A-121).
-- Symbol und Server laufen auf Windows in einem gemeinsamen Programm **[V]**. Ein Versuch damit hat funktioniert **[getestet]**.
+- Symbol und Server laufen auf Windows in einem gemeinsamen Programm ([ADR 0045](../adrs/0045-start-und-symbol-in-einem-prozess.md)). Das ist gebaut, ohne Installer.
 - Der Installer liegt bei jeder Version auf GitHub. Er richtet RunnersDesk für alle Benutzer oder nur für einen ein, erkennt eine vorhandene Installation und bringt sie auf den neuen Stand, ohne dass jemand Daten kopiert **[E]** (A-122). Ausprobiert werden Inno Setup und Velopack **[V]**.
 - Mit Internet zeigt die Oberfläche eine neue Version an und bietet das Update an. Auf einem Server zeigt sie nur den Hinweis **[E]** (A-123).
 - Die Firewall ist der heikelste Punkt: Fragt Windows jemanden ohne Administratorrechte, sperrt es die Handys aus, egal was die Person antwortet. Das Programm holt die Erlaubnis deshalb selbst ein, bevor Windows fragt **[V]**.
 - Gebaut wird in drei Schritten; der erste braucht keinen Installer (Abschnitt „Schritte“).
-- Schritt 1 ist freigegeben. Zum Installer sind zwei Fragen offen (Abschnitt „Fragen“).
+- Schritt 1 ist freigegeben und gebaut. Was nur mit echten Geräten geht, steht in den [Handtests](../handtests/start.md). Zum Installer sind zwei Fragen offen (Abschnitt „Fragen“).
 
 ## Ausgangslage
+
+So war es vor Schritt 1:
 
 - Das ZIP-Paket enthält `start.cmd`. Es öffnet ein schwarzes Fenster, das offen bleiben muss, und den Browser öffnet man selbst.
 - Für eine neue Version muss der Ordner `data` von Hand kopiert werden.
@@ -42,7 +44,7 @@ Stand: 25.12.2026, Entwurf. **[E]** = vom Eigentümer entschieden, **[V]** = Vor
 | Fall | Meldung |
 |---|---|
 | Der Port ist von einem anderen Programm belegt | „Port 5080 ist belegt. Ein anderes Programm benutzt ihn schon.“ |
-| Ein RunnersDesk mit anderen Daten läuft, z. B. vom USB-Stick | „Auf diesem Computer läuft schon ein RunnersDesk mit anderen Daten.“, Knopf „Dieses öffnen“ |
+| Ein RunnersDesk mit anderen Daten läuft, z. B. vom USB-Stick | „RunnersDesk läuft schon mit anderen Daten“, Knopf „Das laufende öffnen“ |
 | Die Datenbank stammt von einer neueren Version | „Diese Daten gehören zu einer neueren Version von RunnersDesk.“ |
 
 Eine beschädigte Datenbank bleibt wie heute: Das Programm startet und zeigt die Seite zum Wiederherstellen.
@@ -66,14 +68,14 @@ Eine beschädigte Datenbank bleibt wie heute: Das Programm startet und zeigt die
 ### Beenden
 
 - Ist kein Gerät verbunden, beendet sich das Programm sofort.
-- Sind Geräte verbunden, fragt es: „3 Geräte sind verbunden. Ihre Zeiten bleiben auf den Geräten und kommen erst an, wenn RunnersDesk wieder läuft.“ Knöpfe: „Weiterlaufen lassen“ (vorausgewählt) und „Beenden“.
-- Wird Windows heruntergefahren, beendet sich das Programm ohne Frage und schließt die Datenbank sauber.
+- Haben sich in der letzten Minute Geräte gemeldet, fragt es: „3 Geräte sind verbunden. Zeiten bleiben auf den Geräten und kommen erst an, wenn RunnersDesk wieder läuft.“ Knöpfe: „Weiterlaufen lassen“ (vorausgewählt) und „Beenden“.
+- Wird Windows heruntergefahren, beendet sich das Programm ohne Frage und schließt die Datenbank sauber. Das geschieht erst, wenn Windows wirklich endet: Bricht ein anderes Programm das Herunterfahren ab, läuft RunnersDesk weiter.
 
 ## Wie es funktioniert
 
 ### Ein Programm für Symbol und Server
 
-Ein neues, kleines Projekt nur für Windows (`RunnersDesk.Desktop`) zeigt das Symbol und startet den Server im selben Prozess **[V]**. Das Symbol kommt aus Windows Forms, das zu .NET gehört. Eine neue Bibliothek ist nicht nötig.
+Ein neues, kleines Projekt nur für Windows (`RunnersDesk.Desktop`) zeigt das Symbol und startet den Server im selben Prozess ([ADR 0045](../adrs/0045-start-und-symbol-in-einem-prozess.md)). Das Symbol kommt aus Windows Forms, das zu .NET gehört. Eine neue Bibliothek ist nicht nötig.
 
 | Weg | Dafür | Dagegen |
 |---|---|---|
@@ -84,17 +86,17 @@ Ein neues, kleines Projekt nur für Windows (`RunnersDesk.Desktop`) zeigt das Sy
 Ergebnis des Versuchs **[getestet]**:
 
 - Server und Symbol laufen zusammen, der zweite Start erkennt den ersten.
-- Das Paket wächst entpackt von 124 auf 163 MB.
+- Das Paket wächst entpackt von etwa 124 auf 155 MB.
 - Über den Projektverweis allein fehlen die Webseiten im Paket. Der Bau muss Server und Symbol in denselben Ordner legen oder die Seiten ausdrücklich mitnehmen.
-- Nicht ausprobiert: Beenden beim Herunterfahren, Verhalten nach Standby, echtes Menü.
+- Mit dem fertigen Programm ausprobiert: Menü, Beenden, die Fenster bei einem Fehler, Beenden bei der Nachricht von Windows zum Herunterfahren **[getestet]**. Echtes Herunterfahren und Standby stehen in den Handtests.
 
 Der Server bekommt dafür einen Einstieg, der sich aufrufen und wieder beenden lässt und meldet, wann er bereit ist. `start.sh`, Docker und die Entwicklung benutzen denselben Einstieg.
 
 ### Nur einmal je Datenordner
 
-Der Server hält eine Datei `runnersdesk.lock` im Datenordner offen, bevor er die Datenbank öffnet **[V]**. In ihr steht der Port.
+Der Server hält eine Datei `runnersdesk.lock` im Datenordner offen, bevor er die Datenbank öffnet. Der Port steht in `runnersdesk.port` daneben, weil die gesperrte Datei auf Linux niemand sonst lesen könnte.
 
-- Kann ein zweiter Start sie nicht öffnen, liest er den Port, öffnet den Browser und beendet sich.
+- Kann ein zweiter Start die Sperrdatei nicht öffnen, liest er den Port, öffnet den Browser und beendet sich.
 - Nach einem Absturz gibt das Betriebssystem die Datei von selbst frei.
 - Das schützt auch bei zwei angemeldeten Windows-Benutzern und beim Start über `start.cmd`. Ein Merkmal von Windows (benannter Mutex) gälte entweder nur für einen Benutzer oder für jeden Datenordner zugleich.
 - Auf dem Server entfällt sie, dort sorgt die Plattform dafür (ADR 0014).
@@ -105,14 +107,14 @@ Ein Programm mit Symbol bekommt beim Abmelden und Herunterfahren nicht das Signa
 
 ### Firewall
 
-Nach der [Beschreibung von Microsoft](https://learn.microsoft.com/en-us/windows/security/operating-system-security/network-security/windows-firewall/rules) legt Windows Sperrregeln an, wenn ein Administrator die Nachfrage ablehnt, und bei Benutzern ohne Administratorrechte in jedem Fall. Danach fragt Windows nicht mehr, und kein Handy kommt durch. Deshalb **[V]**:
+Nach der [Beschreibung von Microsoft](https://learn.microsoft.com/en-us/windows/security/operating-system-security/network-security/windows-firewall/rules) legt Windows Sperrregeln an, wenn ein Administrator die Nachfrage ablehnt, und bei Benutzern ohne Administratorrechte in jedem Fall. Danach fragt Windows nicht mehr, und kein Handy kommt durch. Deshalb:
 
-1. Beim ersten Start prüft das Programm, ob es eine Freigabe gibt, noch bevor es im Netz erreichbar ist.
+1. Bei jedem Start prüft das Programm, ob es eine Freigabe gibt, noch bevor es im Netz erreichbar ist.
 2. Fehlt sie, erklärt ein Fenster in zwei Sätzen, wozu sie dient. „Weiter“ löst die übliche Nachfrage von Windows nach dem Administrator aus.
 3. Danach legt es eine Regel für genau dieses Programm an, nur für Geräte im eigenen Netz.
 4. Lehnt jemand ab oder fehlt das Passwort des Administrators, läuft RunnersDesk nur auf diesem Computer. Die Seite „Zeitnahme“ zeigt das an und bietet die Freigabe noch einmal an.
 
-Ob eine Regel nur für das eigene Netz auch beim Laptop als Hotspot reicht, wird auf dem Surface geprüft **[O]**.
+Ob eine Regel nur für das eigene Netz auch beim Laptop als Hotspot reicht, wird auf dem Surface geprüft (St-06) **[O]**.
 
 ### Installer
 
@@ -192,7 +194,7 @@ Das ZIP enthält dasselbe Programm. Die Daten bleiben im Ordner `data` daneben. 
 
 ## Schritte
 
-1. **Start und Symbol:** gemeinsames Programm, Sperrdatei, Browser öffnen, Menü, Beenden, Meldungen, Firewall. Geht schon mit dem ZIP, ohne Installer.
+1. **Start und Symbol:** gemeinsames Programm, Sperrdatei, Browser öffnen, Menü, Beenden, Meldungen, Firewall. Geht schon mit dem ZIP, ohne Installer. Gebaut am 25.12.2026.
 2. **Installer ausprobieren:** auf dem Surface, erst als Wegwerfversuch, jeweils für alle und nur für einen: neu installieren, über eine ältere Version installieren, auch während RunnersDesk läuft, und deinstallieren. Danach ein ADR.
 3. **Hinweis und Update in der Oberfläche:** sobald die Releases öffentlich sind.
 
@@ -200,7 +202,7 @@ Das ZIP enthält dasselbe Programm. Die Daten bleiben im Ordner `data` daneben. 
 
 **Automatisch:** zweiter Start mit denselben und mit anderen Daten, belegter Port, Sperrdatei nach einem Absturz, Beenden während eine Zeit ankommt, Paketname ungleich Datenordner, Webseiten im Paket vorhanden, Vergleich der Versionen, Hinweis ohne Internet und bei einer Antwort mit Fehler, kein Update auf dem Server, Texte auf Deutsch und Englisch.
 
-**Von Hand** (eigene Liste in `docs/handtests/`, sobald Schritt 1 gebaut ist): Klick auf die Verknüpfung, während RunnersDesk läuft; Herunterfahren mit verbundenen Geräten; Freigabe der Firewall mit und ohne Administratorrechte; Installer über eine ältere Version, für alle und nur für einen, einmal beendet und einmal laufend; Update über die Oberfläche; Deinstallation lässt die Daten stehen.
+**Von Hand:** Schritt 1 in der [Liste „Start und Symbol“](../handtests/start.md). Mit Schritt 2 und 3 kommen dazu: Installer über eine ältere Version, für alle und nur für einen, einmal beendet und einmal laufend; Update über die Oberfläche; Deinstallation lässt die Daten stehen.
 
 ## Fragen
 

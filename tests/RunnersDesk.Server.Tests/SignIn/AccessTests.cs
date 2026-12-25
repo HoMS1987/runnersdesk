@@ -38,6 +38,10 @@ public sealed class AccessTests : IDisposable
         ["POST /api/setup"] = "Everyone",
         ["GET /api/timing/events"] = "KnownBrowser",
         ["GET /api/timing/join-code"] = "KnownBrowser",
+        // Both also ask whether the visitor sits at the laptop.
+        ["POST /api/network-access"] = "KnownBrowser",
+        ["GET /api/quit"] = "SignedIn",
+        ["POST /api/quit"] = "SignedIn",
         ["* /hubs/timing"] = "KnownBrowser",
         ["* /hubs/timing/negotiate"] = "KnownBrowser",
         ["POST /api/timing/join-code"] = "SignedIn ManageDevices",
@@ -323,6 +327,7 @@ public sealed class AccessTests : IDisposable
         using HttpResponseMessage made = await laptop.PostAsync(new Uri("/api/backups", UriKind.Relative), null, Token);
         string name = (await laptop.GetFromJsonAsync<BackupOverview>("/api/backups", Token))!.Backups[0].Name;
         await DamageAsync(where);
+        _factory.StopServer();
         await using ServerFactory restarted = new(_factory.DataDirectory);
         using HttpClient visitor = restarted.CreateClient();
 

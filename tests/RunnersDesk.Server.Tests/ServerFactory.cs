@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using RunnersDesk.Server.Backup;
 using RunnersDesk.Server.Encryption;
+using RunnersDesk.Server.Start;
 using RunnersDesk.Server.Tests.SignIn;
 
 namespace RunnersDesk.Server.Tests;
@@ -21,6 +22,8 @@ public sealed class ServerFactory(
 {
     // Only a directory the factory created itself is deleted; a passed-in one belongs to the test.
     private readonly bool _ownsDataDirectory = dataDirectory is null;
+
+    private bool _keepsData;
 
     /// <summary>The data directory the server under test uses.</summary>
     public string DataDirectory { get; } = dataDirectory ?? Directory.CreateTempSubdirectory("runnersdesk-tests-").FullName;
@@ -74,13 +77,41 @@ public sealed class ServerFactory(
     /// <summary>How long deleting the data directory is retried while the server still holds a file.</summary>
     private static readonly TimeSpan ReleaseTimeout = TimeSpan.FromSeconds(5);
 
+    /// <summary>Ends the server but keeps its data, so that another factory can start on them like after a restart.</summary>
+    public void StopServer()
+    {
+        _keepsData = true;
+        Dispose();
+        _keepsData = false;
+    }
+
     /// <summary>Stops the server and removes the temporary data directory, if the factory created it.</summary>
     protected override void Dispose(bool disposing)
     {
         base.Dispose(disposing);
-        if (disposing && _ownsDataDirectory)
+        if (disposing && _ownsDataDirectory && !_keepsData)
         {
             DeleteDataDirectory();
+        }
+        else if (disposing)
+        {
+            WaitForRelease();
+        }
+    }
+
+    // The host finishes disposing a moment after base.Dispose returns; until then the next server would be refused.
+    private void WaitForRelease()
+    {
+        DateTime deadline = DateTime.UtcNow + ReleaseTimeout;
+        while (DateTime.UtcNow < deadline)
+        {
+            if (DataDirectoryLock.TryTake(DataDirectory) is { } free)
+            {
+                free.Dispose();
+                return;
+            }
+
+            Thread.Sleep(20);
         }
     }
 
