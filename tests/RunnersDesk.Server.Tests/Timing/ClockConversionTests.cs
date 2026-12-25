@@ -283,22 +283,27 @@ public sealed class ClockConversionTests
         b.LastOffsetMs.Should().BeNull();
     }
 
-    // The clock of the laptop is put 40 s ahead during a race, or another laptop with another clock takes over. Two runners 5 s
-    // apart must stay 5 s apart, also right next to the jump, where the best sample can be on the other side of it.
+    // The clock of the laptop is put 40 s ahead during a race, or another laptop with another clock takes over. Two runners 6 s
+    // apart must stay 6 s apart, although the best sample near the second one is already from after the jump.
     [Fact]
     public void Convert_ServerClockJumps_KeepsTheDistances()
     {
         Guid before = Guid.CreateVersion7(), after = Guid.CreateVersion7();
         var events = new[]
         {
-            Sample(DeviceA, BaseA, 1, t3: 10_000, offset: 1000, rtt: 20, receivedAt: 1, server: before),
-            Tap(DeviceA, BaseA, 2, 12_000),
-            Tap(DeviceA, BaseA, 3, 17_000),
-            Sample(DeviceA, BaseA, 4, t3: 20_000, offset: 41_000, rtt: 4, receivedAt: 2, server: after),
-            Tap(DeviceA, BaseA, 5, 22_000),
+            Tap(DeviceA, BaseA, 1, 12_000),
+            // Five samples keep the first tap away from those after the jump.
+            Sample(DeviceA, BaseA, 2, t3: 13_000, offset: 1000, rtt: 20, receivedAt: 1, server: before),
+            Sample(DeviceA, BaseA, 3, t3: 14_000, offset: 1000, rtt: 20, receivedAt: 1, server: before),
+            Sample(DeviceA, BaseA, 4, t3: 15_000, offset: 1000, rtt: 20, receivedAt: 1, server: before),
+            Sample(DeviceA, BaseA, 5, t3: 16_000, offset: 1000, rtt: 20, receivedAt: 1, server: before),
+            Sample(DeviceA, BaseA, 6, t3: 17_000, offset: 1000, rtt: 20, receivedAt: 1, server: before),
+            Tap(DeviceA, BaseA, 7, 18_000),
+            Sample(DeviceA, BaseA, 8, t3: 20_000, offset: 41_000, rtt: 4, receivedAt: 2, server: after),
+            Tap(DeviceA, BaseA, 9, 22_000),
         };
 
-        ClockConversion.Convert(events).Select(t => t.ServerTime).Should().Equal([63_000, 58_000, 53_000], "the last clock counts");
+        ClockConversion.Convert(events).Select(t => t.ServerTime).Should().Equal([63_000, 59_000, 53_000], "the last clock counts");
     }
 
     // A phone that was away when the clock jumped has only seen one side; another phone knows the difference.
@@ -335,6 +340,43 @@ public sealed class ClockConversionTests
         };
 
         ClockConversion.Convert(events).Single().ServerTime.Should().Be(1100 + 10_000 - 3000);
+    }
+
+    // One phone was away before the third start, the other one missed the second.
+    [Fact]
+    public void Convert_PhonesHaveSeenDifferentStarts_JoinsAllTimes()
+    {
+        Guid first = Guid.CreateVersion7(), second = Guid.CreateVersion7(), third = Guid.CreateVersion7();
+        var events = new[]
+        {
+            Sample(DeviceA, BaseA, 1, t3: 1000, offset: 0, server: first),
+            Sample(DeviceA, BaseA, 2, t3: 2000, offset: 10_000, receivedAt: 1, server: second),
+            Sample(DeviceB, BaseB, 1, t3: 1000, offset: 500, server: first),
+            Sample(DeviceB, BaseB, 2, t3: 2000, offset: 7500, receivedAt: 2, server: third),
+            Sample(DeviceC, BaseC, 1, t3: 1000, offset: 90_000, receivedAt: 1, server: second),
+            Tap(DeviceC, BaseC, 2, 1100),
+        };
+
+        ClockConversion.Convert(events).Single().ServerTime.Should().Be(91_100 - 10_000 + 7000);
+    }
+
+    // After a reload without network the time goes by the clock of the phone, but it still has to fit the others.
+    [Fact]
+    public void Convert_ServerClockJumps_ShiftsApproximateTimesToo()
+    {
+        Guid before = Guid.CreateVersion7(), after = Guid.CreateVersion7();
+        var events = new[]
+        {
+            Tap(DeviceB, BaseC, 1, 50, wallTs: 5000),
+            Sample(DeviceB, BaseB, 2, t3: 1000, offset: 0, wallOffset: 300, server: before),
+            Sample(DeviceA, BaseA, 1, t3: 1000, offset: 0, server: before),
+            Sample(DeviceA, BaseA, 2, t3: 2000, offset: 40_000, receivedAt: 1, server: after),
+        };
+
+        var tap = ClockConversion.Convert(events).Single();
+
+        tap.ServerTime.Should().Be(45_300);
+        tap.Precision.Should().Be(Precision.Approximate);
     }
 
     // Two race days: no phone was on all the time, so nothing tells how the clocks differ, and each day keeps its own.
