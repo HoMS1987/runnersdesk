@@ -283,6 +283,34 @@ describe('eventStore when the storage misbehaves', () => {
     spy.mockRestore()
   })
 
+  // What was read does not have it yet, and afterwards nothing says any more that it was on its way.
+  it('keeps a time that gets into the backup while that is being read', async () => {
+    let written = () => {}
+    const backup: EventBackup = {
+      append: vi.fn(async () => {}).mockReturnValueOnce(new Promise<void>((resolve) => (written = resolve))),
+      readAll: vi.fn(async () => {
+        written()
+        await new Promise((resolve) => setTimeout(resolve, 20))
+        return []
+      }),
+    }
+    const connections: IDBDatabase[] = []
+    const original = IDBDatabase.prototype.transaction
+    const spy = vi.spyOn(IDBDatabase.prototype, 'transaction').mockImplementation(function (this: IDBDatabase, ...args) {
+      if (!connections.includes(this)) connections.push(this)
+      return original.apply(this, args)
+    })
+    const name = uniqueName()
+    const store = await openEventStore(name, { backup })
+    const event = await store.record(tap())
+    connections[0].close()
+    await new Promise((resolve) => (indexedDB.deleteDatabase(name).onsuccess = resolve))
+
+    expect((await store.list()).map((e) => e.id)).toEqual([event.id])
+    store.close()
+    spy.mockRestore()
+  })
+
   // The first state could not be written, the one with the new number could.
   it('takes the newest state of an event when the database is made anew', async () => {
     const lines: TimingEventDto[] = []

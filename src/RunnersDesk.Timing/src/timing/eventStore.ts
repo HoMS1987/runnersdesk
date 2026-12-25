@@ -202,7 +202,7 @@ export async function openEventStore(name = 'runnersdesk-timing', options: Event
    *
    * @param unwritten Events that are not in the backup, because it is slow or could not take them.
    */
-  async function reconnect(unwritten: Iterable<StoredEvent>): Promise<IDBPDatabase<TimingDb>> {
+  async function reconnect(unwritten: StoredEvent[]): Promise<IDBPDatabase<TimingDb>> {
     // If that fails, what was read at the start is still better than nothing.
     if (backup) backedUp = [...(await within(answerMs, backup.readAll()).catch(() => backedUp)), ...unwritten]
     const opening = connect(device!.deviceId)
@@ -220,7 +220,7 @@ const DURABLE: IDBTransactionOptions = { durability: 'strict' }
 
 /** Builds the {@link EventStore} operations on top of an open database; `connect` opens it again. */
 function createStore(
-  first: IDBPDatabase<TimingDb>, connect: (unwritten: Iterable<StoredEvent>) => Promise<IDBPDatabase<TimingDb>>, deviceId: string, options: EventStoreOptions,
+  first: IDBPDatabase<TimingDb>, connect: (unwritten: StoredEvent[]) => Promise<IDBPDatabase<TimingDb>>, deviceId: string, options: EventStoreOptions,
 ): EventStore {
   const { backup, onBackupError, answerMs = ANSWER_MS } = options
   let current = first
@@ -230,7 +230,8 @@ function createStore(
 
   async function renew(): Promise<void> {
     current.close()
-    const next = await connect(unwritten.values())
+    // A copy: a write that ends while the second copy is being read would take its event away here, and what was read lacks it.
+    const next = await connect([...unwritten.values()])
     // close() may have run meanwhile.
     if (closed) next.close()
     current = next
