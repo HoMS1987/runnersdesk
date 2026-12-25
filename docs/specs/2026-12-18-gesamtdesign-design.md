@@ -290,7 +290,7 @@ Grundlage: [tech-analyse.md](../tech-analyse.md), Abschnitt 3. Vom Eigentümer b
 - **Offline-Puffer:** IndexedDB auf dem Handy, Nachsenden bei Wiederverbindung, idempotente
   Speicherung am Server **[E]**.
 - **Uhrabgleich:** NTP-artig gegen den Server, Messungen als Ereignisse gespeichert, Neuberechnung
-  möglich **[E]**.
+  möglich **[E]**. Springt die Uhr des Laptops oder übernimmt ein anderer Laptop, bleiben die Abstände der Zeiten richtig ([ADR 0044](../adrs/0044-uhr-des-servers-in-abschnitten.md)).
 - **Zwei-Personen-Verfahren** (Zeiten und Startnummern getrennt) und Prüfliste für Widersprüche
   **[V]**.
 - **Laptop als vollwertige Rückfall-Station** (Tastatur) **[V]**.

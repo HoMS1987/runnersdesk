@@ -64,6 +64,17 @@ describe('measure', () => {
     expect(payload).toEqual({ t0: 1000, t1: 5000, t2: 5010, t3: 1040, w0: 1_700_000_000_000, w3: 1_700_000_000_040 })
   })
 
+  // The server joins its times with it after its clock has jumped, so it has to be stored with the measurement.
+  it('keeps the stretch of the server clock', async () => {
+    const clock = fakeClock()
+    const answer = vi.fn(async (_url: unknown, init?: RequestInit) =>
+      json({ ...(JSON.parse(init!.body as string) as object), t1: 5000, t2: 5010, serverBase: '019b0000-0000-7000-8000-000000000001' }))
+
+    const payload = await measure(answer as unknown as typeof fetch, clock)
+
+    expect(payload.serverBase).toBe('019b0000-0000-7000-8000-000000000001')
+  })
+
   // In the Android app the page is not served by the server, so the call needs the server's address.
   it('puts the server address in front of the path when one is given', async () => {
     const clock = fakeClock()

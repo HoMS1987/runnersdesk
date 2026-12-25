@@ -13,6 +13,8 @@ public sealed class ClockConversionTests
     private static readonly Guid DeviceB = Guid.CreateVersion7();
     private static readonly Guid BaseA = Guid.CreateVersion7();
     private static readonly Guid BaseB = Guid.CreateVersion7();
+    private static readonly Guid DeviceC = Guid.CreateVersion7();
+    private static readonly Guid BaseC = Guid.CreateVersion7();
 
     /// <summary>Builds the clock sample payload JSON as the phone sends it.</summary>
     private static string Json(double t0, double t1, double t2, double t3, double w0, double w3) =>
@@ -42,13 +44,14 @@ public sealed class ClockConversionTests
     /// </summary>
     private static TimingEvent Sample(
         Guid device, Guid timeBase, long seq, double t3, double offset, double rtt = 20, double wallOffset = 0,
-        double receivedAt = 0)
+        double receivedAt = 0, Guid? server = null)
     {
         var t0 = t3 - rtt;
         var t1 = t0 + offset + (rtt / 2);
         var w3 = t1 + (rtt / 2) - wallOffset;
         var w0 = w3 - rtt;
-        return RawSample(device, timeBase, seq, t3, Json(t0, t1, t1, t3, w0, w3), receivedAt, w3);
+        var payload = Json(t0, t1, t1, t3, w0, w3);
+        return RawSample(device, timeBase, seq, t3, server is null ? payload : $"{payload[..^1]},\"serverBase\":\"{server}\"}}", receivedAt, w3);
     }
 
     /// <summary>A Tap event; ReceivedAt defaults to a fixed value because mostly only the conversion is under test.</summary>
@@ -278,5 +281,257 @@ public sealed class ClockConversionTests
         var b = devices.Single(d => d.DeviceId == DeviceB);
         b.TapCount.Should().Be(1);
         b.LastOffsetMs.Should().BeNull();
+    }
+
+    // The clock of the laptop is put 40 s ahead during a race, or another laptop with another clock takes over. Two runners 6 s
+    // apart must stay 6 s apart, although the best sample near the second one is already from after the jump.
+    [Fact]
+    public void Convert_ServerClockJumps_KeepsTheDistances()
+    {
+        Guid before = Guid.CreateVersion7(), after = Guid.CreateVersion7();
+        var events = new[]
+        {
+            Tap(DeviceA, BaseA, 1, 12_000),
+            // Five samples keep the first tap away from those after the jump.
+            Sample(DeviceA, BaseA, 2, t3: 13_000, offset: 1000, rtt: 20, receivedAt: 1, server: before),
+            Sample(DeviceA, BaseA, 3, t3: 14_000, offset: 1000, rtt: 20, receivedAt: 1, server: before),
+            Sample(DeviceA, BaseA, 4, t3: 15_000, offset: 1000, rtt: 20, receivedAt: 1, server: before),
+            Sample(DeviceA, BaseA, 5, t3: 16_000, offset: 1000, rtt: 20, receivedAt: 1, server: before),
+            Sample(DeviceA, BaseA, 6, t3: 17_000, offset: 1000, rtt: 20, receivedAt: 1, server: before),
+            Tap(DeviceA, BaseA, 7, 18_000),
+            Sample(DeviceA, BaseA, 8, t3: 20_000, offset: 41_000, rtt: 4, receivedAt: 2, server: after),
+            Tap(DeviceA, BaseA, 9, 22_000),
+        };
+
+        ClockConversion.Convert(events).Select(t => t.ServerTime).Should().Equal([63_000, 59_000, 53_000], "the last clock counts");
+    }
+
+    // A phone that was away when the clock jumped has only seen one side; another phone knows the difference.
+    [Fact]
+    public void Convert_ServerClockJumps_AnotherPhoneJoinsTheTimes()
+    {
+        Guid before = Guid.CreateVersion7(), after = Guid.CreateVersion7();
+        var events = new[]
+        {
+            Sample(DeviceA, BaseA, 1, t3: 10_000, offset: 1000, rtt: 400, server: before),
+            Sample(DeviceA, BaseA, 2, t3: 20_000, offset: 41_300, rtt: 400, receivedAt: 1, server: after),
+            // The same, measured better.
+            Sample(DeviceB, BaseB, 1, t3: 500, offset: 100, rtt: 4, server: before),
+            Sample(DeviceB, BaseB, 2, t3: 900, offset: 40_100, rtt: 4, receivedAt: 1, server: after),
+            Sample(DeviceC, BaseC, 1, t3: 700, offset: 5000, server: before),
+            Tap(DeviceC, BaseC, 2, 1000),
+        };
+
+        ClockConversion.Convert(events).Single().ServerTime.Should().Be(46_000);
+    }
+
+    // Three starts of the program, and no phone has seen the first and the last.
+    [Fact]
+    public void Convert_ServerStartsTwice_JoinsAllTimes()
+    {
+        Guid first = Guid.CreateVersion7(), second = Guid.CreateVersion7(), third = Guid.CreateVersion7();
+        var events = new[]
+        {
+            Sample(DeviceA, BaseA, 1, t3: 1000, offset: 0, server: first),
+            Sample(DeviceA, BaseA, 2, t3: 2000, offset: 10_000, receivedAt: 1, server: second),
+            Sample(DeviceB, BaseB, 1, t3: 1000, offset: 500, receivedAt: 1, server: second),
+            Sample(DeviceB, BaseB, 2, t3: 2000, offset: -2500, receivedAt: 2, server: third),
+            Tap(DeviceA, BaseA, 3, 1100),
+        };
+
+        ClockConversion.Convert(events).Single().ServerTime.Should().Be(1100 + 10_000 - 3000);
+    }
+
+    // One phone was away before the third start, the other one missed the second.
+    [Fact]
+    public void Convert_PhonesHaveSeenDifferentStarts_JoinsAllTimes()
+    {
+        Guid first = Guid.CreateVersion7(), second = Guid.CreateVersion7(), third = Guid.CreateVersion7();
+        var events = new[]
+        {
+            Sample(DeviceA, BaseA, 1, t3: 1000, offset: 0, server: first),
+            Sample(DeviceA, BaseA, 2, t3: 2000, offset: 10_000, receivedAt: 1, server: second),
+            Sample(DeviceB, BaseB, 1, t3: 1000, offset: 500, server: first),
+            Sample(DeviceB, BaseB, 2, t3: 2000, offset: 7500, receivedAt: 2, server: third),
+            Sample(DeviceC, BaseC, 1, t3: 1000, offset: 90_000, receivedAt: 1, server: second),
+            Tap(DeviceC, BaseC, 2, 1100),
+        };
+
+        ClockConversion.Convert(events).Single().ServerTime.Should().Be(91_100 - 10_000 + 7000);
+    }
+
+    // After a reload without network the time goes by the clock of the phone, but it still has to fit the others.
+    [Fact]
+    public void Convert_ServerClockJumps_ShiftsApproximateTimesToo()
+    {
+        Guid before = Guid.CreateVersion7(), after = Guid.CreateVersion7();
+        var events = new[]
+        {
+            Tap(DeviceB, BaseC, 1, 50, wallTs: 5000),
+            Sample(DeviceB, BaseB, 2, t3: 1000, offset: 0, wallOffset: 300, server: before),
+            Sample(DeviceA, BaseA, 1, t3: 1000, offset: 0, server: before),
+            Sample(DeviceA, BaseA, 2, t3: 2000, offset: 40_000, receivedAt: 1, server: after),
+        };
+
+        var tap = ClockConversion.Convert(events).Single();
+
+        tap.ServerTime.Should().Be(45_300);
+        tap.Precision.Should().Be(Precision.Approximate);
+    }
+
+    // The clocks of phone and laptop drift apart. After three hours without a measurement that is half a second, however good the
+    // Wi-Fi was, so the phone that was there around the jump knows better.
+    [Fact]
+    public void Convert_PhoneAwayForHoursAroundTheJump_LeavesItToTheOneThatWasThere()
+    {
+        Guid before = Guid.CreateVersion7(), after = Guid.CreateVersion7();
+        var events = new[]
+        {
+            Sample(DeviceA, BaseA, 1, t3: 0, offset: 1000, rtt: 4, server: before),
+            Sample(DeviceA, BaseA, 2, t3: 10_800_000, offset: 41_540, rtt: 4, receivedAt: 1, server: after),
+            Sample(DeviceB, BaseB, 1, t3: 990_000, offset: 100, rtt: 20, server: before),
+            Sample(DeviceB, BaseB, 2, t3: 1_010_000, offset: 40_100, rtt: 20, receivedAt: 1, server: after),
+            Sample(DeviceC, BaseC, 1, t3: 700, offset: 5000, server: before),
+            Tap(DeviceC, BaseC, 2, 1000),
+        };
+
+        ClockConversion.Convert(events).Single().ServerTime.Should().Be(46_000);
+    }
+
+    // The same within one phone: the measurement with the shortest round trip can be the one from long before.
+    [Fact]
+    public void Convert_BestMeasurementLongBeforeTheJump_TakesTheOneNextToIt()
+    {
+        Guid before = Guid.CreateVersion7(), after = Guid.CreateVersion7();
+        var events = new[]
+        {
+            Sample(DeviceA, BaseA, 1, t3: 0, offset: 460, rtt: 4, server: before),
+            Sample(DeviceA, BaseA, 2, t3: 10_790_000, offset: 1000, rtt: 20, server: before),
+            Sample(DeviceA, BaseA, 3, t3: 10_810_000, offset: 41_000, rtt: 20, receivedAt: 1, server: after),
+            Sample(DeviceC, BaseC, 1, t3: 700, offset: 5000, server: before),
+            Tap(DeviceC, BaseC, 2, 1000),
+        };
+
+        ClockConversion.Convert(events).Single().ServerTime.Should().Be(46_000);
+    }
+
+    // After the jump as well: the first measurement right after it can be a bad one, and the best one can come hours later.
+    [Fact]
+    public void Convert_SeveralMeasurementsAfterTheJump_TakesTheMostExactOne()
+    {
+        Guid before = Guid.CreateVersion7(), after = Guid.CreateVersion7();
+        var events = new[]
+        {
+            Sample(DeviceA, BaseA, 1, t3: 0, offset: 1000, rtt: 20, server: before),
+            Sample(DeviceA, BaseA, 2, t3: 10_000, offset: 41_300, rtt: 700, receivedAt: 1, server: after),
+            Sample(DeviceA, BaseA, 3, t3: 20_000, offset: 41_000, rtt: 20, receivedAt: 2, server: after),
+            Sample(DeviceA, BaseA, 4, t3: 10_820_000, offset: 41_540, rtt: 4, receivedAt: 3, server: after),
+            Sample(DeviceC, BaseC, 1, t3: 700, offset: 5000, server: before),
+            Tap(DeviceC, BaseC, 2, 1000),
+        };
+
+        ClockConversion.Convert(events).Single().ServerTime.Should().Be(46_000);
+    }
+
+    // The spare laptop took over for two hours, then the first one came back, still running.
+    [Fact]
+    public void Convert_BackToTheFirstLaptop_MeasuresAtBothChanges()
+    {
+        Guid laptop = Guid.CreateVersion7(), spare = Guid.CreateVersion7();
+        var events = new[]
+        {
+            Sample(DeviceA, BaseA, 1, t3: 0, offset: 1000, receivedAt: 1, server: laptop),
+            Sample(DeviceA, BaseA, 2, t3: 10_000, offset: 61_000, receivedAt: 2, server: spare),
+            Tap(DeviceA, BaseA, 3, 11_000),
+            Sample(DeviceA, BaseA, 4, t3: 7_200_000, offset: 61_000, receivedAt: 3, server: spare),
+            Sample(DeviceA, BaseA, 5, t3: 7_210_000, offset: 1360, receivedAt: 4, server: laptop),
+            Sample(DeviceA, BaseA, 6, t3: 7_220_000, offset: 1360, rtt: 2, receivedAt: 5, server: laptop),
+        };
+
+        // The spare laptop has lost 360 ms on the first one in between. The second change was measured better, so it counts.
+        ClockConversion.Convert(events).Single().ServerTime.Should().Be(12_360);
+    }
+
+    // ReceivedAt comes from the clock that was wrong, so it cannot tell which stretch is the newest one.
+    [Fact]
+    public void Convert_ClockWasAheadForAWhile_GoesByTheStretchThatRunsNow()
+    {
+        Guid first = Guid.CreateVersion7(), ahead = Guid.CreateVersion7(), now = Guid.CreateVersion7();
+        var events = new[]
+        {
+            Sample(DeviceA, BaseA, 1, t3: 1000, offset: 0, receivedAt: 1000, server: first),
+            Sample(DeviceA, BaseA, 2, t3: 2000, offset: 3_600_000, receivedAt: 3_602_000, server: ahead),
+            Sample(DeviceB, BaseB, 1, t3: 1000, offset: 0, receivedAt: 1000, server: first),
+            Sample(DeviceB, BaseB, 2, t3: 3000, offset: 50, receivedAt: 3050, server: now),
+            Tap(DeviceA, BaseA, 3, 1500),
+        };
+
+        ClockConversion.Convert(events, now).Single().ServerTime.Should().Be(1550);
+    }
+
+    // An older version does not tell the stretch, so nothing says on which side of the jump it has measured.
+    [Fact]
+    public void Convert_ServerClockJumps_TimesOfAnOlderVersionAreNotCalledExact()
+    {
+        Guid before = Guid.CreateVersion7(), after = Guid.CreateVersion7();
+        var events = new[]
+        {
+            Sample(DeviceA, BaseA, 1, t3: 1000, offset: 0, server: before),
+            Tap(DeviceA, BaseA, 2, 1100),
+            Sample(DeviceA, BaseA, 3, t3: 2000, offset: 40_000, receivedAt: 1, server: after),
+            Sample(DeviceB, BaseB, 1, t3: 1000, offset: 0),
+            Tap(DeviceB, BaseB, 2, 1000),
+        };
+
+        ClockConversion.Convert(events).Select(t => (t.DeviceId, t.Precision)).Should().BeEquivalentTo(
+            [(DeviceA, Precision.Exact), (DeviceB, Precision.Approximate)]);
+    }
+
+    // After a normal restart the clock fits, so there is nothing to warn about.
+    [Fact]
+    public void Convert_ServerStartsAgain_TimesOfAnOlderVersionStayExact()
+    {
+        Guid before = Guid.CreateVersion7(), after = Guid.CreateVersion7();
+        var events = new[]
+        {
+            Sample(DeviceA, BaseA, 1, t3: 1000, offset: 0, server: before),
+            Sample(DeviceA, BaseA, 2, t3: 2000, offset: 12, receivedAt: 1, server: after),
+            Sample(DeviceB, BaseB, 1, t3: 1000, offset: 0),
+            Tap(DeviceB, BaseB, 2, 1000),
+        };
+
+        ClockConversion.Convert(events).Single().Precision.Should().Be(Precision.Exact);
+    }
+
+    // A number that is not finite would break the answer with the whole list, and the measurement stays stored for ever.
+    [Fact]
+    public void Convert_HugeShift_KeepsEveryNumberFinite()
+    {
+        Guid before = Guid.CreateVersion7(), after = Guid.CreateVersion7();
+        var events = new[]
+        {
+            RawSample(DeviceA, BaseA, 1, 0, $$"""{"t0":0,"t1":-8e307,"t2":-8e307,"t3":0,"w0":0,"w3":0,"serverBase":"{{before}}"}"""),
+            RawSample(DeviceA, BaseA, 2, 1, $$"""{"t0":0,"t1":8e307,"t2":8e307,"t3":0,"w0":0,"w3":0,"serverBase":"{{after}}"}""", receivedAt: 1),
+            RawSample(DeviceC, BaseC, 1, 0, $$"""{"t0":0,"t1":8e307,"t2":8e307,"t3":0,"w0":0,"w3":0,"serverBase":"{{before}}"}"""),
+            Tap(DeviceC, BaseC, 2, 5),
+        };
+
+        ClockConversion.Devices(events).Should().OnlyContain(d => double.IsFinite(d.LastOffsetMs ?? 0) && double.IsFinite(d.LastRttMs ?? 0));
+        ClockConversion.Convert(events).Should().OnlyContain(t => double.IsFinite(t.ServerTime ?? 0));
+    }
+
+    // Two race days: no phone was on all the time, so nothing tells how the clocks differ, and each day keeps its own.
+    [Fact]
+    public void Convert_StretchesNoPhoneHasSeenBothOf_StayAsTheyAre()
+    {
+        var events = new[]
+        {
+            Sample(DeviceA, BaseA, 1, t3: 1000, offset: 0, server: Guid.CreateVersion7()),
+            Tap(DeviceA, BaseA, 2, 1100),
+            Sample(DeviceA, BaseB, 3, t3: 1000, offset: 90_000, receivedAt: 1, server: Guid.CreateVersion7()),
+            Tap(DeviceA, BaseB, 4, 1100),
+        };
+
+        ClockConversion.Convert(events).Select(t => t.ServerTime).Should().Equal(91_100, 1100);
     }
 }

@@ -14,24 +14,43 @@ public static class ClockConversion
     /// <summary>How many samples on each side of a tap are considered (Spec 6.5).</summary>
     private const int SamplesPerSide = 5;
 
+    /// <summary>How fast two clocks move apart at most, per ms: 100 millionths. An assumption with some reserve, not measured on
+    /// phones.</summary>
+    private const double Drift = 0.0001;
+
+    /// <summary>From this shift on in ms, a measurement of an unknown stretch no longer counts as exact. Less than anybody notices
+    /// when timing by hand.</summary>
+    private const double UnknownStretchToleranceMs = 100;
+
     /// <summary>One usable clock sample with its derived values.</summary>
     /// <param name="Event">The stored ClockSample event (its MonoTs is t3, its WallTs is w3).</param>
     /// <param name="OffsetMs">Server time minus phone monotonic time.</param>
     /// <param name="RttMs">Network round trip without the server's processing time.</param>
     /// <param name="WallOffsetMs">Server time minus phone wall-clock time.</param>
-    private sealed record Sample(TimingEvent Event, double OffsetMs, double RttMs, double WallOffsetMs);
+    /// <param name="ServerBase">Stretch of the server clock it was measured with; null from a version that did not know any.</param>
+    /// <param name="IsDoubtful">Whether the server clock has jumped and nobody knows on which side this was measured.</param>
+    private sealed record Sample(
+        TimingEvent Event, double OffsetMs, double RttMs, double WallOffsetMs, Guid? ServerBase, bool IsDoubtful = false);
+
+    /// <summary>What the samples of one phone tell about two stretches of the server clock.</summary>
+    /// <param name="Earlier">The stretch the phone saw first.</param>
+    /// <param name="Later">The stretch after it.</param>
+    /// <param name="ShiftMs">What a time of the earlier one needs to become a time of the later one.</param>
+    /// <param name="ErrorMs">Largest error of that, from the round trips and the time between the two measurements.</param>
+    private sealed record Link(Guid Earlier, Guid Later, double ShiftMs, double ErrorMs);
 
     /// <summary>Builds the tap list, newest first, with server time and precision per tap.</summary>
     /// <param name="events">All stored events of all devices.</param>
+    /// <param name="current">The stretch the server clock is in now; all times that can be joined with it are told in it.</param>
     /// <returns>
     /// One view per Tap event, newest first. Across devices the converted server time orders the list (the arrival
     /// time stands in for a tap without one); within a device <c>Seq</c> decides (Spec 6.1). Never ordered by the
     /// phone-made id, whose timestamp comes from a clock that can be wrong.
     /// </returns>
-    public static IReadOnlyList<TapView> Convert(IReadOnlyList<TimingEvent> events)
+    public static IReadOnlyList<TapView> Convert(IReadOnlyList<TimingEvent> events, Guid? current = null)
     {
         ArgumentNullException.ThrowIfNull(events);
-        var samplesByDevice = ParseSamples(events).ToLookup(s => s.Event.DeviceId);
+        var samplesByDevice = ParseSamples(events, current).ToLookup(s => s.Event.DeviceId);
         return events
             .Where(e => e.Type == TimingEventType.Tap)
             .Select(tap => ToView(tap, samplesByDevice[tap.DeviceId].ToList()))
@@ -43,11 +62,12 @@ public static class ClockConversion
 
     /// <summary>Lists every device that sent at least one event, with its tap count and latest clock sample.</summary>
     /// <param name="events">All stored events of all devices.</param>
+    /// <param name="current">As for <see cref="Convert"/>.</param>
     /// <returns>One view per device, ordered by the device id as a string.</returns>
-    public static IReadOnlyList<DeviceView> Devices(IReadOnlyList<TimingEvent> events)
+    public static IReadOnlyList<DeviceView> Devices(IReadOnlyList<TimingEvent> events, Guid? current = null)
     {
         ArgumentNullException.ThrowIfNull(events);
-        var samplesByDevice = ParseSamples(events).ToLookup(s => s.Event.DeviceId);
+        var samplesByDevice = ParseSamples(events, current).ToLookup(s => s.Event.DeviceId);
         return events
             .Select(e => e.DeviceId).Distinct()
             .OrderBy(d => d.ToString(), StringComparer.Ordinal)
@@ -81,11 +101,12 @@ public static class ClockConversion
         if (sameBase.Count > 0)
         {
             // Spec 6.5: offset = server time minus phone monotonic time, valid within one time base.
-            var exact = tap.MonoTs + PickBestNear(sameBase, tap.MonoTs).OffsetMs;
+            var best = PickBestNear(sameBase, tap.MonoTs);
+            var exact = tap.MonoTs + best.OffsetMs;
             // WHY: adding a huge tap time to a huge offset can overflow; treat that as "no usable sample".
             if (double.IsFinite(exact))
             {
-                return (exact, Precision.Exact);
+                return (exact, best.IsDoubtful ? Precision.Approximate : Precision.Exact);
             }
         }
 
@@ -125,11 +146,111 @@ public static class ClockConversion
             .First();
     }
 
-    /// <summary>All ClockSample events that hold a usable payload; unusable ones are dropped silently.</summary>
-    private static IEnumerable<Sample> ParseSamples(IReadOnlyList<TimingEvent> events) =>
-        events.Where(e => e.Type == TimingEventType.ClockSample)
-            // OfType removes the nulls that TryParse returns for malformed samples.
-            .Select(TryParse).OfType<Sample>();
+    /// <summary>All ClockSample events that hold a usable payload; unusable ones are dropped silently. Samples of different
+    /// stretches of the server clock are brought to the same one where that is possible.</summary>
+    private static List<Sample> ParseSamples(IReadOnlyList<TimingEvent> events, Guid? current)
+    {
+        // OfType removes the nulls that TryParse returns for malformed samples.
+        var samples = events.Where(e => e.Type == TimingEventType.ClockSample).Select(TryParse).OfType<Sample>().ToList();
+        var shifts = ShiftsBetweenStretches(samples, current);
+        var hasJumped = shifts.Values.Any(s => Math.Abs(s) > UnknownStretchToleranceMs);
+        return shifts.Count == 0 ? samples : samples.ConvertAll(s =>
+            s.ServerBase is not { } stretch ? s with { IsDoubtful = hasJumped }
+            : shifts.TryGetValue(stretch, out var shift) ? Shift(s, shift) : s);
+    }
+
+    /// <summary>Moves a sample to another stretch; one with values so large that this overflows stays, see <see cref="TryParse"/>.</summary>
+    private static Sample Shift(Sample sample, double shift)
+    {
+        double offset = sample.OffsetMs + shift, wallOffset = sample.WallOffsetMs + shift;
+        return double.IsFinite(offset) && double.IsFinite(wallOffset) ? sample with { OffsetMs = offset, WallOffsetMs = wallOffset } : sample;
+    }
+
+    /// <summary>What the times of each stretch of the server clock need to fit the last one they are linked to (ADR 0044).</summary>
+    /// <remarks>
+    /// The clock of a phone runs on while the one of the server jumps, or while another laptop takes over. So a phone that has
+    /// measured before and after knows the difference. Stretches without such a phone, for example those of two race days, stay
+    /// as they are. The last stretch counts because a clock is mostly changed to put it right. Only the running server knows for
+    /// sure which one that is: the arrival times come from the clock that has jumped.
+    /// </remarks>
+    /// <returns>The shift in ms per stretch; those that need none may be missing.</returns>
+    private static Dictionary<Guid, double> ShiftsBetweenStretches(List<Sample> samples, Guid? current)
+    {
+        var links = samples.Where(s => s.ServerBase is not null).GroupBy(s => (s.Event.DeviceId, s.Event.TimeBase))
+            .SelectMany(LinksOfPhone).ToList();
+        var shifts = new Dictionary<Guid, double>();
+        if (links.Count == 0)
+        {
+            return shifts;
+        }
+
+        var lastSeen = samples.Where(s => s.ServerBase is not null).GroupBy(s => s.ServerBase!.Value)
+            .ToDictionary(g => g.Key, g => g.Max(s => s.Event.ReceivedAt));
+        // First the current stretch, then those nothing follows, the one heard of last before the others. So each group begins with
+        // its last one.
+        foreach (var last in lastSeen.Keys.OrderBy(b => b != current).ThenBy(b => links.Any(l => l.Earlier == b)).ThenByDescending(b => lastSeen[b]).ThenBy(b => b))
+        {
+            // Always goes on with the most exact way, so that a phone with bad Wi-Fi does not decide if there is a better one.
+            var open = new PriorityQueue<(Guid Stretch, double ShiftMs), double>([((last, 0), 0)]);
+            while (open.TryDequeue(out var next, out var error))
+            {
+                if (!shifts.TryAdd(next.Stretch, next.ShiftMs))
+                {
+                    continue;
+                }
+
+                foreach (var link in links)
+                {
+                    if (link.Later == next.Stretch)
+                    {
+                        open.Enqueue((link.Earlier, next.ShiftMs + link.ShiftMs), error + link.ErrorMs);
+                    }
+                    else if (link.Earlier == next.Stretch)
+                    {
+                        open.Enqueue((link.Later, next.ShiftMs - link.ShiftMs), error + link.ErrorMs);
+                    }
+                }
+            }
+        }
+
+        return shifts;
+    }
+
+    /// <summary>The links between the stretches of the server clock that one phone has seen without its own clock stopping.</summary>
+    private static IEnumerable<Link> LinksOfPhone(IEnumerable<Sample> sameBase)
+    {
+        // Not grouped by stretch: when a spare laptop hands back to the first one, that stretch goes on, and there are two changes.
+        var runs = new List<List<Sample>>();
+        foreach (var sample in sameBase.OrderBy(s => s.Event.MonoTs).ThenBy(s => s.Event.Seq))
+        {
+            if (runs is [.., var current] && current[0].ServerBase == sample.ServerBase)
+            {
+                current.Add(sample);
+            }
+            else
+            {
+                runs.Add([sample]);
+            }
+        }
+
+        for (var i = 1; i < runs.Count; i++)
+        {
+            var link = runs[i - 1].TakeLast(SamplesPerSide)
+                .SelectMany(_ => runs[i].Take(SamplesPerSide), ToLink)
+                .Where(l => double.IsFinite(l.ShiftMs)).MinBy(l => l.ErrorMs);
+            if (link is not null)
+            {
+                yield return link;
+            }
+        }
+    }
+
+    /// <summary>What two measurements of one phone tell about the change between them.</summary>
+    /// <remarks>Between the two the phone relies on its own clock, which does not run exactly like the one of the server. A good
+    /// measurement from hours before is therefore worse than a fair one from right before.</remarks>
+    private static Link ToLink(Sample before, Sample after) => new(
+        before.ServerBase!.Value, after.ServerBase!.Value, after.OffsetMs - before.OffsetMs,
+        Math.Abs(before.RttMs) + Math.Abs(after.RttMs) + ((after.Event.MonoTs - before.Event.MonoTs) * Drift));
 
     /// <summary>
     /// Derives offset, round trip and wall-clock offset from the sample payload (formulas of Spec 6.5).
@@ -168,7 +289,7 @@ public static class ClockConversion
             // would make JSON serialisation of the whole list fail and the append-only store keeps the event
             // forever, so such a sample counts as malformed.
             return double.IsFinite(offset) && double.IsFinite(rtt) && double.IsFinite(wallOffset)
-                ? new Sample(e, offset, rtt, wallOffset)
+                ? new Sample(e, offset, rtt, wallOffset, StretchOf(root))
                 : null;
         }
         catch (JsonException)
@@ -177,6 +298,10 @@ public static class ClockConversion
             return null;
         }
     }
+
+    /// <summary>Reads the stretch of the server clock; null if the phone or the server did not know any yet.</summary>
+    private static Guid? StretchOf(JsonElement root) =>
+        root.TryGetProperty("serverBase", out var p) && p.ValueKind == JsonValueKind.String && p.TryGetGuid(out var stretch) ? stretch : null;
 
     /// <summary>Reads a finite number from a JSON property; false if it is missing, not a number or not finite.</summary>
     private static bool TryGet(JsonElement root, string name, out double value)

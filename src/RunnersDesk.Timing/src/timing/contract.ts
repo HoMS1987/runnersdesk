@@ -52,6 +52,11 @@ export interface ClockSamplePayload {
   w0: number
   /** Phone `Date.now()` at t3. */
   w3: number
+  /**
+   * Stretch of the server clock that t1 and t2 belong to; changes when that clock jumps or the server starts again. Measurements
+   * on both sides of a change let the server join its times (ADR 0044).
+   */
+  serverBase?: string
 }
 
 /**

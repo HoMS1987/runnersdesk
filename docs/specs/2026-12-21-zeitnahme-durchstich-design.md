@@ -210,6 +210,7 @@ Ein Ereignis ist unveränderlich. Felder (Teilmenge von tech-analyse 3.5) **[V]*
   3. Gibt es noch gar keine Messung des Geräts, zeigt der Laptop „Uhr nicht abgeglichen“. Die Zeit wird berechnet,
      sobald eine Messung eintrifft.
   Die Umrechnung ist eine reine Funktion über die gespeicherten Ereignisse, also jederzeit neu berechenbar.
+- **Uhr des Laptops**, ergänzt am 25.12.2026: Der Server zählt seine Zeit gleichmäßig weiter und nennt in jeder Antwort den Abschnitt (`serverBase`), zu dem sie gehört. Nach einem Sprung der Uhr oder einem Neustart beginnt ein neuer Abschnitt; die Umrechnung verbindet die Abschnitte über Handys, die auf beiden Seiten gemessen haben ([ADR 0044](../adrs/0044-uhr-des-servers-in-abschnitten.md)).
 - **Drift** zwischen zwei Messungen wird im Durchstich nicht ausgeglichen. Lineare Interpolation (tech-analyse 3.4)
   kommt, sobald Messdaten zeigen, wie groß sie ist.
 - **Bekanntes Risiko:** `performance.now()` kann im Ruhezustand des Geräts stehen bleiben **[ungeprüft]**. Die neue

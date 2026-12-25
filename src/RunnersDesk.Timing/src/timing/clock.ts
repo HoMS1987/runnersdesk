@@ -140,7 +140,7 @@ export async function measure(
           signal: controller.signal,
         })
         if (!response.ok) throw new Error(`The server answered with HTTP ${response.status}.`)
-        const body = (await response.json()) as { t0?: unknown; t1?: unknown; t2?: unknown } | null
+        const body = (await response.json()) as { t0?: unknown; t1?: unknown; t2?: unknown; serverBase?: unknown } | null
         // Take t3/w3 straight after the body is read: later work must not count as network time.
         const t3 = clock.mono()
         const w3 = clock.wall()
@@ -152,7 +152,10 @@ export async function measure(
         if (Math.abs(w3 - w0 - (t3 - t0)) > JUMP_THRESHOLD_MS) {
           throw new Error('The clocks moved apart during the request.')
         }
-        return { t0, t1: body.t1, t2: body.t2, t3, w0, w3 }
+        const payload: ClockSamplePayload = { t0, t1: body.t1, t2: body.t2, t3, w0, w3 }
+        // A server of an earlier version sends none; the measurement is good all the same.
+        if (typeof body.serverBase === 'string') payload.serverBase = body.serverBase
+        return payload
       })(),
       aborted,
     ])
