@@ -30,6 +30,12 @@ const clock = {
   hourCycle: 'h23',
 } as const
 
+/** Day and time of something that can be from another day. */
+const dayAndTime = { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' } as const
+
+/** Time of day without seconds, where the day is known. */
+const timeOfDay = { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' } as const
+
 /** Difference between two clocks in seconds, always with a sign. */
 const offset = { minimumFractionDigits: 2, maximumFractionDigits: 2, signDisplay: 'always' } as const
 
@@ -40,7 +46,7 @@ export const i18n = createI18n({
   fallbackLocale: 'en',
   // The type makes the build fail when English misses a text; the test compares both directions.
   messages: { de, en } satisfies Record<Language, typeof de>,
-  datetimeFormats: { de: { clock }, en: { clock } },
+  datetimeFormats: { de: { clock, dayAndTime, timeOfDay }, en: { clock, dayAndTime, timeOfDay } },
   numberFormats: { de: { offset }, en: { offset } },
 })
 

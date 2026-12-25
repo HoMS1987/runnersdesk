@@ -7,6 +7,7 @@
     "disconnected": "No connection",
     "noAccess": "No access, please scan the QR code on the laptop",
     "open": "{count} waiting",
+    "kept": "{count} time is waiting for another laptop | {count} times are waiting for another laptop",
     "rejected": "{count} time refused by the server | {count} times refused by the server",
     "clock": "Clock: {offset} s (round trip {roundTrip} ms)",
     "clockUnsynced": "Clock not synchronised",
@@ -65,10 +66,17 @@
     "button": "Time",
     "failed": "{count} time not saved yet: {times}. The device keeps trying. Please do not close the page, and write the time down. | {count} times not saved yet: {times}. The device keeps trying. Please do not close the page, and write the times down."
   },
+  "held": {
+    "text": "{count} time on this device ({from}) was for another laptop or club and may not have arrived there. Does it belong to this race? | {count} times on this device ({from} to {to}) were for another laptop or club and may not have arrived there. Do they belong to this race?",
+    "send": "Yes, send here",
+    "keep": "No, do not send",
+    "afterwards": "With “No” they stay on the device and are sent as soon as it connects to the other laptop again. New times always go here."
+  },
   "eventStatus": {
     "saved": "saved",
     "confirmed": "sent",
-    "rejected": "refused"
+    "rejected": "refused",
+    "held": "waiting for another laptop"
   },
   "localAccess": {
     "askTitle": "One permission is missing:",

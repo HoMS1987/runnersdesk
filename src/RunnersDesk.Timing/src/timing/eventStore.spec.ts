@@ -1,11 +1,13 @@
 import { describe, expect, it, vi } from 'vitest'
 import { openEventStore } from './eventStore'
-import { parseBackupLines, toBackupLine, type EventBackup } from './eventBackup'
+import { parseBackupLines, toBackupLine, type BackedUpEvent, type EventBackup } from './eventBackup'
 import type { TimingEventDto } from './contract'
 
 /** Each test opens its own database, so tests never see each other's data. */
 let counter = 0
 const uniqueName = () => `test-${Date.now()}-${counter++}`
+
+const ids = (events: { id: string }[]) => events.map((e) => e.id)
 
 const tap = () => ({ type: 'Tap' as const, timeBase: '00000000-0000-7000-8000-000000000001', monoTs: 1, wallTs: 2, payload: null })
 
@@ -130,6 +132,160 @@ describe('eventStore', () => {
     store.close()
   })
 
+  // The phone is lent to another club with times that have not been sent: they wait until somebody decides, new ones go on.
+  it('holds times for another server, sends new ones, and lets them go when it is back', async () => {
+    const name = uniqueName()
+    let store = await openEventStore(name)
+    const [first, sample] = [await store.record(tap()), await store.record({ ...tap(), type: 'ClockSample' })]
+    await store.noteServer({ id: 'laptop', restore: 'r1' })
+    const second = await store.record(tap())
+
+    // Nobody knows yet where the phone is, so only what is made from now on may go out.
+    await store.leaveServer()
+    const early = await store.record(tap())
+    expect(ids(await store.pending(10))).toEqual([early.id])
+    expect((await store.held()).taps).toEqual([])
+    expect((await store.counts()).saved).toBe(4)
+
+    await store.noteServer({ id: 'other', restore: 'x1' })
+    const late = await store.record(tap())
+    // Remembered across a restart of the page.
+    store.close()
+    store = await openEventStore(name)
+    expect(ids(await store.pending(10))).toEqual([early.id, late.id])
+    expect(ids((await store.held()).taps)).toEqual([first.id, second.id])
+    expect((await store.counts()).saved).toBe(2)
+
+    await store.leaveServer()
+    await store.noteServer({ id: 'laptop', restore: 'r1' })
+    expect(ids(await store.pending(10))).toEqual([first.id, sample.id, second.id])
+    expect(ids((await store.held()).taps)).toEqual([early.id, late.id])
+    store.close()
+  })
+
+  it('sends the held times here once somebody decided so, with their clock measurements', async () => {
+    const store = await openEventStore(uniqueName())
+    const events = [await store.record(tap()), await store.record({ ...tap(), type: 'ClockSample' })]
+    await store.noteServer({ id: 'laptop', restore: 'r1' })
+    await store.noteServer({ id: 'other', restore: 'x1' })
+    expect(await store.pending(10)).toEqual([])
+
+    await store.takeOverHeld((await store.held()).ask!.day)
+    expect(ids(await store.pending(10))).toEqual(ids(events))
+    expect(await store.held()).toEqual({ taps: [], ask: null })
+    store.close()
+  })
+
+  // Old times of one race and new ones of this race, made before the phone had joined: one answer cannot be right for both.
+  it('asks for each day on its own, the newest first', async () => {
+    const store = await openEventStore(uniqueName())
+    const at = (day: number, hour: number) => ({ ...tap(), wallTs: new Date(2026, 5, day, hour).getTime() })
+    const [old, first, second] = [await store.record(at(7, 23)), await store.record(at(14, 0)), await store.record(at(14, 23))]
+    await store.noteServer({ id: 'laptop', restore: 'r1' })
+    await store.noteServer({ id: 'other', restore: 'x1' })
+
+    let { ask } = await store.held()
+    expect(ids(ask!.taps)).toEqual([first.id, second.id])
+    await store.takeOverHeld(ask!.day)
+    expect(ids(await store.pending(10))).toEqual([first.id, second.id])
+    ;({ ask } = await store.held())
+    expect(ids(ask!.taps)).toEqual([old.id])
+    await store.keepHeld(ask!.day)
+    expect(await store.held()).toMatchObject({ ask: null, taps: [{ id: old.id }] })
+    expect(ids(await store.pending(10))).toEqual([first.id, second.id])
+    store.close()
+  })
+
+  // A run past midnight: without the measurements of the evening before, the times would be less exact.
+  it('takes the clock measurements of the day before along when the times need them', async () => {
+    const store = await openEventStore(uniqueName())
+    const at = (day: number, hour: number) => ({ ...tap(), timeBase: `base ${day > 6 ? 'night' : 'old'}`, wallTs: new Date(2026, 5, day, hour).getTime() })
+    const unrelated = await store.record({ ...at(6, 12), type: 'ClockSample' })
+    const [sample, late] = [await store.record({ ...at(7, 23), type: 'ClockSample' }), await store.record(at(8, 0))]
+    await store.noteServer({ id: 'laptop', restore: 'r1' })
+    await store.noteServer({ id: 'other', restore: 'x1' })
+    await store.takeOverHeld((await store.held()).ask!.day)
+    expect(ids(await store.pending(10))).toEqual([sample.id, late.id])
+    expect(ids(await store.pending(10))).not.toContain(unrelated.id)
+    store.close()
+  })
+
+  // The storage is full: what is for the other club must not go to this one because that could not be written down.
+  it('holds times back even if it cannot store that the phone has left the server', async () => {
+    const store = await openEventStore(uniqueName())
+    const waiting = await store.record(tap())
+    await store.noteServer({ id: 'laptop', restore: 'r1' })
+    await store.noteServer({ id: 'third', restore: 'y1' })
+    await store.keepHeld((await store.held()).ask!.day)
+    const here = await store.record(tap())
+    const original = IDBDatabase.prototype.transaction
+    const spy = vi.spyOn(IDBDatabase.prototype, 'transaction').mockImplementation(function (this: IDBDatabase, stores, ...rest) {
+      if (stores === 'device' && rest[0] === 'readwrite') throw new Error('full')
+      return original.call(this, stores, ...rest)
+    })
+    await expect(store.leaveServer()).rejects.toThrow('full')
+    spy.mockRestore()
+
+    const early = await store.record(tap())
+    expect(ids(await store.pending(10))).toEqual([early.id])
+    await store.noteServer({ id: 'other', restore: 'x1' })
+    expect(ids(await store.pending(10))).toEqual([early.id])
+    // Asked again, also about what was to stay on the phone before.
+    expect(ids((await store.held()).ask!.taps)).toEqual([waiting.id, here.id])
+    store.close()
+  })
+
+  // Asked once for each time the phone joins; scanning again is the way to change one's mind.
+  it('remembers that held times stay on the phone until it joins again', async () => {
+    const name = uniqueName()
+    let store = await openEventStore(name)
+    const e = await store.record(tap())
+    await store.noteServer({ id: 'laptop', restore: 'r1' })
+    await store.noteServer({ id: 'other', restore: 'x1' })
+    await store.keepHeld((await store.held()).ask!.day)
+    store.close()
+    store = await openEventStore(name)
+    await store.noteServer({ id: 'other', restore: 'x1' })
+    expect(await store.held()).toMatchObject({ ask: null, taps: [{ id: e.id }] })
+
+    await store.leaveServer()
+    await store.noteServer({ id: 'other', restore: 'x1' })
+    expect(ids((await store.held()).ask!.taps)).toEqual([e.id])
+    store.close()
+  })
+
+  // The other club restored a backup: only what it had confirmed is missing there.
+  it('sends nothing of another club again after a restored backup', async () => {
+    const store = await openEventStore(uniqueName())
+    const first = await store.record(tap())
+    await store.noteServer({ id: 'laptop', restore: 'r1' })
+    await store.markConfirmed([first.id])
+    await store.noteServer({ id: 'other', restore: 'x1' })
+    const second = await store.record(tap())
+    await store.markConfirmed([second.id])
+
+    expect(await store.noteServer({ id: 'other', restore: 'x2' })).toBe(1)
+    expect(ids(await store.pending(10))).toEqual([second.id])
+    store.close()
+  })
+
+  // The number is taken at this server; at the other one the held times still have theirs.
+  it('leaves the numbers of held times alone', async () => {
+    const store = await openEventStore(uniqueName())
+    const here = await store.record(tap())
+    await store.noteServer({ id: 'laptop', restore: 'r1' })
+    await store.leaveServer()
+    // Later than the one that gets a new number, so it would move along.
+    const waiting = await store.record(tap())
+    await store.noteServer({ id: 'other', restore: 'x1' })
+    await store.leaveServer()
+    await store.noteServer({ id: 'laptop', restore: 'r1' })
+    await store.renumber([here.id], 9)
+    expect((await store.held()).taps.map((e) => [e.id, e.seq])).toEqual([[waiting.id, 2]])
+    expect((await store.pending(10)).map((e) => [e.id, e.seq])).toEqual([[here.id, 9]])
+    store.close()
+  })
+
   // Spec 6.2: rejected is final, a late confirmation must not revive the event.
   it('keeps a rejected event rejected when it is confirmed', async () => {
     const store = await openEventStore(uniqueName())
@@ -152,7 +308,7 @@ describe('eventStore', () => {
 })
 
 /** Backup that keeps its lines in memory instead of a file, in the same line format as the file. */
-function memoryBackup(initial: TimingEventDto[] = []): EventBackup & { events: TimingEventDto[] } {
+function memoryBackup(initial: BackedUpEvent[] = []): EventBackup & { events: BackedUpEvent[] } {
   const events = [...initial]
   return {
     events,
@@ -415,6 +571,33 @@ describe('eventStore with a backup (Android app)', () => {
       [a.id, 1, 'saved'],
     ])
     expect((await restored.record(tap())).seq).toBe(3)
+    restored.close()
+  })
+
+  // Without it, all times of the first club would go to the second one after the storage of the app was lost.
+  it('knows from the backup which server an event was for', async () => {
+    const old = memoryBackup()
+    const first = await openEventStore(uniqueName(), { backup: old })
+    const [a, b] = [await first.record(tap()), await first.record(tap())]
+    await first.noteServer({ id: 'laptop', restore: 'r1' })
+    const c = await first.record(tap())
+    await first.noteServer({ id: 'other', restore: 'x1' })
+    await vi.waitFor(async () => expect(await old.readAll()).toHaveLength(5))
+    const before = [...old.events]
+    // What somebody decided is known afterwards as well.
+    await first.takeOverHeld((await first.held()).ask!.day)
+    // In any order: ids of the same millisecond sort by chance, and reading the copy back sorts by seq.
+    await vi.waitFor(() => expect(old.events).toHaveLength(8))
+    expect(new Map(old.events.slice(5).map((e) => [e.id, e.server]))).toEqual(new Map([a, b, c].map((e) => [e.id, 'other'])))
+    first.close()
+
+    const restored = await openEventStore(uniqueName(), { backup: memoryBackup(before) })
+    await restored.noteServer({ id: 'other', restore: 'x1' })
+    expect(await restored.pending(10)).toEqual([])
+    expect(ids((await restored.held()).taps)).toEqual([a.id, b.id, c.id])
+    await restored.leaveServer()
+    await restored.noteServer({ id: 'laptop', restore: 'r1' })
+    expect(ids(await restored.pending(10))).toEqual([a.id, b.id, c.id])
     restored.close()
   })
 

@@ -15,7 +15,7 @@ import JoinForm from './JoinForm.vue'
 import { createAccess, readJoinCode, type Access, type AccessState } from './timing/access'
 import { buildAppLink, isAppMissing, listenForAppLinks, loadKey, loadOrder, readAppLink, removeOrder, saveKey, saveOrder, type JoinOrder } from './timing/appLink'
 import { createClockSampler, createTimeBase, monoNow, type ClockOffset, type ClockSampler, type TimeBase } from './timing/clock'
-import { openEventStore, type EventStatus, type EventStore, type NewEvent } from './timing/eventStore'
+import { openEventStore, type EventStatus, type EventStore, type HeldTaps, type NewEvent } from './timing/eventStore'
 import { newUuid } from './timing/ids'
 import { createNativeEventBackup, type EventBackup, type EventBackupPlugin } from './timing/eventBackup'
 import { createTapFeedback, type TapFeedback } from './timing/feedback'
@@ -70,12 +70,15 @@ interface Row {
   seq: number
   /** Phone wall time in Unix ms. */
   wallTs: number
-  /** The stored status, never guessed. */
-  status: EventStatus
+  /** The stored status, never guessed; `held` waits for another laptop or club. */
+  status: EventStatus | 'held'
 }
 
 /** The dialog behind "ⓘ". It only lies above the page; everything below keeps running. */
 const about = useTemplateRef('about')
+
+/** Taps that are for another laptop or club, and which of them to ask about; null without any. */
+const held = ref<HeldTaps | null>(null)
 
 const rows = ref<Row[]>([])
 /** Taps (not clock samples) that wait for the server; the number in the header. */
@@ -402,7 +405,45 @@ function joinInBrowser(code: string): void {
   usedCode.value = code
   // The app may have been installed since.
   appMissing.value = false
+  void leaveServer()
   access?.join(code)
+}
+
+/**
+ * To be called before the phone joins or changes the address: that can be at another club, and what waits for the one before
+ * must not go there without a question.
+ */
+async function leaveServer(): Promise<void> {
+  try {
+    await store?.leaveServer()
+  } catch (error) {
+    // Joining matters more: without it nothing goes out at all.
+    log.add('storage.failed', describeError(error))
+  }
+}
+
+/** After an answer, how long a tap does not count as one for the next question; nobody reads faster than that. */
+const HELD_PAUSE_MS = 1000
+
+/** When the last question was answered, on the monotonic clock. */
+let heldAnsweredAt = -Infinity
+
+/** Does what the helper decided about the times for another laptop or club. */
+async function decideHeld(send: boolean): Promise<void> {
+  const day = held.value?.ask?.day
+  if (!store || day === undefined) return
+  // The question about another day comes at once and has its buttons in the same place, so a double tap would answer both.
+  if (monoNow() - heldAnsweredAt < HELD_PAUSE_MS) return
+  heldAnsweredAt = monoNow()
+  try {
+    await (send ? store.takeOverHeld(day) : store.keepHeld(day))
+    log.add(send ? 'upload.takenOver' : 'upload.kept')
+  } catch (error) {
+    // The question stays on the page, so the helper can answer it again.
+    log.add('storage.failed', describeError(error))
+  }
+  await refresh()
+  sender?.trigger()
 }
 
 /** Joins with what the helper typed; in the app that can also be just another address. */
@@ -413,6 +454,9 @@ function joinByHand(server: string | null, code: string): void {
 
 /** The code that waits for the laptop (Android app only). */
 let order: JoinOrder | null = nativeApp ? loadOrder() : null
+
+/** True from a change of the server until the store knows about it; the link can come before the database is open. */
+let moved = false
 
 /** Keeps the code until the server has answered: the phone may be in another Wi-Fi yet, and the app may be closed. */
 function setOrder(next: JoinOrder | null): void {
@@ -450,6 +494,7 @@ function useServer(server: string, next: JoinOrder | null): void {
   }
   serverBase.value = server
   editingAddress.value = false
+  moved = true
   startNetwork()
   void refresh()
 }
@@ -459,14 +504,17 @@ async function refresh(): Promise<void> {
   if (disposed || !store) return
   const generation = ++refreshGeneration
   try {
-    const events = await store.list()
+    const [events, waiting] = await Promise.all([store.list(), store.held()])
     // Disposed, or a newer refresh has started meanwhile and will deliver fresher data.
     if (disposed || generation !== refreshGeneration) return
     // Only taps are listed and counted; clock samples are internal events the runner does not need to see.
     const taps = events.filter((e) => e.type === 'Tap')
-    rows.value = taps.map((e) => ({ id: e.id, seq: e.seq, wallTs: e.wallTs, status: e.status }))
+    const heldIds = new Set(waiting.taps.map((e) => e.id))
+    rows.value = taps.map((e) => ({ id: e.id, seq: e.seq, wallTs: e.wallTs, status: heldIds.has(e.id) ? 'held' : e.status }))
     listLoaded.value = true
-    openTaps.value = taps.filter((e) => e.status === 'saved').length
+    if (heldIds.size > 0 && !held.value) log.add('upload.held', `${heldIds.size} times are for another server`)
+    held.value = heldIds.size > 0 ? waiting : null
+    openTaps.value = rows.value.filter((r) => r.status === 'saved').length
     rejectedTaps.value = taps.filter((e) => e.status === 'rejected').length
     connected.value = currentConnection()
     clockOffset.value = sampler?.last ?? null
@@ -575,6 +623,9 @@ function startNetwork(): void {
   localAccess.useServer(serverBase.value || null)
   if (!store || serverBase.value === null) return
   const baseUrl = serverBase.value
+  // Before anything reads from the store, so that nothing goes out in between.
+  if (moved || order) void leaveServer()
+  moved = false
   // Another server: its connection and clock are news again.
   loggedConnection = null
   loggedOffset = null
@@ -587,14 +638,18 @@ function startNetwork(): void {
   const { fetch } = access
   sender = createSender({ store, baseUrl, fetch, onChange: onNetworkChange, onBatch: noteBatch })
   sampler = createClockSampler({ store, timeBase, sender, baseUrl, fetch, onChange: onNetworkChange })
-  // The log goes last: only while the server answers and no time is waiting.
-  const maySend = async () => currentConnection() === true && (await store!.counts()).saved === 0
+  // The log goes last: only while the server answers and no time is waiting. Clock measurements do not count: one is made every
+  // few seconds, and whether it is just on its way when the log asks would be luck.
+  const maySend = async () => currentConnection() === true && !(await store!.pending(Infinity)).some((e) => e.type === 'Tap')
   logSender = createLogSender({ log, deviceId, maySend, baseUrl, fetch })
   // Events left 'saved' by an earlier session or tapped before the address was known go out now, even if
   // nothing is tapped and the clock endpoint fails.
   sender.trigger()
   if (!nativeApp) return joinFromAddress()
-  if (order?.server === baseUrl) access.join(order.code, order.sameDeviceAs)
+  const { join } = access
+  const waiting = order
+  // By then the helper may have chosen another server.
+  if (waiting?.server === baseUrl) join(waiting.code, waiting.sameDeviceAs)
 }
 
 /** The network came back: send what is open and measure the clock again (the sampler checks the time base itself). */
@@ -731,6 +786,7 @@ onUnmounted(() => {
       </div>
       <p v-if="deviceName" class="device">{{ deviceName }}</p>
       <p class="connection">{{ connectionLine }} · {{ t('header.open', { count: waitingTaps }) }}</p>
+      <p v-if="held && !held.ask" class="kept">{{ t('header.kept', held.taps.length) }}</p>
       <p v-if="rejectedTaps > 0" role="alert">{{ t('header.rejected', rejectedTaps) }}</p>
       <!-- Android app only: the time is saved, but its second copy outside the WebView is missing. -->
       <p v-if="backupProblem" role="alert">{{ t(`backup.${backupProblem}`) }}</p>
@@ -762,6 +818,16 @@ onUnmounted(() => {
       {{ t('tap.failed', { times: unsaved.map((e) => d(e.wallTs, 'clock')).join(', ') }, unsaved.length) }}
     </p>
 
+    <!-- Below the button as well. New times go out meanwhile, so nobody has to answer in the middle of a race. -->
+    <aside v-if="held?.ask" class="hint held" role="status">
+      <p>
+        {{ t('held.text', { from: d(held.ask.taps[0].wallTs, 'dayAndTime'), to: d(held.ask.taps.at(-1)!.wallTs, 'timeOfDay') }, held.ask.taps.length) }}
+      </p>
+      <button type="button" class="send-held" @click="decideHeld(true)">{{ t('held.send') }}</button>
+      <button type="button" class="keep-held" @click="decideHeld(false)">{{ t('held.keep') }}</button>
+      <p class="afterwards">{{ t('held.afterwards') }}</p>
+    </aside>
+
     <!-- Below the button, so that a phone losing its access in the middle of a race does not move the button. -->
     <JoinForm
       v-if="accessRefused && !editingAddress"
@@ -773,8 +839,9 @@ onUnmounted(() => {
 
     <!-- Browser on Android only: the QR code always opens the browser first. -->
     <aside v-if="appLink" class="hint">
-      <!-- Android soon stops a page in the background, so its times should be on their way before the helper leaves it. -->
-      <p v-if="waitingTaps > 0">{{ t('openApp.waiting') }}</p>
+      <!-- Android soon stops a page in the background, so its times should be on their way before the helper leaves it. The app
+           has a storage of its own and knows nothing of them. -->
+      <p v-if="waitingTaps > 0 || held?.ask">{{ t('openApp.waiting') }}</p>
       <template v-else>
         <p>{{ t('openApp.text') }}</p>
         <a class="open-app" :href="appLink">{{ t('openApp.button') }}</a>
@@ -900,6 +967,15 @@ header p {
 
 .hint p {
   margin: 0 0 0.5rem;
+}
+
+/* Room between two buttons, also when they wrap. */
+.held button {
+  margin: 0 0.5rem 0.5rem 0;
+}
+
+.held .afterwards {
+  margin: 0;
 }
 
 .hint button {
