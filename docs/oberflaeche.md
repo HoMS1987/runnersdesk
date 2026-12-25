@@ -48,7 +48,7 @@ Stand: 24.12.2026. Anforderungen an Aufbau und Verhalten der Verwaltungsoberflä
   - Ist das Logo auf dunklem Grund schlecht zu erkennen, bekommt es eine helle Fläche.
   - „RunnersDesk“ bleibt im Fenstertitel und im Dialog „Über RunnersDesk“.
   - Auf Listen und der Live-Anzeige steht das Vereinslogo groß und das Icon von RunnersDesk klein am Rand.
-- Oben rechts stehen nur Schloss, Menü ☰ und „?“ **[E]**, 24.12.2026. Das Schloss sperrt sofort. Im Menü stehen die angemeldete Person mit ihren Aufgaben, Einstellungen (Zahnrad), „Über RunnersDesk“ und Abmelden ([Entwurf zur Anmeldung](specs/2026-12-24-anmeldung-design.md)).
+- Als Knöpfe stehen oben rechts nur Schloss, Menü ☰ und „?“ **[E]**, 24.12.2026. Das Schloss sperrt sofort. Im Menü stehen die angemeldete Person mit ihren Aufgaben, Einstellungen (Zahnrad), „Über RunnersDesk“ und Abmelden ([Entwurf zur Anmeldung](specs/2026-12-24-anmeldung-design.md)).
 - Gesperrt zeigt die Seite oben eine Leiste „Gesperrt. Zeiten laufen weiter, Namen sind ausgeblendet.“ mit dem Knopf „Entsperren“. Übersicht und Zeitnahme bleiben, Einstellungen und alles zum Ändern verschwinden **[E]**, 24.12.2026.
 - Zwischen hell und dunkel wechselt ein Eintrag mit Sonne oder Mond im Menü **[E]**, 24.12.2026. Er zeigt, wohin er wechselt. Ohne eigene Wahl gilt die Einstellung des Geräts ([ADR 0021](adrs/0021-helles-und-dunkles-design.md)).
 - Die Navigation zeigt nur Seiten, die es schon gibt **[E]**, 24.12.2026. Bis es Veranstaltungen gibt, sind das Übersicht und Zeitnahme ([ADR 0042](adrs/0042-rahmen-der-verwaltung.md)).

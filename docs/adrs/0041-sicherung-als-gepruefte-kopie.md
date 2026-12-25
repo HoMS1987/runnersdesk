@@ -27,7 +27,7 @@ Vom Eigentümer am 24.12.2026 entschieden sind Zeitpunkt, Aufbewahrung, USB-Stic
 - Mit einer solchen Sicherung lässt sich nicht von SQLite zu PostgreSQL umziehen. Dafür kommt später ein Archiv, das von der Datenbank unabhängig ist.
 - Alles, was die Datenbank im laufenden Betrieb benutzt, muss durch `DatabaseGate`. Für Anfragen unter `/api` geschieht das von selbst; ein neuer Hintergrunddienst muss es selbst tun.
 - Spielt der Betreiber eine PostgreSQL-Sicherung ein, muss er die zweite Kennung mit einem SQL-Befehl ändern (README). Sonst senden die Handys nichts noch einmal.
-- Bis es eine Anmeldung gibt, kann jeder im Netzwerk Sicherungen herunterladen und einspielen, wie die übrigen Funktionen des Laptops ([ADR 0040](0040-zugang-der-handys-per-qr-code.md)). Die Anmeldung muss vor dem ersten Release da sein.
+- Seit dem 25.12.2026 braucht man zum Herunterladen und Einspielen die Vereinsverwaltung ([ADR 0043](0043-anmeldung-mit-cookies-und-rechten.md)). Ausgenommen ist das Einspielen in ein leeres Programm und, direkt am Laptop, bei beschädigter Datenbank. Bis dahin konnte das jeder im Netzwerk.
 - Wer gelöscht wurde, steht bis zu 30 Tage in älteren Sicherungen und unbegrenzt in Kopien auf Sticks ([ADR 0019](0019-einfaches-loeschkonzept.md)).
 - [ADR 0019](0019-einfaches-loeschkonzept.md) sieht vor, Kopien auf Handys nach der Übertragung zu löschen. Zeitnahme-Ereignisse müssen dort bis zum Abschluss der Veranstaltung bleiben, sonst können die Handys sie nicht noch einmal senden.
 

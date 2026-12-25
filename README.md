@@ -13,7 +13,7 @@ runnersdesk.com is in [`website/`](website/).
 
 ## Development
 
-Requirements: .NET SDK 11 with the .NET 10 runtime, Node.js 24 or later. Visual Studio 2026 needs the
+Requirements: .NET SDK 10.0.100 or later with the .NET 10 runtime, Node.js 24 or later. Visual Studio 2026 needs the
 workload "ASP.NET and web development".
 
 | Path | Content |

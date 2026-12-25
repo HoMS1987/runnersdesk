@@ -6,7 +6,7 @@
 # RunnersDesk – Software für Laufveranstaltungen: Anforderungen
 
 Entwurf zur Abstimmung mit interessierten Vereinen
-Stand: 24.12.2026
+Stand: 25.12.2026
 
 ## Auf einen Blick
 
@@ -34,7 +34,7 @@ Vereine beteiligt sind, sollen sich damit auswerten lassen.
 
 Dieses Dokument beschreibt, was die Software können soll. Es ist ein Entwurf: Ziel ist, gemeinsam
 herauszufinden, was im Vereinsalltag wirklich gebraucht wird, was fehlt und was überflüssig ist.
-Neben technischen Grundlagen gibt es bisher einen ersten Prototyp für die Zeitnahme mit Handys. Die übrigen
+Bisher gibt es einen ersten Prototyp für die Zeitnahme mit Handys, dazu die Sicherung der Daten und die Anmeldung. Die übrigen
 Funktionen werden erst programmiert, wenn die Anforderungen abgestimmt sind.
 
 ## Wie dieses Dokument zu lesen ist

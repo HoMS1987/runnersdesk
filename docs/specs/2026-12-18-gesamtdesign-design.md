@@ -125,7 +125,7 @@ Details und Quellen: [tech-analyse.md](../tech-analyse.md), Abschnitt 1 und 2.
 ```
 ┌──────────────────────── Hauptanwendung (ein Prozess) ────────────────────────┐
 │ ASP.NET Core (.NET 10, self-contained, ohne AOT)                              │
-│  ├─ REST-API (Verwaltung)          ├─ SignalR-Hub (Zeitnahme, Live-Anzeige)   │
+│  ├─ REST-API (Verwaltung)          ├─ SignalR-Hub (nur Neuigkeiten)           │
 │  ├─ Domänenkern (Wertung, AK)      ├─ PDF-Erzeugung (PDFsharp/MigraDoc)       │
 │  ├─ Verschlüsselung Personendaten  ├─ Sicherung/Wiederherstellung             │
 │  └─ EF Core ── SQLite (lokal) | PostgreSQL (Server)                           │
@@ -142,8 +142,7 @@ Details und Quellen: [tech-analyse.md](../tech-analyse.md), Abschnitt 1 und 2.
   Backend, die Oberfläche bleibt einfach **[V]**. Eigene Bausteine mit eigenem CSS, die schwierigen auf Grundlage von Reka UI ([ADR 0042](../adrs/0042-rahmen-der-verwaltung.md)) **[E]**, 24.12.2026.
 - **Zeitnahme-App:** eigene, minimale Web-App mit kleinem Ladevolumen, getrennt vom
   Verwaltungs-Frontend **[V]**. Gemeinsame TypeScript-Typen erlaubt.
-- **Echtzeit:** SignalR für Zeitnahme, Uhrabgleich und Live-Anzeigen **[V]**; Fallback per
-  HTTP-Batch-Upload, wenn die Verbindung abreißt.
+- **Echtzeit:** Zeiten und Uhrabgleich laufen nur über HTTP. SignalR meldet offenen Seiten, dass es etwas Neues gibt, auch für Live-Anzeigen ([ADR 0029](../adrs/0029-zeiten-per-http-signalr-fuer-neuigkeiten.md)).
 - **Mandanten:** Jeder Verein ist ein eigener Bereich, auch lokal **[V]**. Ein Server kann
   mehrere Vereine getrennt verwalten. Alle Tabellen mit Vereinsbezug tragen eine Vereins-ID,
   durchgesetzt über einen globalen Abfragefilter in EF Core **[V]**. Was dafür noch fehlt, steht in 6.2.1.
@@ -484,7 +483,7 @@ Quellen: [tech-analyse.md](../tech-analyse.md), Abschnitt 3.3.
 - **Hosting für Vereine:** Vertrag zur Auftragsverarbeitung nötig (Art. 28 DSGVO). Präsentationen und
   Tests nutzen erfundene Daten **[E]**.
 - Kopien auf Handys und ausgeliehenen Laptops löscht die Software nach bestätigter Übertragung
-  **[V]**.
+  **[V]**. Zeiten bleiben auf den Handys bis zum Abschluss der Veranstaltung, damit sie nach dem Einspielen einer Sicherung noch einmal gesendet werden können ([ADR 0041](../adrs/0041-sicherung-als-gepruefte-kopie.md)).
 - Die Cup-Datei enthält den Jahrgang, damit Personen sicher zugeordnet werden **[V]**.
 - Bestenlisten (Stufe 2): Wie Namen über die Frist hinaus stehen bleiben dürfen, ist offen **[O]**.
 - Cup (Stufe 2): Vereine geben Daten bewusst für den Cup frei; diese werden mit einem Cup-Schlüssel
@@ -646,7 +645,7 @@ Wie im Projekt workoutcalendar **[E]**:
 
 6. Name der Anwendung: entschieden am 19.12.2026, **RunnersDesk** **[E]**
    ([namensideen.md](../namensideen.md)).
-7. Lizenz (kurz vor Veröffentlichung).
+7. Lizenz: entschieden am 21.12.2026, AGPL-3.0-or-later für den Code und CC BY-SA 4.0 für Texte **[E]** ([ADR 0033](../adrs/0033-lizenz-agpl-und-cc-by-sa.md)).
 
 ### Zu prüfen
 
