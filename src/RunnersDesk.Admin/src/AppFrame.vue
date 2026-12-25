@@ -9,8 +9,10 @@ import { provideBackups, useWhen } from './backups'
 import BrandMark from './BrandMark.vue'
 import { mergeByNumber } from './devices'
 import { markRuns, runMark } from './mark'
+import PasswordDialog from './PasswordDialog.vue'
 import { useSession } from './session'
 import SignInForm from './SignInForm.vue'
+import TaskHelp from './TaskHelp.vue'
 import { useTheme } from './theme'
 import { provideTiming, type HubLike } from './timing'
 
@@ -98,6 +100,13 @@ const closeMenu = () => menu.value?.hidePopover()
 function openAbout(): void {
   closeMenu()
   about.value?.open()
+}
+
+const password = useTemplateRef('password')
+/** Like {@link openAbout}. */
+function openPassword(): void {
+  closeMenu()
+  void password.value?.open()
 }
 
 /** What went wrong with locking or signing out. */
@@ -194,6 +203,7 @@ watch(
   <div v-if="route.meta.page" id="help" popover role="dialog" aria-labelledby="help-title">
     <h2 id="help-title">{{ t(`pages.${route.meta.page}.title`) }}</h2>
     <p>{{ t(`pages.${route.meta.page}.help`) }}</p>
+    <TaskHelp v-if="route.meta.page === 'users'" />
     <p v-if="status" class="muted">{{ t('status.version', { version: status.version }) }}</p>
     <button type="button" popovertarget="help" popovertargetaction="hide">{{ t('frame.close') }}</button>
   </div>
@@ -205,6 +215,7 @@ watch(
       <span class="muted">{{ session.tasks.map((task) => (te(`tasks.${task}`) ? t(`tasks.${task}`) : task)).join(', ') }}</span>
     </div>
     <RouterLink v-if="can('ManageBackups')" to="/settings" @click="closeMenu"><AppIcon name="settings" :size="20" />{{ t('frame.settings') }}</RouterLink>
+    <button v-if="!locked" type="button" aria-haspopup="dialog" @click="openPassword"><AppIcon name="key" :size="20" />{{ t('password.change') }}</button>
     <button type="button" @click="toggle">
       <!-- Shows where the button leads, not where we are. -->
       <AppIcon :name="theme === 'dark' ? 'sun' : 'moon'" :size="20" />{{ t(theme === 'dark' ? 'frame.toLight' : 'frame.toDark') }}
@@ -218,6 +229,7 @@ watch(
     <SignInForm :key="unlockForm" :action="t('frame.unlock')"><button type="button" @click="unlockDialog?.close()">{{ t('frame.cancel') }}</button></SignInForm>
   </dialog>
 
+  <PasswordDialog v-if="!locked" ref="password" />
   <AboutDialog ref="about" />
 </template>
 
@@ -374,6 +386,8 @@ main:focus {
   inset: 60px 1rem auto auto;
   box-sizing: border-box;
   width: min(380px, calc(100vw - 2rem));
+  /* Scrolls inside, because it stays where it is when the page scrolls. */
+  max-height: calc(100dvh - 60px - 1rem);
   margin: 0;
   padding: 1.25rem;
   border: 1px solid var(--line);

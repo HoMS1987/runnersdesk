@@ -15,23 +15,34 @@ internal sealed class Session(string clubName, User user, DataKey dataKey)
     /// <summary>The club.</summary>
     public Guid ClubId { get; } = user.ClubId;
 
+    /// <summary>The person.</summary>
+    public Guid UserId { get; } = user.Id;
+
     /// <summary>Name of the club.</summary>
     public string ClubName { get; } = clubName;
 
     /// <summary>Name of the person.</summary>
-    public string UserName { get; } = user.Name;
+    public string UserName { get; private set; } = user.Name;
 
     /// <summary>Names of the tasks of the person.</summary>
-    public IReadOnlyList<string> Tasks { get; } = [.. user.Tasks];
+    public IReadOnlyList<string> Tasks { get; private set; } = [.. user.Tasks];
 
     /// <summary>What the person may do.</summary>
-    public IReadOnlySet<Right> Rights { get; } = ClubTasks.RightsOf(user.Tasks);
+    public IReadOnlySet<Right> Rights { get; private set; } = ClubTasks.RightsOf(user.Tasks);
 
     /// <summary>Opens the personal data of the club.</summary>
     public DataKey DataKey { get; } = dataKey;
 
     /// <summary>When the browser sent something last.</summary>
     public DateTimeOffset SeenAt { get; set; }
+
+    /// <summary>Takes over a new name and new tasks.</summary>
+    /// <param name="changed">The same person.</param>
+    public void Update(User changed)
+    {
+        ArgumentNullException.ThrowIfNull(changed);
+        (UserName, Tasks, Rights) = (changed.Name, [.. changed.Tasks], ClubTasks.RightsOf(changed.Tasks));
+    }
 }
 
 /// <summary>Everybody who is signed in. Only in memory, so the data keys are gone when the program ends (ADR 0009).</summary>
@@ -107,6 +118,40 @@ internal sealed class Sessions : IDisposable
         if (!string.IsNullOrEmpty(key))
         {
             Remove(Hash(key));
+        }
+    }
+
+    /// <summary>Whether a session has not ended and its person may still do something. For requests that had to wait.</summary>
+    /// <param name="session">The session the request came with.</param>
+    /// <param name="right">The right it needs.</param>
+    public bool StillHas(Session session, Right right)
+    {
+        ArgumentNullException.ThrowIfNull(session);
+        return session.Rights.Contains(right) && _sessions.Values.Contains(session);
+    }
+
+    /// <summary>Ends all sessions of a person.</summary>
+    /// <param name="userId">The person.</param>
+    /// <param name="keep">The key of a session that stays, if any.</param>
+    public void EndUser(Guid userId, string? keep = null)
+    {
+        var kept = Hash(keep ?? "");
+        foreach (var (hash, session) in _sessions)
+        {
+            if (session.UserId == userId && hash != kept)
+            {
+                Remove(hash);
+            }
+        }
+    }
+
+    /// <summary>Gives the sessions of a person the new name and tasks.</summary>
+    /// <param name="user">The person.</param>
+    public void Update(User user)
+    {
+        foreach (var session in _sessions.Values.Where(s => s.UserId == user.Id))
+        {
+            session.Update(user);
         }
     }
 

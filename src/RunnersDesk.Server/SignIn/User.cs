@@ -74,4 +74,8 @@ public sealed class KnownBrowser : IClubOwned
 
     /// <summary>Last sign-in on this browser in Unix milliseconds.</summary>
     public long SignedInAt { get; set; }
+
+    /// <summary>Everybody who has signed in here. The browser is forgotten when the last of them is removed: a tablet several people
+    /// use has to go on taking times, but a private one must not stay known.</summary>
+    public required List<Guid> UserIds { get; set; }
 }

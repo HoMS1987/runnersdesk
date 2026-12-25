@@ -79,6 +79,7 @@ internal static class SignInEndpoints
         builder.Services.AddSingleton<KeyEnvelopes>();
         builder.Services.AddSingleton(typeof(PasswordCost), PasswordCost.Default);
         builder.Services.AddScoped<Accounts>();
+        builder.Services.AddScoped<ClubUsers>();
         builder.Services.AddScoped<Visitor>();
     }
 
@@ -110,7 +111,7 @@ internal static class SignInEndpoints
             }
 
             SignInLog.SetUp(logger);
-            await StartAsync(http, accounts, sessions, first.Club, first.User, first.Key).ConfigureAwait(false);
+            await StartAsync(http, accounts, sessions, first.Club, first.User, first.Key, first.EnvelopeId).ConfigureAwait(false);
             await NotifyAsync(hub, logger).ConfigureAwait(false);
             return Results.NoContent();
         }).AllowEveryone();
@@ -119,19 +120,18 @@ internal static class SignInEndpoints
             SignInRequest request, HttpContext http, Accounts accounts, Sessions sessions, IHubContext<TimingHub> hub,
             ILogger<Sessions> logger, CancellationToken ct) =>
         {
-            // The length keeps the calculation short; no password that long can exist.
-            if (string.IsNullOrEmpty(request.Password) || request.Password.Length > PasswordRules.MaximumLength * 2)
+            if (!PasswordRules.CanExist(request.Password))
             {
                 return Results.Unauthorized();
             }
 
-            if (await accounts.SignInAsync(request.User, request.Password, ct).ConfigureAwait(false) is not { } found)
+            if (await accounts.SignInAsync(request.User, request.Password!, ct).ConfigureAwait(false) is not { } found
+                || !await StartAsync(http, accounts, sessions, found.Club, found.User, found.Key, found.EnvelopeId).ConfigureAwait(false))
             {
                 SignInLog.Refused(logger, http.Connection.RemoteIpAddress);
                 return Results.Unauthorized();
             }
 
-            await StartAsync(http, accounts, sessions, found.Club, found.User, found.Key).ConfigureAwait(false);
             await NotifyAsync(hub, logger).ConfigureAwait(false);
             return Results.NoContent();
         }).AllowEveryone();
@@ -146,12 +146,13 @@ internal static class SignInEndpoints
 
         // Signing out: the browser is unknown afterwards.
         app.MapDelete("/api/known-browser", async (
-            HttpContext http, Accounts accounts, Sessions sessions, IHubContext<TimingHub> hub, ILogger<Sessions> logger, CancellationToken ct) =>
+            HttpContext http, Accounts accounts, Sessions sessions, IHubContext<TimingHub> hub, ILogger<Sessions> logger) =>
         {
             End(http, sessions);
             if (http.Request.Cookies[SignInCookies.KnownBrowser] is { Length: > 0 } key)
             {
-                await accounts.ForgetBrowserAsync(key, ct).ConfigureAwait(false);
+                // Not cancelled: closing the page right after signing out must not leave the browser known.
+                await accounts.ForgetBrowserAsync(key, CancellationToken.None).ConfigureAwait(false);
             }
 
             SignInCookies.Delete(http, SignInCookies.KnownBrowser);
@@ -183,7 +184,11 @@ internal static class SignInEndpoints
                 return await accounts.IsRecoveryKeyAsync(session, key, ct).ConfigureAwait(false) ? Results.NoContent() : Results.Conflict();
             }
 
-            await accounts.SaveRecoveryKeyAsync(session, key, ct).ConfigureAwait(false);
+            if (!await accounts.SaveRecoveryKeyAsync(sessions, session, key, ct).ConfigureAwait(false))
+            {
+                return Results.StatusCode(StatusCodes.Status403Forbidden);
+            }
+
             sessions.ForgetRecoveryKey(session.ClubId);
             SignInLog.RecoveryKeySaved(logger);
             return Results.NoContent();
@@ -247,22 +252,42 @@ internal static class SignInEndpoints
     }
 
     /// <summary>Signs a person in on this browser. Not cancelled halfway, because the session must not outlive its answer.</summary>
-    private static async Task StartAsync(HttpContext http, Accounts accounts, Sessions sessions, Club club, User user, DataKey key)
+    /// <param name="http">The request to answer.</param>
+    /// <param name="accounts">Remembers the browser.</param>
+    /// <param name="sessions">Gets the new session.</param>
+    /// <param name="club">The club.</param>
+    /// <param name="user">The person.</param>
+    /// <param name="key">The open data key; wiped if the session cannot start.</param>
+    /// <param name="envelopeId">The envelope the password of the person has opened.</param>
+    /// <returns>False if the password was replaced or the person removed in the meantime.</returns>
+    public static async Task<bool> StartAsync(
+        HttpContext http, Accounts accounts, Sessions sessions, Club club, User user, DataKey key, Guid envelopeId)
     {
-        string browser;
+        var started = false;
+        await Accounts.ChangeLock.WaitAsync(CancellationToken.None).ConfigureAwait(false);
         try
         {
-            browser = await accounts.RememberBrowserAsync(http.Request.Cookies[SignInCookies.KnownBrowser], CancellationToken.None).ConfigureAwait(false);
-        }
-        catch
-        {
-            key.Dispose();
-            throw;
-        }
+            if (!await accounts.RefreshAsync(user, envelopeId, CancellationToken.None).ConfigureAwait(false))
+            {
+                return false;
+            }
 
-        sessions.End(http.Request.Cookies[SignInCookies.Session]);
-        SignInCookies.Set(http, SignInCookies.KnownBrowser, browser, Accounts.KnownBrowserLifetime);
-        SignInCookies.Set(http, SignInCookies.Session, sessions.Start(club.Name, user, key).Key);
+            var browser = await accounts.RememberBrowserAsync(http.Request.Cookies[SignInCookies.KnownBrowser], user.Id, CancellationToken.None)
+                .ConfigureAwait(false);
+            sessions.End(http.Request.Cookies[SignInCookies.Session]);
+            SignInCookies.Set(http, SignInCookies.KnownBrowser, browser, Accounts.KnownBrowserLifetime);
+            SignInCookies.Set(http, SignInCookies.Session, sessions.Start(club.Name, user, key).Key);
+            started = true;
+            return true;
+        }
+        finally
+        {
+            Accounts.ChangeLock.Release();
+            if (!started)
+            {
+                key.Dispose();
+            }
+        }
     }
 
     private static void End(HttpContext http, Sessions sessions)

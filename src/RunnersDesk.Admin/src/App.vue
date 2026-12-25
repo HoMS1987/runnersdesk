@@ -22,10 +22,11 @@ const { t } = useI18n()
 const route = useRoute()
 const { session, failed, notice } = provideSession()
 
-/** The page before the interface; null for the interface itself. */
+/** The page before the interface; null for the interface itself and for pages that need no sign-in. */
 const entry = computed(() => {
   if (session.value?.state === 'NewClub') return 'setup'
   if (session.value?.state === 'Damaged') return 'damaged'
+  if (route.meta.entry) return null
   if (session.value?.state === 'SignedOut') return 'signIn'
   return session.value?.needsRecoveryKey ? 'recovery' : null
 })
@@ -46,6 +47,7 @@ watch(
   </EntryCard>
   <SetupPage v-else-if="entry === 'setup'" />
   <DamagedPage v-else-if="entry === 'damaged'" />
+  <RouterView v-else-if="route.meta.entry" />
   <SignInPage v-else-if="entry === 'signIn'" />
   <RecoveryKeyPage v-else-if="entry === 'recovery'" />
   <AppFrame v-else :connect="connect" />

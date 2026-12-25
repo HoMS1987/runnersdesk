@@ -78,6 +78,7 @@ async function signIn(): Promise<void> {
     <div class="form-actions">
       <button type="submit" class="primary" :disabled="busy">{{ busy ? t('signIn.busy') : (action ?? t('signIn.action')) }}</button>
       <slot />
+      <RouterLink to="/forgot">{{ t('signIn.forgot') }}</RouterLink>
     </div>
   </form>
 </template>

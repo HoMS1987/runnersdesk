@@ -9,6 +9,7 @@ const route = useRoute()
 
 /** The areas. One with several pages shows them below its name while it is open; one with a single page is just a link. */
 const areas = [
+  { key: 'users', pages: [{ key: 'users', path: '/settings/users' }] },
   {
     key: 'backup',
     pages: [
@@ -26,7 +27,7 @@ const isOpen = (area: (typeof areas)[number]) => area.pages.some((page) => page.
   <div class="settings">
     <nav :aria-label="t('settings.navigation')">
       <template v-for="area in areas" :key="area.key">
-        <RouterLink :to="area.pages[0].path" class="area" :class="{ open: isOpen(area) }" :aria-current="undefined" :aria-expanded="area.pages.length > 1 ? isOpen(area) : undefined">
+        <RouterLink :to="area.pages[0].path" class="area" :class="{ open: isOpen(area) }" :aria-current="area.pages.length === 1 && isOpen(area) ? 'page' : undefined" :aria-expanded="area.pages.length > 1 ? isOpen(area) : undefined">
           {{ t(`settings.${area.key}`) }}<AppIcon v-if="area.pages.length > 1" name="open" :size="16" />
         </RouterLink>
         <div v-if="area.pages.length > 1 && isOpen(area)" class="pages">
@@ -80,7 +81,7 @@ nav a {
   margin-left: 0.875rem;
   font-size: 0.9375rem;
 }
-.pages [aria-current='page'] {
+nav [aria-current='page'] {
   background: var(--selected);
   color: var(--text);
   font-weight: 650;

@@ -258,6 +258,47 @@ public sealed partial class TimingBrowserTests(BrowserFixture browser) : IClassF
             (await laptop.Locator(element).EvaluateAsync<int>("e => e.scrollWidth")).Should().BeLessThanOrEqualTo(320);
     }
 
+    // Inviting as the club does it: the link from the dialog opens on another device, and removing takes effect at once.
+    [Fact]
+    public async Task InvitedPerson_ChoosesAPassword_UntilRemoved()
+    {
+        var (server, _) = await StartServerAsync();
+        var laptop = await OpenLaptopAsync(server, "settings/users", new() { ViewportSize = new() { Width = 320, Height = 640 } });
+        await laptop.GetByRole(AriaRole.Button, new() { Name = "Person einladen" }).ClickAsync();
+        await laptop.GetByLabel("Benutzername").FillAsync("Kim");
+        await laptop.GetByLabel("Auswertung").CheckAsync();
+        await ShouldFitAsync("dialog[open]");
+        await laptop.GetByRole(AriaRole.Button, new() { Name = "Link erstellen" }).ClickAsync();
+        await ShouldFitAsync("dialog[open]");
+        var here = await laptop.GetByRole(AriaRole.Link, new() { Name = "Hier festlegen" }).GetAttributeAsync("href");
+        await laptop.GetByRole(AriaRole.Button, new() { Name = "Fertig" }).ClickAsync();
+
+        var tablet = await (await NewContextAsync()).NewPageAsync();
+        await tablet.GotoAsync(new Uri(server.BaseAddress, here).ToString());
+        await Expect(tablet.GetByRole(AriaRole.Heading, new() { Name = "Hallo Kim" })).ToBeVisibleAsync();
+        await Expect(tablet.GetByLabel("Passwort", new() { Exact = true })).ToBeFocusedAsync();
+        await tablet.Keyboard.TypeAsync("kim rennt gern im regen");
+        await tablet.Keyboard.PressAsync("Enter");
+        await Expect(tablet.GetByRole(AriaRole.Heading, new() { Name = "Übersicht" })).ToBeVisibleAsync();
+        new Uri(tablet.Url).Fragment.Should().BeEmpty();
+
+        // The list of the laptop has followed by itself.
+        await Expect(laptop.Locator(".rows")).ToContainTextAsync("Zuletzt angemeldet", new() { UseInnerText = true });
+        await Expect(laptop.Locator(".rows")).Not.ToContainTextAsync("Eingeladen");
+        await ShouldFitAsync("body");
+        // The longest help of all; its end must be reachable on a small screen.
+        await laptop.GetByRole(AriaRole.Button, new() { Name = "Hilfe zu dieser Seite" }).ClickAsync();
+        await laptop.Locator("#help").GetByRole(AriaRole.Button, new() { Name = "Schließen" }).ClickAsync(new() { Timeout = 5000 });
+        await laptop.GetByRole(AriaRole.Button, new() { Name = "Kim bearbeiten" }).ClickAsync();
+        await laptop.Locator("dialog[open]").GetByRole(AriaRole.Button, new() { Name = "Entfernen" }).ClickAsync();
+        await laptop.Locator("dialog[open]").GetByRole(AriaRole.Button, new() { Name = "Entfernen" }).ClickAsync();
+
+        await Expect(tablet.Locator(".locked")).ToBeVisibleAsync();
+
+        async Task ShouldFitAsync(string element) =>
+            (await laptop.Locator(element).EvaluateAsync<int>("e => e.scrollWidth")).Should().BeLessThanOrEqualTo(320);
+    }
+
     // Only a real browser runs the animation: once and briefly on opening and on a click, and not at all for people who have
     // turned movement off.
     [Fact]

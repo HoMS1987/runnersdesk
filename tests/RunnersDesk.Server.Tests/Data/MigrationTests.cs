@@ -68,4 +68,42 @@ public sealed class MigrationTests(PostgresServer postgres)
 
         (await db.Events.SingleAsync(Token)).Should().BeEquivalentTo(new { Seq = 7L, MonoTs = 1.5, WallTs = 2.5, ReceivedAt = 3.5 });
     }
+
+    // Who has used the browsers was not noted before, so everybody of the club counts, and nobody of another club.
+    [Theory]
+    [InlineData(DatabaseSetup.Sqlite, "20261224213151_AddSignIn")]
+    [InlineData(DatabaseSetup.Postgres, "20261224213211_AddSignIn")]
+    public async Task Migrate_WithKnownBrowsers_NotesThePeopleOfTheClub(string type, string from)
+    {
+        Guid alex = new("019B0000-0000-7000-8000-000000000003"), kim = new("019B0000-0000-7000-8000-000000000004");
+        using var database = await TestDatabase.CreateAsync(type, postgres);
+        await using (var old = Open(database, type))
+        {
+            await old.GetService<IMigrator>().MigrateAsync(from, Token);
+            await old.Database.ExecuteSqlRawAsync(
+                """
+                INSERT INTO "Clubs" ("Id", "Name") VALUES ('019B0000-0000-7000-8000-000000000001', 'SV Musterdorf');
+                INSERT INTO "Clubs" ("Id", "Name") VALUES ('019B0000-0000-7000-8000-00000000000A', 'SV Beispielstadt');
+                INSERT INTO "KnownBrowsers" ("Id", "ClubId", "KeyHash", "SignedInAt")
+                VALUES ('019B0000-0000-7000-8000-000000000002', '019B0000-0000-7000-8000-000000000001', 'AB', 7);
+                """, Token);
+            // As SQL, because the model may have more columns one day than this version of the database.
+            await old.Database.ExecuteSqlRawAsync(
+                """
+                INSERT INTO "Users" ("Id", "ClubId", "Name", "NameKey", "Tasks") VALUES
+                    ('019B0000-0000-7000-8000-000000000003', '019B0000-0000-7000-8000-000000000001', 'Alex', 'ALEX', '$'),
+                    ('019B0000-0000-7000-8000-000000000004', '019B0000-0000-7000-8000-000000000001', 'Kim', 'KIM', '$'),
+                    ('019B0000-0000-7000-8000-000000000005', '019B0000-0000-7000-8000-00000000000A', 'Robin', 'ROBIN', '$');
+                """.Replace("$", type == DatabaseSetup.Postgres ? "{{}}" : "[]", StringComparison.Ordinal), Token);
+        }
+
+        await using var db = Open(database, type);
+        await db.Database.MigrateAsync(Token);
+
+        var browser = await db.KnownBrowsers.IgnoreQueryFilters().SingleAsync(Token);
+        browser.SignedInAt.Should().Be(7);
+        browser.UserIds.Should().BeEquivalentTo([alex, kim]);
+        // As the database compares them when one of the two is removed.
+        (await db.KnownBrowsers.IgnoreQueryFilters().AnyAsync(b => b.UserIds.Contains(kim), Token)).Should().BeTrue();
+    }
 }

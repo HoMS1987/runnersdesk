@@ -110,11 +110,14 @@ internal sealed class Backups(
     /// <param name="source">The backup, compressed or not.</param>
     /// <param name="isStillAllowed">Asked right before the database is replaced, while nobody else can use it. The file can take
     /// a long time to arrive, and what was true at the start may have changed.</param>
+    /// <param name="onReplaced">Called right after the database was replaced, still while nobody else can use it.</param>
     /// <param name="cancellationToken">Cancels it as long as nothing was changed.</param>
-    public async Task<RestoreResult> RestoreAsync(Stream source, Func<Task<bool>> isStillAllowed, CancellationToken cancellationToken)
+    public async Task<RestoreResult> RestoreAsync(
+        Stream source, Func<Task<bool>> isStillAllowed, Action onReplaced, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(source);
         ArgumentNullException.ThrowIfNull(isStillAllowed);
+        ArgumentNullException.ThrowIfNull(onReplaced);
         // A name of its own, because several files can arrive at the same time.
         var staged = $"{databaseFile}{Staged}-{Guid.NewGuid():N}";
         try
@@ -123,7 +126,7 @@ internal sealed class Backups(
             var result = await StageAsync(source, staged, cancellationToken).ConfigureAwait(false);
             if (result == RestoreResult.Done)
             {
-                result = await ReplaceAsync(staged, isStillAllowed, cancellationToken).ConfigureAwait(false);
+                result = await ReplaceAsync(staged, isStillAllowed, onReplaced, cancellationToken).ConfigureAwait(false);
             }
 
             if (result == RestoreResult.Done)
@@ -356,7 +359,8 @@ internal sealed class Backups(
         }
     }
 
-    private async Task<RestoreResult> ReplaceAsync(string staged, Func<Task<bool>> isStillAllowed, CancellationToken cancellationToken)
+    private async Task<RestoreResult> ReplaceAsync(
+        string staged, Func<Task<bool>> isStillAllowed, Action onReplaced, CancellationToken cancellationToken)
     {
         // Held to the end, so that no backup is made of a database that is about to go. Taken before the gate, in the
         // same order as in CreateAsync; the other way round both could wait for each other.
@@ -367,7 +371,7 @@ internal sealed class Backups(
 
         try
         {
-            return await ReplaceLockedAsync(staged, isStillAllowed).ConfigureAwait(false);
+            return await ReplaceLockedAsync(staged, isStillAllowed, onReplaced).ConfigureAwait(false);
         }
         finally
         {
@@ -376,7 +380,7 @@ internal sealed class Backups(
     }
 
     // Not cancelled from here on: a closed browser window must not stop it halfway.
-    private async Task<RestoreResult> ReplaceLockedAsync(string staged, Func<Task<bool>> isStillAllowed)
+    private async Task<RestoreResult> ReplaceLockedAsync(string staged, Func<Task<bool>> isStillAllowed, Action onReplaced)
     {
         using var closed = await gate.CloseAsync(GateTimeout).ConfigureAwait(false);
         if (closed is null)
@@ -409,6 +413,7 @@ internal sealed class Backups(
 
             File.Move(staged, databaseFile, overwrite: true);
             damage.Found = false;
+            onReplaced();
             return RestoreResult.Done;
         }).ConfigureAwait(false);
     }

@@ -76,6 +76,7 @@ app.UseAccessRules();
 // After CORS, so that a request the browser has to give up on does not wait.
 app.UseDatabaseGate();
 app.MapSignIn();
+app.MapUsers();
 app.MapTiming();
 app.MapBackups(settings);
 
