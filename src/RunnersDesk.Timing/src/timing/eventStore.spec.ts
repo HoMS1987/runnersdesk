@@ -528,7 +528,9 @@ describe('eventStore with a backup (Android app)', () => {
     const before = [...old.events]
     // What somebody decided is known afterwards as well.
     await first.takeOverHeld()
-    await vi.waitFor(() => expect(old.events.slice(5).map((e) => [e.id, e.server])).toEqual([a, b, c].map((e) => [e.id, 'other'])))
+    // In any order: ids of the same millisecond sort by chance, and reading the copy back sorts by seq.
+    await vi.waitFor(() => expect(old.events).toHaveLength(8))
+    expect(new Map(old.events.slice(5).map((e) => [e.id, e.server]))).toEqual(new Map([a, b, c].map((e) => [e.id, 'other'])))
     first.close()
 
     const restored = await openEventStore(uniqueName(), { backup: memoryBackup(before) })
