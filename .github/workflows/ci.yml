@@ -4,10 +4,11 @@ on:
   push:
     branches: [dev, main]
     tags: ['[0-9]*']
-    paths-ignore: ['docs/**', 'website/**', '*.md']
+    # Documents need no run, but the texts of a release do: a release that failed because of them has to start again.
+    paths: &checked ['**', '!docs/**', '!website/**', '!*.md', 'CHANGELOG.md', 'RELEASE_NOTES.md']
   pull_request:
     branches: [dev, main]
-    paths-ignore: ['docs/**', 'website/**', '*.md']
+    paths: *checked
 
 permissions:
   contents: read
@@ -44,8 +45,10 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           REPOSITORY_ID: ${{ github.repository_id }}
+          HAS_KEY: ${{ secrets.ANDROID_KEYSTORE_BASE64 != '' }}
         run: |
-          fingerprint="$(git ls-tree -r HEAD | awk -F'\t' '$2 !~ /^(docs|website)\//' | sha256sum | cut -c1-40)"
+          # With the signing key a run gives another APK than without, so it counts as well.
+          fingerprint="$({ git ls-tree -r HEAD | awk -F'\t' '$2 !~ /^(docs|website)\//'; echo "key=$HAS_KEY"; } | sha256sum | cut -c1-40)"
           echo "fingerprint=$fingerprint" >> "$GITHUB_OUTPUT"
           if [ "$GITHUB_REF_TYPE" = tag ]; then
             # A tag set by hand is checked in full, because only the build job compares the tag with the version.
@@ -138,8 +141,8 @@ jobs:
           done
 
   android:
-    # APK of the timing app (ADR 0018). Signed with the permanent key when the secrets ANDROID_KEYSTORE_BASE64 and
-    # ANDROID_KEYSTORE_PASSWORD exist, so a new APK installs over an older one; otherwise a debug APK for hand tests.
+    # APK of the timing app (ADR 0018), not signed yet. npm and Gradle packages run their own code here, also in a pull
+    # request nobody has looked at, so this job never gets the permanent key.
     needs: reuse
     if: needs.reuse.outputs.run-id == ''
     runs-on: ubuntu-latest
@@ -203,33 +206,63 @@ jobs:
 
       - name: Build APK
         working-directory: src/RunnersDesk.Timing/android
+        run: |
+          ./gradlew assembleRelease assembleDebug
+          mkdir -p ../apk
+          cp app/build/outputs/apk/release/app-release-unsigned.apk ../apk/release.apk
+          cp app/build/outputs/apk/debug/app-debug.apk ../apk/debug.apk
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: runnersdesk-timing-unsigned
+          path: src/RunnersDesk.Timing/apk/
+          if-no-files-found: error
+          retention-days: 1
+
+  sign:
+    # Signs the APK with the permanent key when the secrets ANDROID_KEYSTORE_BASE64 and ANDROID_KEYSTORE_PASSWORD exist, so
+    # a new APK installs over an older one; otherwise there is only a debug APK for hand tests. Runs nothing from the
+    # repository or from packages: whoever got this key could publish an app that replaces ours on every phone.
+    needs: [reuse, android]
+    if: needs.reuse.outputs.run-id == ''
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: runnersdesk-timing-unsigned
+          path: unsigned
+
+      - name: Sign
         env:
           KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
-          RUNNERSDESK_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
         run: |
-          mkdir -p ../apk
-          if [ -n "$KEYSTORE_BASE64" ]; then
-            if [ -z "$RUNNERSDESK_KEYSTORE_PASSWORD" ]; then
-              echo "::error::Secret ANDROID_KEYSTORE_PASSWORD is missing, but ANDROID_KEYSTORE_BASE64 is set."
-              exit 1
-            fi
-            export RUNNERSDESK_KEYSTORE="$RUNNER_TEMP/runnersdesk-release.p12"
-            # The key file exists only for this step.
-            trap 'rm -f "$RUNNERSDESK_KEYSTORE"' EXIT
-            echo "$KEYSTORE_BASE64" | base64 --decode > "$RUNNERSDESK_KEYSTORE"
-            ./gradlew assembleRelease assembleDebug
-            cp app/build/outputs/apk/release/app-release.apk ../apk/runnersdesk-timing.apk
-            # For hand tests only: debuggable, so chrome://inspect can open the WebView. Not for helpers' phones.
-            cp app/build/outputs/apk/debug/app-debug.apk ../apk/runnersdesk-timing-debug-handtest.apk
-          else
-            ./gradlew assembleDebug
-            cp app/build/outputs/apk/debug/app-debug.apk ../apk/runnersdesk-timing-debug.apk
+          mkdir apk
+          if [ -z "$KEYSTORE_BASE64" ]; then
+            cp unsigned/debug.apk apk/runnersdesk-timing-debug.apk
+            exit 0
           fi
+          test -n "$KEYSTORE_PASSWORD" || { echo "::error::Secret ANDROID_KEYSTORE_PASSWORD is missing, but ANDROID_KEYSTORE_BASE64 is set."; exit 1; }
+          keystore="$RUNNER_TEMP/runnersdesk-release.p12"
+          # The key file exists only for this step.
+          trap 'rm -f "$keystore"' EXIT
+          echo "$KEYSTORE_BASE64" | base64 --decode > "$keystore"
+          apksigner="$(find "$ANDROID_HOME/build-tools" -name apksigner -type f | sort -V | tail -1)"
+          test -n "$apksigner" || { echo "::error::The runner has no apksigner."; exit 1; }
+          sign() {
+            "$apksigner" sign --ks "$keystore" --ks-type PKCS12 --ks-key-alias runnersdesk --ks-pass env:KEYSTORE_PASSWORD --out "$2" "$1"
+            "$apksigner" verify --print-certs "$2"
+          }
+          sign unsigned/release.apk apk/runnersdesk-timing.apk
+          # For hand tests only: debuggable, so chrome://inspect can open the WebView. Not for helpers' phones. The same key,
+          # so that it installs over the normal app and keeps its data.
+          sign unsigned/debug.apk apk/runnersdesk-timing-debug-handtest.apk
+          rm -f apk/*.idsig
 
       - uses: actions/upload-artifact@v7
         with:
           name: runnersdesk-timing-apk
-          path: src/RunnersDesk.Timing/apk/
+          path: apk/
           if-no-files-found: error
           retention-days: 14
 
@@ -254,6 +287,15 @@ jobs:
 
       - name: Test the choice of release text
         run: bash build/release/release-notes.test.sh
+
+      - name: Compare the chart with the version
+        # Directory.Build.props is the single source of the version (ADR 0023); the chart cannot read it.
+        run: |
+          version="$(dotnet msbuild src/RunnersDesk.Server -getProperty:Version)"
+          for line in "Chart.yaml:appVersion: $version" "values.yaml:  tag: $version"; do
+            grep -qxF -- "${line#*:}" "charts/runnersdesk/${line%%:*}" \
+              || { echo "::error::charts/runnersdesk/${line%%:*} does not say '${line#*:}'."; exit 1; }
+          done
 
       - name: Name the source of this build
         # A step of its own, so that a failure stops the job instead of leaving the variable out.
@@ -310,9 +352,9 @@ jobs:
           retention-days: 14
 
   verified:
-    # Marks the fingerprint as checked once build, android and package all passed; later runs with the same files
+    # Marks the fingerprint as checked once build, android, sign and package all passed; later runs with the same files
     # reuse this run (see the reuse job).
-    needs: [reuse, build, android, package]
+    needs: [reuse, build, sign, package]
     if: needs.reuse.outputs.run-id == ''
     runs-on: ubuntu-latest
     steps:
@@ -333,6 +375,10 @@ jobs:
       !cancelled() && !failure() && github.event_name == 'push'
       && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/dev')
     needs: [reuse, verified]
+    # One after the other: two at once would both find no tag, and the image could come from one and the tag from the other.
+    concurrency:
+      group: release
+      cancel-in-progress: false
     runs-on: ubuntu-latest
     permissions:
       actions: read
@@ -408,6 +454,20 @@ jobs:
           run-id: ${{ env.REUSED_RUN }}
           github-token: ${{ github.token }}
 
+      - name: Check that the release is complete
+        # Before anything is published, because an image that people have pulled cannot be taken back.
+        if: steps.check.outputs.release == 'true'
+        run: |
+          # The packages must belong to this version, also when they come from an earlier run.
+          for f in "RunnersDesk-$VERSION-win-x64.zip" "RunnersDesk-$VERSION-linux-x64.tar.gz"; do
+            test -f "dist/$f" || { echo "::error::dist/$f is missing."; ls -l dist; exit 1; }
+          done
+          # Only the APK signed with the permanent key is released, never a debug build.
+          test -f apk/runnersdesk-timing.apk || { echo "::error::The signed APK is missing; are the signing secrets set?"; exit 1; }
+          cp apk/runnersdesk-timing.apk "dist/RunnersDesk-$VERSION.apk"
+          bash build/release/release-notes.sh "$VERSION" notes.md > notes.log
+          cat notes.log
+
       - name: Start the Linux package before releasing it
         if: steps.check.outputs.release == 'true'
         run: |
@@ -460,15 +520,6 @@ jobs:
       - name: Create the release
         if: steps.check.outputs.release == 'true'
         run: |
-          # The packages must belong to this version, also when they come from an earlier run.
-          for f in "RunnersDesk-$VERSION-win-x64.zip" "RunnersDesk-$VERSION-linux-x64.tar.gz"; do
-            test -f "dist/$f" || { echo "::error::dist/$f is missing."; ls -l dist; exit 1; }
-          done
-          # Only the APK signed with the permanent key is released, never a debug build.
-          test -f apk/runnersdesk-timing.apk || { echo "::error::The signed APK is missing; are the signing secrets set?"; exit 1; }
-          cp apk/runnersdesk-timing.apk "dist/RunnersDesk-$VERSION.apk"
-          bash build/release/release-notes.sh "$VERSION" notes.md > notes.log
-          cat notes.log
           flags=(--target "$GITHUB_SHA" --title "$VERSION")
           case "$VERSION" in *-*) flags+=(--prerelease) ;; esac
           if grep -qx 'mode=generated' notes.log; then

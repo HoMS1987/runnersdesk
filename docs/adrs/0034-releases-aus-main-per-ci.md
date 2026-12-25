@@ -31,7 +31,7 @@ Der Eigentümer hat den Ablauf am 22.12.2026 so festgelegt **[E]**:
 - **Pre-Release:** Versionen mit `alpha`, `beta` oder `rc` werden als Pre-Release markiert, finale Versionen nicht.
 - **Pakete im Release:** Server für Windows (`.zip`) und Linux (`.tar.gz`) als portable Pakete mit eingebautem .NET,
   Startskript und Daten im Ordner `data` daneben ([ADR 0013](0013-auslieferung-und-plattformen.md)), dazu das mit dem
-  dauerhaften Schlüssel signierte APK. Ohne signiertes APK bricht das Release ab. Lizenzdateien liegen in jedem Paket.
+  dauerhaften Schlüssel signierte APK. Ohne signiertes APK bricht das Release ab. Lizenzdateien und eine kurze Anleitung zum Starten und Umsteigen liegen in jedem Paket.
 - **Geprüft wird vorher:** Die Pakete entstehen bei jedem PR, nur ohne Tag und Release. Ein kaputter Paketbau fällt so im
   PR auf.
 - **Einmal prüfen, dann wiederverwenden:** Hat schon ein Lauf genau dieselben Dateien geprüft, laufen Tests und Paketbau
@@ -52,9 +52,11 @@ Der Eigentümer hat den Ablauf am 22.12.2026 so festgelegt **[E]**:
 - **Container-Image**, ergänzt am 24.12.2026: Mit dem Release lädt die CI auch das Image für den Server hoch
   ([ADR 0039](0039-container-image-fuer-den-server.md)).
 - **Link zum Quellcode**, ergänzt am 24.12.2026: Der Dialog „Über RunnersDesk“ führt in einem Release zum Tag der Version. Den Tag gibt es beim Bauen noch nicht, deshalb fragt die CI vorher, ob die Version schon veröffentlicht ist (`build/release/source-ref.sh`). Ist sie es nicht, kann aus dem Lauf ein Release werden, und der Link nennt den Tag. Jeder andere Stand verweist auf seinen Commit.
+- **Reihenfolge**, ergänzt am 25.12.2026: Zuerst prüft der Release-Job, ob Pakete, signiertes APK und Release-Text vollständig sind. Erst dann geht das Image hinaus, denn ein Image, das schon jemand geladen hat, lässt sich nicht zurückholen. Zwei Release-Jobs laufen nie gleichzeitig, sonst könnten Image und Tag aus verschiedenen Ständen stammen.
+- **Signieren getrennt vom Bauen**, ergänzt am 25.12.2026: npm- und Gradle-Pakete führen beim Bauen eigenen Code aus, auch in einem PR, den noch niemand angesehen hat. Der dauerhafte Schlüssel steht deshalb nur einem eigenen Job zur Verfügung, der das fertige APK signiert und nichts aus dem Repository ausführt.
 - **Kontrolle danach:** Die CI liest das Release zurück und prüft Tag, Pre-Release-Markierung und die drei Dateien.
 
-Umsetzung: Jobs `reuse`, `package`, `verified` und `release` in `.github/workflows/ci.yml`, Skripte unter `build/package/` und
+Umsetzung: Jobs `reuse`, `android`, `sign`, `package`, `verified` und `release` in `.github/workflows/ci.yml`, Skripte unter `build/package/` und
 `build/release/`. Die Auswahl des Release-Textes hat eigene Tests (`build/release/release-notes.test.sh`).
 
 ## Konsequenzen

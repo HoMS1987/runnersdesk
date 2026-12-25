@@ -35,35 +35,12 @@ android {
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
-    // The permanent signing key never lives in the repository (ADR 0018). CI writes it from a secret to a temporary
-    // file and passes path and password as environment variables. Without them (local builds, forks) the release
-    // build stays unsigned and CI builds the debug APK instead.
-    def releaseKeystore = System.getenv('RUNNERSDESK_KEYSTORE')
-    signingConfigs {
-        if (releaseKeystore) {
-            release {
-                storeFile file(releaseKeystore)
-                storePassword System.getenv('RUNNERSDESK_KEYSTORE_PASSWORD')
-                keyAlias 'runnersdesk'
-                // A PKCS12 keystore uses the same password for the store and the key.
-                keyPassword System.getenv('RUNNERSDESK_KEYSTORE_PASSWORD')
-            }
-        }
-    }
+    // The permanent signing key never lives in the repository (ADR 0018), and Gradle never sees it: CI signs the finished
+    // APKs in a job of its own. The release build stays unsigned here; the debug build gets the key of this computer.
     buildTypes {
         release {
             minifyEnabled true
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
-            if (releaseKeystore) {
-                signingConfig signingConfigs.release
-            }
-        }
-        debug {
-            // Same key as the release, so a debug APK for hand tests installs over the normal app and keeps its
-            // data. Only the debug build lets chrome://inspect open the WebView (spec of the backup file).
-            if (releaseKeystore) {
-                signingConfig signingConfigs.release
-            }
         }
     }
 }
