@@ -7,6 +7,8 @@ import type { TimingEventDto } from './contract'
 let counter = 0
 const uniqueName = () => `test-${Date.now()}-${counter++}`
 
+const ids = (events: { id: string }[]) => events.map((e) => e.id)
+
 const tap = () => ({ type: 'Tap' as const, timeBase: '00000000-0000-7000-8000-000000000001', monoTs: 1, wallTs: 2, payload: null })
 
 describe('eventStore', () => {
@@ -127,6 +129,99 @@ describe('eventStore', () => {
     expect(await store.noteServer({ id: 'other', restore: 'x1' })).toBe(0)
     expect(await store.counts()).toEqual({ saved: 0, confirmed: 1, rejected: 0 })
     expect(await store.noteServer({ id: 'laptop', restore: 'r2' })).toBe(1)
+    store.close()
+  })
+
+  // The phone is lent to another club with times that have not been sent: they wait until somebody decides, new ones go on.
+  it('holds times for another server, sends new ones, and lets them go when it is back', async () => {
+    const name = uniqueName()
+    let store = await openEventStore(name)
+    const [first, sample] = [await store.record(tap()), await store.record({ ...tap(), type: 'ClockSample' })]
+    await store.noteServer({ id: 'laptop', restore: 'r1' })
+    const second = await store.record(tap())
+
+    // Nobody knows yet where the phone is, so only what is made from now on may go out.
+    await store.leaveServer()
+    const early = await store.record(tap())
+    expect(ids(await store.pending(10))).toEqual([early.id])
+    expect((await store.held()).taps).toEqual([])
+    expect((await store.counts()).saved).toBe(4)
+
+    await store.noteServer({ id: 'other', restore: 'x1' })
+    const late = await store.record(tap())
+    // Remembered across a restart of the page.
+    store.close()
+    store = await openEventStore(name)
+    expect(ids(await store.pending(10))).toEqual([early.id, late.id])
+    expect(ids((await store.held()).taps)).toEqual([first.id, second.id])
+    expect((await store.counts()).saved).toBe(2)
+
+    await store.leaveServer()
+    await store.noteServer({ id: 'laptop', restore: 'r1' })
+    expect(ids(await store.pending(10))).toEqual([first.id, sample.id, second.id])
+    expect(ids((await store.held()).taps)).toEqual([early.id, late.id])
+    store.close()
+  })
+
+  it('sends the held times here once somebody decided so, with their clock measurements', async () => {
+    const store = await openEventStore(uniqueName())
+    const events = [await store.record(tap()), await store.record({ ...tap(), type: 'ClockSample' })]
+    await store.noteServer({ id: 'laptop', restore: 'r1' })
+    await store.noteServer({ id: 'other', restore: 'x1' })
+    expect(await store.pending(10)).toEqual([])
+
+    await store.takeOverHeld()
+    expect(ids(await store.pending(10))).toEqual(ids(events))
+    expect((await store.held()).taps).toEqual([])
+    store.close()
+  })
+
+  // Asked once for each time the phone joins; scanning again is the way to change one's mind.
+  it('remembers that held times stay on the phone until it joins again', async () => {
+    const name = uniqueName()
+    let store = await openEventStore(name)
+    const e = await store.record(tap())
+    await store.noteServer({ id: 'laptop', restore: 'r1' })
+    await store.noteServer({ id: 'other', restore: 'x1' })
+    expect((await store.held()).decided).toBe(false)
+    await store.keepHeld()
+    store.close()
+    store = await openEventStore(name)
+    await store.noteServer({ id: 'other', restore: 'x1' })
+    expect(await store.held()).toMatchObject({ decided: true, taps: [{ id: e.id }] })
+
+    await store.leaveServer()
+    await store.noteServer({ id: 'other', restore: 'x1' })
+    expect((await store.held()).decided).toBe(false)
+    store.close()
+  })
+
+  // The other club restored a backup: only what it had confirmed is missing there.
+  it('sends nothing of another club again after a restored backup', async () => {
+    const store = await openEventStore(uniqueName())
+    const first = await store.record(tap())
+    await store.noteServer({ id: 'laptop', restore: 'r1' })
+    await store.markConfirmed([first.id])
+    await store.noteServer({ id: 'other', restore: 'x1' })
+    const second = await store.record(tap())
+    await store.markConfirmed([second.id])
+
+    expect(await store.noteServer({ id: 'other', restore: 'x2' })).toBe(1)
+    expect(ids(await store.pending(10))).toEqual([second.id])
+    store.close()
+  })
+
+  // The number is taken at this server; at the other one the held times still have theirs.
+  it('leaves the numbers of held times alone', async () => {
+    const store = await openEventStore(uniqueName())
+    const waiting = await store.record(tap())
+    await store.noteServer({ id: 'other', restore: 'x1' })
+    await store.leaveServer()
+    const here = await store.record(tap())
+    await store.noteServer({ id: 'laptop', restore: 'r1' })
+    await store.renumber([here.id], 9)
+    expect((await store.held()).taps.map((e) => [e.id, e.seq])).toEqual([[waiting.id, 1]])
+    expect((await store.pending(10)).map((e) => [e.id, e.seq])).toEqual([[here.id, 9]])
     store.close()
   })
 
@@ -415,6 +510,27 @@ describe('eventStore with a backup (Android app)', () => {
       [a.id, 1, 'saved'],
     ])
     expect((await restored.record(tap())).seq).toBe(3)
+    restored.close()
+  })
+
+  // Without it, all times of the first club would go to the second one after the storage of the app was lost.
+  it('knows from the backup which server an event was for', async () => {
+    const old = memoryBackup()
+    const first = await openEventStore(uniqueName(), { backup: old })
+    const [a, b] = [await first.record(tap()), await first.record(tap())]
+    await first.noteServer({ id: 'laptop', restore: 'r1' })
+    const c = await first.record(tap())
+    await first.noteServer({ id: 'other', restore: 'x1' })
+    await vi.waitFor(async () => expect(await old.readAll()).toHaveLength(5))
+    first.close()
+
+    const restored = await openEventStore(uniqueName(), { backup: memoryBackup(old.events) })
+    await restored.noteServer({ id: 'other', restore: 'x1' })
+    expect(await restored.pending(10)).toEqual([])
+    expect(ids((await restored.held()).taps)).toEqual([a.id, b.id, c.id])
+    await restored.leaveServer()
+    await restored.noteServer({ id: 'laptop', restore: 'r1' })
+    expect(ids(await restored.pending(10))).toEqual([a.id, b.id, c.id])
     restored.close()
   })
 

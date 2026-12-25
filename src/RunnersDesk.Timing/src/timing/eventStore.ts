@@ -1,6 +1,6 @@
 import { openDB, type DBSchema, type IDBPDatabase } from 'idb'
 import type { ClockSamplePayload, EventType, ServerState, TimingEventDto } from './contract'
-import type { EventBackup } from './eventBackup'
+import type { BackedUpEvent, EventBackup } from './eventBackup'
 import { newUuid } from './ids'
 
 /**
@@ -16,6 +16,11 @@ export interface StoredEvent extends TimingEventDto {
    * it back.
    */
   status: EventStatus
+  /**
+   * Id of the server the event is for ({@link ServerState.id}): the one the phone was connected to when it was recorded. Missing
+   * while the phone does not know the server yet; the first one that answers gets the event.
+   */
+  server?: string
 }
 
 /** Input of {@link EventStore.record}; device id, seq and status are assigned by the store. */
@@ -36,12 +41,20 @@ export interface NewEvent {
 
 /** Number of events per status. */
 export interface EventCounts {
-  /** Events not yet confirmed or rejected by the server. */
+  /** Events not yet confirmed or rejected by the server, without those {@link EventStore.held} for another one. */
   saved: number
   /** Events the server has stored. */
   confirmed: number
   /** Events the server refused for good. */
   rejected: number
+}
+
+/** Taps that wait for another server. */
+export interface HeldTaps {
+  /** The taps, oldest first. */
+  taps: StoredEvent[]
+  /** True once somebody decided to keep them on the phone. */
+  decided: boolean
 }
 
 /** Phone-side storage of timing events in IndexedDB (Spec 6.1, 6.2). */
@@ -56,20 +69,40 @@ export interface EventStore {
    * the caller can repeat an attempt whose outcome it does not know.
    */
   record(e: NewEvent): Promise<StoredEvent>
-  /** Returns up to `limit` events with status `saved`, oldest `seq` first. */
+  /**
+   * Returns up to `limit` events with status `saved`, oldest `seq` first.
+   *
+   * @remarks Without those that are for another server, and while it is not known which server the phone talks to
+   * ({@link EventStore.leaveServer}) without all that are for a certain one.
+   */
   pending(limit: number): Promise<StoredEvent[]>
   /** Marks events as stored by the server. Unknown ids are ignored. */
   markConfirmed(ids: string[]): Promise<void>
   /** Marks events as permanently refused by the server. Unknown ids are ignored. */
   markRejected(ids: string[]): Promise<void>
   /**
-   * Remembers which database a server uses. If a known server restored a backup since, all confirmed events become
+   * Remembers which server the phone talks to and which database it uses. Events that were for none in particular are for this
+   * one from now on. If a known server restored a backup since, all confirmed events become
    * `saved` again, because the ones that arrived after the backup are missing there (ADR 0041).
    *
    * @returns How many events will be sent again.
    * @remarks A server seen for the first time gets nothing that is already confirmed: the phone may be at another club.
    */
   noteServer(server: ServerState): Promise<number>
+  /**
+   * To be called before the phone joins, because that can be at another club: which server it talks to is open again until the
+   * next answer ({@link EventStore.noteServer}). Until then nothing goes out that is for a certain server.
+   */
+  leaveServer(): Promise<void>
+  /**
+   * The taps that are for another server than the one the phone talks to now, oldest first. They stay on the phone until it
+   * is back at the other one, or until somebody decides that they belong here ({@link EventStore.takeOverHeld}).
+   */
+  held(): Promise<HeldTaps>
+  /** The held events are for the current server from now on and go out with the next upload. */
+  takeOverHeld(): Promise<void>
+  /** The held events stay where they are, and nobody is asked again until the phone joins the next time. */
+  keepHeld(): Promise<void>
   /**
    * Gives events new numbers, because the server has already used theirs for other events of this phone. They stay `saved`.
    * All later ones that are still `saved` move with them, because the number tells which of two taps came first.
@@ -97,7 +130,17 @@ interface DeviceRecord {
   nextSeq: number
   /** The last known `restore` of every server this phone has sent to, by its id. */
   servers?: Record<string, string>
+  /** Id of the server the phone talks to; missing before the first answer and after {@link EventStore.leaveServer}. */
+  server?: string
+  /** True once somebody decided that events for another server stay on the phone. */
+  keepsHeld?: boolean
 }
+
+/** Whether an event may go to the server the phone talks to. */
+const isFor = (e: StoredEvent, server: string | undefined): boolean => e.server === undefined || e.server === server
+
+/** Whether an event has to wait for another server. While the current one is not known, nobody can say that. */
+const isHeld = (e: StoredEvent, server: string | undefined): boolean => server !== undefined && !isFor(e, server)
 
 /** Schema of the IndexedDB database for idb's type checks. */
 interface TimingDb extends DBSchema {
@@ -129,8 +172,8 @@ export interface EventStoreOptions {
  * `known` is the identity of a phone whose database is gone while the page is open: it has joined with that one. If there is no
  * backup, it counts from 1 again, and the server names the numbers that are free.
  */
-function seedFrom(events: TimingEventDto[], known?: string): { device: DeviceRecord; events: StoredEvent[] } {
-  const deviceId = known ?? events.reduce<TimingEventDto | null>((a, b) => (a && a.seq >= b.seq ? a : b), null)?.deviceId ?? newUuid()
+function seedFrom(events: BackedUpEvent[], known?: string): { device: DeviceRecord; events: StoredEvent[] } {
+  const deviceId = known ?? events.reduce<BackedUpEvent | null>((a, b) => (a && a.seq >= b.seq ? a : b), null)?.deviceId ?? newUuid()
   const ownMax = Math.max(0, ...events.filter((e) => e.deviceId === deviceId).map((e) => e.seq))
   // Each id once: a line appended twice must not make the restore fail on the primary key.
   const unique = new Map(events.map((e) => [e.id, { ...e, status: 'saved' as const }]))
@@ -168,7 +211,7 @@ export async function openEventStore(name = 'runnersdesk-timing', options: Event
   const { backup, onBackupError, answerMs = ANSWER_MS } = options
   // Read before opening: the upgrade transaction commits on its own once nothing is queued, so it cannot wait for
   // the file.
-  let backedUp: TimingEventDto[] = []
+  let backedUp: BackedUpEvent[] = []
   if (backup) {
     try {
       backedUp = await backup.readAll()
@@ -288,6 +331,27 @@ function createStore(
     await tx.done
   })
 
+  /** The `saved` events, how many others there are, and the server the phone talks to, all from one moment. */
+  const readSaved = () => use(async (db) => {
+    const tx = db.transaction(['device', 'events'])
+    const byStatus = tx.objectStore('events').index('status')
+    const [record, saved, confirmed, rejected] = await Promise.all([
+      tx.objectStore('device').get(DEVICE_KEY), byStatus.getAll('saved'), byStatus.count('confirmed'), byStatus.count('rejected'),
+    ])
+    // The status index is ordered by status, then primary key (a UUID), not by seq, so sort by seq. Volumes are small
+    // (hundreds per event).
+    return { record, saved: saved.sort((a, b) => a.seq - b.seq), confirmed, rejected }
+  })
+
+  /** Changes the device record. */
+  const setRecord = (change: Partial<DeviceRecord>): Promise<void> => use(async (db) => {
+    const tx = db.transaction('device', 'readwrite')
+    const record = await tx.store.get(DEVICE_KEY)
+    if (!record) throw new Error('Device record is missing in the event database.')
+    await tx.store.put({ ...record, ...change }, DEVICE_KEY)
+    await tx.done
+  })
+
   return {
     deviceId,
 
@@ -313,6 +377,7 @@ function createStore(
           wallTs: e.wallTs,
           payload: e.payload,
           status: 'saved',
+          ...(record.server !== undefined && { server: record.server }),
         }
         // All promises are awaited together, so a failing put/add surfaces once as the thrown error
         // and none of the others is left as an unhandled rejection. tx.done makes this resolve only
@@ -329,31 +394,60 @@ function createStore(
     },
 
     async pending(limit) {
-      // The status index is ordered by status, then primary key (a UUID), not by seq,
-      // so collect all saved events and sort by seq. Volumes are small (hundreds per event).
-      const saved = await use((db) => db.getAllFromIndex('events', 'status', 'saved'))
-      saved.sort((a, b) => a.seq - b.seq)
-      return saved.slice(0, limit)
+      const { record, saved } = await readSaved()
+      return saved.filter((e) => isFor(e, record?.server)).slice(0, limit)
     },
 
     markConfirmed: (ids) => setStatus(ids, 'confirmed'),
     markRejected: (ids) => setStatus(ids, 'rejected'),
 
-    noteServer: ({ id, restore }) => use(async (db) => {
-      // Nearly every answer brings the known state, so look before locking the events for writing.
-      if ((await db.get('device', DEVICE_KEY))?.servers?.[id] === restore) return 0
-      // One transaction: a page closed halfway must neither forget the restore nor the events to send again.
-      const tx = db.transaction(['device', 'events'], 'readwrite')
-      const record = await tx.objectStore('device').get(DEVICE_KEY)
-      if (!record) throw new Error('Device record is missing in the event database.')
-      const known = record.servers?.[id]
-      await tx.objectStore('device').put({ ...record, servers: { ...record.servers, [id]: restore } }, DEVICE_KEY)
-      const events = tx.objectStore('events')
-      const again = known === undefined || known === restore ? [] : await events.index('status').getAll('confirmed')
-      await Promise.all(again.map((e) => events.put({ ...e, status: 'saved' })))
-      await tx.done
-      return again.length
-    }),
+    async noteServer({ id, restore }) {
+      const { again, assigned } = await use(async (db) => {
+        // Nearly every answer brings the known state, so look before locking the events for writing.
+        const before = await db.get('device', DEVICE_KEY)
+        if (before?.server === id && before.servers?.[id] === restore) return { again: 0, assigned: [] }
+        // One transaction: a page closed halfway must neither forget the restore nor the events to send again.
+        const tx = db.transaction(['device', 'events'], 'readwrite')
+        const record = await tx.objectStore('device').get(DEVICE_KEY)
+        if (!record) throw new Error('Device record is missing in the event database.')
+        const known = record.servers?.[id]
+        await tx.objectStore('device').put({ ...record, server: id, servers: { ...record.servers, [id]: restore } }, DEVICE_KEY)
+        const events = tx.objectStore('events')
+        const waiting = (await events.index('status').getAll('saved')).filter((e) => e.server === undefined)
+        // What another club has confirmed is none of this one's business.
+        const missing = known === undefined || known === restore ? []
+          : (await events.index('status').getAll('confirmed')).filter((e) => isFor(e, id))
+        const assigned = waiting.map((e) => ({ ...e, server: id }))
+        await Promise.all([...assigned, ...missing.map((e) => ({ ...e, status: 'saved' as const }))].map((e) => events.put(e)))
+        await tx.done
+        return { again: missing.length, assigned }
+      })
+      backUp(assigned)
+      return again
+    },
+
+    // Not only the server is open again but also the decision: whoever scans once more may have changed their mind.
+    leaveServer: () => setRecord({ server: undefined, keepsHeld: false }),
+
+    async held() {
+      const { record, saved } = await readSaved()
+      return { taps: saved.filter((e) => e.type === 'Tap' && isHeld(e, record?.server)), decided: record?.keepsHeld === true }
+    },
+
+    async takeOverHeld() {
+      const moved = await use(async (db) => {
+        const tx = db.transaction(['device', 'events'], 'readwrite')
+        const server = (await tx.objectStore('device').get(DEVICE_KEY))?.server
+        // The clock measurements go along; without them the times would be less exact.
+        const taken = (await tx.objectStore('events').index('status').getAll('saved')).filter((e) => isHeld(e, server)).map((e) => ({ ...e, server }))
+        await Promise.all(taken.map((e) => tx.objectStore('events').put(e)))
+        await tx.done
+        return taken
+      })
+      backUp(moved)
+    },
+
+    keepHeld: () => setRecord({ keepsHeld: true }),
 
     async renumber(ids, nextSeq) {
       const changed = await use(async (db) => {
@@ -361,7 +455,8 @@ function createStore(
         const record = await tx.objectStore('device').get(DEVICE_KEY)
         if (!record) throw new Error('Device record is missing in the event database.')
         let seq = Math.max(record.nextSeq, nextSeq)
-        const saved = (await tx.objectStore('events').index('status').getAll('saved')).sort((a, b) => a.seq - b.seq)
+        const saved = (await tx.objectStore('events').index('status').getAll('saved'))
+          .filter((e) => isFor(e, record.server)).sort((a, b) => a.seq - b.seq)
         const first = saved.find((e) => ids.includes(e.id))
         const renumbered = saved.filter((e) => first && e.deviceId === first.deviceId && e.seq >= first.seq).map((e) => ({ ...e, seq: seq++ }))
         await Promise.all(renumbered.map((e) => tx.objectStore('events').put(e)))
@@ -378,12 +473,8 @@ function createStore(
     },
 
     async counts() {
-      const [saved, confirmed, rejected] = await use((db) => Promise.all([
-        db.countFromIndex('events', 'status', 'saved'),
-        db.countFromIndex('events', 'status', 'confirmed'),
-        db.countFromIndex('events', 'status', 'rejected'),
-      ]))
-      return { saved, confirmed, rejected }
+      const { record, saved, confirmed, rejected } = await readSaved()
+      return { saved: saved.filter((e) => !isHeld(e, record?.server)).length, confirmed, rejected }
     },
 
     close() {

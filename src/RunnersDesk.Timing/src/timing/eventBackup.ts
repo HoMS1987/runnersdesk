@@ -9,9 +9,15 @@ import type { TimingEventDto } from './contract'
  */
 export interface EventBackup {
   /** Appends one event; resolves only when it is written to storage. */
-  append(e: TimingEventDto): Promise<void>
+  append(e: BackedUpEvent): Promise<void>
   /** Returns every readable event in the order it was appended; damaged entries are skipped. */
-  readAll(): Promise<TimingEventDto[]>
+  readAll(): Promise<BackedUpEvent[]>
+}
+
+/** An event as the second copy keeps it. */
+export interface BackedUpEvent extends TimingEventDto {
+  /** Server the event is for, see `StoredEvent.server`; missing while the phone did not know it yet. */
+  server?: string
 }
 
 /** The native side of the backup, implemented by `EventBackupPlugin.java` in the Android project. */
@@ -25,16 +31,16 @@ export interface EventBackupPlugin {
 /**
  * One line of the backup file: the event as JSON plus a line break.
  *
- * @remarks Only the wire fields are written, named one by one, so the changing upload `status` and any extra
+ * @remarks Only the wire fields and the server are written, named one by one, so the changing upload `status` and any extra
  * property never reach the append-only file.
  */
-export function toBackupLine(e: TimingEventDto): string {
-  const { id, deviceId, timeBase, seq, type, monoTs, wallTs, payload } = e
-  return JSON.stringify({ id, deviceId, timeBase, seq, type, monoTs, wallTs, payload }) + '\n'
+export function toBackupLine(e: BackedUpEvent): string {
+  const { id, deviceId, timeBase, seq, type, monoTs, wallTs, payload, server } = e
+  return JSON.stringify({ id, deviceId, timeBase, seq, type, monoTs, wallTs, payload, server }) + '\n'
 }
 
-/** True if `value` has every field of a {@link TimingEventDto} with the right type. */
-function isEvent(value: unknown): value is TimingEventDto {
+/** True if `value` has every field of a {@link BackedUpEvent} with the right type. */
+function isEvent(value: unknown): value is BackedUpEvent {
   if (typeof value !== 'object' || value === null) return false
   const e = value as Record<string, unknown>
   return (
@@ -45,7 +51,8 @@ function isEvent(value: unknown): value is TimingEventDto {
     (e.type === 'Tap' || e.type === 'ClockSample') &&
     typeof e.monoTs === 'number' &&
     typeof e.wallTs === 'number' &&
-    (e.payload === null || typeof e.payload === 'object')
+    (e.payload === null || typeof e.payload === 'object') &&
+    (e.server === undefined || typeof e.server === 'string')
   )
 }
 
@@ -55,8 +62,8 @@ function isEvent(value: unknown): value is TimingEventDto {
  * @remarks A crash while appending can leave a cut-off last line, and storage can damage a line; such lines are
  * skipped so the others still count (no recorded time may be lost because of a neighbour).
  */
-export function parseBackupLines(text: string): TimingEventDto[] {
-  const events: TimingEventDto[] = []
+export function parseBackupLines(text: string): BackedUpEvent[] {
+  const events: BackedUpEvent[] = []
   for (const line of text.split('\n')) {
     if (line.trim() === '') continue
     try {
@@ -70,8 +77,8 @@ export function parseBackupLines(text: string): TimingEventDto[] {
 }
 
 /** Copies only the known fields, so unexpected keys in the file do not travel on to the store. */
-function toEvent(e: TimingEventDto): TimingEventDto {
-  return JSON.parse(toBackupLine(e)) as TimingEventDto
+function toEvent(e: BackedUpEvent): BackedUpEvent {
+  return JSON.parse(toBackupLine(e)) as BackedUpEvent
 }
 
 /** The backup in the Android app, written through the app's own plugin. */

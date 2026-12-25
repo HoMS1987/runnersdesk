@@ -293,6 +293,26 @@ describe('App', () => {
     await vi.waitFor(() => expect(a.get('li').text()).toContain('übertragen'))
   })
 
+  // The laptops of two clubs can have the same address, so the page and its times are the same as before.
+  it('asks before a waiting time goes to another laptop with the same address', async () => {
+    const behaviour: Behaviour = { upload: (ids) => json({ stored: ids, rejected: [], server: { id: 'laptop', restore: 'r1' } }) }
+    const fetchStub = stubServer(behaviour)
+    const a = await open()
+    await tapButton(a)
+    await vi.waitFor(() => expect(a.get('li').text()).toContain('übertragen'))
+    behaviour.access = false
+    behaviour.upload = (ids) => json({ stored: ids, rejected: [], server: { id: 'other', restore: 'x1' } })
+    await tapButton(a)
+    await vi.waitFor(() => expect(a.find('form.join').exists()).toBe(true))
+    fetchStub.mockClear()
+
+    await a.get('#join-code').setValue(joinCode)
+    await a.get('form.join').trigger('submit')
+    await vi.waitFor(() => expect(a.find('aside.held').exists()).toBe(true))
+    const uploads = fetchStub.mock.calls.filter(([url]) => String(url).endsWith('/api/timing/events'))
+    expect(uploads.map(([, init]) => (JSON.parse(init!.body as string) as { events: unknown[] }).events)).toEqual([[]])
+  })
+
   it('does not mistake a missing connection for missing access', async () => {
     stubServer({ offline: true, access: false })
     const a = await open()
@@ -1157,6 +1177,58 @@ describe('App in the Android app', () => {
     behaviour.appKey = 'third'
     openLink!(link.replace(encodeURIComponent(server), encodeURIComponent('http://10.0.0.5:5080')))
     expect(await sent(3)).toEqual(['http://10.0.0.5:5080/api/timing/events', 'Bearer third'])
+  })
+
+  const other = 'http://10.0.0.5:5080'
+  const otherLink = link.replace(encodeURIComponent(server), encodeURIComponent(other))
+
+  /** Takes a time at the first laptop that does not arrive there, and goes to the laptop of another club. */
+  async function moveOnWithATime() {
+    const behaviour: Behaviour = { appKey: 'secret', upload: (ids) => json({ stored: ids, rejected: [], server: { id: 'laptop', restore: 'r1' } }) }
+    const fetchStub = stubServer(behaviour)
+    /** Ids that arrived at a server, by its address. */
+    const arrived = (address: string) => fetchStub.mock.calls.filter(([url]) => String(url) === `${address}/api/timing/events`)
+      .flatMap(([, init]) => (JSON.parse(init!.body as string) as { events: { seq: number }[] }).events.map((e) => e.seq))
+    const a = await open()
+    openLink!(link)
+    await a.get('button.tap').trigger('click')
+    await vi.waitFor(() => expect(a.get('li').text()).toContain('übertragen'))
+    behaviour.upload = () => new Response(null, { status: 503 })
+    await a.get('button.tap').trigger('click')
+    await vi.waitFor(() => expect(a.get('li').text()).toContain('#2'))
+    behaviour.upload = (ids) => json({ stored: ids, rejected: [], server: { id: 'other', restore: 'x1' } })
+    openLink!(otherLink)
+    await vi.waitFor(() => expect(a.find('aside.held').exists()).toBe(true))
+    return { a, behaviour, arrived }
+  }
+
+  // Lent to another club: its times of before would turn up in the wrong race.
+  it('asks before a waiting time goes to another club, and new times do not wait for the answer', async () => {
+    const { a, arrived } = await moveOnWithATime()
+    expect(a.get('aside.held').text()).toContain('1 Zeit auf diesem Gerät ist noch nicht übertragen')
+    expect(a.get('.connection').text()).toContain('0 offen')
+    await a.get('button.tap').trigger('click')
+    await vi.waitFor(() => expect(a.findAll('li')[0].text()).toMatch(/^#3 .* übertragen$/))
+    expect(a.findAll('li')[1].text()).toMatch(/^#2 .* nicht übertragen, war für einen anderen Laptop$/)
+    expect(arrived(other)).toEqual([3])
+
+    await a.get('button.send-held').trigger('click')
+    await vi.waitFor(() => expect(a.findAll('li')[1].text()).toMatch(/^#2 .* übertragen$/))
+    expect(arrived(other)).toEqual([3, 2])
+    expect(a.find('aside.held').exists()).toBe(false)
+  })
+
+  it('keeps the time on the phone after a no and sends it when the phone is back', async () => {
+    const { a, behaviour, arrived } = await moveOnWithATime()
+    await a.get('button.keep-held').trigger('click')
+    await vi.waitFor(() => expect(a.find('aside.held').exists()).toBe(false))
+    expect(a.get('li').text()).toContain('nicht übertragen')
+    expect(arrived(other)).toEqual([])
+
+    behaviour.upload = (ids) => json({ stored: ids, rejected: [], server: { id: 'laptop', restore: 'r1' } })
+    openLink!(link)
+    await vi.waitFor(() => expect(a.get('li').text()).toMatch(/^#2 .* übertragen$/))
+    expect(arrived(other)).toEqual([])
   })
 
   // Only the next start suffers; the times of today must go out.

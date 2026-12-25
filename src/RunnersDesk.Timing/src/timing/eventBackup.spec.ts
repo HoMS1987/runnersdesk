@@ -22,6 +22,11 @@ describe('eventBackup', () => {
     expect(JSON.parse(line)).toEqual(event(1))
   })
 
+  it('keeps which server an event is for, and drops a line with a wrong one', () => {
+    const known = { ...event(1), server: 'laptop' }
+    expect(parseBackupLines(toBackupLine(known) + toBackupLine({ ...event(2), server: 7 } as unknown as TimingEventDto))).toEqual([known])
+  })
+
   it('reads back what it wrote', () => {
     expect(parseBackupLines(toBackupLine(event(1)) + toBackupLine(event(2)))).toEqual([event(1), event(2)])
   })

@@ -65,10 +65,17 @@
     "button": "Zeit",
     "failed": "{count} Zeit noch nicht gespeichert: {times}. Das Gerät versucht es weiter. Bitte die Seite nicht schließen und die Uhrzeit notieren. | {count} Zeiten noch nicht gespeichert: {times}. Das Gerät versucht es weiter. Bitte die Seite nicht schließen und die Uhrzeiten notieren."
   },
+  "held": {
+    "text": "{count} Zeit auf diesem Gerät ist noch nicht übertragen ({from} Uhr) und war für einen anderen Laptop oder Verein. Gehört sie zu diesem Lauf? | {count} Zeiten auf diesem Gerät sind noch nicht übertragen ({from} bis {to} Uhr) und waren für einen anderen Laptop oder Verein. Gehören sie zu diesem Lauf?",
+    "send": "Ja, hierher senden",
+    "keep": "Nein, nicht senden",
+    "afterwards": "Bei „Nein“ bleiben sie auf dem Gerät und werden übertragen, sobald es sich wieder mit dem anderen Laptop verbindet. Neue Zeiten gehen immer hierher."
+  },
   "eventStatus": {
     "saved": "gespeichert",
     "confirmed": "übertragen",
-    "rejected": "abgelehnt"
+    "rejected": "abgelehnt",
+    "held": "nicht übertragen, war für einen anderen Laptop"
   },
   "localAccess": {
     "askTitle": "Eine Erlaubnis fehlt noch:",

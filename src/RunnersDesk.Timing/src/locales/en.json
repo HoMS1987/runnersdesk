@@ -65,10 +65,17 @@
     "button": "Time",
     "failed": "{count} time not saved yet: {times}. The device keeps trying. Please do not close the page, and write the time down. | {count} times not saved yet: {times}. The device keeps trying. Please do not close the page, and write the times down."
   },
+  "held": {
+    "text": "{count} time on this device has not been sent yet ({from}) and was for another laptop or club. Does it belong to this race? | {count} times on this device have not been sent yet ({from} to {to}) and were for another laptop or club. Do they belong to this race?",
+    "send": "Yes, send here",
+    "keep": "No, do not send",
+    "afterwards": "With “No” they stay on the device and are sent as soon as it connects to the other laptop again. New times always go here."
+  },
   "eventStatus": {
     "saved": "saved",
     "confirmed": "sent",
-    "rejected": "refused"
+    "rejected": "refused",
+    "held": "not sent, was for another laptop"
   },
   "localAccess": {
     "askTitle": "One permission is missing:",

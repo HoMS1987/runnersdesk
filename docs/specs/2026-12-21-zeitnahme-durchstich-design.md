@@ -155,6 +155,7 @@ Ein Ereignis ist unveränderlich. Felder (Teilmenge von tech-analyse 3.5) **[V]*
 - **Abgelehnt:** Lehnt der Server ein Ereignis ab, bekommt es den Status `rejected` und wird nicht mehr gesendet, bleibt
   aber auf dem Handy. Die Seite zeigt deutlich „x Zeiten vom Laptop abgelehnt“. Abgelehnte zählen nicht als offen
   **[V, Entscheidung des Umsetzenden]**.
+- **Anderer Verein oder Laptop:** Jede Zeit merkt sich, für welchen Server sie war; die Kennung steht in jeder Antwort ([ADR 0041](../adrs/0041-sicherung-als-gepruefte-kopie.md)). Verbindet sich das Handy mit einem anderen, bleiben offene Zeiten von vorher liegen, und das Handy fragt, ob sie zu diesem Lauf gehören **[E]**, 25.12.2026. Bei „Ja“ gehen sie hierher, etwa wenn ein Ersatz-Laptop übernommen hat. Bei „Nein“ werden sie übertragen, sobald das Handy wieder beim anderen ist. Neue Zeiten warten nicht auf die Antwort. Ob es ein anderer Server ist, erfährt das Handy nach jedem Verbinden zuerst durch eine leere Sendung.
 - **Persistenter Speicher:** Im sicheren Kontext ruft die App `navigator.storage.persist()` auf, damit der Browser die
   Daten nicht von selbst löscht. Das Ergebnis wird angezeigt.
 - **Bestätigte Ereignisse bleiben auf dem Handy**, bis eine spätere Funktion sie aufräumt. Das Handy ist damit eine
