@@ -86,6 +86,19 @@ public sealed class DatabaseUpdateTests : IDisposable
         await starting.WaitAsync(TimeSpan.FromSeconds(20), Token);
     }
 
+    [Fact]
+    public async Task WaitForOtherProgram_KeepsTheNextOneWaiting()
+    {
+        var first = await DatabaseSetup.WaitForOtherProgramAsync(DatabaseFile);
+        var second = DatabaseSetup.WaitForOtherProgramAsync(DatabaseFile);
+        await Task.Delay(TimeSpan.FromSeconds(1), Token);
+        second.IsCompleted.Should().BeFalse();
+
+        await first.DisposeAsync();
+
+        await using var waited = await second.WaitAsync(TimeSpan.FromSeconds(20), Token);
+    }
+
     // Otherwise the folder fills with copies of the same, because a backup is only left out if the content is the same byte by byte.
     [Fact]
     public void Start_Again_LeavesTheContentAsItWas()

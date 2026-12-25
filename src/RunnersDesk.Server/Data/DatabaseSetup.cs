@@ -133,7 +133,7 @@ public static class DatabaseSetup
     /// system gives a file back when a program ends for whatever reason, unlike the lock of EF Core. The empty file stays, because
     /// deleting it could take it away from somebody who has just opened it.</remarks>
     /// <param name="database">The database file.</param>
-    private static async Task<FileStream> WaitForOtherProgramAsync(string database)
+    internal static async Task<FileStream> WaitForOtherProgramAsync(string database)
     {
         for (var attempt = 1; ; attempt++)
         {

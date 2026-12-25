@@ -415,6 +415,24 @@ public sealed class ClockConversionTests
         ClockConversion.Convert(events).Single().ServerTime.Should().Be(46_000);
     }
 
+    // After the jump as well: the first measurement right after it can be a bad one, and the best one can come hours later.
+    [Fact]
+    public void Convert_SeveralMeasurementsAfterTheJump_TakesTheMostExactOne()
+    {
+        Guid before = Guid.CreateVersion7(), after = Guid.CreateVersion7();
+        var events = new[]
+        {
+            Sample(DeviceA, BaseA, 1, t3: 0, offset: 1000, rtt: 20, server: before),
+            Sample(DeviceA, BaseA, 2, t3: 10_000, offset: 41_300, rtt: 700, receivedAt: 1, server: after),
+            Sample(DeviceA, BaseA, 3, t3: 20_000, offset: 41_000, rtt: 20, receivedAt: 2, server: after),
+            Sample(DeviceA, BaseA, 4, t3: 10_820_000, offset: 41_540, rtt: 4, receivedAt: 3, server: after),
+            Sample(DeviceC, BaseC, 1, t3: 700, offset: 5000, server: before),
+            Tap(DeviceC, BaseC, 2, 1000),
+        };
+
+        ClockConversion.Convert(events).Single().ServerTime.Should().Be(46_000);
+    }
+
     // The spare laptop took over for two hours, then the first one came back, still running.
     [Fact]
     public void Convert_BackToTheFirstLaptop_MeasuresAtBothChanges()
