@@ -100,7 +100,7 @@ Gewählt wird BouncyCastle: gepflegt, überall gleich lauffähig, und die Dauer 
 ## Konsequenzen
 
 - Gehen alle Passwörter und der Wiederherstellungsschlüssel verloren, sind die Personendaten verloren. Die Einrichtung muss deshalb zum Ausdrucken führen.
-- Wer einen Einladungslink abfängt, bevor er benutzt wird, bekommt Zugang. Der Link gehört deshalb direkt zur Person, und die Vereinsverwaltung kann ihn zurückziehen.
+- Wer einen Einladungslink abfängt, bevor er benutzt wird, bekommt Zugang. Der Link gehört deshalb direkt zur Person, und die Vereinsverwaltung kann ihn zurückziehen. Verliert jemand die Vereinsverwaltung, enden alle offenen Links.
 - Passkeys, Social Login und Single Sign-on öffnen die Personendaten nicht von selbst. Ein Passkey könnte es nur mit der WebAuthn-Erweiterung PRF und nur unter der Adresse des Servers, nicht auf dem ausgeliehenen Laptop. Für Stufe 1 bleibt es beim Passwort.
 - Die Datenbank kann verschlüsselte Felder weder durchsuchen noch sortieren noch auf Dubletten prüfen. Das geschieht im Speicher (Gesamtdesign, 6.8).
 - Wer während einer Veranstaltung an einen unbeaufsichtigten Laptop kommt, kann ohne „Sperren“ Namen sehen und auch gesperrt einen Start auslösen. Das nehmen wir in Kauf, weil eine verlorene Zeit schwerer wiegt.

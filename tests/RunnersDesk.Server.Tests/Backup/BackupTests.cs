@@ -321,6 +321,22 @@ public sealed class BackupTests : IDisposable, IAsyncLifetime
         after.Server.Restore.Should().NotBe(before.Server.Restore);
     }
 
+    // The copy made before an update carries the lock of an earlier update that was interrupted.
+    [Fact]
+    public async Task Restore_CopyWithALeftoverUpdateLock_DoesNotWaitForEver()
+    {
+        await UploadAsync(1);
+        var locked = await SnapshotAsync(
+            """
+            CREATE TABLE IF NOT EXISTS "__EFMigrationsLock" ("Id" INTEGER NOT NULL CONSTRAINT "PK___EFMigrationsLock" PRIMARY KEY, "Timestamp" TEXT NOT NULL);
+            INSERT INTO "__EFMigrationsLock" ("Id", "Timestamp") VALUES (1, '2026-12-24 10:00:00+00:00');
+            """);
+
+        using var response = await PutAsync(await _client.EnsureSignedInAsync(), locked).WaitAsync(TimeSpan.FromSeconds(20), Token);
+
+        response.StatusCode.Should().Be(HttpStatusCode.NoContent);
+    }
+
     // Two restores at the same time: the second must not touch the database while the first exchanges it. Here it would not
     // find the server in it and take a new identity, which no phone knows.
     [Fact]
@@ -484,11 +500,19 @@ public sealed class BackupTests : IDisposable, IAsyncLifetime
     }
 
     [Fact]
-    public async Task Start_RemovesWhatAnInterruptedRunLeft()
+    public async Task Start_RemovesOnlyWhatAnInterruptedRunLeft()
     {
         Directory.CreateDirectory(BackupFolder);
         string[] leftovers = [DatabaseFile + ".restore", DatabaseFile + ".restore-wal", Path.Combine(BackupFolder, "snapshot.partial")];
         foreach (var file in leftovers)
+        {
+            await File.WriteAllTextAsync(file, "half", Token);
+            File.SetLastWriteTimeUtc(file, DateTime.UtcNow.AddHours(-1.1));
+        }
+
+        // Somebody has started the program twice, and the other one is writing these right now.
+        string[] inUse = [DatabaseFile + ".restore-1", Path.Combine(BackupFolder, "runnersdesk-20261225-100000.db.gz.partial")];
+        foreach (var file in inUse)
         {
             await File.WriteAllTextAsync(file, "half", Token);
         }
@@ -497,22 +521,29 @@ public sealed class BackupTests : IDisposable, IAsyncLifetime
         restarted.Services.GetRequiredService<TimeProvider>();
 
         leftovers.Where(File.Exists).Should().BeEmpty();
+        inUse.Should().OnlyContain(f => File.Exists(f));
     }
 
     [Theory]
-    [InlineData("127.0.0.1", "127.0.0.1", true)]
-    [InlineData("::1", "::1", true)]
-    [InlineData("192.0.2.10", "192.0.2.10", true)]
-    [InlineData("192.0.2.20", "192.0.2.10", false)]
-    public void IsAtLaptop_ComparesBothEnds(string remote, string local, bool expected)
+    [InlineData("127.0.0.1", "127.0.0.1", "localhost:5080", true)]
+    [InlineData("::1", "::1", "[::1]:5080", true)]
+    [InlineData("192.0.2.10", "192.0.2.10", "192.0.2.10:5080", true)]
+    [InlineData("192.0.2.10", "192.0.2.10", "THIS-COMPUTER:5080", true)]
+    [InlineData("192.0.2.10", "192.0.2.10", "THIS-COMPUTER.local", true)]
+    [InlineData("192.0.2.20", "192.0.2.10", "192.0.2.10:5080", false)]
+    // A website from elsewhere whose name points to this computer.
+    [InlineData("127.0.0.1", "127.0.0.1", "example.org:5080", false)]
+    [InlineData("127.0.0.1", "127.0.0.1", "localhost.example.org", false)]
+    public void IsAtLaptop_ComparesBothEndsAndTheNameInTheBrowser(string remote, string local, string host, bool expected)
     {
-        var connection = new DefaultHttpContext().Connection;
-        connection.RemoteIpAddress = IPAddress.Parse(remote);
-        connection.LocalIpAddress = IPAddress.Parse(local);
+        var http = new DefaultHttpContext();
+        http.Connection.RemoteIpAddress = IPAddress.Parse(remote);
+        http.Connection.LocalIpAddress = IPAddress.Parse(local);
+        http.Request.Host = new(host.Replace("THIS-COMPUTER", Dns.GetHostName(), StringComparison.Ordinal));
 
-        new ServerMode(IsServer: false).IsAtLaptop(connection).Should().Be(expected);
+        new ServerMode(IsServer: false).IsAtLaptop(http).Should().Be(expected);
         // Behind a reverse proxy on the same machine everybody looks like that.
-        new ServerMode(IsServer: true).IsAtLaptop(connection).Should().BeFalse();
+        new ServerMode(IsServer: true).IsAtLaptop(http).Should().BeFalse();
     }
 
     private static async Task WaitForBackupsAsync(HttpClient client, int count, Action? push = null)

@@ -25,7 +25,7 @@ const json = (body: unknown, status = 200) => new Response(JSON.stringify(body),
 
 async function open() {
   const frame = defineComponent(() => {
-    provideTiming(() => ({ on: () => {}, onreconnected: () => {}, onclose: () => {}, start: () => Promise.resolve(), stop: () => Promise.resolve() }))
+    provideTiming(() => ({ on: () => {}, onreconnecting: () => {}, onreconnected: () => {}, onclose: () => {}, start: () => Promise.resolve(), stop: () => Promise.resolve() }))
     provideBackups(() => true)
     return () => h(BackupsPage)
   })
@@ -228,6 +228,16 @@ describe('BackupsPage', () => {
     expect(sent).toEqual([['PUT', '/api/backups/restore', file]])
     expect(page.get('[role="alert"]').text()).toContain(text)
     expect(page.get('[role="status"]').text()).toBe('')
+  })
+
+  // The button can be far down in the list, and the message is at the top.
+  it('shows the message about a failure even if the page is scrolled down', async () => {
+    const shown = vi.spyOn(Element.prototype, 'scrollIntoView')
+    const page = await open()
+    reply = () => json({ reason: 'Damaged' }, 409)
+    await click(page, 'Jetzt sichern')
+    expect(shown.mock.contexts).toEqual([page.get('[role="alert"]').element])
+    shown.mockRestore()
   })
 
   it('says that the last backup failed', async () => {

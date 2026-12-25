@@ -25,6 +25,9 @@ internal sealed class Backups(
     // Next to the database, so that moving it into place is a single step.
     private const string Staged = ".restore";
 
+    /// <summary>Longer than any backup or upload takes. An unfinished file that has not changed for so long is a leftover.</summary>
+    private static readonly TimeSpan LeftoverAge = TimeSpan.FromHours(1);
+
     /// <summary>How long requests in progress may take before restoring gives up.</summary>
     private static readonly TimeSpan GateTimeout = TimeSpan.FromSeconds(10);
 
@@ -146,17 +149,22 @@ internal sealed class Backups(
         }
     }
 
-    /// <summary>Removes what an interrupted run left behind. Only at startup, when nothing else is running.</summary>
+    /// <summary>Removes what an interrupted run left behind.</summary>
+    /// <remarks>Only what is old: somebody may have started the program twice, and the other one is just writing such a file.</remarks>
     public void CleanUp()
     {
-        foreach (var file in Directory.EnumerateFiles(Path.GetDirectoryName(databaseFile)!, Path.GetFileName(databaseFile) + Staged + "*"))
+        // The clock of the computer, because that one is on the files.
+        var latest = DateTime.UtcNow - LeftoverAge;
+        foreach (var file in Directory.EnumerateFiles(Path.GetDirectoryName(databaseFile)!, Path.GetFileName(databaseFile) + Staged + "*")
+            .Where(f => File.GetLastWriteTimeUtc(f) < latest))
         {
             File.Delete(file);
         }
 
         if (Directory.Exists(_folder))
         {
-            foreach (var file in Directory.EnumerateFiles(_folder, "*" + Unfinished))
+            foreach (var file in Directory.EnumerateFiles(_folder, "*" + Unfinished)
+                .Where(f => File.GetLastWriteTimeUtc(f) < latest))
             {
                 File.Delete(file);
             }

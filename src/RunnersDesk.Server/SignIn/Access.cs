@@ -76,7 +76,7 @@ internal static class Access
     /// Whether a request that got in may still go on. That can change while a large file arrives: the club may have been set up
     /// by then, or the person has locked the page.
     /// </summary>
-    /// <remarks>Does not enter the database gate, because the caller has closed it.</remarks>
+    /// <remarks>Does not enter the database gate, because the caller has closed it or is inside.</remarks>
     /// <param name="http">The request.</param>
     public static async Task<bool> IsStillAllowedAsync(HttpContext http)
     {
@@ -86,6 +86,14 @@ internal static class Access
         return HasRight(session, rule)
             || await IsExemptAsync(http, rule.Exemption, http.RequestServices.GetRequiredService<Accounts>()).ConfigureAwait(false);
     }
+
+    /// <summary>The status to refuse a request with that had to wait, for its body or for a restore; null to let it pass.</summary>
+    /// <remarks>Waiting would otherwise keep a right that has been taken away since. Must run inside the database gate.</remarks>
+    /// <param name="http">The request.</param>
+    public static async Task<int?> RefusalAfterWaitingAsync(HttpContext http) =>
+        http.GetEndpoint()?.Metadata.GetMetadata<AccessRule>()?.Audience != Audience.SignedIn || await IsStillAllowedAsync(http).ConfigureAwait(false) ? null
+            : http.RequestServices.GetRequiredService<Sessions>().Find(http.Request.Cookies[SignInCookies.Session]) is null
+                ? StatusCodes.Status401Unauthorized : StatusCodes.Status403Forbidden;
 
     /// <summary>Finds out who sent a request and refuses it if the endpoint is not for that visitor.</summary>
     /// <remarks>
@@ -149,14 +157,14 @@ internal static class Access
             services.GetRequiredService<CurrentClub>().ClubId = session.ClubId;
         }
 
-        visitor.IsKnown = visitor.Session is not null || services.GetRequiredService<ServerMode>().IsAtLaptop(http.Connection)
+        visitor.IsKnown = visitor.Session is not null || services.GetRequiredService<ServerMode>().IsAtLaptop(http)
             || (http.Request.Cookies[SignInCookies.KnownBrowser] is { Length: > 0 } key
                 && await InDatabaseAsync(http, a => a.IsKnownBrowserAsync(key, http.RequestAborted)).ConfigureAwait(false));
         return visitor;
     }
 
     private static async Task<bool> IsExemptAsync(HttpContext http, Exemption exemption, Accounts accounts) =>
-        (exemption.HasFlag(Exemption.Damaged) && http.RequestServices.GetRequiredService<ServerMode>().IsAtLaptop(http.Connection)
+        (exemption.HasFlag(Exemption.Damaged) && http.RequestServices.GetRequiredService<ServerMode>().IsAtLaptop(http)
             && await accounts.AreDamagedAsync(http.RequestAborted).ConfigureAwait(false))
         || (exemption.HasFlag(Exemption.NoData) && !await accounts.HasDataAsync(http.RequestAborted).ConfigureAwait(false));
 

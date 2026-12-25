@@ -8,7 +8,7 @@ Stand: 24.12.2026. **[E]** = vom Eigentümer entschieden, **[V]** = Vorschlag, *
 - Der Server nimmt Zeiten nur noch von verbundenen Handys an. Ohne Zugang bleiben die Zeiten auf dem Handy und gehen später hinaus, es geht keine verloren.
 - Wer nicht scannen kann, tippt denselben Code ein: zehn Zeichen.
 - Jedes Handy bekommt beim Verbinden einen eigenen Schlüssel. Ein neuer Code sperrt deshalb niemanden aus, und ein einzelnes Handy lässt sich trennen.
-- Bis es die Anmeldung gibt, sieht jeder den QR-Code, der die Hauptseite öffnen kann. Vorher gehört RunnersDesk deshalb nur in ein vertrautes Netz.
+- Den QR-Code sehen nur Angemeldete und bekannte Computer. Das gilt seit der [Anmeldung](2026-12-24-anmeldung-design.md) vom 25.12.2026; dieser Entwurf beschreibt noch den Stand davor.
 - Jedes Handy bekommt beim Verbinden eine Nummer, die am Laptop und am Handy steht. Am Laptop kann man ihm einen Namen geben.
 - Die Android-App öffnet sich über einen Knopf auf der Seite, die der QR-Code zeigt. App und Browser auf demselben Handy zählen als ein Gerät. Eine Kamera in der App ist nicht nötig.
 - Der Eigentümer hat am 24.12.2026 alle Fragen entschieden (Abschnitt „Entscheidungen“).

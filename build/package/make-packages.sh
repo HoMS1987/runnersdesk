@@ -18,7 +18,7 @@ for rid in win-x64 linux-x64; do
   done
   # The package brings .NET along, whose licence has to be passed on like that of every library ("Über RunnersDesk").
   grep -q "Microsoft.NETCore.App.Runtime.$rid" "$dir/app/wwwroot/libraries.json" || { echo "::error::$name does not list .NET among its libraries." >&2; exit 1; }
-  cp LICENSE LICENSING.md "$dir/"
+  cp LICENSE LICENSING.md build/package/LIESMICH-README.txt "$dir/"
   cp -r LICENSES "$dir/"
   if [ "$rid" = win-x64 ]; then
     cp build/package/start.cmd "$dir/"

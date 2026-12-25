@@ -51,19 +51,19 @@ internal static class DeviceAccessEndpoints
     public static void MapDeviceAccess(this WebApplication app)
     {
         app.MapGet("/api/timing/join-code", async (
-            Visitor visitor, Accounts accounts, DeviceAccessStore store, IConfiguration configuration, CancellationToken ct) =>
+            Visitor visitor, Accounts accounts, DeviceAccessStore store, ServerPort port, CancellationToken ct) =>
             // Usually also while locked: a spare phone on race day must not depend on a password. The club can switch that off.
             visitor.Session is null && await accounts.ReadRulesAsync(ct).ConfigureAwait(false) is { LockedMayConnect: false }
                 ? Results.Unauthorized()
-                : Results.Ok(View(await store.GetCodeAsync(ct).ConfigureAwait(false), configuration)))
+                : Results.Ok(View(await store.GetCodeAsync(ct).ConfigureAwait(false), port)))
             .AllowKnownBrowsers();
 
         app.MapPost("/api/timing/join-code", async (
-            DeviceAccessStore store, IConfiguration configuration, ILogger<TimingHub> logger, CancellationToken ct) =>
+            DeviceAccessStore store, ServerPort port, ILogger<TimingHub> logger, CancellationToken ct) =>
         {
             var code = await store.RenewCodeAsync(ct).ConfigureAwait(false);
             TimingLog.CodeRenewed(logger);
-            return View(code, configuration);
+            return View(code, port);
         }).AllowSignedIn(Right.ManageDevices);
 
         app.MapPost("/api/timing/join", async (
@@ -167,8 +167,7 @@ internal static class DeviceAccessEndpoints
             : request.Cookies[CookieName];
     }
 
-    private static JoinCodeView View(string code, IConfiguration configuration) =>
-        new(code, configuration.GetValue("server:port", ServerHost.DefaultPort), LocalAddresses.Find());
+    private static JoinCodeView View(string code, ServerPort port) => new(code, port.Number, LocalAddresses.Find());
 
     /// <summary>Tells open pages on the laptop to reload the list. A failure must not undo what is already saved.</summary>
     public static async Task NotifyAsync(IHubContext<TimingHub> hub, ILogger logger)

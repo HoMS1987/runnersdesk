@@ -44,6 +44,7 @@ function fakeHub() {
   let closed: () => void = () => {}
   const hub = {
     on: vi.fn((name: string, cb: (...args: unknown[]) => void) => void handlers.set(name, cb)),
+    onreconnecting: vi.fn(),
     onreconnected: vi.fn((cb: () => void) => void (reconnected = cb)),
     onclose: vi.fn((cb: () => void) => void (closed = cb)),
     start: vi.fn(() => Promise.resolve()),
@@ -319,6 +320,44 @@ describe('TimingLive', () => {
   })
 
   // withAutomaticReconnect does not cover a failed first start or a final close.
+  /** Starts three loads, one a second, whose answers the test gives in any order. */
+  async function threeLoads() {
+    vi.stubGlobal('fetch', vi.fn(() => answer(overview())))
+    const { wrapper, fake } = mountLive()
+    await settle()
+    const answers: ((response: Response) => void)[] = []
+    vi.mocked(fetch).mockImplementation(() => new Promise((resolve) => answers.push(resolve)))
+    for (let i = 0; i < 3; i++) {
+      fake.signal()
+      await vi.advanceTimersByTimeAsync(1000)
+    }
+    expect(answers).toHaveLength(3)
+    /** Answers a load with this many times of the device. */
+    const give = async (load: number, taps: number, status = 200) => {
+      answers[load](new Response(JSON.stringify(overview({ devices: [{ ...overview().devices[0], tapCount: taps }] })), { status }))
+      await flushPromises()
+    }
+    return { wrapper, give }
+  }
+
+  // While runners arrive, there is a signal every second. With a server that takes longer, every answer would be too late.
+  it('shows answers also while newer ones are on their way', async () => {
+    const { wrapper, give } = await threeLoads()
+    await give(0, 11)
+    expect(wrapper.text()).toContain('11 Zeiten')
+    await give(1, 12)
+    expect(wrapper.text()).toContain('12 Zeiten')
+  })
+
+  it('drops an answer that is older than the one shown', async () => {
+    const { wrapper, give } = await threeLoads()
+    await give(2, 13)
+    await give(0, 11)
+    await give(1, 12, 500)
+    expect(wrapper.text()).toContain('13 Zeiten')
+    expect(wrapper.find('[role="alert"]').exists()).toBe(false)
+  })
+
   it('retries start every 5 s after a failed first start and after a final close', async () => {
     vi.stubGlobal('fetch', vi.fn(() => answer(overview())))
     const fake = fakeHub()

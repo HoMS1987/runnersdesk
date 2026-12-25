@@ -32,7 +32,7 @@ const json = (body: unknown, status = 200) => new Response(JSON.stringify(body),
 async function open() {
   const provided: Session = { session: computed(() => session.value), failed: ref(false), notice: ref(''), newPassword: ref(null), reload, can: () => true }
   const frame = defineComponent(() => {
-    provideTiming(() => ({ on: () => {}, onreconnected: () => {}, onclose: () => {}, start: () => Promise.resolve(), stop: () => Promise.resolve() }))
+    provideTiming(() => ({ on: () => {}, onreconnecting: () => {}, onreconnected: () => {}, onclose: () => {}, start: () => Promise.resolve(), stop: () => Promise.resolve() }))
     return () => h(UsersPage)
   })
   const page = mount(frame, { global: { plugins: [createAppRouter(createMemoryHistory())], provide: { [sessionKey as symbol]: provided } }, attachTo: document.body })
@@ -86,7 +86,7 @@ describe('UsersPage', () => {
     const rows = page.findAll('.rows > div').map((row) => row.text())
     expect(rows[0]).toMatch(/Alex\(du\).*Vereinsverwaltung.*Zuletzt angemeldet: heute, 09:07\./)
     expect(rows[1]).toMatch(/Kim.*Meldestelle, Auswertung.*Eingeladen, der Link gilt bis 01\.01\.2027, 10:00\./)
-    expect(rows[2]).toMatch(/Mika.*Future.*abgelaufen/)
+    expect(rows[2]).toMatch(/Mika.*Future.*gilt nicht mehr/)
     expect(rows[3]).toMatch(/Robin.*Noch nicht angemeldet/)
   })
 
@@ -220,6 +220,23 @@ describe('UsersPage', () => {
     expect(page.find('[role="alert"]').exists()).toBe(false)
   })
 
+  // The warning about a missing network would flash up every time.
+  it('waits for the network before it says that there is none', async () => {
+    reply = () => json({ id: 'k', secret: 'geheim' })
+    let found: (response: Response) => void = () => {}
+    const answered = vi.mocked(fetch).getMockImplementation()!
+    vi.mocked(fetch).mockImplementation((url, init) => (url === '/api/timing/join-code' ? new Promise((resolve) => (found = resolve)) : answered(url, init)))
+    const page = await open()
+    await click(page, 'Kim bearbeiten')
+    await click(page, 'Neuer Link für das Passwort')
+    expect(isOpen(page, 'link-title')).toBe(true)
+    expect(dialogOf(page, 'link-title').find('[role="alert"]').exists()).toBe(false)
+
+    found(json({ code: 'K7QF2M9XPT', port: 5080, addresses: [] }))
+    await flushPromises()
+    expect(dialogOf(page, 'link-title').get('[role="alert"]').text()).toContain('fehlt ein Netzwerk')
+  })
+
   it('removes a user only after asking', async () => {
     const page = await open()
     await click(page, 'Kim bearbeiten')
@@ -237,6 +254,63 @@ describe('UsersPage', () => {
     expect(page.get('.rows').text()).not.toContain('Kim')
     expect(page.text()).toContain('Kim ist entfernt.')
     expect(isOpen(page, 'removal-title')).toBe(false)
+  })
+
+  // That person may know the key on paper and links that were made for others.
+  it.each([
+    ['remove', robin, true],
+    ['remove', kim, false],
+    // Has never been in.
+    ['remove', { ...robin, hasPassword: false }, false],
+    ['change', robin, true],
+    ['change', { ...robin, hasPassword: false }, false],
+    ['rename', robin, false],
+  ])('advises a new key for the emergency when somebody no longer runs the club: %s', async (what, person, expected) => {
+    users = [alex, person]
+    const page = await open()
+    await click(page, `${person.name} bearbeiten`)
+    if (what === 'remove') {
+      await click(page, 'Entfernen')
+      expect(dialogOf(page, 'removal-title').text().includes('Offene Einladungen gelten danach nicht mehr')).toBe(person.runsClub && person.hasPassword)
+      users = [alex]
+      await click(page, 'Entfernen')
+    } else {
+      users = [alex, { ...person, runsClub: what !== 'change' }]
+      await page.get('form').trigger('submit')
+      await flushPromises()
+    }
+    expect(page.text()).toContain(what === 'remove' ? 'ist entfernt' : 'ist gespeichert')
+    expect(page.find('.left').exists()).toBe(expected)
+    if (!expected) return
+    expect(page.get('.left').text()).toContain('Robin kennt vielleicht noch den Schlüssel')
+    expect(page.get('.left a').attributes('href')).toBe('/settings/backup/recovery-key')
+
+    // Something else is done now.
+    await click(page, 'Alex bearbeiten')
+    await page.get('form').trigger('submit')
+    await flushPromises()
+    expect(page.find('.left').exists()).toBe(false)
+  })
+
+  // The server tells every page to ask again, and that overtakes the list this page asks for itself.
+  it('advises it as well when the list is asked for twice at once', async () => {
+    users = [alex, robin]
+    const page = await open()
+    await click(page, 'Robin bearbeiten')
+    users = [alex, { ...robin, runsClub: false }]
+    const answer = vi.mocked(fetch).getMockImplementation()!
+    let first = true
+    vi.mocked(fetch).mockImplementation(async (url, init) => {
+      if (url === '/api/users' && !init && first) {
+        first = false
+        session.value = {} as SessionView
+        await new Promise((resolve) => setTimeout(resolve, 20))
+      } else if (url === '/api/users' && !init) await new Promise((resolve) => setTimeout(resolve, 60))
+      return answer(url, init)
+    })
+    await page.get('form').trigger('submit')
+
+    await vi.waitFor(() => expect(page.find('.left').exists()).toBe(true))
   })
 
   it('says on the page why the last person cannot be removed', async () => {

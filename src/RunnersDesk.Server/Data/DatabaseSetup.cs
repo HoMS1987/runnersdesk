@@ -1,4 +1,6 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.EntityFrameworkCore.Storage;
 using RunnersDesk.Server.Backup;
 using RunnersDesk.Server.Logging;
 
@@ -65,7 +67,6 @@ public static class DatabaseSetup
     public static async Task MigrateDatabaseAsync(this WebApplication app)
     {
         ArgumentNullException.ThrowIfNull(app);
-        app.Services.GetService<Backups>()?.CleanUp();
         // A scope of its own: the context is scoped and no request exists yet at startup.
         using var scope = app.Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<RunnersDeskDbContext>();
@@ -76,6 +77,9 @@ public static class DatabaseSetup
                 .ConfigureAwait(false);
         }
 
+        await using var alone = db.Database.IsSqlite()
+            ? await WaitForOtherProgramAsync(db.Database.GetDbConnection().DataSource).ConfigureAwait(false) : null;
+        app.Services.GetService<Backups>()?.CleanUp();
         var applied = (await db.Database.GetAppliedMigrationsAsync().ConfigureAwait(false)).ToList();
         // EF Core ignores migrations it does not know, so an older program would start and could write wrong data.
         if (applied.Except(db.Database.GetMigrations()).LastOrDefault() is { } unknown)
@@ -94,11 +98,55 @@ public static class DatabaseSetup
             StartupLog.BackedUp(app.Logger, backup.Name);
         }
 
-        await db.Database.MigrateAsync().ConfigureAwait(false);
+        await MigrateAsync(db, CancellationToken.None).ConfigureAwait(false);
         if (!await db.Installations.AnyAsync().ConfigureAwait(false))
         {
             db.Installations.Add(new() { ServerId = Guid.CreateVersion7(), RestoreId = Guid.CreateVersion7() });
             await db.SaveChangesAsync().ConfigureAwait(false);
+        }
+    }
+
+    /// <summary>Brings a database to the current schema, also after an update that was interrupted.</summary>
+    /// <param name="db">The database.</param>
+    /// <param name="cancellationToken">Cancels the work.</param>
+    internal static async Task MigrateAsync(RunnersDeskDbContext db, CancellationToken cancellationToken)
+    {
+        // Not for a new database: opening it creates the file, and then EF Core would not set it up for reading while writing.
+        if (db.Database.IsSqlite() && await db.GetService<IRelationalDatabaseCreator>().ExistsAsync(cancellationToken).ConfigureAwait(false))
+        {
+            // EF Core locks an SQLite file with a row in this table. After a power cut the row stays, and every later start would
+            // wait for it for ever (https://learn.microsoft.com/ef/core/providers/sqlite/limitations#concurrent-migrations-protection).
+            // No other program is updating now (see WaitForOtherProgramAsync; a restore works on a file of its own), so a row found
+            // here is a leftover. The table stays: creating it again would change the database at every start, and the next backup
+            // would be a new file with the same content.
+            var tables = db.Database.SqlQueryRaw<int>("SELECT COUNT(*) AS Value FROM sqlite_master WHERE name = '__EFMigrationsLock'");
+            if (await tables.SingleAsync(cancellationToken).ConfigureAwait(false) > 0)
+            {
+                await db.Database.ExecuteSqlRawAsync("DELETE FROM \"__EFMigrationsLock\"", cancellationToken).ConfigureAwait(false);
+            }
+        }
+
+        await db.Database.MigrateAsync(cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>Waits until no other program updates the database, and keeps others waiting until the result is disposed.</summary>
+    /// <remarks>Somebody who sees nothing yet starts the program twice, and it takes the port only after the update. The operating
+    /// system gives a file back when a program ends for whatever reason, unlike the lock of EF Core. The empty file stays, because
+    /// deleting it could take it away from somebody who has just opened it.</remarks>
+    /// <param name="database">The database file.</param>
+    internal static async Task<FileStream> WaitForOtherProgramAsync(string database)
+    {
+        for (var attempt = 1; ; attempt++)
+        {
+            try
+            {
+                return new(database + ".update", FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None);
+            }
+            // After a minute something else is wrong, for example a folder without write access.
+            catch (IOException) when (attempt < 300)
+            {
+                await Task.Delay(200).ConfigureAwait(false);
+            }
         }
     }
 

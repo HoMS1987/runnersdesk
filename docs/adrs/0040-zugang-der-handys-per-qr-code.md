@@ -24,7 +24,7 @@ Bisher nahm der Server Zeiten von jedem an, der ihn erreichte. [ADR 0006](0006-z
 
 - Die Schlüssel stehen in der Datenbank, verbundene Handys bleiben nach einem Neustart des Servers verbunden. Mit einer neuen Datenbank müssen sie neu scannen, nach dem Einspielen einer Sicherung nur die, die danach verbunden wurden ([ADR 0041](0041-sicherung-als-gepruefte-kopie.md)).
 - Ältere Versionen der Zeitnahme können an einen neuen Server nicht mehr senden. Server und Android-App gehören deshalb in dieselbe Version.
-- Bis es eine Anmeldung gibt, kann jeder die Seite am Laptop öffnen, den Code lesen und Handys trennen. RunnersDesk gehört bis dahin nur in ein vertrauenswürdiges Netz.
+- Den Code sehen seit dem 25.12.2026 nur Angemeldete und bekannte Computer, trennen können nur Angemeldete ([ADR 0043](0043-anmeldung-mit-cookies-und-rechten.md)). Bis dahin konnte das jeder im selben Netz.
 - Über einfaches HTTP kann jemand im selben WLAN den Schlüssel mitlesen ([ADR 0007](0007-https-im-lokalen-netz.md)).
 - Die Bindung an Veranstaltung und Aufgabe aus ADR 0006 folgt, sobald es beides im Programm gibt.
 

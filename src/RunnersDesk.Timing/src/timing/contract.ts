@@ -52,6 +52,11 @@ export interface ClockSamplePayload {
   w0: number
   /** Phone `Date.now()` at t3. */
   w3: number
+  /**
+   * Stretch of the server clock that t1 and t2 belong to; changes when that clock jumps or the server starts again. Measurements
+   * on both sides of a change let the server join its times (ADR 0044).
+   */
+  serverBase?: string
 }
 
 /**
@@ -62,14 +67,19 @@ export interface ClockSamplePayload {
 export interface UploadRequest {
   /** Events in ascending `seq` order, at most 100 per request (Spec 6.2). */
   events: TimingEventDto[]
+  /** This phone gives events new numbers when the server names a free one, so the server may hold back later events meanwhile. */
+  renumbers: true
 }
 
 /** Answer of `POST /api/timing/events`. */
 export interface UploadResponse {
   /** Ids the server has stored, including events it already had (a resend after a lost answer). */
   stored: string[]
-  /** Ids the server refused for good; `reason` is `invalid` or `conflict`. */
-  rejected: { id: string; reason: string }[]
+  /**
+   * Ids the server refused; `reason` is `invalid` or `conflict`. With `nextSeq` only the number of the event was taken, and
+   * the event is welcome with a new one from there on. Without it the refusal is for good.
+   */
+  rejected: { id: string; reason: string; nextSeq?: number | null }[]
   /** What the laptop calls this phone (DeviceLabel); checked by readDeviceLabel, because a missing one is no failure. */
   device?: unknown
   /** Which database the server uses (ServerState); checked by readServerState, because a missing one is no failure. */

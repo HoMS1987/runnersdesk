@@ -60,7 +60,8 @@
       "title": "Sign in"
     },
     "recovery": {
-      "title": "Emergency key"
+      "title": "Emergency key",
+      "help": "With this key the people who run the club choose a new password when nobody knows one any more. Only one is valid at a time. Print a new one if the sheet is lost or known to somebody who should not know it any more."
     },
     "damaged": {
       "title": "The data are damaged"
@@ -213,7 +214,8 @@
     "network": "Network:",
     "networkOption": "{network}, {address}",
     "renew": "New code",
-    "renewHint": "Connected devices stay connected."
+    "renewHint": "Connected devices stay connected.",
+    "renewFailed": "That did not work, the previous code may still be valid. Please try again."
   },
   "devices": {
     "heading": "Connected devices",
@@ -324,7 +326,7 @@
     "lastSignIn": "Last signed in: {when}.",
     "neverSignedIn": "Not signed in yet.",
     "invited": "Invited, the link is valid until {when}.",
-    "expired": "The link has expired, a new one is needed.",
+    "expired": "The link is not valid any more, a new one is needed.",
     "edit": "Edit",
     "editOne": "Edit {name}",
     "invite": "Invite a person",
@@ -338,10 +340,13 @@
     "saved": "{name} has been saved.",
     "remove": "Remove",
     "removed": "{name} has been removed.",
+    "left": "{name} may still know the emergency key and could get back in with it. Open invitations are not valid any more.",
+    "newKey": "Print a new key",
     "withoutUser": "Without a user",
     "confirm": {
       "title": "Remove {name}?",
-      "effect": "The access ends at once, even if the person is signed in right now. Connected phones stay connected."
+      "effect": "The access ends at once, even if the person is signed in right now. Connected phones stay connected.",
+      "invitations": "Open invitations end as well, because this person could know the links."
     },
     "refused": {
       "NameTaken": "This user name exists already. Please choose another one.",
@@ -449,12 +454,17 @@
     "lead": "RunnersDesk can no longer read its data, for example after a power cut. Restore a backup, preferably the newest one.",
     "phones": "Devices send times taken after that again by themselves. The damaged data are kept.",
     "choose": "Restore state from",
-    "elsewhere": "This only works directly at the computer RunnersDesk runs on. On a server its operator does it."
+    "elsewhere": "This only works directly at the computer RunnersDesk runs on. On a server its operator does it.",
+    "listFailed": "The list of backups could not be loaded. You can still choose a file."
   },
   "recovery": {
     "lead": "If nobody knows a password any more, this is the only way to the names. Keep it with the papers of the club, not at the computer.",
     "print": "Print",
     "save": "Save as a file",
+    "when": "Print a new one if the sheet is lost, or known to somebody who does not run the club any more.",
+    "create": "Create a new key",
+    "untilConfirmed": "The present key is valid until you confirm this one.",
+    "replaced": "The new key is valid. Please throw earlier sheets away.",
     "last": "To make sure: the last five characters",
     "lastHint": "This proves that the key is on paper.",
     "done": "Done",
@@ -463,9 +473,10 @@
     "failed": "That did not work. Please try again.",
     "loadFailed": "The key could not be created.",
     "outdated": "The previous emergency key is no longer valid. Please throw its printed sheet away.",
+    "unusable": "The key just shown cannot be used any more, please throw its printed sheet away. Until you confirm the new one here, the one confirmed last stays valid.",
     "fileName": "runnersdesk-emergency-key.txt",
     "sheetTitle": "RunnersDesk: emergency key, {club}",
     "sheetUse": "It opens the names in RunnersDesk if nobody in the club knows a password any more.",
-    "sheetKeep": "Keep it like the key to a front door: with the papers of the club, not at the computer. Earlier keys no longer work."
+    "sheetKeep": "Keep it like the key to a front door: with the papers of the club, not at the computer. It only works once it has been confirmed in RunnersDesk. Only then do earlier keys stop working."
   }
 }

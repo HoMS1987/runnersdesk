@@ -2,6 +2,7 @@ import { createRouter, createWebHistory, type Router, type RouterHistory } from 
 import BackupsPage from './pages/BackupsPage.vue'
 import ForgotPage from './pages/ForgotPage.vue'
 import InvitePage from './pages/InvitePage.vue'
+import NewRecoveryKeyPage from './pages/NewRecoveryKeyPage.vue'
 import OverviewPage from './pages/OverviewPage.vue'
 import RetentionPage from './pages/RetentionPage.vue'
 import RulesPage from './pages/RulesPage.vue'
@@ -13,7 +14,7 @@ import type { Right } from './session'
 declare module 'vue-router' {
   interface RouteMeta {
     /** Key of the page below `pages` in the translations: its title and its help text. */
-    page: 'overview' | 'timing' | 'backups' | 'retention' | 'users' | 'rules' | 'invite' | 'forgot'
+    page: 'overview' | 'timing' | 'backups' | 'retention' | 'recovery' | 'users' | 'rules' | 'invite' | 'forgot'
     /** What the person must be allowed to see the page; without it everybody may who sees the interface. */
     right?: Right
     /** The page needs no sign-in and appears without the frame. */
@@ -40,6 +41,7 @@ export function createAppRouter(history: RouterHistory = createWebHistory()): Ro
         children: [
           { path: 'backup', component: BackupsPage, meta: { page: 'backups', right: 'ManageBackups' } },
           { path: 'backup/retention', component: RetentionPage, meta: { page: 'retention', right: 'ManageBackups' } },
+          { path: 'backup/recovery-key', component: NewRecoveryKeyPage, meta: { page: 'recovery', right: 'ManageBackups' } },
           { path: 'users', component: UsersPage, meta: { page: 'users', right: 'ManageUsers' } },
           { path: 'users/rules', component: RulesPage, meta: { page: 'rules', right: 'ManageUsers' } },
         ],

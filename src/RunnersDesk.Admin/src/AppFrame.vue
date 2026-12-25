@@ -34,10 +34,10 @@ const props = defineProps<{
 const { t, te, d } = useI18n()
 const route = useRoute()
 const router = useRouter()
-const { session, reload: reloadSession, can } = useSession()
+const { session, failed: sessionFailed, reload: reloadSession, can } = useSession()
 const locked = computed(() => session.value?.state === 'Locked')
 const { theme, toggle } = useTheme()
-const { overview, clockAhead } = provideTiming(props.connect, reloadSession)
+const { overview, clockAhead, disconnected } = provideTiming(props.connect, reloadSession)
 
 const { overview: backups } = provideBackups(() => can('SeeBackups'))
 const { whenShort } = useWhen(clockAhead)
@@ -147,6 +147,14 @@ watch(
 )
 
 const main = useTemplateRef('main')
+// The button for locking and the dialog for unlocking disappear with their use, and the focus with them.
+watch(
+  locked,
+  () => {
+    if (!document.activeElement || document.activeElement === document.body) main.value?.focus()
+  },
+  { flush: 'post' },
+)
 // The address changes without a new document, so nothing tells a screen reader or the keyboard that there is a new page.
 // Moving the focus does. The first page is left alone: there the browser starts at the top anyway.
 watch(
@@ -194,7 +202,8 @@ watch(
       <button type="button" class="primary" @click="unlock">{{ t('frame.unlock') }}</button>
     </div>
     <p v-if="lockFailed" role="alert">{{ t('frame.lockFailed') }}</p>
-    <p v-if="failed" role="alert">{{ t('status.retrying') }}</p>
+    <!-- Otherwise the last numbers would stay and look as if nobody crossed the line any more. -->
+    <p v-if="failed || disconnected || sessionFailed" class="away" role="alert">{{ t('status.retrying') }}</p>
     <p v-if="status?.settingsError" role="alert">{{ t('status.settingsError', { message: status.settingsError }) }}</p>
     <RouterView />
   </main>
@@ -323,6 +332,12 @@ main {
   overflow: auto;
   padding: 1rem 2rem 1.5rem;
 }
+/* Stays at the top while the page scrolls below it, because it matters most to somebody who watches the last times. */
+.away {
+  position: sticky;
+  z-index: 1;
+  top: 0;
+}
 /* It only gets the focus from the script after a change of the page, never by the Tab key. */
 main:focus {
   outline: none;
@@ -416,6 +431,8 @@ main:focus {
     flex: 1;
   }
   main {
+    /* The whole page scrolls here. If this part could scroll as well, nothing in it would stay at the top of the window. */
+    overflow: visible;
     padding: 1rem;
   }
 }

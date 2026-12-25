@@ -21,6 +21,11 @@
   --shadow: 0 12px 32px light-dark(rgb(18 21 28 / 22%), rgb(0 0 0 / 60%));
 }
 
+/* Pulling down must not load the page again in the middle of a race. */
+html {
+  overscroll-behavior-y: contain;
+}
+
 body {
   margin: 0;
 }

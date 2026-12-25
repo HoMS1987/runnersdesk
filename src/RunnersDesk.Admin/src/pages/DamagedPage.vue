@@ -16,15 +16,22 @@ const { restoring, refused, restore, restoreFile } = useRestore()
 
 /** The newest first. */
 const backups = ref<BackupView[]>([])
-onMounted(async () => {
+/** The backups could not be asked for, which is not the same as having none. */
+const listFailed = ref(false)
+
+async function load(): Promise<void> {
   if (!session.value?.canRestore) return
   try {
     const response = await fetch('/api/backups')
-    if (response.ok) backups.value = ((await response.json()) as BackupOverview).backups
+    if (!response.ok) throw new Error(`HTTP ${response.status}`)
+    backups.value = ((await response.json()) as BackupOverview).backups
+    listFailed.value = false
   } catch {
     // A file can still be chosen.
+    listFailed.value = true
   }
-})
+}
+onMounted(load)
 
 const restoreBackup = (backup: BackupView, from: string) => restore(from, () => send('POST', '/api/backups/restore', { name: backup.name }))
 </script>
@@ -38,6 +45,10 @@ const restoreBackup = (backup: BackupView, from: string) => restore(from, () => 
     <template v-else>
       <p v-if="refused" role="alert">{{ refused }}</p>
       <h2>{{ t('damaged.choose') }}</h2>
+      <template v-if="listFailed">
+        <p role="alert">{{ t('damaged.listFailed') }}</p>
+        <button type="button" @click="load">{{ t('recovery.retry') }}</button>
+      </template>
       <ul v-if="backups.length">
         <li v-for="backup in backups" :key="backup.name">
           <span class="when">{{ when(backup.createdAt, 'seconds') }}</span>

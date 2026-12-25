@@ -394,14 +394,22 @@ public sealed partial class TimingBrowserTests(BrowserFixture browser) : IClassF
     {
         var (server, directory) = await StartServerAsync();
         var page = await (await NewContextAsync()).NewPageAsync();
-        // The page sends its log every 30 s; its own clock lets the test skip that wait.
+        // The page sends its log every 30 s; its own clock lets the test shorten that wait.
         await page.Clock.InstallAsync();
         await page.GotoAsync(await TimingApi.GetJoinAddressAsync(server));
         await TapButton(page).ClickAsync();
         await Expect(Entries(page, "übertragen")).ToHaveCountAsync(1);
 
-        var answer = await page.RunAndWaitForResponseAsync(
-            () => page.Clock.RunForAsync(31_000), r => r.Url.EndsWith("/api/timing/log", StringComparison.Ordinal));
+        // In steps. After one leap the clock measurements of the page would run into their time limit before the server can
+        // answer, and a page that thinks the server is away sends no log for another 30 s.
+        var sent = page.WaitForResponseAsync(r => r.Url.EndsWith("/api/timing/log", StringComparison.Ordinal));
+        while (!sent.IsCompleted)
+        {
+            await page.Clock.RunForAsync(1_000);
+            await Task.WhenAny(sent, Task.Delay(50, TestContext.Current.CancellationToken));
+        }
+
+        var answer = await sent;
 
         answer.Status.Should().Be(204);
         var file = Directory.GetFiles(directory, "runnersdesk-*.log", SearchOption.AllDirectories).Should().ContainSingle().Subject;
@@ -609,6 +617,55 @@ public sealed partial class TimingBrowserTests(BrowserFixture browser) : IClassF
         var entry = dialog.Locator("details").Filter(new() { Has = dialog.Page.GetByText(library, new() { Exact = true }) });
         await entry.Locator("summary").ClickAsync();
         await Expect(entry).ToContainTextAsync(text);
+    }
+
+    // Whoever has scrolled down to the last times would otherwise not see why no more arrive. On a phone the whole page scrolls,
+    // on a laptop only the part below the header.
+    [Theory]
+    [InlineData(1000)]
+    [InlineData(375)]
+    public async Task Admin_ServerAway_SaysSoAlsoWhereSomebodyHasScrolledTo(int width)
+    {
+        var (server, _) = await StartServerAsync();
+        var page = await OpenLaptopAsync(server, "timing", new() { ViewportSize = new() { Width = width, Height = 320 } });
+        var heading = page.GetByRole(AriaRole.Heading, new() { Level = 1 });
+        await Expect(page.Locator("main svg path").First).ToBeVisibleAsync();
+        await page.Locator("main > :last-child").EvaluateAsync("e => e.scrollIntoView({ block: 'end' })");
+        await Expect(heading).Not.ToBeInViewportAsync();
+
+        await server.StopAsync();
+
+        var alert = page.GetByRole(AriaRole.Alert).Filter(new() { HasText = "Keine Verbindung zum Server" });
+        await Expect(alert).ToBeInViewportAsync(new() { Ratio = 1 });
+        await Expect(heading).Not.ToBeInViewportAsync();
+    }
+
+    // The page scrolls to the message at its top. It must not end up behind the warning that stays there.
+    [Theory]
+    [InlineData(1000)]
+    [InlineData(375)]
+    public async Task BackupPage_RestoreFailsWhileServerIsAway_ShowsBothMessages(int width)
+    {
+        var (server, _) = await StartServerAsync();
+        var page = await OpenLaptopAsync(server, "settings/backup", new() { ViewportSize = new() { Width = width, Height = 320 } });
+        await page.GetByRole(AriaRole.Button, new() { Name = "Jetzt sichern" }).ClickAsync();
+        var restore = page.Locator("table").GetByRole(AriaRole.Button).First;
+        await restore.EvaluateAsync("e => e.scrollIntoView({ block: 'end' })");
+        await server.StopAsync();
+        var away = page.GetByRole(AriaRole.Alert).Filter(new() { HasText = "Keine Verbindung zum Server" });
+        await Expect(away).ToBeInViewportAsync();
+
+        await restore.ClickAsync();
+        await page.GetByRole(AriaRole.Dialog).GetByRole(AriaRole.Button, new() { Name = "Wiederherstellen" }).ClickAsync();
+
+        foreach (var message in new[] { page.GetByRole(AriaRole.Alert).Last, away })
+        {
+            await Expect(message).ToBeInViewportAsync(new() { Ratio = 1 });
+            (await message.EvaluateAsync<bool>("e => { const r = e.getBoundingClientRect(); return [2, r.height - 2].every(y => e.contains(document.elementFromPoint(r.x + r.width / 2, r.y + y))) }"))
+                .Should().BeTrue("nothing covers it");
+        }
+
+        (await page.GetByRole(AriaRole.Alert).CountAsync()).Should().Be(2);
     }
 
     // The AGPL wants every user to find licence and source code. Only the built page shows whether both files are delivered and

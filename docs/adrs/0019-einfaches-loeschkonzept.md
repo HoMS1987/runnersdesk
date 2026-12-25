@@ -27,7 +27,8 @@ außerhalb der Software. Grundlage: [datenschutz.md](../datenschutz.md).
 - Importierte Personen gelten als „ohne Zustimmung“, bis sie bei einer Anmeldung zustimmen.
 - Im Hintergrund, ohne Bedienung: Kopien auf Handys und ausgeliehenen Laptops werden nach bestätigter
   Übertragung gelöscht. Bekannte Löschungen werden nach dem Einspielen einer Sicherung erneut
-  angewendet.
+  angewendet. Für Zeiten auf Handys gilt das erst nach dem Abschluss der Veranstaltung: Nach dem Einspielen einer
+  Sicherung senden die Handys sie noch einmal ([ADR 0041](0041-sicherung-als-gepruefte-kopie.md)). Sie enthalten keine Namen.
 
 Ergänzung vom 2026-12-23 zu den Daten der Zeitnahme, vom Eigentümer entschieden:
 

@@ -236,6 +236,30 @@ describe('sender', () => {
     expect(second.events.map((e) => e.id)).not.toContain(b.id)
   })
 
+  // The storage of the phone fell back to an earlier state, so it gave out numbers again that the server already has.
+  it('sends an event with a new number when only the number was taken', async () => {
+    const [a, b] = [await store.record(tap()), await store.record(tap())]
+    const seqs: Record<string, number>[] = []
+    const fetchStub = vi.fn(async (_u: unknown, init?: RequestInit) => {
+      const { events, renumbers } = JSON.parse(init!.body as string) as UploadRequest
+      expect(renumbers).toBe(true)
+      seqs.push(Object.fromEntries(events.map((e) => [e.id, e.seq])))
+      return seqs.length === 1
+        ? json({ stored: [], rejected: [{ id: a.id, reason: 'conflict', nextSeq: 8 }, { id: b.id, reason: 'conflict', nextSeq: null }] })
+        : json({ stored: events.map((e) => e.id), rejected: [] })
+    })
+    const onBatch = vi.fn()
+    sender = createSender({ store, fetch: fetchStub as unknown as typeof fetch, onBatch })
+    sender.trigger()
+    await settle()
+    await vi.advanceTimersByTimeAsync(5000)
+    await settle()
+
+    expect(seqs).toEqual([{ [a.id]: 1, [b.id]: 2 }, { [a.id]: 8 }])
+    expect(await store.counts()).toEqual({ saved: 0, confirmed: 1, rejected: 1 })
+    expect(onBatch.mock.calls[0][0]).toMatchObject({ renumbered: 1, rejected: [{ seq: 2, reason: 'conflict' }] })
+  })
+
   // A malformed entry in `rejected` (null or non-string id) must not throw away the valid part of the answer:
   // the stored ids were really stored, and discarding them would make the phone resend them forever.
   it('skips rejected entries without a string id and still applies the rest', async () => {

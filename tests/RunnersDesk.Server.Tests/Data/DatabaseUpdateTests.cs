@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Migrations;
 using Microsoft.Extensions.DependencyInjection;
+using RunnersDesk.Server.Backup;
 using RunnersDesk.Server.Data;
 
 namespace RunnersDesk.Server.Tests.Data;
@@ -37,6 +38,84 @@ public sealed class DatabaseUpdateTests : IDisposable
         (await File.ReadAllBytesAsync(DatabaseFile, Token)).Should().Equal(before);
         var logs = Directory.GetFiles(Path.Combine(_directory, "logs")).Select(File.ReadAllText);
         string.Concat(logs).Should().Contain("29991231000000_FromTheFuture");
+    }
+
+    // The server reads while a time is being saved. EF Core chooses this mode only if it creates the file itself.
+    [Fact]
+    public async Task Start_NewDatabase_CanBeReadWhileWriting()
+    {
+        Start();
+
+        await using var db = Open(DatabaseFile);
+        (await db.Database.SqlQueryRaw<string>("SELECT journal_mode AS Value FROM pragma_journal_mode").SingleAsync(Token)).Should().Be("wal");
+    }
+
+    // EF Core leaves its lock behind when the power fails during an update, and waits for it without an end.
+    [Fact]
+    public async Task Start_AfterAnInterruptedUpdate_DoesNotWaitForEver()
+    {
+        Start();
+        await ExecuteAsync(
+            """
+            CREATE TABLE IF NOT EXISTS "__EFMigrationsLock" ("Id" INTEGER NOT NULL CONSTRAINT "PK___EFMigrationsLock" PRIMARY KEY, "Timestamp" TEXT NOT NULL);
+            INSERT INTO "__EFMigrationsLock" ("Id", "Timestamp") VALUES (1, '2026-12-24 10:00:00+00:00');
+            """);
+
+        var starting = Task.Run(Start, Token);
+
+        await starting.WaitAsync(TimeSpan.FromSeconds(20), Token);
+    }
+
+    // Somebody clicks twice because nothing is to be seen yet. The lock then belongs to a program that is still at work.
+    [Fact]
+    public async Task Start_WhileAnotherOneIsUpdating_WaitsForIt()
+    {
+        Start();
+        await ExecuteAsync("INSERT INTO \"__EFMigrationsLock\" (\"Id\", \"Timestamp\") VALUES (1, '2026-12-24 10:00:00+00:00')");
+        // The backup the other one is writing at the moment, before it changes anything.
+        var unfinished = Path.Combine(_directory, "backups", "snapshot.partial");
+        Directory.CreateDirectory(Path.GetDirectoryName(unfinished)!);
+        await File.WriteAllTextAsync(unfinished, "half", Token);
+        Task starting;
+        await using (File.Open(DatabaseFile + ".update", FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None))
+        {
+            starting = Task.Run(Start, Token);
+            await Task.Delay(TimeSpan.FromSeconds(3), Token);
+
+            starting.IsCompleted.Should().BeFalse();
+            File.Exists(unfinished).Should().BeTrue("it belongs to the other one");
+            await using var db = Open(DatabaseFile);
+            (await db.Database.SqlQueryRaw<int>("SELECT COUNT(*) AS Value FROM \"__EFMigrationsLock\"").SingleAsync(Token)).Should().Be(1);
+        }
+
+        await starting.WaitAsync(TimeSpan.FromSeconds(20), Token);
+        File.Exists(unfinished).Should().BeTrue("the other one may make its first backup right after the update");
+    }
+
+    [Fact]
+    public async Task WaitForOtherProgram_KeepsTheNextOneWaiting()
+    {
+        var first = await DatabaseSetup.WaitForOtherProgramAsync(DatabaseFile);
+        var second = DatabaseSetup.WaitForOtherProgramAsync(DatabaseFile);
+        await Task.Delay(TimeSpan.FromSeconds(1), Token);
+        second.IsCompleted.Should().BeFalse();
+
+        await first.DisposeAsync();
+
+        await using var waited = await second.WaitAsync(TimeSpan.FromSeconds(20), Token);
+    }
+
+    // Otherwise the folder fills with copies of the same, because a backup is only left out if the content is the same byte by byte.
+    [Fact]
+    public void Start_Again_LeavesTheContentAsItWas()
+    {
+        Start();
+        SqliteFiles.Snapshot(DatabaseFile, Path.Combine(_directory, "first.db"));
+
+        Start();
+
+        SqliteFiles.Snapshot(DatabaseFile, Path.Combine(_directory, "second.db"));
+        File.ReadAllBytes(Path.Combine(_directory, "second.db")).Should().Equal(File.ReadAllBytes(Path.Combine(_directory, "first.db")));
     }
 
     [Fact]

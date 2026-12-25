@@ -21,6 +21,7 @@ const areas: readonly { key: string; pages: readonly [{ key: string; path: strin
     pages: [
       { key: 'backups', path: '/settings/backup' },
       { key: 'retention', path: '/settings/backup/retention' },
+      { key: 'recovery', path: '/settings/backup/recovery-key' },
     ],
   },
 ]

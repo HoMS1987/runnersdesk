@@ -85,6 +85,22 @@ describe('JoinCode', () => {
     expect(wrapper.get('svg path').attributes('d')).toBe(pathOf('http://192.0.2.10:5080/t/#c=ABCDE23456'))
   })
 
+  // Loading goes on by itself, replacing does not. Without a word the old code would look like the new one.
+  it('says that replacing the code has failed until it works', async () => {
+    let status = 500
+    const { wrapper } = await open(local, vi.fn((_url, init) => (init?.method === 'POST' ? json({ ...view, code: 'ABCDE23456' }, status) : json(view))))
+    await wrapper.get('button').trigger('click')
+    await vi.advanceTimersByTimeAsync(5000)
+    expect(wrapper.text()).toContain('K7QF2-M9XPT')
+    expect(wrapper.get('[role="alert"]').text()).toContain('vielleicht gilt noch der bisherige Code')
+
+    status = 200
+    await wrapper.get('button').trigger('click')
+    await flushPromises()
+    expect(wrapper.find('[role="alert"]').exists()).toBe(false)
+    expect(wrapper.text()).toContain('ABCDE-23456')
+  })
+
   it('tries again after a failure and stops when the page is gone', async () => {
     let status = 500
     const { wrapper, fetch } = await open(local, vi.fn(() => json(view, status)))

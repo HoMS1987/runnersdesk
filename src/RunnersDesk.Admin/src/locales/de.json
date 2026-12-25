@@ -60,7 +60,8 @@
       "title": "Anmelden"
     },
     "recovery": {
-      "title": "Schlüssel für den Notfall"
+      "title": "Schlüssel für den Notfall",
+      "help": "Mit diesem Schlüssel wählt die Vereinsverwaltung ein neues Passwort, wenn niemand mehr eines weiß. Es gibt immer nur einen gültigen. Drucke einen neuen, wenn der Ausdruck verloren ist oder ihn jemand kennt, der ihn nicht mehr kennen soll."
     },
     "damaged": {
       "title": "Die Daten sind beschädigt"
@@ -213,7 +214,8 @@
     "network": "Netzwerk:",
     "networkOption": "{network}, {address}",
     "renew": "Neuer Code",
-    "renewHint": "Verbundene Geräte bleiben verbunden."
+    "renewHint": "Verbundene Geräte bleiben verbunden.",
+    "renewFailed": "Das hat nicht geklappt, vielleicht gilt noch der bisherige Code. Bitte noch einmal versuchen."
   },
   "devices": {
     "heading": "Verbundene Geräte",
@@ -324,7 +326,7 @@
     "lastSignIn": "Zuletzt angemeldet: {when}.",
     "neverSignedIn": "Noch nicht angemeldet.",
     "invited": "Eingeladen, der Link gilt bis {when}.",
-    "expired": "Der Link ist abgelaufen, es braucht einen neuen.",
+    "expired": "Der Link gilt nicht mehr, es braucht einen neuen.",
     "edit": "Bearbeiten",
     "editOne": "{name} bearbeiten",
     "invite": "Person einladen",
@@ -338,10 +340,13 @@
     "saved": "{name} ist gespeichert.",
     "remove": "Entfernen",
     "removed": "{name} ist entfernt.",
+    "left": "{name} kennt vielleicht noch den Schlüssel für den Notfall und käme damit wieder hinein. Offene Einladungen gelten nicht mehr.",
+    "newKey": "Neuen Schlüssel drucken",
     "withoutUser": "Ohne Benutzer",
     "confirm": {
       "title": "{name} entfernen?",
-      "effect": "Der Zugang endet sofort, auch wenn die Person gerade angemeldet ist. Verbundene Handys bleiben verbunden."
+      "effect": "Der Zugang endet sofort, auch wenn die Person gerade angemeldet ist. Verbundene Handys bleiben verbunden.",
+      "invitations": "Offene Einladungen gelten danach nicht mehr, denn diese Person könnte die Links kennen."
     },
     "refused": {
       "NameTaken": "Diesen Benutzernamen gibt es schon. Bitte wähle einen anderen.",
@@ -449,12 +454,17 @@
     "lead": "RunnersDesk kann seine Daten nicht mehr lesen, zum Beispiel nach einem Stromausfall. Stelle eine Sicherung wieder her, am besten die neueste.",
     "phones": "Zeiten, die danach genommen wurden, senden die Geräte von selbst noch einmal. Die beschädigten Daten werden aufgehoben.",
     "choose": "Stand wiederherstellen von",
-    "elsewhere": "Das geht nur direkt an dem Computer, auf dem RunnersDesk läuft. Auf einem Server macht es der Betreiber."
+    "elsewhere": "Das geht nur direkt an dem Computer, auf dem RunnersDesk läuft. Auf einem Server macht es der Betreiber.",
+    "listFailed": "Die Liste der Sicherungen konnte nicht geladen werden. Eine Datei kannst du trotzdem auswählen."
   },
   "recovery": {
     "lead": "Ist kein Passwort mehr bekannt, kommt ihr nur damit an die Namen. Bewahrt ihn bei den Vereinsunterlagen auf, nicht am Computer.",
     "print": "Drucken",
     "save": "Als Datei speichern",
+    "when": "Drucke einen neuen, wenn der Ausdruck verloren ist oder ihn jemand kennt, der nicht mehr zur Vereinsverwaltung gehört.",
+    "create": "Neuen Schlüssel erstellen",
+    "untilConfirmed": "Der bisherige Schlüssel gilt, bis du diesen hier bestätigst.",
+    "replaced": "Der neue Schlüssel gilt. Bitte wirf frühere Ausdrucke weg.",
     "last": "Zur Kontrolle: die letzten fünf Zeichen",
     "lastHint": "So ist sicher, dass der Schlüssel auf Papier steht.",
     "done": "Fertig",
@@ -463,9 +473,10 @@
     "failed": "Das hat nicht geklappt. Bitte noch einmal versuchen.",
     "loadFailed": "Der Schlüssel konnte nicht erstellt werden.",
     "outdated": "Der vorherige Notfallschlüssel gilt nicht mehr. Bitte wirf seinen Ausdruck weg.",
+    "unusable": "Der eben gezeigte Schlüssel lässt sich nicht mehr verwenden, bitte wirf seinen Ausdruck weg. Bis du den neuen hier bestätigst, gilt weiter der zuletzt bestätigte.",
     "fileName": "runnersdesk-notfallschluessel.txt",
     "sheetTitle": "RunnersDesk: Schlüssel für den Notfall, {club}",
     "sheetUse": "Damit lassen sich die Namen in RunnersDesk öffnen, wenn niemand im Verein mehr ein Passwort weiß.",
-    "sheetKeep": "Wie einen Haustürschlüssel aufbewahren: bei den Vereinsunterlagen, nicht am Computer. Frühere Schlüssel sind ungültig."
+    "sheetKeep": "Wie einen Haustürschlüssel aufbewahren: bei den Vereinsunterlagen, nicht am Computer. Gilt erst, wenn er in RunnersDesk bestätigt ist. Erst dann sind frühere Schlüssel ungültig."
   }
 }

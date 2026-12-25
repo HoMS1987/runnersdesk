@@ -15,6 +15,9 @@ config.global.provide = { [sessionKey as symbol]: everything }
 // jsdom does not know popovers yet; opening and closing is the browser's part.
 HTMLElement.prototype.hidePopover = () => {}
 
+// jsdom has no layout, so there is nothing to scroll.
+Element.prototype.scrollIntoView = () => {}
+
 // jsdom knows the element but not its methods. Closing tells the page, as in a browser.
 HTMLDialogElement.prototype.showModal = function () {
   this.open = true

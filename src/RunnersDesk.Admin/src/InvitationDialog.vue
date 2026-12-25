@@ -13,6 +13,8 @@ const props = defineProps<{
 
 const { t } = useI18n()
 const network = ref<ServerAddresses | null>(null)
+/** The address is still being looked for. */
+const searching = ref(false)
 const { openedLocally, selected, origin } = useServerAddress(network, props.page)
 
 /** Whom the link is for and its secret part. Gone when the dialog closes. */
@@ -33,6 +35,7 @@ const link = computed(() => (invitation.value && origin.value ? `${origin.value}
 async function open(name: string, secret: string): Promise<void> {
   copied.value = ''
   invitation.value = { name, secret }
+  searching.value = openedLocally
   await nextTick()
   dialog.value?.showModal()
   if (!openedLocally) return
@@ -43,6 +46,7 @@ async function open(name: string, secret: string): Promise<void> {
     // The text about the missing address says what still works.
     network.value = null
   }
+  searching.value = false
 }
 defineExpose({ open })
 
@@ -72,7 +76,7 @@ async function copy(): Promise<void> {
         </div>
         <p role="status" class="hint">{{ copied ? t(`link.${copied}`) : t('link.once') }}</p>
       </template>
-      <p v-else role="alert">{{ t('link.noAddress') }}</p>
+      <p v-else-if="!searching" role="alert">{{ t('link.noAddress') }}</p>
       <p>{{ t('link.here', { name: invitation.name }) }}</p>
       <div class="form-actions">
         <button type="button" class="primary" @click="dialog?.close()">{{ t('recovery.done') }}</button>

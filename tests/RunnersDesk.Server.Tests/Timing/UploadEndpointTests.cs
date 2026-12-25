@@ -22,7 +22,7 @@ public abstract class UploadEndpointTests
     private static readonly Guid TimeBase = Guid.CreateVersion7();
 
     // The records below mirror the answer shapes as the phone and the live list read them.
-    private sealed record Rejection(Guid Id, string Reason);
+    private sealed record Rejection(Guid Id, string Reason, long? NextSeq = null);
 
     private sealed record UploadResponse(List<Guid> Stored, List<Rejection> Rejected);
 
@@ -44,10 +44,13 @@ public abstract class UploadEndpointTests
     };
 
     /// <summary>Uploads events and returns the answer; fails the test on a non-success status.</summary>
-    private static async Task<UploadResponse> UploadAsync(HttpClient client, params object[] events)
+    private static Task<UploadResponse> UploadAsync(HttpClient client, params object[] events) =>
+        PostAsync(client, new { events, renumbers = true });
+
+    /// <summary>Uploads a body and returns the answer; fails the test on a non-success status.</summary>
+    private static async Task<UploadResponse> PostAsync(HttpClient client, object body)
     {
-        var response = await client.PostAsJsonAsync(
-            "/api/timing/events", new { events }, TestContext.Current.CancellationToken);
+        var response = await client.PostAsJsonAsync("/api/timing/events", body, TestContext.Current.CancellationToken);
         response.EnsureSuccessStatusCode();
         return (await response.Content.ReadFromJsonAsync<UploadResponse>(TestContext.Current.CancellationToken))!;
     }
@@ -122,10 +125,65 @@ public abstract class UploadEndpointTests
         var result = await UploadAsync(client, other);
 
         result.Stored.Should().BeEmpty();
-        result.Rejected.Should().Equal(new Rejection(IdOf(other), "conflict"));
+        result.Rejected.Should().Equal(new Rejection(IdOf(other), "conflict", 2));
         var stored = (await GetOverviewAsync(client)).Taps.Should().ContainSingle().Subject;
         stored.Id.Should().Be(IdOf(original));
         stored.WallTs.Should().Be(WallTsOf(original));
+    }
+
+    // A phone that got its storage back from its backup may not know the last number of an event. It is the same tap, and calling
+    // it refused would make the helper look for a time that is safe.
+    [Fact]
+    public async Task Upload_SameEventWithAnotherNumber_CountsAsStored()
+    {
+        using var factory = await CreateServerAsync();
+        using var client = factory.CreateClient();
+        await client.JoinAsync();
+        var id = Guid.CreateVersion7();
+        await UploadAsync(client, Tap(id, seq: 8));
+
+        var result = await UploadAsync(client, Tap(id, seq: 3));
+
+        result.Rejected.Should().BeEmpty();
+        result.Stored.Should().Equal(id);
+        (await GetOverviewAsync(client)).Taps.Should().ContainSingle().Which.Seq.Should().Be(8);
+    }
+
+    // The storage of a phone fell back to an earlier state. Its times come with numbers that are taken; the answer names the
+    // first free one, also after what this upload has brought, and not the one of another phone. Later taps have to wait, even if
+    // their number is free: the number tells which of two taps came first.
+    [Fact]
+    public async Task Upload_NumbersTaken_NamesTheNextFreeOneOfThisPhone()
+    {
+        using var factory = await CreateServerAsync();
+        using var client = factory.CreateClient();
+        await client.JoinAsync();
+        await UploadAsync(client, Tap(seq: 1), Tap(seq: 2), Tap(deviceId: DeviceB, seq: 90));
+        object free = Tap(seq: 5), first = Tap(seq: 1), second = Tap(seq: 2), later = Tap(seq: 7), other = Tap(deviceId: DeviceB, seq: 91);
+
+        var refused = await UploadAsync(client, free, first, second, later, other);
+
+        refused.Stored.Should().Equal(IdOf(free), IdOf(other));
+        refused.Rejected.Should().Equal(
+            new Rejection(IdOf(first), "conflict", 6), new Rejection(IdOf(second), "conflict", 6), new Rejection(IdOf(later), "conflict", 6));
+        var again = await UploadAsync(client, Tap(IdOf(first), seq: 6), Tap(IdOf(second), seq: 7), Tap(IdOf(later), seq: 8));
+        again.Stored.Should().Equal(IdOf(first), IdOf(second), IdOf(later));
+    }
+
+    // An app from before the renumbering gives up every time that is refused. It must lose no more than those whose number is taken.
+    [Fact]
+    public async Task Upload_NumbersTakenAndPhoneCannotRenumber_StoresTheLaterOnes()
+    {
+        using var factory = await CreateServerAsync();
+        using var client = factory.CreateClient();
+        await client.JoinAsync();
+        await UploadAsync(client, Tap(seq: 1));
+        object taken = Tap(seq: 1), later = Tap(seq: 2), last = Tap(seq: 3);
+
+        var result = await PostAsync(client, new { events = new[] { taken, later, last } });
+
+        result.Stored.Should().Equal(IdOf(later), IdOf(last));
+        result.Rejected.Select(r => r.Id).Should().Equal(IdOf(taken));
     }
 
     // One bad event (seq 0, unknown type) must not take the valid one in the same batch down with it.
