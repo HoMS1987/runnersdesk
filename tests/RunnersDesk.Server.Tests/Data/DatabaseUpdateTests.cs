@@ -39,6 +39,16 @@ public sealed class DatabaseUpdateTests : IDisposable
         string.Concat(logs).Should().Contain("29991231000000_FromTheFuture");
     }
 
+    // The server reads while a time is being saved. EF Core chooses this mode only if it creates the file itself.
+    [Fact]
+    public async Task Start_NewDatabase_CanBeReadWhileWriting()
+    {
+        Start();
+
+        await using var db = Open(DatabaseFile);
+        (await db.Database.SqlQueryRaw<string>("SELECT journal_mode AS Value FROM pragma_journal_mode").SingleAsync(Token)).Should().Be("wal");
+    }
+
     // EF Core leaves its lock behind when the power fails during an update, and waits for it without an end.
     [Fact]
     public async Task Start_AfterAnInterruptedUpdate_DoesNotWaitForEver()

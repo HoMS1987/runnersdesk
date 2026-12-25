@@ -1,4 +1,6 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.EntityFrameworkCore.Storage;
 using RunnersDesk.Server.Backup;
 using RunnersDesk.Server.Logging;
 
@@ -107,7 +109,8 @@ public static class DatabaseSetup
     /// <param name="cancellationToken">Cancels the work.</param>
     internal static async Task MigrateAsync(RunnersDeskDbContext db, CancellationToken cancellationToken)
     {
-        if (db.Database.IsSqlite())
+        // Not for a new database: opening it creates the file, and then EF Core would not set it up for reading while writing.
+        if (db.Database.IsSqlite() && await db.GetService<IRelationalDatabaseCreator>().ExistsAsync(cancellationToken).ConfigureAwait(false))
         {
             // EF Core locks an SQLite file with a row in this table. After a power cut the row stays, and every later start would
             // wait for it for ever (https://learn.microsoft.com/ef/core/providers/sqlite/limitations#concurrent-migrations-protection).
