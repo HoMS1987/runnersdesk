@@ -415,6 +415,55 @@ public sealed class AccessTests : IDisposable
         await visitor.SignInAsync();
     }
 
+    // Nobody could remove a person who was lost, so a browser only that person used would stay known.
+    [Fact]
+    public async Task Restore_FromBeforeTheSignIn_ForgetsTheBrowsersOfLostPeople()
+    {
+        const string password = "kims sehr langes passwort";
+        using var laptop = _factory.CreateClient();
+        var old = await _factory.Services.GetRequiredService<Backups>().CreateAsync(onlyIfChanged: false, Token);
+        await laptop.SetUpClubAsync();
+        await _factory.Services.AddUserAsync("Kim", password, ["Future"]);
+        using var kims = _factory.CreateClient().From(Tablet);
+        using var shared = _factory.CreateClient().From(Tablet);
+        foreach (var client in new[] { kims, shared })
+        {
+            using var signedIn = await client.PostSignInAsync("Kim", password);
+            signedIn.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        }
+
+        await shared.SignInAsync();
+        await DamageAsync("UPDATE Users SET Tasks = 'broken' WHERE Name = 'Kim'");
+
+        using var restored = await laptop.PostAsJsonAsync("/api/backups/restore", new { old.Name }, Token);
+
+        restored.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        (await kims.GetStateAsync()).Should().Be("SignedOut");
+        (await shared.GetStateAsync()).Should().Be("Locked");
+        using var scope = _factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<RunnersDeskDbContext>();
+        var alex = await db.Users.IgnoreQueryFilters().SingleAsync(Token);
+        (await db.KnownBrowsers.IgnoreQueryFilters().ToListAsync(Token)).Should().HaveCount(2, "the laptop and the shared tablet")
+            .And.OnlyContain(b => b.UserIds.SequenceEqual(new[] { alex.Id }));
+    }
+
+    // The rights of a request that waits for the new database were checked with the old one.
+    [Fact]
+    public async Task Restore_EndsTheSessionsBeforeAnybodyCanUseTheDatabase()
+    {
+        using var laptop = await _factory.CreateClient().SetUpClubAsync();
+        var backups = _factory.Services.GetRequiredService<Backups>();
+        var gate = _factory.Services.GetRequiredService<DatabaseGate>();
+        var backup = await backups.CreateAsync(onlyIfChanged: false, Token);
+        await using var file = new MemoryStream(await laptop.GetByteArrayAsync(new Uri($"/api/backups/{backup.Name}", UriKind.Relative), Token));
+        bool? couldEnter = null;
+
+        var result = await backups.RestoreAsync(file, () => Task.FromResult(true), () => couldEnter = gate.EnterAsync(Token).AsTask().IsCompleted, Token);
+
+        result.Should().Be(RestoreResult.Done);
+        couldEnter.Should().BeFalse();
+    }
+
     // A club in which nobody can sign in would lock everybody out for good.
     [Fact]
     public async Task Restore_FromBeforeTheSignIn_WithoutReadablePeople_AsksForTheSetup()

@@ -19,6 +19,13 @@ namespace RunnersDesk.Server.Migrations.Postgres
                 nullable: false,
                 // Not generated: without it the update fails if somebody has signed in before.
                 defaultValueSql: "'{}'");
+
+            // Nobody noted who has used the browsers so far. With everybody of the club, one that others use is not forgotten
+            // with a single person, and it is forgotten when all of them are gone.
+            migrationBuilder.Sql(
+                """
+                UPDATE "KnownBrowsers" SET "UserIds" = ARRAY(SELECT "Id" FROM "Users" WHERE "Users"."ClubId" = "KnownBrowsers"."ClubId");
+                """);
         }
 
         /// <inheritdoc />

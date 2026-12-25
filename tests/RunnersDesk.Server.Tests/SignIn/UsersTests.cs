@@ -269,6 +269,31 @@ public abstract class UsersTests : IAsyncLifetime
         (await ViewAsync(phone)).State.Should().Be("SignedOut");
     }
 
+    // Whoever signs out on a borrowed tablet and closes the page at once has to be forgotten there as well.
+    [Fact]
+    public async Task SignOut_PageClosedWhileWaiting_StillForgetsTheBrowser()
+    {
+        var phone = NewClient(Phone);
+        await phone.SignInAsync();
+        using var page = CancellationTokenSource.CreateLinkedTokenSource(Token);
+        Task<HttpResponseMessage> signingOut;
+        await Accounts.ChangeLock.WaitAsync(Token);
+        try
+        {
+            signingOut = phone.DeleteAsync(new Uri("/api/known-browser", UriKind.Relative), page.Token);
+            await Task.Delay(500, Token);
+            await page.CancelAsync();
+        }
+        finally
+        {
+            Accounts.ChangeLock.Release();
+        }
+
+        // The test server finishes the request before it reports the end, whatever that is.
+        await Task.WhenAny(signingOut).WaitAsync(TimeSpan.FromSeconds(10), Token);
+        (await ViewAsync(phone)).State.Should().Be("SignedOut");
+    }
+
     // The right was checked before the request had to wait for another change, and that change can take it away.
     [Theory]
     [InlineData("change")]
@@ -290,6 +315,8 @@ public abstract class UsersTests : IAsyncLifetime
         (await users.RemoveAsync(session, robin.Id, Token)).Should().Be(UserProblem.NotAllowed);
         (await users.InviteAsync(session, "Mika", [ClubTasks.Results], Token)).Should().Be(((InvitationView?)null, (UserProblem?)UserProblem.NotAllowed));
         (await users.InviteAgainAsync(session, robin.Id, Token)).Should().Be(((InvitationView?)null, (UserProblem?)UserProblem.NotAllowed));
+        var sessions = scope.ServiceProvider.GetRequiredService<Sessions>();
+        (await accounts.SaveRecoveryKeyAsync(sessions, session, RecoveryKey.Create(), Token)).Should().BeFalse();
     }
 
     // Checking the password takes a moment. What happens to the person in that moment has to count.

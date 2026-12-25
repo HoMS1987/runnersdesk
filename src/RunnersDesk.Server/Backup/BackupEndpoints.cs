@@ -261,7 +261,10 @@ internal static class BackupEndpoints
         RestoreResult result;
         try
         {
-            result = await backups.RestoreAsync(file, () => Access.IsStillAllowedAsync(http), cancellationToken).ConfigureAwait(false);
+            // The backup has its own users and passwords, and maybe another data key. The sessions end before anybody can use the
+            // new database: the rights of a request that waits for it were checked with the old one.
+            result = await backups.RestoreAsync(file, () => Access.IsStillAllowedAsync(http), sessions.EndAll, cancellationToken)
+                .ConfigureAwait(false);
         }
         catch (Exception e) when (e is not OperationCanceledException)
         {
@@ -279,8 +282,6 @@ internal static class BackupEndpoints
             return Results.Conflict(new { Reason = result });
         }
 
-        // The backup has its own users and passwords, and maybe another data key.
-        sessions.EndAll();
         await SignInEndpoints.NotifyAsync(hub, logger).ConfigureAwait(false);
         await DeviceAccessEndpoints.NotifyAsync(hub, logger).ConfigureAwait(false);
         return Results.NoContent();

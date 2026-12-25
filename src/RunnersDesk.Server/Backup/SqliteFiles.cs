@@ -222,7 +222,15 @@ internal static class SqliteFiles
                 target.Add(club);
                 target.AddRange(users);
                 target.AddRange(envelopes);
-                target.AddRange((await ReadableRowsAsync<KnownBrowser>(source).ConfigureAwait(false)).Where(b => b.ClubId == club.Id));
+                foreach (var browser in (await ReadableRowsAsync<KnownBrowser>(source).ConfigureAwait(false)).Where(b => b.ClubId == club.Id))
+                {
+                    // Somebody who was lost can never be removed, and would keep the browser known.
+                    browser.UserIds = [.. browser.UserIds.Where(id => users.Any(u => u.Id == id))];
+                    if (browser.UserIds.Count > 0)
+                    {
+                        target.Add(browser);
+                    }
+                }
             }
 
             await target.SaveChangesAsync().ConfigureAwait(false);

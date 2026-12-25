@@ -16,6 +16,14 @@ namespace RunnersDesk.Server.Migrations.Sqlite
                 type: "TEXT",
                 nullable: false,
                 defaultValue: "[]");
+
+            // Nobody noted who has used the browsers so far. With everybody of the club, one that others use is not forgotten
+            // with a single person, and it is forgotten when all of them are gone.
+            migrationBuilder.Sql(
+                """
+                UPDATE "KnownBrowsers" SET "UserIds" =
+                    (SELECT json_group_array("Id") FROM "Users" WHERE "Users"."ClubId" = "KnownBrowsers"."ClubId");
+                """);
         }
 
         /// <inheritdoc />

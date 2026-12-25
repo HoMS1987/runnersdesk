@@ -146,12 +146,13 @@ internal static class SignInEndpoints
 
         // Signing out: the browser is unknown afterwards.
         app.MapDelete("/api/known-browser", async (
-            HttpContext http, Accounts accounts, Sessions sessions, IHubContext<TimingHub> hub, ILogger<Sessions> logger, CancellationToken ct) =>
+            HttpContext http, Accounts accounts, Sessions sessions, IHubContext<TimingHub> hub, ILogger<Sessions> logger) =>
         {
             End(http, sessions);
             if (http.Request.Cookies[SignInCookies.KnownBrowser] is { Length: > 0 } key)
             {
-                await accounts.ForgetBrowserAsync(key, ct).ConfigureAwait(false);
+                // Not cancelled: closing the page right after signing out must not leave the browser known.
+                await accounts.ForgetBrowserAsync(key, CancellationToken.None).ConfigureAwait(false);
             }
 
             SignInCookies.Delete(http, SignInCookies.KnownBrowser);
@@ -183,7 +184,11 @@ internal static class SignInEndpoints
                 return await accounts.IsRecoveryKeyAsync(session, key, ct).ConfigureAwait(false) ? Results.NoContent() : Results.Conflict();
             }
 
-            await accounts.SaveRecoveryKeyAsync(session, key, ct).ConfigureAwait(false);
+            if (!await accounts.SaveRecoveryKeyAsync(sessions, session, key, ct).ConfigureAwait(false))
+            {
+                return Results.StatusCode(StatusCodes.Status403Forbidden);
+            }
+
             sessions.ForgetRecoveryKey(session.ClubId);
             SignInLog.RecoveryKeySaved(logger);
             return Results.NoContent();

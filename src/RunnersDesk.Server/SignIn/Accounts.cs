@@ -207,15 +207,24 @@ internal sealed class Accounts(
     }
 
     /// <summary>Stores a recovery key. An earlier one no longer works.</summary>
+    /// <param name="sessions">Knows whether that person may still do it after waiting.</param>
     /// <param name="session">Who confirmed it.</param>
     /// <param name="recoveryKey">The key on paper.</param>
     /// <param name="cancellationToken">Cancels the request.</param>
-    public async Task SaveRecoveryKeyAsync(Session session, RecoveryKey recoveryKey, CancellationToken cancellationToken)
+    /// <returns>False if the person has lost the right for it since.</returns>
+    public async Task<bool> SaveRecoveryKeyAsync(
+        Sessions sessions, Session session, RecoveryKey recoveryKey, CancellationToken cancellationToken)
     {
+        ArgumentNullException.ThrowIfNull(sessions);
         ArgumentNullException.ThrowIfNull(session);
         await ChangeLock.WaitAsync(cancellationToken).ConfigureAwait(false);
         try
         {
+            if (!sessions.StillHas(session, Right.ManageBackups))
+            {
+                return false;
+            }
+
             db.KeyEnvelopes.RemoveRange(await db.KeyEnvelopes.Where(e => e.Kind == EnvelopeKind.Recovery)
                 .ToListAsync(cancellationToken).ConfigureAwait(false));
             db.KeyEnvelopes.Add(new KeyEnvelope
@@ -226,6 +235,7 @@ internal sealed class Accounts(
                 CreatedAt = Now,
             });
             await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+            return true;
         }
         finally
         {
