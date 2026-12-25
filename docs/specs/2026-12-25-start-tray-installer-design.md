@@ -1,0 +1,217 @@
+# Start, Symbol im Infobereich und Installer
+
+Stand: 25.12.2026, Entwurf. **[E]** = vom Eigentümer entschieden, **[V]** = Vorschlag, **[O]** = offen, **[getestet]** = am 25.12.2026 ausprobiert.
+
+## Auf einen Blick
+
+- Ein Klick auf das Symbol startet RunnersDesk und öffnet die Oberfläche im Browser. Läuft es schon, öffnet der Klick nur die Oberfläche **[E]** (A-120).
+- Ein Symbol neben der Uhr zeigt, dass RunnersDesk läuft. Darüber lässt es sich öffnen und beenden **[E]** (A-121).
+- Symbol und Server laufen auf Windows in einem gemeinsamen Programm **[V]**. Ein Versuch damit hat funktioniert **[getestet]**.
+- Der Installer liegt bei jeder Version auf GitHub. Er richtet RunnersDesk für alle Benutzer oder nur für einen ein, erkennt eine vorhandene Installation und bringt sie auf den neuen Stand, ohne dass jemand Daten kopiert **[E]** (A-122). Ausprobiert werden Inno Setup und Velopack **[V]**.
+- Mit Internet zeigt die Oberfläche eine neue Version an und bietet das Update an. Auf einem Server zeigt sie nur den Hinweis **[E]** (A-123).
+- Die Firewall ist der heikelste Punkt: Fragt Windows jemanden ohne Administratorrechte, sperrt es die Handys aus, egal was die Person antwortet. Das Programm holt die Erlaubnis deshalb selbst ein, bevor Windows fragt **[V]**.
+- Gebaut wird in drei Schritten; der erste braucht keinen Installer (Abschnitt „Schritte“).
+- Schritt 1 ist freigegeben. Zum Installer sind zwei Fragen offen (Abschnitt „Fragen“).
+
+## Ausgangslage
+
+- Das ZIP-Paket enthält `start.cmd`. Es öffnet ein schwarzes Fenster, das offen bleiben muss, und den Browser öffnet man selbst.
+- Für eine neue Version muss der Ordner `data` von Hand kopiert werden.
+- Ein zweiter Start öffnet zuerst die Datenbank und bricht danach ab, weil der Port belegt ist **[getestet]**. Ist das zweite Programm neuer, hätte es die Datenbank dann schon umgestellt **[Einschätzung]**.
+- [ADR 0004](../adrs/0004-lokaler-server-mit-browser.md) entscheidet: lokaler Server, normaler Browser, Symbol im Infobereich. [ADR 0013](../adrs/0013-auslieferung-und-plattformen.md) entscheidet: Installer und ZIP, Windows zuerst, Werkzeug offen.
+
+## Nicht-Ziele
+
+- Kein eigenes Programmfenster für die Oberfläche, es bleibt beim Browser (ADR 0004).
+- Kein Windows-Dienst und kein Start mit Windows **[V]**. RunnersDesk läuft nur, wenn jemand es braucht.
+- Kein Symbol auf Linux, in Docker und auf dem Server **[V]**.
+- Kein Installer für macOS und Linux in diesem Entwurf.
+
+## Ablauf
+
+### Starten
+
+1. Klick auf das Symbol auf dem Desktop oder im Startmenü.
+2. Das Symbol neben der Uhr erscheint sofort, mit dem Hinweis „RunnersDesk startet …“.
+3. Sobald der Server antwortet, öffnet sich die Oberfläche im Standardbrowser. Im Versuch dauerte das 2 Sekunden, mit neuer Datenbank **[getestet]**.
+
+**Läuft schon:** Der Klick öffnet nur die Oberfläche. Das zweite Programm beendet sich, bevor es die Datenbank anfasst.
+
+**Klappt der Start nicht,** erscheint ein kleines Fenster mit dem Grund und dem Knopf „Protokoll öffnen“. Ohne schwarzes Fenster sähe sonst niemand etwas. Fälle:
+
+| Fall | Meldung |
+|---|---|
+| Der Port ist von einem anderen Programm belegt | „Port 5080 ist belegt. Ein anderes Programm benutzt ihn schon.“ |
+| Ein RunnersDesk mit anderen Daten läuft, z. B. vom USB-Stick | „Auf diesem Computer läuft schon ein RunnersDesk mit anderen Daten.“, Knopf „Dieses öffnen“ |
+| Die Datenbank stammt von einer neueren Version | „Diese Daten gehören zu einer neueren Version von RunnersDesk.“ |
+
+Eine beschädigte Datenbank bleibt wie heute: Das Programm startet und zeigt die Seite zum Wiederherstellen.
+
+### Symbol neben der Uhr
+
+```
+┌──────────────────────────────┐
+│ RunnersDesk öffnen           │  fett, auch per Doppelklick
+│ Gerät verbinden              │  öffnet die Seite mit dem QR-Code
+│ Jetzt sichern                │
+│ ──────────────────────────── │
+│ Beenden                      │
+└──────────────────────────────┘
+```
+
+- „Gerät verbinden“ und „Jetzt sichern“ öffnen die passende Seite. Dort gelten Anmeldung und Sperre wie sonst **[V]**. Das Menü selbst führt nichts davon aus, damit es keinen Weg an der Sperre vorbei gibt.
+- Fährt die Maus über das Symbol, steht dort „RunnersDesk läuft, 3 Geräte verbunden“.
+- Windows versteckt neue Symbole oft hinter dem Pfeil neben der Uhr. Deshalb steht „Beenden“ zusätzlich im Menü der Oberfläche, nur direkt am Laptop und nicht gesperrt **[E]**.
+
+### Beenden
+
+- Ist kein Gerät verbunden, beendet sich das Programm sofort.
+- Sind Geräte verbunden, fragt es: „3 Geräte sind verbunden. Ihre Zeiten bleiben auf den Geräten und kommen erst an, wenn RunnersDesk wieder läuft.“ Knöpfe: „Weiterlaufen lassen“ (vorausgewählt) und „Beenden“.
+- Wird Windows heruntergefahren, beendet sich das Programm ohne Frage und schließt die Datenbank sauber.
+
+## Wie es funktioniert
+
+### Ein Programm für Symbol und Server
+
+Ein neues, kleines Projekt nur für Windows (`RunnersDesk.Desktop`) zeigt das Symbol und startet den Server im selben Prozess **[V]**. Das Symbol kommt aus Windows Forms, das zu .NET gehört. Eine neue Bibliothek ist nicht nötig.
+
+| Weg | Dafür | Dagegen |
+|---|---|---|
+| **Ein Prozess [V]** | Nichts kann einzeln übrig bleiben, „Beenden“ ist eindeutig, eine Firewall-Regel | Ein Absturz der Anzeige trifft auch den Server |
+| Zwei Programme | Der Server liefe bei einem Fehler im Symbol weiter | Ein Server ohne Symbol kann übrig bleiben, und niemand sieht ihn |
+| Symbol direkt im Server | Kein neues Projekt | Der Server ließe sich nicht mehr gleich für Linux und Docker bauen |
+
+Ergebnis des Versuchs **[getestet]**:
+
+- Server und Symbol laufen zusammen, der zweite Start erkennt den ersten.
+- Das Paket wächst entpackt von 124 auf 163 MB.
+- Über den Projektverweis allein fehlen die Webseiten im Paket. Der Bau muss Server und Symbol in denselben Ordner legen oder die Seiten ausdrücklich mitnehmen.
+- Nicht ausprobiert: Beenden beim Herunterfahren, Verhalten nach Standby, echtes Menü.
+
+Der Server bekommt dafür einen Einstieg, der sich aufrufen und wieder beenden lässt und meldet, wann er bereit ist. `start.sh`, Docker und die Entwicklung benutzen denselben Einstieg.
+
+### Nur einmal je Datenordner
+
+Der Server hält eine Datei `runnersdesk.lock` im Datenordner offen, bevor er die Datenbank öffnet **[V]**. In ihr steht der Port.
+
+- Kann ein zweiter Start sie nicht öffnen, liest er den Port, öffnet den Browser und beendet sich.
+- Nach einem Absturz gibt das Betriebssystem die Datei von selbst frei.
+- Das schützt auch bei zwei angemeldeten Windows-Benutzern und beim Start über `start.cmd`. Ein Merkmal von Windows (benannter Mutex) gälte entweder nur für einen Benutzer oder für jeden Datenordner zugleich.
+- Auf dem Server entfällt sie, dort sorgt die Plattform dafür (ADR 0014).
+
+### Herunterfahren
+
+Ein Programm mit Symbol bekommt beim Abmelden und Herunterfahren nicht das Signal, auf das der Server heute hört ([Microsoft](https://learn.microsoft.com/en-us/windows/console/setconsolectrlhandler), beschrieben bis Windows 10). Das neue Projekt reagiert deshalb auf die Nachricht an sein Fenster und beendet den Server selbst. Zeiten sind auch bei einem harten Ausschalten sicher, weil sie vor der Bestätigung auf der Festplatte stehen.
+
+### Firewall
+
+Nach der [Beschreibung von Microsoft](https://learn.microsoft.com/en-us/windows/security/operating-system-security/network-security/windows-firewall/rules) legt Windows Sperrregeln an, wenn ein Administrator die Nachfrage ablehnt, und bei Benutzern ohne Administratorrechte in jedem Fall. Danach fragt Windows nicht mehr, und kein Handy kommt durch. Deshalb **[V]**:
+
+1. Beim ersten Start prüft das Programm, ob es eine Freigabe gibt, noch bevor es im Netz erreichbar ist.
+2. Fehlt sie, erklärt ein Fenster in zwei Sätzen, wozu sie dient. „Weiter“ löst die übliche Nachfrage von Windows nach dem Administrator aus.
+3. Danach legt es eine Regel für genau dieses Programm an, nur für Geräte im eigenen Netz.
+4. Lehnt jemand ab oder fehlt das Passwort des Administrators, läuft RunnersDesk nur auf diesem Computer. Die Seite „Zeitnahme“ zeigt das an und bietet die Freigabe noch einmal an.
+
+Ob eine Regel nur für das eigene Netz auch beim Laptop als Hotspot reicht, wird auf dem Surface geprüft **[O]**.
+
+### Installer
+
+Der Installer liegt bei jeder Version auf der Release-Seite bei GitHub **[E]**. Dieselbe Datei dient für die erste Installation und für ein Update **[E]**:
+
+| Auf dem Computer ist | Der Installer |
+|---|---|
+| nichts | fragt, ob er RunnersDesk für alle Benutzer oder nur für den angemeldeten einrichtet, und legt die Verknüpfungen an |
+| eine ältere Version, für alle oder nur für diesen Benutzer | erkennt sie und bietet an, genau diese zu aktualisieren |
+| dieselbe Version | bietet eine Reparatur an |
+| eine neuere Version | bietet das Herabstufen an. RunnersDesk startet danach nicht, wenn die neuere Version die Datenbank schon umgestellt hat ([ADR 0035](../adrs/0035-ein-modell-zwei-migrationssaetze.md)) |
+
+**Für alle oder nur für einen:**
+
+- „Für alle“ braucht einen Administrator. Dabei legt der Installer gleich die Freigabe in der Firewall an, und das Programm muss später nicht danach fragen **[V]**.
+- „Nur für mich“ geht ohne Administrator. Die Freigabe holt dann das Programm beim ersten Start ein.
+- Ein Wechsel von „nur für mich“ zu „für alle“ oder zurück geht über Deinstallieren und neu Installieren. Der Installer legt nie eine zweite Installation neben die erste **[V]**.
+- Hat ein **anderer** Benutzer RunnersDesk nur für sich eingerichtet, kann der Installer das ohne Administrator nicht sehen **[Einschätzung]**.
+
+**Läuft RunnersDesk gerade,** fragt der Installer, bevor er es beendet **[V]**. Bestätigte Zeiten sind dann schon gespeichert, und die Handys behalten ihre Zeiten, bis der Server wieder da ist.
+
+**Werkzeug [V]:**
+
+| | Velopack | Inno Setup | NSIS |
+|---|---|---|---|
+| Lizenz | MIT | eigene Lizenz, [von der OSI nicht anerkannt](https://spdx.org/licenses/) | zlib, Teile unter bzip2 und CPL 1.0 ([Quelle](https://nsis.sourceforge.io/License)) |
+| Vorhandene Installation aktualisieren | ja, laut Quelltext | ja, schlägt den alten Ordner vor und fragt vor dem Schließen ([Doku](https://jrsoftware.org/ishelp/topic_setup_closeapplications.htm)) | selbst zu bauen **[Einschätzung]** |
+| Update aus der Oberfläche | eingebaut, auch direkt von GitHub ([Doku](https://docs.velopack.io/integrating/update-sources)) | selbst zu bauen **[Einschätzung]** | selbst zu bauen **[Einschätzung]** |
+| Für alle oder nur für einen | nur über ein zweites Paket im Format MSI ([Doku](https://docs.velopack.io/packaging/installer)) | ja, fragt beim Start ([Doku](https://jrsoftware.org/ishelp/topic_setup_privilegesrequiredoverridesallowed.htm)) | selbst zu bauen **[Einschätzung]** |
+| Erkennt, ob für alle oder für einen installiert ist | in der Doku nicht beschrieben | ja, und verwendet dieselbe Art wieder ([Doku](https://jrsoftware.org/ishelp/topic_setup_usepreviousprivileges.htm)) | selbst zu bauen **[Einschätzung]** |
+| Läuft das Programm noch | beendet es nach der Frage zum Update ohne weitere Warnung ([Quelltext](https://github.com/velopack/velopack/blob/develop/src/bins/src/commands/install.rs)) | fragt vorher | selbst zu bauen **[Einschätzung]** |
+
+Empfehlung: Inno Setup **[V]**. Es erfüllt die Vorgaben zum Installieren und Erkennen von Haus aus. Das Update aus der Oberfläche lädt dann denselben Installer und startet ihn, das ist überschaubar **[Einschätzung]**.
+
+Dafür braucht es eine Ausnahme von unserer Regel, nur Bestandteile mit OSI-Lizenz auszuliefern ([ADR 0012](../adrs/0012-lizenzen-und-code-signatur.md)). Der [Lizenztext](https://jrsoftware.org/files/is/license.txt) erlaubt jede Nutzung, auch geschäftlich, und das Ändern und Weitergeben; nur geprüft hat ihn die OSI nicht. Ob SignPath das akzeptiert, ist noch zu klären **[O]**. Ohne Ausnahme bleibt Velopack mit MSI, und das Erkennen müssten wir selbst bauen. Die Entscheidung kommt nach dem Versuch in einen ADR.
+
+**Wo die Daten liegen.** Heute hat jeder Windows-Benutzer eigene Daten in `%LocalAppData%\RunnersDesk`. Bei „für alle“ sähe ein zweiter Benutzer am selben Laptop deshalb einen leeren Verein. Vorschlag: Bei „für alle“ liegen die Daten gemeinsam in `%ProgramData%\RunnersDesk` **[V]** (Frage 2). Eine Deinstallation lässt sie in beiden Fällen stehen.
+
+**Falls es Velopack wird:** Es installiert nach `%LocalAppData%\<Paketname>`. Beim Deinstallieren entfernt es den ganzen Ordner ([Doku](https://docs.velopack.io/integrating/uninstalling)), und der Installer ersetzt ihn laut Quelltext auch bei einem Update. Unsere Daten liegen in `%LocalAppData%\RunnersDesk`. Der Paketname wird deshalb ein anderer, z. B. `RunnersDesk.App` **[V]**. Ein automatischer Test vergleicht beide Namen, denn eine Verwechslung löscht die Daten eines Vereins.
+
+**Signatur:** Ohne sie warnt Windows vor dem Installer. Sie ist über SignPath vorgesehen (ADR 0012) und verlangt ein öffentliches Repository.
+
+### Hinweis und Update in der Oberfläche
+
+| Wie RunnersDesk läuft | Hinweis | Update über die Oberfläche |
+|---|---|---|
+| Installiert auf Windows | ja | ja **[E]** |
+| Tragbare Version, Linux | ja | vorerst nein, Link zur Release-Seite **[V]** |
+| Server mit Docker oder Helm | ja | nein **[E]**, das macht der Betreiber über Image oder Chart |
+
+**Hinweis:**
+
+- Mit Internet fragt das Programm einmal am Tag bei GitHub nach der neuesten Version **[V]**. Ohne Internet passiert nichts, auch keine Fehlermeldung.
+- Die Übersicht zeigt „Version 1.3.0 ist verfügbar“ mit einem Link zu den Neuerungen, aber nur Personen, die Benutzer und Einstellungen verwalten **[V]**.
+- Vorabversionen zeigt sie nicht an ([ADR 0023](../adrs/0023-semantische-versionierung.md)).
+- GitHub sieht dabei die IP-Adresse, aber keine Daten des Vereins. In `runnersdesk.toml` lässt sich die Suche abschalten **[V]**.
+
+**Update auf Windows [V]:**
+
+1. Ein Klick auf „Jetzt aktualisieren“ lädt die neue Version und prüft, ob sie vollständig und unverändert ist.
+2. Das Programm sichert die Daten, beendet sich, richtet die neue Version ein und startet wieder. Die Seite im Browser wartet und lädt dann neu.
+3. Scheitert das Laden oder Prüfen, läuft die bisherige Version einfach weiter.
+
+- Von selbst richtet RunnersDesk nie etwas ein. Eine Funktion von Velopack, die geladene Updates beim nächsten Start einrichtet, wird abgeschaltet.
+- Solange Geräte verbunden sind, ist der Knopf gesperrt und nennt den Grund. Sobald es Veranstaltungen im Programm gibt, gilt das auch während einer laufenden.
+- Der Knopf erscheint nur direkt am Laptop, nicht auf einem anderen Gerät im Netz.
+
+**Auf einem Server** steht statt des Knopfs: „Das Update richtet ein, wer den Server betreibt.“ Der Server kann sich gar nicht selbst aktualisieren, denn diese Funktion steckt nur im Windows-Programm. Es gibt also keinen Schalter, den jemand falsch setzen kann.
+
+**Voraussetzung:** Installer und Hinweis brauchen öffentliche Releases. Solange das Repository privat ist, kommt niemand ohne Anmeldung an die Dateien, und ein Zugangsschlüssel darf nicht im Programm stecken.
+
+**Zurück zur alten Version** geht nur mit der Sicherung von vor dem Update. Was danach erfasst wurde, fehlt dann (ADR 0035).
+
+### Tragbare Version
+
+Das ZIP enthält dasselbe Programm. Die Daten bleiben im Ordner `data` daneben. Sie bekommt das Symbol, aber keine Verknüpfungen. Ob sie sich später auch über die Oberfläche aktualisieren kann, zeigt der Versuch mit Velopack **[O]**.
+
+## Schritte
+
+1. **Start und Symbol:** gemeinsames Programm, Sperrdatei, Browser öffnen, Menü, Beenden, Meldungen, Firewall. Geht schon mit dem ZIP, ohne Installer.
+2. **Installer ausprobieren:** auf dem Surface, erst als Wegwerfversuch, jeweils für alle und nur für einen: neu installieren, über eine ältere Version installieren, auch während RunnersDesk läuft, und deinstallieren. Danach ein ADR.
+3. **Hinweis und Update in der Oberfläche:** sobald die Releases öffentlich sind.
+
+## Tests
+
+**Automatisch:** zweiter Start mit denselben und mit anderen Daten, belegter Port, Sperrdatei nach einem Absturz, Beenden während eine Zeit ankommt, Paketname ungleich Datenordner, Webseiten im Paket vorhanden, Vergleich der Versionen, Hinweis ohne Internet und bei einer Antwort mit Fehler, kein Update auf dem Server, Texte auf Deutsch und Englisch.
+
+**Von Hand** (eigene Liste in `docs/handtests/`, sobald Schritt 1 gebaut ist): Klick auf die Verknüpfung, während RunnersDesk läuft; Herunterfahren mit verbundenen Geräten; Freigabe der Firewall mit und ohne Administratorrechte; Installer über eine ältere Version, für alle und nur für einen, einmal beendet und einmal laufend; Update über die Oberfläche; Deinstallation lässt die Daten stehen.
+
+## Fragen
+
+Beantwortet am 25.12.2026: Der Installer liegt auf GitHub und aktualisiert eine vorhandene Installation. Die Oberfläche bietet das Update an, auf einem Server zeigt sie nur den Hinweis **[E]**.
+
+- **Stufe von A-123:** Stufe 2. Stufe 2 meint vorerst alles nach dem ersten Release; später lassen sich die Anforderungen genauer auf Versionen verteilen **[E]**.
+- **„Beenden“ auch in der Oberfläche:** ja **[E]**.
+- **Schritt 1 bauen:** ja **[E]**.
+- **Installation:** wahlweise für alle oder nur für einen; eine vorhandene wird erkannt und zum Update angeboten **[E]**.
+
+Offen, vor Schritt 2:
+
+1. **Ausnahme für die Lizenz von Inno Setup?** Empfehlung: ja, wenn SignPath sie akzeptiert.
+2. **Gemeinsame Daten bei „für alle“?** Empfehlung: ja, sonst hat jeder Windows-Benutzer einen eigenen, leeren Verein.
