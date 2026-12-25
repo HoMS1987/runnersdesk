@@ -895,6 +895,8 @@ public sealed partial class TimingBrowserTests(BrowserFixture browser) : IClassF
         await Expect(Entries(app, "übertragen")).ToHaveCountAsync(1);
         await Expect(app.GetByText(MeasuredClock())).ToBeVisibleAsync();
         await choice.GetByRole(AriaRole.Button, new() { Name = "Im Browser starten" }).ClickAsync();
+        // Right after the choice a tap does not count, because it can be the second of a double tap.
+        await phone.WaitForTimeoutAsync(600);
         await TapButton(phone).ClickAsync();
         await Expect(Entries(phone, "übertragen")).ToHaveCountAsync(1);
         await TimingApi.WaitForTapsAsync(server, 2);

@@ -255,6 +255,10 @@ const choice = useTemplateRef('choice')
 const timesWait = computed(() => waitingTaps.value > 0 || !!held.value?.ask)
 // Then somebody is in the middle of taking times, for example after a reload without a connection.
 watch(timesWait, (wait) => wait && choice.value?.close())
+/** After the choice has closed, how long a tap on the big button does not count: it is the second of a double tap or was meant for the choice. */
+const CHOICE_PAUSE_MS = 500
+/** When the choice closed. */
+let choiceClosedAt = -Infinity
 /** Address of the button that opens the Android app, or null where it is of no use. */
 const appLink = computed(() => {
   if (!onAndroid || !usedCode.value || !ownDeviceId.value || accessRefused.value) return null
@@ -423,12 +427,21 @@ function rememberCode(code: string | null): void {
   if (onAndroid) visit.code = code
 }
 
-/** Joins with the code from the address, if there is one. Also runs when the QR code opens the page that is already open. */
-function joinFromAddress(): void {
+/** The choice has closed, by the helper or by itself. */
+function onChoiceClosed(): void {
+  // While times wait, somebody is taking them, and then a real one must not get lost.
+  if (!timesWait.value) choiceClosedAt = monoNow()
+}
+
+/**
+ * Joins with the code from the address, if there is one. Also runs when the QR code opens the page that is already open.
+ * @param change Set if the address changed while the page was open. At the start offerChoice() has decided about the dialog.
+ */
+function joinFromAddress(change?: HashChangeEvent): void {
   if (isAppMissing(window.location.hash)) {
     appMissing.value = true
     clearHash()
-    if (canInstallApp.value && !timesWait.value) void choice.value?.open('install')
+    if (change && canInstallApp.value && !timesWait.value) void choice.value?.open('install')
   }
   const code = readJoinCode(window.location.hash)
   if (code) joinInBrowser(code)
@@ -563,6 +576,7 @@ async function refresh(): Promise<void> {
  * server cannot delay or lose a tap (Spec 6.2).
  */
 async function tap(): Promise<void> {
+  if (monoNow() - choiceClosedAt < CHOICE_PAUSE_MS) return
   // Everything that belongs to the moment of the tap comes first and without waiting. The time base is checked here as well:
   // after the phone slept, the finger can be faster than the event that reports the page as visible.
   const slept = timeBase.checkJump()
@@ -934,7 +948,7 @@ onUnmounted(() => {
       <p v-if="logCopied" role="status">{{ t(`log.${logCopied}`) }}</p>
     </section>
 
-    <StartChoice v-if="onAndroid" ref="choice" :app-link="appLink" :can-install="canInstallApp === true" :app-missing="appMissing" @download="appMissing = false" />
+    <StartChoice v-if="onAndroid" ref="choice" :app-link="appLink" :can-install="canInstallApp === true" :app-missing="appMissing" @download="appMissing = false" @closed="onChoiceClosed" />
     <AboutDialog ref="about" :server-base="serverBase" />
   </main>
 </template>

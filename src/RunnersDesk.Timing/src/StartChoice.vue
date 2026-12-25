@@ -16,9 +16,11 @@ defineProps<{
   appMissing: boolean
 }>()
 
-defineEmits<{
+const emit = defineEmits<{
   /** The helper loads the app, so it will soon be there. */
   download: []
+  /** The dialog has closed, by whatever way. */
+  closed: []
 }>()
 
 const { t } = useI18n()
@@ -39,6 +41,12 @@ async function open(next: 'choice' | 'install'): Promise<void> {
   heading.value?.focus()
 }
 
+/** Forgets the content and tells the page. */
+function onClose(): void {
+  step.value = null
+  emit('closed')
+}
+
 /** Closes it; the page below is ready for the browser. */
 function close(): void {
   dialog.value?.close()
@@ -47,14 +55,14 @@ defineExpose({ open, close })
 </script>
 
 <template>
-  <dialog ref="dialog" class="choice" aria-labelledby="choice-title" @close="step = null">
+  <dialog ref="dialog" class="choice" aria-labelledby="choice-title" @close="onClose">
     <template v-if="step">
       <h2 id="choice-title" ref="heading" tabindex="-1">{{ t(step === 'install' ? 'choice.installTitle' : 'choice.title') }}</h2>
       <p v-if="appMissing" role="status">{{ t('openApp.missing') }}</p>
       <ol v-if="step === 'install'">
         <li>
           <p>{{ t('choice.download') }}</p>
-          <a class="button download" :href="ANDROID_APP_URL" download @click="$emit('download')">{{ t('choice.downloadButton') }}</a>
+          <a class="button download" :href="ANDROID_APP_URL" download @click="emit('download')">{{ t('choice.downloadButton') }}</a>
         </li>
         <li><p>{{ t('choice.allow') }}</p></li>
         <!-- An app that has just been installed knows neither the server nor the code. -->

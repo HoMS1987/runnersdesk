@@ -273,6 +273,12 @@ describe('App', () => {
     return dialog.exists() && (dialog.element as HTMLDialogElement).open ? dialog : null
   }
 
+  /** Lets time pass for the page without waiting for it. */
+  function letPass(ms: number) {
+    const now = performance.now.bind(performance)
+    vi.spyOn(performance, 'now').mockImplementation(() => now() + ms)
+  }
+
   it('lets an Android phone choose after scanning, and is ready behind the choice', async () => {
     browser(android)
     stubServer({ access: false, clock: true, androidApp: true })
@@ -287,8 +293,14 @@ describe('App', () => {
     expect(choice(a)).toBeNull()
     // Only the one in the hint below the button is left, none in the closed dialog.
     await vi.waitFor(() => expect(a.findAll('a.open-app')).toHaveLength(1))
+    // The second tap of a double tap lands on the big button below, but nobody has finished.
+    await tapButton(a)
+    await flushPromises()
+    expect(a.findAll('li')).toHaveLength(0)
+    letPass(1000)
     await tapButton(a)
     await vi.waitFor(() => expect(a.text()).toContain('übertragen'))
+    expect(a.findAll('li')).toHaveLength(1)
   })
 
   // An app that has just been installed knows neither the server nor the code, so the way leads back over this page.
@@ -352,6 +364,18 @@ describe('App', () => {
     await vi.waitFor(() => expect(a.get('.connection').text()).toContain('1 offen'))
     expect(choice(a)).toBeNull()
 
+    // Back from a missing app, after Android had closed the page.
+    a.unmount()
+    behaviour.offline = false
+    history.replaceState(null, '', '/t/#app-missing')
+    a = await open(dbName)
+    await vi.waitFor(() => expect(a.find('.install-app').exists()).toBe(true))
+    expect(choice(a)).toBeNull()
+    behaviour.offline = true
+    letPass(1000)
+    await tapButton(a)
+    await vi.waitFor(() => expect(a.get('.connection').text()).toContain('1 offen'))
+
     // The code opens a new tab, which cannot know that before the database is open.
     a.unmount()
     sessionStorage.clear()
@@ -359,6 +383,9 @@ describe('App', () => {
     a = await open(dbName)
     await vi.waitFor(() => expect(a.get('.connection').text()).toContain('1 offen'))
     expect(choice(a)).toBeNull()
+    // Here somebody is taking times, so the next tap counts at once.
+    await tapButton(a)
+    await vi.waitFor(() => expect(a.get('.connection').text()).toContain('2 offen'))
   })
 
   // Android closes pages in the background while the helper installs the app, and loads them again on the way back.
@@ -385,7 +412,8 @@ describe('App', () => {
     const a = await open()
 
     await vi.waitFor(() => expect(choice(a)!.get('[role="status"]').text()).toContain('nicht installiert'))
-    await vi.waitFor(() => expect(choice(a)!.get('h2').text()).toBe('App installieren'))
+    await vi.waitFor(() => expect(choice(a)!.find('.install').exists()).toBe(true))
+    await choice(a)!.get('.install').trigger('click')
     // This page does not know the code.
     expect(choice(a)!.text()).toContain('Scanne danach den QR-Code noch einmal')
   })
@@ -440,6 +468,10 @@ describe('App', () => {
     const a = await open()
     await vi.waitFor(() => expect(a.find('form.join [role="alert"]').exists()).toBe(true))
     expect(choice(a)).toBeNull()
+    // A finger that was on its way to the choice hits the big button now.
+    await tapButton(a)
+    await flushPromises()
+    expect(a.findAll('li')).toHaveLength(0)
     // Nor does the button for the app come back with it after a reload.
     expect(sessionStorage).toHaveLength(0)
   })
