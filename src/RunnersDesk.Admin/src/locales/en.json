@@ -378,7 +378,7 @@
   },
   "invite": {
     "welcome": "Hello {user}",
-    "lead": "{club} has invited you. Choose your password and you are ready to go.",
+    "lead": "Choose your password for {club} here.",
     "name": "To sign in later you need your user name “{user}” and this password.",
     "done": "The password for {user} is set.",
     "invalid": "This link is no longer valid. It works only once and for seven days at most. Please ask the club administration for a new one.",
@@ -387,7 +387,8 @@
   "forgot": {
     "ask": "Ask the club administration",
     "askHint": "They can give you a new link under Settings › Users. With it you choose a new password.",
-    "key": "Enter the emergency key",
+    "key": "Emergency key",
+    "keyLabel": "Key from the printed sheet",
     "keyHint": "If nobody can get in any more, the printed key from the papers of the club helps.",
     "choose": "The key is right. Now choose a new password.",
     "newKey": "The key you used is no longer valid afterwards. In the next step you print a new one."

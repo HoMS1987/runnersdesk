@@ -129,7 +129,7 @@ describe('UsersPage', () => {
 
   it.each([
     ['no network', () => json({ port: 5080, addresses: [] })],
-    ['no answer', () => json({}, 500)],
+    ['no answer', () => json({ port: 5080, addresses: [{ network: 'WLAN', address: '192.0.2.10' }] }, 500)],
   ])('still lets the person choose here with %s', async (_, answer) => {
     network = answer
     reply = () => json({ id: 'k', secret: 'geheim' })

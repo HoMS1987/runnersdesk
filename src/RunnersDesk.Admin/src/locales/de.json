@@ -378,7 +378,7 @@
   },
   "invite": {
     "welcome": "Hallo {user}",
-    "lead": "{club} hat dich eingeladen. Wähle dein Passwort, dann kann es losgehen.",
+    "lead": "Wähle hier dein Passwort für {club}.",
     "name": "Zum Anmelden brauchst du später deinen Benutzernamen „{user}“ und dieses Passwort.",
     "done": "Das Passwort für {user} ist festgelegt.",
     "invalid": "Dieser Link gilt nicht mehr. Er funktioniert nur einmal und höchstens sieben Tage. Bitte die Vereinsverwaltung um einen neuen.",
@@ -387,7 +387,8 @@
   "forgot": {
     "ask": "Vereinsverwaltung fragen",
     "askHint": "Sie kann dir unter Einstellungen › Benutzer einen neuen Link geben. Damit wählst du ein neues Passwort.",
-    "key": "Notfallschlüssel eingeben",
+    "key": "Schlüssel für den Notfall",
+    "keyLabel": "Schlüssel vom Ausdruck",
     "keyHint": "Kommt niemand mehr hinein, hilft der ausgedruckte Schlüssel aus den Vereinsunterlagen.",
     "choose": "Der Schlüssel stimmt. Wähle jetzt ein neues Passwort.",
     "newKey": "Der benutzte Schlüssel gilt danach nicht mehr. Im nächsten Schritt druckst du einen neuen."

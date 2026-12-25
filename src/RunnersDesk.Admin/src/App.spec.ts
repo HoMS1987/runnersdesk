@@ -750,7 +750,7 @@ describe('App, signing in', () => {
     stubServer()
     const { app } = await open('/settings/users')
     expect(app.get('#help').text()).toContain('MeldestelleAnmeldungen aufnehmen')
-    expect(app.get('.settings nav [aria-current="page"], .settings nav .open').text()).toBe('Benutzer')
+    expect(app.get('.settings nav [aria-current="page"]').text()).toBe('Benutzer')
   })
 
   it('keeps the users away from somebody who may not manage them', async () => {

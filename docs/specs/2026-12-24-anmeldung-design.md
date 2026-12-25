@@ -1,10 +1,10 @@
 # Anmeldung
 
-Stand: 24.12.2026. **[E]** = vom Eigentümer entschieden, **[V]** = Vorschlag, **[O]** = offen. Die Verschlüsselung dahinter regelt [ADR 0036](../adrs/0036-verfahren-der-verschluesselung.md), Cookies und Rechte [ADR 0043](../adrs/0043-anmeldung-mit-cookies-und-rechten.md).
+Stand: 25.12.2026. **[E]** = vom Eigentümer entschieden, **[V]** = Vorschlag, **[O]** = offen. Die Verschlüsselung dahinter regelt [ADR 0036](../adrs/0036-verfahren-der-verschluesselung.md), Cookies und Rechte [ADR 0043](../adrs/0043-anmeldung-mit-cookies-und-rechten.md).
 
 ## Auf einen Blick
 
-- Der Eigentümer hat den Entwurf am 24.12.2026 angenommen. Schritt 1 ist umgesetzt (Einrichten, Anmelden, Sperren), Schritt 2 und 3 stehen noch aus.
+- Der Eigentümer hat den Entwurf am 24.12.2026 angenommen. Schritt 1 ist umgesetzt (Einrichten, Anmelden, Sperren), von Schritt 2 die Benutzer und alle Wege zu einem neuen Passwort. Offen sind der Schalter für neue Handys, eigene Passwortregeln und Schritt 3.
 - Beim ersten Start legt der Verein seinen Namen, die erste Person und ein Passwort an und druckt einen Schlüssel für den Notfall.
 - Wer nicht angemeldet ist, sieht nur die Anmeldeseite. Sicherungen, Einstellungen und der QR-Code sind damit geschützt.
 - Ein Computer, an dem sich schon jemand angemeldet hat, bleibt bekannt: Ist er gesperrt, läuft die Zeitnahme weiter, nur die Namen fehlen.
@@ -56,7 +56,9 @@ Benutzername und Passwort eingeben, fertig. Gibt es nur eine Person, entfällt d
 
 Ist das Passwort falsch, steht da nur „Benutzername oder Passwort stimmt nicht“. Niemand wird gesperrt, sonst könnte ein Fremder den Verein aussperren. Stattdessen dauert jeder weitere Versuch von derselben Adresse länger **[V]**.
 
-„Passwort vergessen?“ erklärt zwei Wege: Die Vereinsverwaltung schickt einen neuen Link, oder man gibt den Notfallschlüssel ein und wählt ein neues Passwort. Danach gibt es einen neuen Notfallschlüssel zum Ausdrucken.
+„Passwort vergessen?“ erklärt zwei Wege: Die Vereinsverwaltung schickt einen neuen Link, oder man gibt den Notfallschlüssel ein und wählt ein neues Passwort. Das geht nur für jemanden aus der Vereinsverwaltung **[V]**, alle anderen bekommen danach von dort einen Link. Der benutzte Schlüssel gilt nicht mehr, und es gibt einen neuen zum Ausdrucken.
+
+Ein neues Passwort beendet alle anderen Anmeldungen dieser Person **[V]**. Das alte gilt, bis der neue Link benutzt ist: Fällt es der Person doch noch ein, ist nichts verloren. Wer ausgesperrt werden soll, wird entfernt.
 
 ### Kopfzeile und Menü
 
@@ -103,9 +105,9 @@ Ob sich am gesperrten Computer neue Handys verbinden lassen, stellt die Vereinsv
 
 Die Seite steht in den Einstellungen im Bereich „Benutzer“ und ist nur für die Vereinsverwaltung da.
 
-- **Einladen:** Benutzername und Aufgaben wählen, dann erscheint ein Link mit QR-Code. Er gilt einmal und sieben Tage. Sitzt die Person daneben, öffnet „Hier festlegen“ dieselbe Seite gleich am Laptop **[V]**.
-- **Aufgaben:** Eine Person kann mehrere haben. Was jede darf, steht im nächsten Abschnitt. Zunächst unterscheidet das Programm nur zwischen Vereinsverwaltung und allen anderen, weil es die übrigen Seiten noch nicht gibt.
-- **Entfernen** beendet den Zugang sofort. Die letzte Person mit Vereinsverwaltung lässt sich nicht entfernen.
+- **Einladen:** Benutzername und Aufgaben wählen, dann erscheint ein Link mit QR-Code. Er gilt einmal und sieben Tage. Sitzt die Person daneben, öffnet „Hier festlegen“ dieselbe Seite gleich am Laptop **[V]**. Wer dort angemeldet ist, bleibt es. Der Link steht nur einmal da, weil der Server ihn nicht aufhebt; ein neuer macht den alten ungültig.
+- **Aufgaben:** Eine Person kann mehrere haben. Was jede darf, steht im nächsten Abschnitt. Mindestens eine muss es sein. Zunächst unterscheidet das Programm nur zwischen Vereinsverwaltung und allen anderen, weil es die übrigen Seiten noch nicht gibt.
+- **Entfernen** beendet den Zugang sofort. Die letzte Person mit Vereinsverwaltung lässt sich nicht entfernen und behält diese Aufgabe. Wer nur eingeladen ist, zählt dabei noch nicht. Geänderte Aufgaben gelten sofort, auch auf offenen Seiten.
 - **Hinweis:** Verwaltet nur eine Person den Verein, rät die Seite zu einer zweiten.
 
 ### Aufgaben
@@ -189,7 +191,7 @@ So machen es andere: [Nextcloud](https://hub.docker.com/_/nextcloud) und [Paperl
 2. **Benutzer:** einladen, Aufgaben mit Erklärung, Schalter für neue Handys, Passwort ändern, vergessenes Passwort und Notfallschlüssel einlösen, eigene Regeln für Passwörter.
 3. **Server:** Einrichtungspasswort, Anmelden nur über HTTPS, Bremse gegen Durchprobieren, Einstellungen in Image und Chart. Dieser Schritt muss fertig sein, bevor ein Server aus dem Internet erreichbar ist.
 
-Jeder Schritt ist ein eigener PR. Bis Schritt 3 bleibt RunnersDesk im vertrauten Netz, auch auf dem Cluster.
+Jeder Schritt ist ein eigener PR, Schritt 2 sind zwei: zuerst Benutzer und Passwörter, dann der Schalter und die Passwortregeln. Bis Schritt 3 bleibt RunnersDesk im vertrauten Netz, auch auf dem Cluster.
 
 ## Entscheidungen
 

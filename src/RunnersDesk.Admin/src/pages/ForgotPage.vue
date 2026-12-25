@@ -73,7 +73,7 @@ const chosenName = () => administrators.value?.find((person) => person.id === us
     <form v-if="!administrators" class="stacked" @submit.prevent="check">
       <p v-if="session?.passwordIsExposed" class="note">{{ t('signIn.exposed') }}</p>
       <p v-if="problem" role="alert">{{ t(problem) }}</p>
-      <label for="key">{{ t('pages.recovery.title') }}</label>
+      <label for="key">{{ t('forgot.keyLabel') }}</label>
       <input id="key" v-model="key" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" required />
       <div class="form-actions">
         <button type="submit" class="primary" :disabled="busy">{{ t(busy ? 'setup.busy' : 'setup.next') }}</button>
