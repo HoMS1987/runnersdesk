@@ -222,7 +222,8 @@ Die Vorschläge beruhen auf einer eigenen Recherche und sind nicht rechtlich gep
 | A-118 | Zusätzlich sichert die Software die Daten automatisch und erinnert daran, eine Kopie auf einen USB-Stick zu legen. | 1 |
 | A-120 | Beim Start öffnet sich die Oberfläche von selbst im Browser. Läuft die Software schon, öffnet ein weiterer Klick auf das Symbol nur die Oberfläche. | 1 |
 | A-121 | Ein kleines Symbol neben der Uhr zeigt, dass die Software läuft. Darüber lässt sie sich öffnen und beenden. | 1 |
-| A-122 | Eine neue Version richtet sich von selbst ein, nie während einer Veranstaltung. Alle Daten bleiben dabei erhalten, niemand muss etwas kopieren. | 1 |
+| A-122 | Das Installationsprogramm bringt auch eine vorhandene Installation auf den neuen Stand. Alle Daten bleiben dabei erhalten, niemand muss etwas kopieren. | 1 |
+| A-123 | Mit Internet zeigt die Software an, dass es eine neue Version gibt, und richtet sie auf Wunsch ein, nie während einer Veranstaltung. Läuft sie auf einem Server, zeigt sie nur den Hinweis; das Update übernimmt, wer den Server betreibt. | 2 |
 | A-119 | Die Software ist gut lesbar und lässt sich vollständig mit der Tastatur bedienen, auch für Menschen mit Einschränkungen beim Sehen oder in der Beweglichkeit. | 1 |
 | A-95 | Die Oberfläche ist auf Deutsch und Englisch verfügbar. Weitere Sprachen, z. B. Polnisch, können später ergänzt werden. | 1 |
 | A-96 | Es gibt eine Hilfe zu den wichtigsten Funktionen und eine Kurzanleitung für den Lauftag. | 1 |

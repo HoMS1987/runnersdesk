@@ -7,10 +7,11 @@ Stand: 25.12.2026, Entwurf. **[E]** = vom Eigentümer entschieden, **[V]** = Vor
 - Ein Klick auf das Symbol startet RunnersDesk und öffnet die Oberfläche im Browser. Läuft es schon, öffnet der Klick nur die Oberfläche **[E]** (A-120).
 - Ein Symbol neben der Uhr zeigt, dass RunnersDesk läuft. Darüber lässt es sich öffnen und beenden **[E]** (A-121).
 - Symbol und Server laufen auf Windows in einem gemeinsamen Programm **[V]**. Ein Versuch damit hat funktioniert **[getestet]**.
-- Ein Installer richtet neue Versionen von selbst ein, ohne dass jemand Daten kopiert **[E]** (A-122). Als Werkzeug wird Velopack ausprobiert **[V]**.
+- Der Installer liegt bei jeder Version auf GitHub. Er richtet RunnersDesk neu ein oder bringt eine vorhandene Installation auf den neuen Stand, ohne dass jemand Daten kopiert **[E]** (A-122). Als Werkzeug wird Velopack ausprobiert **[V]**.
+- Mit Internet zeigt die Oberfläche eine neue Version an und bietet das Update an. Auf einem Server zeigt sie nur den Hinweis **[E]** (A-123).
 - Die Firewall ist der heikelste Punkt: Fragt Windows jemanden ohne Administratorrechte, sperrt es die Handys aus, egal was die Person antwortet. Das Programm holt die Erlaubnis deshalb selbst ein, bevor Windows fragt **[V]**.
 - Gebaut wird in drei Schritten; der erste braucht keinen Installer (Abschnitt „Schritte“).
-- Offen sind vier Fragen an den Eigentümer (Abschnitt „Fragen“).
+- Offen sind drei Fragen an den Eigentümer (Abschnitt „Fragen“).
 
 ## Ausgangslage
 
@@ -113,55 +114,87 @@ Nach der [Beschreibung von Microsoft](https://learn.microsoft.com/en-us/windows/
 
 Ob eine Regel nur für das eigene Netz auch beim Laptop als Hotspot reicht, wird auf dem Surface geprüft **[O]**.
 
-### Installer und Updates
+### Installer
 
-| | Velopack | Inno Setup |
+Der Installer liegt bei jeder Version auf der Release-Seite bei GitHub **[E]**. Dieselbe Datei dient für die erste Installation und für ein Update:
+
+| Auf dem Computer ist | Der Installer |
+|---|---|
+| nichts | richtet RunnersDesk ein und legt die Verknüpfungen an |
+| eine ältere Version | fragt, ob er sie aktualisieren soll |
+| dieselbe Version | bietet eine Reparatur an |
+| eine neuere Version | bietet das Herabstufen an. RunnersDesk startet danach nicht, wenn die neuere Version die Datenbank schon umgestellt hat ([ADR 0035](../adrs/0035-ein-modell-zwei-migrationssaetze.md)) |
+
+So verhält sich Velopack laut [Quelltext](https://github.com/velopack/velopack/blob/develop/src/l18n/src/dialogs.rs), Stand 25.12.2026. Ausprobiert ist es noch nicht.
+
+**Läuft RunnersDesk gerade,** beendet Velopack es nach dieser Frage ohne weitere Warnung ([Quelltext](https://github.com/velopack/velopack/blob/develop/src/bins/src/commands/install.rs)). Bestätigte Zeiten sind dann schon gespeichert, und die Handys behalten ihre Zeiten, bis der Server wieder da ist. Das gehört trotzdem in den Versuch und in die Liste der Handtests.
+
+**Werkzeug [V]:**
+
+| | Velopack | Inno Setup | NSIS |
+|---|---|---|---|
+| Lizenz | MIT | eigene Lizenz, [von der OSI nicht anerkannt](https://spdx.org/licenses/) | zlib, Teile unter bzip2 und CPL 1.0 ([Quelle](https://nsis.sourceforge.io/License)) |
+| Vorhandene Installation aktualisieren | ja, laut Quelltext | ja, schlägt den alten Ordner vor und fragt vor dem Schließen ([Doku](https://jrsoftware.org/ishelp/topic_setup_closeapplications.htm)) | selbst zu bauen **[Einschätzung]** |
+| Update aus der Oberfläche | eingebaut, auch direkt von GitHub ([Doku](https://docs.velopack.io/integrating/update-sources)) | selbst zu bauen **[Einschätzung]** | selbst zu bauen **[Einschätzung]** |
+| Administrator nötig | nein, Installation je Benutzer | beides möglich | beides möglich **[ungeprüft]** |
+
+Empfehlung: Velopack ausprobieren. Inno Setup verstößt gegen unsere Regel, nur Bestandteile mit OSI-Lizenz auszuliefern ([ADR 0012](../adrs/0012-lizenzen-und-code-signatur.md)), und bräuchte eine Ausnahme. NSIS bleibt der Ersatz, falls Velopack im Versuch nicht überzeugt; bei seinem bzip2-Teil ist die Lizenz dann noch zu prüfen. Die Entscheidung kommt in einen ADR.
+
+**Wo was liegt.** Velopack installiert nach `%LocalAppData%\<Paketname>`. Beim Deinstallieren entfernt es den ganzen Ordner ([Doku](https://docs.velopack.io/integrating/uninstalling)), und der Installer ersetzt ihn laut Quelltext auch bei einem Update. Unsere Daten liegen in `%LocalAppData%\RunnersDesk`. Der Paketname wird deshalb ein anderer, z. B. `RunnersDesk.App` **[V]**. Ein automatischer Test vergleicht beide Namen, denn eine Verwechslung löscht die Daten eines Vereins.
+
+**Signatur:** Ohne sie warnt Windows vor dem Installer. Sie ist über SignPath vorgesehen (ADR 0012) und verlangt ein öffentliches Repository.
+
+### Hinweis und Update in der Oberfläche
+
+| Wie RunnersDesk läuft | Hinweis | Update über die Oberfläche |
 |---|---|---|
-| Lizenz | MIT | eigener Text, ob von der OSI anerkannt: **[ungeprüft]** |
-| Updates | eingebaut | auf den gelesenen Seiten nicht erwähnt, wäre selbst zu bauen |
-| Administrator nötig | nein, Installation je Benutzer | beides möglich |
-| Verknüpfungen | Desktop und Startmenü von selbst | einstellbar **[ungeprüft]** |
-| Tragbare Version | ja, laut [Doku](https://docs.velopack.io/packaging/overview) auch mit Updates | nein **[ungeprüft]** |
+| Installiert auf Windows | ja | ja **[E]** |
+| Tragbare Version, Linux | ja | vorerst nein, Link zur Release-Seite **[V]** |
+| Server mit Docker oder Helm | ja | nein **[E]**, das macht der Betreiber über Image oder Chart |
 
-Quellen: [Velopack](https://docs.velopack.io/packaging/operating-systems/windows), [Inno Setup](https://jrsoftware.org/isinfo.php). Empfehlung: Velopack ausprobieren **[V]**. Bestätigt es sich, folgt ein ADR.
+**Hinweis:**
 
-**Wo was liegt.** Velopack installiert nach `%LocalAppData%\<Paketname>` und entfernt beim Deinstallieren den ganzen Ordner ([Doku](https://docs.velopack.io/integrating/uninstalling)). Unsere Daten liegen in `%LocalAppData%\RunnersDesk`. Der Paketname wird deshalb ein anderer, z. B. `RunnersDesk.App` **[V]**. Eine Deinstallation lässt die Daten stehen. Ein automatischer Test vergleicht beide Namen, denn eine Verwechslung löscht die Daten eines Vereins.
+- Mit Internet fragt das Programm einmal am Tag bei GitHub nach der neuesten Version **[V]**. Ohne Internet passiert nichts, auch keine Fehlermeldung.
+- Die Übersicht zeigt „Version 1.3.0 ist verfügbar“ mit einem Link zu den Neuerungen, aber nur Personen, die Benutzer und Einstellungen verwalten **[V]**.
+- Vorabversionen zeigt sie nicht an ([ADR 0023](../adrs/0023-semantische-versionierung.md)).
+- GitHub sieht dabei die IP-Adresse, aber keine Daten des Vereins. In `runnersdesk.toml` lässt sich die Suche abschalten **[V]**.
 
-**Ablauf eines Updates [V]:**
+**Update auf Windows [V]:**
 
-1. Mit Internet sucht das Programm einmal am Tag nach einer neuen Version und lädt sie im Hintergrund.
-2. Die Übersicht zeigt „Version 1.3.0 liegt bereit“ mit einem Link zu den Neuerungen.
-3. Eingerichtet wird sie beim Beenden. Der nächste Start, vielleicht am Morgen des Laufs, ist dann so schnell wie sonst.
-4. Vor einer Umstellung der Datenbank entsteht wie bisher eine Sicherung.
-5. Wird nur der Laptop zugeklappt und nie beendet, erinnert die Übersicht nach zwei Wochen. Von selbst startet RunnersDesk nie neu.
+1. Ein Klick auf „Jetzt aktualisieren“ lädt die neue Version und prüft, ob sie vollständig und unverändert ist.
+2. Das Programm sichert die Daten, beendet sich, richtet die neue Version ein und startet wieder. Die Seite im Browser wartet und lädt dann neu.
+3. Scheitert das Laden oder Prüfen, läuft die bisherige Version einfach weiter.
 
-Velopack richtet ein geladenes Update sonst beim nächsten Start ein. Das wird abgeschaltet, denn der nächste Start kann am Lauftag sein.
+- Von selbst richtet RunnersDesk nie etwas ein. Eine Funktion von Velopack, die geladene Updates beim nächsten Start einrichtet, wird abgeschaltet.
+- Solange Geräte verbunden sind, ist der Knopf gesperrt und nennt den Grund. Sobald es Veranstaltungen im Programm gibt, gilt das auch während einer laufenden.
+- Der Knopf erscheint nur direkt am Laptop, nicht auf einem anderen Gerät im Netz.
 
-**Zurück zur alten Version** geht nur mit der Sicherung von vor dem Update. Was danach erfasst wurde, fehlt dann ([ADR 0035](../adrs/0035-ein-modell-zwei-migrationssaetze.md)).
+**Auf einem Server** steht statt des Knopfs: „Das Update richtet ein, wer den Server betreibt.“ Der Server kann sich gar nicht selbst aktualisieren, denn diese Funktion steckt nur im Windows-Programm. Es gibt also keinen Schalter, den jemand falsch setzen kann.
 
-**Woher die Updates kommen [O]:** Das Repository ist privat, ein Zugangsschlüssel darf nicht im Programm stecken. Die Dateien müssen also öffentlich liegen, auf runnersdesk.com oder bei GitHub, sobald das Repository öffentlich ist. Der Anbieter sieht dabei die IP-Adresse des Vereins, nicht aber dessen Daten. Die Suche lässt sich in `runnersdesk.toml` abschalten.
+**Voraussetzung:** Installer und Hinweis brauchen öffentliche Releases. Solange das Repository privat ist, kommt niemand ohne Anmeldung an die Dateien, und ein Zugangsschlüssel darf nicht im Programm stecken.
 
-**Signatur:** Ohne sie warnt Windows vor dem Installer. Sie ist über SignPath vorgesehen ([ADR 0012](../adrs/0012-lizenzen-und-code-signatur.md)) und verlangt ein öffentliches Repository.
+**Zurück zur alten Version** geht nur mit der Sicherung von vor dem Update. Was danach erfasst wurde, fehlt dann (ADR 0035).
 
 ### Tragbare Version
 
-Das ZIP enthält dasselbe Programm. Die Daten bleiben im Ordner `data` daneben. Sie bekommt das Symbol, aber keine Verknüpfungen. Ob sie sich selbst aktualisieren kann, zeigt der Versuch mit Velopack **[O]**.
+Das ZIP enthält dasselbe Programm. Die Daten bleiben im Ordner `data` daneben. Sie bekommt das Symbol, aber keine Verknüpfungen. Ob sie sich später auch über die Oberfläche aktualisieren kann, zeigt der Versuch mit Velopack **[O]**.
 
 ## Schritte
 
 1. **Start und Symbol:** gemeinsames Programm, Sperrdatei, Browser öffnen, Menü, Beenden, Meldungen, Firewall. Geht schon mit dem ZIP, ohne Installer.
-2. **Installer ausprobieren:** Velopack auf dem Surface, erst als Wegwerfversuch mit Installation, Update und Deinstallation. Danach ein ADR.
-3. **Updates über das Internet:** sobald feststeht, wo die Dateien liegen.
+2. **Installer ausprobieren:** Velopack auf dem Surface, erst als Wegwerfversuch: neu installieren, über eine ältere Version installieren, auch während RunnersDesk läuft, und deinstallieren. Danach ein ADR.
+3. **Hinweis und Update in der Oberfläche:** sobald die Releases öffentlich sind.
 
 ## Tests
 
-**Automatisch:** zweiter Start mit denselben und mit anderen Daten, belegter Anschluss, Sperrdatei nach einem Absturz, Beenden während eine Zeit ankommt, Paketname ungleich Datenordner, Webseiten im Paket vorhanden, Texte auf Deutsch und Englisch.
+**Automatisch:** zweiter Start mit denselben und mit anderen Daten, belegter Anschluss, Sperrdatei nach einem Absturz, Beenden während eine Zeit ankommt, Paketname ungleich Datenordner, Webseiten im Paket vorhanden, Vergleich der Versionen, Hinweis ohne Internet und bei einer Antwort mit Fehler, kein Update auf dem Server, Texte auf Deutsch und Englisch.
 
-**Von Hand** (eigene Liste in `docs/handtests/`, sobald Schritt 1 gebaut ist): Klick auf die Verknüpfung, während RunnersDesk läuft; Herunterfahren mit verbundenen Geräten; Freigabe der Firewall mit und ohne Administratorrechte; Update mit vorhandenen Daten; Deinstallation lässt die Daten stehen.
+**Von Hand** (eigene Liste in `docs/handtests/`, sobald Schritt 1 gebaut ist): Klick auf die Verknüpfung, während RunnersDesk läuft; Herunterfahren mit verbundenen Geräten; Freigabe der Firewall mit und ohne Administratorrechte; Installer über eine ältere Version, einmal beendet und einmal laufend; Update über die Oberfläche; Deinstallation lässt die Daten stehen.
 
 ## Fragen
 
-1. **Update beim Beenden:** Passt das, oder soll das Programm vorher fragen? Empfehlung: ohne Frage, die Übersicht zeigt es vorher an.
-2. **Ort der Updates:** auf runnersdesk.com oder bei GitHub, wenn das Repository öffentlich wird? Empfehlung: GitHub. Es kostet nichts und braucht keinen eigenen Dienst. Entscheiden müssen wir das erst vor Schritt 3.
-3. **„Beenden“ auch in der Oberfläche:** Empfehlung: ja, weil Windows das Symbol oft versteckt.
-4. **Schritt 1 bauen?** Er braucht eine eigene Freigabe, weil er neue Funktionen enthält.
+Beantwortet am 25.12.2026: Der Installer liegt auf GitHub und aktualisiert eine vorhandene Installation. Die Oberfläche bietet das Update an, auf einem Server zeigt sie nur den Hinweis **[E]**.
+
+1. **Stufe von A-123:** Hinweis und Update in der Oberfläche in Stufe 1 oder 2? Empfehlung: Stufe 2, denn mit dem Installer kommt ein Verein auch vorher schon an neue Versionen.
+2. **„Beenden“ auch in der Oberfläche:** Empfehlung: ja, weil Windows das Symbol oft versteckt.
+3. **Schritt 1 bauen?** Er braucht eine eigene Freigabe, weil er neue Funktionen enthält.
