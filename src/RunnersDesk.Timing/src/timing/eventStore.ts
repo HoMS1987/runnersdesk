@@ -18,8 +18,10 @@ export interface StoredEvent extends TimingEventDto {
   status: EventStatus
 }
 
-/** Input of {@link EventStore.record}; id, device id, seq and status are assigned by the store. */
+/** Input of {@link EventStore.record}; device id, seq and status are assigned by the store. */
 export interface NewEvent {
+  /** UUID of the event, if the caller may have to try again; without one the store assigns it. */
+  id?: string
   /** Kind of event. */
   type: EventType
   /** UUID of the current time base (Spec 6.1). */
@@ -50,7 +52,8 @@ export interface EventStore {
    * Stores a new event with the next `seq` and status `saved`.
    *
    * @remarks Resolves only after the transaction has completed, so a resolved promise means the
-   * event is durable. No recorded time may be lost (Spec 6.2).
+   * event is durable. No recorded time may be lost (Spec 6.2). An event whose `id` is stored already stays as it is, so
+   * the caller can repeat an attempt whose outcome it does not know.
    */
   record(e: NewEvent): Promise<StoredEvent>
   /** Returns up to `limit` events with status `saved`, oldest `seq` first. */
@@ -67,6 +70,13 @@ export interface EventStore {
    * @remarks A server seen for the first time gets nothing that is already confirmed: the phone may be at another club.
    */
   noteServer(server: ServerState): Promise<number>
+  /**
+   * Gives events new numbers, because the server has already used theirs for other events of this phone. They stay `saved`.
+   *
+   * @param nextSeq The lowest number that is free on the server.
+   * @remarks Happens when the storage of the phone fell back to an earlier state, for example after a power cut.
+   */
+  renumber(ids: string[], nextSeq: number): Promise<void>
   /** Returns all events, newest `seq` first. */
   list(): Promise<StoredEvent[]>
   /** Counts events per status. */
@@ -146,7 +156,7 @@ export async function openEventStore(name = 'runnersdesk-timing', options: Event
     }
   }
 
-  const db = await openDB<TimingDb>(name, 1, {
+  const connect = () => openDB<TimingDb>(name, 1, {
     upgrade(upgradeDb, _old, _new, tx) {
       upgradeDb.createObjectStore('device')
       const events = upgradeDb.createObjectStore('events', { keyPath: 'id' })
@@ -161,72 +171,115 @@ export async function openEventStore(name = 'runnersdesk-timing', options: Event
     },
   })
 
+  const db = await connect()
   const device = await db.get('device', DEVICE_KEY)
   if (!device) throw new Error('Device record is missing in the event database.')
-  return createStore(db, device.deviceId, options)
+  return createStore(db, connect, device.deviceId, options)
 }
 
-/** Builds the {@link EventStore} operations on top of an open database. */
-function createStore(db: IDBPDatabase<TimingDb>, deviceId: string, options: EventStoreOptions): EventStore {
+/** A page closed or a phone without power right after "saved" must not lose the event, so the browser writes it to disk first. */
+const DURABLE: IDBTransactionOptions = { durability: 'strict' }
+
+/** Builds the {@link EventStore} operations on top of an open database; `connect` opens it again. */
+function createStore(
+  first: IDBPDatabase<TimingDb>, connect: () => Promise<IDBPDatabase<TimingDb>>, deviceId: string, options: EventStoreOptions,
+): EventStore {
+  let current = first
+  let closed = false
+  /** Set while the database is being opened again, so that several failed operations share the new connection. */
+  let renewal: Promise<void> | undefined
+
+  async function renew(): Promise<void> {
+    current.close()
+    const next = await connect()
+    // close() may have run meanwhile.
+    if (closed) next.close()
+    current = next
+  }
+
+  /**
+   * Runs an operation, and once more with a new connection if it fails.
+   *
+   * @remarks The browser may end a connection for good, for example when it stops its storage process in the background.
+   * Without a new one, every later time would fail until somebody reloads the page.
+   */
+  async function use<T>(work: (db: IDBPDatabase<TimingDb>) => Promise<T>): Promise<T> {
+    const db = current
+    try {
+      return await work(db)
+    } catch (error) {
+      if (closed) throw error
+      if (db === current) await (renewal ??= renew().finally(() => (renewal = undefined)))
+      return await work(current)
+    }
+  }
+
+  /** Writes events to the second copy. They are in IndexedDB already, so its failure is only reported. */
+  async function backUp(events: StoredEvent[]): Promise<void> {
+    try {
+      for (const e of events) await options.backup?.append(e)
+    } catch (error) {
+      options.onBackupError?.(error)
+    }
+  }
+
   /**
    * Moves the given `saved` events to `status` in one transaction. Ids not found and events that
    * are already confirmed or rejected are left alone: no answer changes them any more (Spec 6.2).
    */
-  async function setStatus(ids: string[], status: EventStatus): Promise<void> {
+  const setStatus = (ids: string[], status: EventStatus): Promise<void> => use(async (db) => {
     const tx = db.transaction('events', 'readwrite')
     for (const id of ids) {
       const stored = await tx.store.get(id)
       if (stored?.status === 'saved') await tx.store.put({ ...stored, status })
     }
     await tx.done
-  }
+  })
 
   return {
     deviceId,
 
     async record(e) {
-      // Reading the counter, increasing it and writing the event share one readwrite transaction.
-      // IndexedDB serialises such transactions, so concurrent calls get distinct seq values.
-      const tx = db.transaction(['device', 'events'], 'readwrite')
-      const record = await tx.objectStore('device').get(DEVICE_KEY)
-      if (!record) throw new Error('Device record is missing in the event database.')
-      // Only the five caller fields are copied by name, so extra keys on `e` can never override
-      // the values the store assigns.
-      const stored: StoredEvent = {
-        id: newUuid(),
-        deviceId,
-        timeBase: e.timeBase,
-        seq: record.nextSeq,
-        type: e.type,
-        monoTs: e.monoTs,
-        wallTs: e.wallTs,
-        payload: e.payload,
-        status: 'saved',
-      }
-      // All promises are awaited together, so a failing put/add surfaces once as the thrown error
-      // and none of the others is left as an unhandled rejection. tx.done makes this resolve only
-      // when the transaction is committed, not when the writes are queued.
-      await Promise.all([
-        tx.objectStore('device').put({ ...record, nextSeq: record.nextSeq + 1 }, DEVICE_KEY),
-        tx.objectStore('events').add(stored),
-        tx.done,
-      ])
-      // The event is committed to IndexedDB at this point; the backup is the second copy. Its failure must not
-      // turn a saved time into an error, so it is reported instead (see the spec of the backup file).
-      if (options.backup) {
-        try {
-          await options.backup.append(stored)
-        } catch (error) {
-          options.onBackupError?.(error)
+      // Chosen before the first attempt: an attempt may fail although the event was written.
+      const id = e.id ?? newUuid()
+      const stored = await use(async (db) => {
+        // Reading the counter, increasing it and writing the event share one readwrite transaction.
+        // IndexedDB serialises such transactions, so concurrent calls get distinct seq values.
+        const tx = db.transaction(['device', 'events'], 'readwrite', DURABLE)
+        const [record, known] = await Promise.all([tx.objectStore('device').get(DEVICE_KEY), tx.objectStore('events').get(id)])
+        if (known) return known
+        if (!record) throw new Error('Device record is missing in the event database.')
+        // Only the caller fields are copied by name, so extra keys on `e` can never override
+        // the values the store assigns.
+        const added: StoredEvent = {
+          id,
+          deviceId: record.deviceId,
+          timeBase: e.timeBase,
+          seq: record.nextSeq,
+          type: e.type,
+          monoTs: e.monoTs,
+          wallTs: e.wallTs,
+          payload: e.payload,
+          status: 'saved',
         }
-      }
+        // All promises are awaited together, so a failing put/add surfaces once as the thrown error
+        // and none of the others is left as an unhandled rejection. tx.done makes this resolve only
+        // when the transaction is committed, not when the writes are queued.
+        await Promise.all([
+          tx.objectStore('device').put({ ...record, nextSeq: record.nextSeq + 1 }, DEVICE_KEY),
+          tx.objectStore('events').add(added),
+          tx.done,
+        ])
+        return added
+      })
+      await backUp([stored])
       return stored
     },
 
     async pending(limit) {
       // The status index is ordered by status, then primary key (a UUID), not by seq,
       // so collect all saved events and sort by seq. Volumes are small (hundreds per event).
-      const saved = await db.getAllFromIndex('events', 'status', 'saved')
+      const saved = await use((db) => db.getAllFromIndex('events', 'status', 'saved'))
       saved.sort((a, b) => a.seq - b.seq)
       return saved.slice(0, limit)
     },
@@ -234,7 +287,7 @@ function createStore(db: IDBPDatabase<TimingDb>, deviceId: string, options: Even
     markConfirmed: (ids) => setStatus(ids, 'confirmed'),
     markRejected: (ids) => setStatus(ids, 'rejected'),
 
-    async noteServer({ id, restore }) {
+    noteServer: ({ id, restore }) => use(async (db) => {
       // Nearly every answer brings the known state, so look before locking the events for writing.
       if ((await db.get('device', DEVICE_KEY))?.servers?.[id] === restore) return 0
       // One transaction: a page closed halfway must neither forget the restore nor the events to send again.
@@ -248,22 +301,46 @@ function createStore(db: IDBPDatabase<TimingDb>, deviceId: string, options: Even
       await Promise.all(again.map((e) => events.put({ ...e, status: 'saved' })))
       await tx.done
       return again.length
+    }),
+
+    async renumber(ids, nextSeq) {
+      const changed = await use(async (db) => {
+        const tx = db.transaction(['device', 'events'], 'readwrite', DURABLE)
+        const record = await tx.objectStore('device').get(DEVICE_KEY)
+        if (!record) throw new Error('Device record is missing in the event database.')
+        let seq = Math.max(record.nextSeq, nextSeq)
+        const renumbered: StoredEvent[] = []
+        for (const id of ids) {
+          const e = await tx.objectStore('events').get(id)
+          if (e?.status !== 'saved') continue
+          renumbered.push({ ...e, seq: seq++ })
+          await tx.objectStore('events').put(renumbered.at(-1)!)
+        }
+        await tx.objectStore('device').put({ ...record, nextSeq: seq }, DEVICE_KEY)
+        await tx.done
+        return renumbered
+      })
+      // Reading the file back takes the last line of an event.
+      await backUp(changed)
     },
 
     async list() {
       // The seq index is ascending; reverse for newest first.
-      return (await db.getAllFromIndex('events', 'seq')).reverse()
+      return (await use((db) => db.getAllFromIndex('events', 'seq'))).reverse()
     },
 
     async counts() {
-      const [saved, confirmed, rejected] = await Promise.all([
+      const [saved, confirmed, rejected] = await use((db) => Promise.all([
         db.countFromIndex('events', 'status', 'saved'),
         db.countFromIndex('events', 'status', 'confirmed'),
         db.countFromIndex('events', 'status', 'rejected'),
-      ])
+      ]))
       return { saved, confirmed, rejected }
     },
 
-    close: () => db.close(),
+    close() {
+      closed = true
+      current.close()
+    },
   }
 }

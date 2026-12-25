@@ -30,7 +30,9 @@ public sealed record TimingEventDto(
 /// <summary>An event the server did not store, with the reason the phone gets back.</summary>
 /// <param name="Id">The id text exactly as the phone sent it, even if malformed; null only when the entry or its id is absent.</param>
 /// <param name="Reason">Either <see cref="EventStore.Invalid"/> or <see cref="EventStore.Conflict"/>.</param>
-public sealed record Rejection(string? Id, string Reason);
+/// <param name="NextSeq">Set if only the number of the event is taken: the lowest free one of this phone. The phone then sends
+/// the event again with a new number.</param>
+public sealed record Rejection(string? Id, string Reason, long? NextSeq = null);
 
 /// <summary>Answer to an upload: which events are safely stored and which were refused.</summary>
 /// <param name="Stored">Ids of events that are in the database, including ones that were already there.</param>
@@ -113,6 +115,7 @@ internal sealed class EventStore(RunnersDeskDbContext db, TimeProvider time, ILo
             // One timestamp for the whole batch: it is the moment the server received this upload.
             var receivedAt = (double)time.GetUtcNow().ToUnixTimeMilliseconds();
             var added = new List<TimingEvent>();
+            var renumber = new List<TimingEvent>();
 
             foreach (var candidate in candidates)
             {
@@ -132,8 +135,10 @@ internal sealed class EventStore(RunnersDeskDbContext db, TimeProvider time, ILo
                 }
                 else if (byKey.ContainsKey((candidate.DeviceId, candidate.Seq)))
                 {
-                    // New id but the device already used this sequence number for another event.
-                    Reject(rejected, id, Conflict);
+                    // New id but the device already used this sequence number for another event. Its storage fell back to an
+                    // earlier state, for example after a power cut, and the event is a time like any other.
+                    renumber.Add(candidate);
+                    TimingLog.Rejected(logger, id, Conflict);
                 }
                 else
                 {
@@ -151,6 +156,13 @@ internal sealed class EventStore(RunnersDeskDbContext db, TimeProvider time, ILo
                 db.Events.AddRange(added);
                 // Saved before the method returns, so "stored" in the answer always means "committed" (Spec 6.3).
                 await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+            }
+
+            foreach (var taken in renumber.GroupBy(e => e.DeviceId))
+            {
+                // After saving, so that the new events of this upload count as well.
+                var highest = await db.Events.Where(e => e.DeviceId == taken.Key).MaxAsync(e => e.Seq, cancellationToken).ConfigureAwait(false);
+                rejected.AddRange(taken.Select(e => new Rejection(e.Id.ToString("D"), Conflict, highest + 1)));
             }
 
             return new UploadResult(stored, rejected, added.Count);

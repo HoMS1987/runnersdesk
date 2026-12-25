@@ -45,6 +45,8 @@ export interface BatchResult {
   label: DeviceLabel | null
   /** How many events go out again because the server restored a backup; usually 0. */
   sentAgain: number
+  /** How many events got a new number, because the server had theirs already; usually 0. */
+  renumbered: number
 }
 
 /** Takes the state of the server from an answer, or null if it holds none (server before version 0.1.0-alpha03). */
@@ -180,22 +182,23 @@ export function createSender(options: SenderOptions): Sender {
     // Ids that were not in this batch are ignored: they must never change other events.
     const inBatch = new Set(batch.map((e) => e.id))
     const stored = result.stored.filter((id) => inBatch.has(id))
-    const rejected = result.rejected.map((r) => r.id).filter((id) => inBatch.has(id))
+    const refused = result.rejected.filter((r) => inBatch.has(r.id))
+    const taken = refused.filter((r) => Number.isInteger(r.nextSeq))
+    const rejected = refused.filter((r) => !taken.includes(r))
     // First, so that the events of this answer, which the restored database has, are confirmed and not sent again.
     const server = readServerState(result.server)
     const sentAgain = server ? await store.noteServer(server) : 0
     await store.markConfirmed(stored)
-    await store.markRejected(rejected)
+    await store.markRejected(rejected.map((r) => r.id))
+    if (taken.length > 0) await store.renumber(taken.map((r) => r.id), Math.max(...taken.map((r) => r.nextSeq!)))
     try {
       const byId = new Map(batch.map((e) => [e.id, e]))
       options.onBatch?.({
         storedTaps: stored.flatMap((id) => (byId.get(id)!.type === 'Tap' ? [byId.get(id)!.seq] : [])),
-        rejected: result.rejected.flatMap(({ id, reason }) => {
-          const e = byId.get(id)
-          return e ? [{ seq: e.seq, type: e.type, reason: String(reason) }] : []
-        }),
+        rejected: rejected.map(({ id, reason }) => ({ seq: byId.get(id)!.seq, type: byId.get(id)!.type, reason: String(reason) })),
         label: readDeviceLabel(result.device),
         sentAgain,
+        renumbered: taken.length,
       })
     } catch {
       // Intentionally ignored: a failing listener must not turn a stored batch into a failed one.

@@ -583,8 +583,24 @@ describe('App', () => {
     })
     const a = await open()
     await tapButton(a)
-    await vi.waitFor(() => expect(a.get('[role="alert"]').text()).toBe('Zeit konnte nicht gespeichert werden'))
+    await vi.waitFor(() => expect(a.get('.unsaved').text()).toMatch(/^1 Zeit noch nicht gespeichert: \d\d:\d\d:\d\d,\d\. /))
     expect(a.find('li').exists()).toBe(false)
+  })
+
+  // The phone may be out of space for a moment only. The tap comes in with the time it was made at.
+  it('opens the database later and then stores the taps made before', async () => {
+    stubServer({ offline: true })
+    const blocked = vi.spyOn(indexedDB, 'open').mockImplementation(() => {
+      throw new Error('storage blocked')
+    })
+    const a = await open()
+    await tapButton(a)
+    await tapButton(a)
+    await vi.waitFor(() => expect(a.get('.unsaved').text()).toMatch(/^2 Zeiten noch nicht/))
+    blocked.mockRestore()
+
+    await vi.waitFor(() => expect(a.findAll('li')).toHaveLength(2), { timeout: 5000 })
+    expect(a.find('.unsaved').exists()).toBe(false)
   })
 
   it('shows the error when writing the tap fails', async () => {
@@ -597,8 +613,87 @@ describe('App', () => {
       return original.apply(this, args)
     })
     await tapButton(a)
-    await vi.waitFor(() => expect(a.get('[role="alert"]').text()).toBe('Zeit konnte nicht gespeichert werden'))
+    await vi.waitFor(() => expect(a.get('.unsaved').text()).toMatch(/^1 Zeit noch nicht gespeichert/))
     expect(a.find('li').exists()).toBe(false)
+  })
+
+  // The time belongs to the finger. Until it is stored, the page warns before it closes, and the log has the time as well.
+  it('keeps a tap that could not be written and stores it later with its own time, before newer ones', async () => {
+    stubServer({ offline: true })
+    const name = uniqueName()
+    const log = createDeviceLog({ name: uniqueName() })
+    const feedback = { saved: vi.fn(), failed: vi.fn() }
+    app = mount(App, { props: { dbName: name, log, feedback } })
+    await vi.waitFor(() => expect(app!.text()).toContain('0 offen'))
+    const a = app
+    const leaving = () => !window.dispatchEvent(new Event('beforeunload', { cancelable: true }))
+    expect(leaving()).toBe(false)
+    const original = IDBDatabase.prototype.transaction
+    const broken = vi.spyOn(IDBDatabase.prototype, 'transaction').mockImplementation(function (this: IDBDatabase, ...args) {
+      if (Array.isArray(args[0]) && args[1] === 'readwrite') throw new Error('quota exceeded')
+      return original.apply(this, args)
+    })
+    const now = vi.spyOn(Date, 'now')
+    const start = performance.timeOrigin + performance.now()
+    now.mockReturnValue(start)
+    await tapButton(a)
+    await vi.waitFor(() => expect(feedback.failed).toHaveBeenCalledOnce())
+    expect(leaving()).toBe(true)
+    now.mockReturnValue(start + 200)
+    await tapButton(a)
+    await vi.waitFor(() => expect(feedback.failed).toHaveBeenCalledTimes(2))
+    expect(await log.text()).toContain(new Date(start).toISOString())
+    now.mockRestore()
+    broken.mockRestore()
+
+    await vi.waitFor(() => expect(feedback.saved).toHaveBeenCalledTimes(2), { timeout: 5000 })
+    await vi.waitFor(() => expect(a.find('.unsaved').exists()).toBe(false))
+    expect(leaving()).toBe(false)
+    const reader = await openEventStore(name)
+    const taps = (await reader.list()).reverse()
+    reader.close()
+    expect(taps.map((e) => e.wallTs)).toEqual([start, start + 200])
+  })
+
+  // A database that neither answers nor fails must not look like a saved time.
+  it('says so when storing takes too long', async () => {
+    stubServer({ offline: true })
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    try {
+      const backup: EventBackup = { append: async () => {}, readAll: () => new Promise(() => {}) }
+      const a = (app = mount(App, { props: { dbName: uniqueName(), backup } }))
+      await flushPromises()
+      await tapButton(a)
+      expect(a.find('.unsaved').exists()).toBe(false)
+      await vi.advanceTimersByTimeAsync(3000)
+      expect(a.get('.unsaved').text()).toMatch(/^1 Zeit noch nicht gespeichert/)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  // After the phone slept, its monotonic clock may have stood still. A finger can be faster than the event that says so.
+  it('starts a new time base with the tap itself after the phone slept', async () => {
+    stubServer({ clock: true })
+    const name = uniqueName()
+    const a = await open(name)
+    await tapButton(a)
+    await vi.waitFor(() => expect(a.text()).toContain('übertragen'))
+    const slept = Date.now() + 60_000
+    vi.spyOn(Date, 'now').mockReturnValue(slept)
+
+    await tapButton(a)
+    await vi.waitFor(() => expect(a.findAll('li')).toHaveLength(2))
+
+    const reader = await openEventStore(name)
+    const events = (await reader.list()).reverse()
+    const taps = events.filter((e) => e.type === 'Tap')
+    expect(taps[1].timeBase).not.toBe(taps[0].timeBase)
+    // Measured at once, so that the time does not stay less exact until the next regular measurement.
+    await vi.waitFor(async () => {
+      expect((await reader.list()).some((e) => e.type === 'ClockSample' && e.timeBase === taps[1].timeBase)).toBe(true)
+    })
+    reader.close()
   })
 
   // A tap right after the page opened must not be dropped while the database is still opening.

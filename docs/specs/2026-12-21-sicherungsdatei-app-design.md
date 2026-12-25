@@ -40,6 +40,7 @@ Zeiten aus der Datei zurück und sendet sie erneut. Keine erfasste Zeit darf ver
   Das geschieht in derselben Transaktion, in der die Datenbank entsteht. Das Handy bleibt so dasselbe Gerät.
 - **Erneut senden:** Wiederhergestellte Zeiten gehen wie neue an den Server. Er erkennt bereits gespeicherte an id und
   Inhalt und bestätigt sie, ohne sie doppelt anzulegen (`EventStore.cs` am Server).
+- **Keine Kopie durch Android**, ergänzt am 25.12.2026: Android sichert die Daten der App nicht in die Cloud und überträgt sie nicht auf ein neues Handy. Ein alter Stand oder zwei Handys mit derselben Kennung würden Nummern doppelt vergeben.
 - **Beschädigte Zeilen:** Eine unvollständige letzte Zeile (Absturz beim Schreiben) oder kaputtes JSON wird übersprungen.
 - **Nur in der App:** Im Browser gibt es keine Sicherungsdatei, die Erkennung nutzt `isNativeApp()`.
 - **Später SQLite möglich:** Die Oberfläche kennt nur zwei Schnittstellen: `EventStore` (der Speicher, heute IndexedDB)

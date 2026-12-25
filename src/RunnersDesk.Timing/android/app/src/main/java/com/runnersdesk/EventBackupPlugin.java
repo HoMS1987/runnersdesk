@@ -15,7 +15,8 @@ import java.nio.file.Files;
  * Backup file of the timing events, outside the WebView's IndexedDB (docs/specs/2026-12-21-sicherungsdatei-app-design.md).
  * The page appends one JSON line per event; after the WebView storage was lost it reads the file back.
  *
- * The file lies in the app's private files directory, so "Speicher löschen" and uninstalling remove it as well.
+ * The file lies in the app's private files directory, so "Speicher löschen" and uninstalling remove it as well. Android
+ * copies it neither to the cloud nor to another phone (AndroidManifest.xml).
  */
 @CapacitorPlugin(name = "EventBackup")
 public class EventBackupPlugin extends Plugin {

@@ -68,8 +68,11 @@ export interface UploadRequest {
 export interface UploadResponse {
   /** Ids the server has stored, including events it already had (a resend after a lost answer). */
   stored: string[]
-  /** Ids the server refused for good; `reason` is `invalid` or `conflict`. */
-  rejected: { id: string; reason: string }[]
+  /**
+   * Ids the server refused; `reason` is `invalid` or `conflict`. With `nextSeq` only the number of the event was taken, and
+   * the event is welcome with a new one from there on. Without it the refusal is for good.
+   */
+  rejected: { id: string; reason: string; nextSeq?: number | null }[]
   /** What the laptop calls this phone (DeviceLabel); checked by readDeviceLabel, because a missing one is no failure. */
   device?: unknown
   /** Which database the server uses (ServerState); checked by readServerState, because a missing one is no failure. */

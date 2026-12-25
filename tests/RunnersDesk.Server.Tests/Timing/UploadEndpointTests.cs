@@ -22,7 +22,7 @@ public abstract class UploadEndpointTests
     private static readonly Guid TimeBase = Guid.CreateVersion7();
 
     // The records below mirror the answer shapes as the phone and the live list read them.
-    private sealed record Rejection(Guid Id, string Reason);
+    private sealed record Rejection(Guid Id, string Reason, long? NextSeq = null);
 
     private sealed record UploadResponse(List<Guid> Stored, List<Rejection> Rejected);
 
@@ -122,10 +122,28 @@ public abstract class UploadEndpointTests
         var result = await UploadAsync(client, other);
 
         result.Stored.Should().BeEmpty();
-        result.Rejected.Should().Equal(new Rejection(IdOf(other), "conflict"));
+        result.Rejected.Should().Equal(new Rejection(IdOf(other), "conflict", 2));
         var stored = (await GetOverviewAsync(client)).Taps.Should().ContainSingle().Subject;
         stored.Id.Should().Be(IdOf(original));
         stored.WallTs.Should().Be(WallTsOf(original));
+    }
+
+    // The storage of a phone fell back to an earlier state. Its times come with numbers that are taken; the answer names the
+    // first free one, also after what this upload has brought, and not the one of another phone.
+    [Fact]
+    public async Task Upload_NumbersTaken_NamesTheNextFreeOneOfThisPhone()
+    {
+        using var factory = await CreateServerAsync();
+        using var client = factory.CreateClient();
+        await client.JoinAsync();
+        await UploadAsync(client, Tap(seq: 1), Tap(seq: 2), Tap(deviceId: DeviceB, seq: 90));
+        object first = Tap(seq: 1), second = Tap(seq: 2);
+
+        var refused = await UploadAsync(client, first, second, Tap(seq: 7));
+
+        refused.Rejected.Should().Equal(new Rejection(IdOf(first), "conflict", 8), new Rejection(IdOf(second), "conflict", 8));
+        var again = await UploadAsync(client, Tap(IdOf(first), seq: 8), Tap(IdOf(second), seq: 9));
+        again.Stored.Should().Equal(IdOf(first), IdOf(second));
     }
 
     // One bad event (seq 0, unknown type) must not take the valid one in the same batch down with it.

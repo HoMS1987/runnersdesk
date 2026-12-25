@@ -63,7 +63,7 @@
   },
   "tap": {
     "button": "Zeit",
-    "failed": "Zeit konnte nicht gespeichert werden"
+    "failed": "{count} Zeit noch nicht gespeichert: {times}. Das Gerät versucht es weiter. Bitte die Seite nicht schließen und die Uhrzeit notieren. | {count} Zeiten noch nicht gespeichert: {times}. Das Gerät versucht es weiter. Bitte die Seite nicht schließen und die Uhrzeiten notieren."
   },
   "eventStatus": {
     "saved": "gespeichert",

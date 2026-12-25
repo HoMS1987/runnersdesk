@@ -84,10 +84,9 @@ describe('eventStore', () => {
   })
 
   // Store-assigned values must win even if a caller passes extra keys at runtime.
-  it('ignores id, seq and status supplied by the caller', async () => {
+  it('ignores device id, seq and status supplied by the caller', async () => {
     const store = await openEventStore(uniqueName())
-    const e = await store.record({ ...tap(), id: 'bogus', seq: 99, status: 'confirmed', deviceId: 'x' } as never)
-    expect(e.id).not.toBe('bogus')
+    const e = await store.record({ ...tap(), seq: 99, status: 'confirmed', deviceId: 'x' } as never)
     expect(e.seq).toBe(1)
     expect(e.status).toBe('saved')
     expect(e.deviceId).toBe(store.deviceId)
@@ -164,6 +163,77 @@ function memoryBackup(initial: TimingEventDto[] = []): EventBackup & { events: T
 
 /** Strips the upload status, as the backup file stores events without it. */
 const dto = ({ status: _status, ...rest }: { status: unknown } & TimingEventDto): TimingEventDto => rest
+
+describe('eventStore when the storage misbehaves', () => {
+  // The browser ends the connection, for example when it stops its storage process in the background.
+  it('goes on with a new connection when the browser has ended the old one', async () => {
+    const connections: IDBDatabase[] = []
+    const original = IDBDatabase.prototype.transaction
+    const spy = vi.spyOn(IDBDatabase.prototype, 'transaction').mockImplementation(function (this: IDBDatabase, ...args) {
+      if (!connections.includes(this)) connections.push(this)
+      return original.apply(this, args)
+    })
+    const store = await openEventStore(uniqueName())
+    await store.record(tap())
+    connections[0].close()
+
+    const events = await Promise.all([store.record(tap()), store.record(tap()), store.pending(10)])
+
+    expect([events[0].seq, events[1].seq].sort()).toEqual([2, 3])
+    expect(connections).toHaveLength(2)
+    expect((await store.list()).map((e) => e.seq)).toEqual([3, 2, 1])
+    store.close()
+    spy.mockRestore()
+    await expect(store.list()).rejects.toThrow()
+  })
+
+  // Asks the browser to write to disk before it says "saved"; otherwise a power cut can take back the last times.
+  it('asks for durable writes', async () => {
+    const spy = vi.spyOn(IDBDatabase.prototype, 'transaction')
+    const store = await openEventStore(uniqueName())
+    await store.record(tap())
+    expect(spy).toHaveBeenCalledWith(['device', 'events'], 'readwrite', { durability: 'strict' })
+    store.close()
+    spy.mockRestore()
+  })
+
+  it('stores an event once when it is recorded again with the same id', async () => {
+    const store = await openEventStore(uniqueName())
+    const id = '01a29992-1111-7000-8000-000000000009'
+    const first = await store.record({ ...tap(), id })
+    expect(await store.record({ ...tap(), id, wallTs: 99 })).toEqual(first)
+    expect((await store.record(tap())).seq).toBe(2)
+    expect(await store.list()).toHaveLength(2)
+    store.close()
+  })
+
+  it('gives events free numbers and goes on after them, also when the database is made anew from the backup', async () => {
+    const lines: TimingEventDto[] = []
+    const backup: EventBackup = { append: async (e) => void lines.push(e), readAll: async () => lines }
+    const store = await openEventStore(uniqueName(), { backup })
+    const a = await store.record(tap())
+    const b = await store.record(tap())
+    const done = await store.record(tap())
+    await store.markConfirmed([done.id])
+
+    await store.renumber([a.id, b.id, done.id], 40)
+
+    expect((await store.list()).map((e) => [e.id, e.seq, e.status])).toEqual([
+      [b.id, 41, 'saved'],
+      [a.id, 40, 'saved'],
+      [done.id, 3, 'confirmed'],
+    ])
+    expect((await store.record(tap())).seq).toBe(42)
+    // A number the phone itself has already passed is not used again.
+    await store.renumber([a.id], 5)
+    expect((await store.pending(10)).find((e) => e.id === a.id)?.seq).toBe(43)
+    store.close()
+    const restored = await openEventStore(uniqueName(), { backup })
+    expect((await restored.list()).filter((e) => e.id === a.id).map((e) => e.seq)).toEqual([43])
+    expect((await restored.record(tap())).seq).toBe(44)
+    restored.close()
+  })
+})
 
 describe('eventStore with a backup (Android app)', () => {
   it('appends every recorded event to the backup without its status', async () => {
