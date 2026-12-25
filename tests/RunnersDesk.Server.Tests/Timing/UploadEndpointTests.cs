@@ -128,8 +128,27 @@ public abstract class UploadEndpointTests
         stored.WallTs.Should().Be(WallTsOf(original));
     }
 
+    // A phone that got its storage back from its backup may not know the last number of an event. It is the same tap, and calling
+    // it refused would make the helper look for a time that is safe.
+    [Fact]
+    public async Task Upload_SameEventWithAnotherNumber_CountsAsStored()
+    {
+        using var factory = await CreateServerAsync();
+        using var client = factory.CreateClient();
+        await client.JoinAsync();
+        var id = Guid.CreateVersion7();
+        await UploadAsync(client, Tap(id, seq: 8));
+
+        var result = await UploadAsync(client, Tap(id, seq: 3));
+
+        result.Rejected.Should().BeEmpty();
+        result.Stored.Should().Equal(id);
+        (await GetOverviewAsync(client)).Taps.Should().ContainSingle().Which.Seq.Should().Be(8);
+    }
+
     // The storage of a phone fell back to an earlier state. Its times come with numbers that are taken; the answer names the
-    // first free one, also after what this upload has brought, and not the one of another phone.
+    // first free one, also after what this upload has brought, and not the one of another phone. Later taps have to wait, even if
+    // their number is free: the number tells which of two taps came first.
     [Fact]
     public async Task Upload_NumbersTaken_NamesTheNextFreeOneOfThisPhone()
     {
@@ -137,13 +156,15 @@ public abstract class UploadEndpointTests
         using var client = factory.CreateClient();
         await client.JoinAsync();
         await UploadAsync(client, Tap(seq: 1), Tap(seq: 2), Tap(deviceId: DeviceB, seq: 90));
-        object first = Tap(seq: 1), second = Tap(seq: 2);
+        object free = Tap(seq: 5), first = Tap(seq: 1), second = Tap(seq: 2), later = Tap(seq: 7), other = Tap(deviceId: DeviceB, seq: 91);
 
-        var refused = await UploadAsync(client, first, second, Tap(seq: 7));
+        var refused = await UploadAsync(client, free, first, second, later, other);
 
-        refused.Rejected.Should().Equal(new Rejection(IdOf(first), "conflict", 8), new Rejection(IdOf(second), "conflict", 8));
-        var again = await UploadAsync(client, Tap(IdOf(first), seq: 8), Tap(IdOf(second), seq: 9));
-        again.Stored.Should().Equal(IdOf(first), IdOf(second));
+        refused.Stored.Should().Equal(IdOf(free), IdOf(other));
+        refused.Rejected.Should().Equal(
+            new Rejection(IdOf(first), "conflict", 6), new Rejection(IdOf(second), "conflict", 6), new Rejection(IdOf(later), "conflict", 6));
+        var again = await UploadAsync(client, Tap(IdOf(first), seq: 6), Tap(IdOf(second), seq: 7), Tap(IdOf(later), seq: 8));
+        again.Stored.Should().Equal(IdOf(first), IdOf(second), IdOf(later));
     }
 
     // One bad event (seq 0, unknown type) must not take the valid one in the same batch down with it.

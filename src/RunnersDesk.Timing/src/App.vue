@@ -82,6 +82,8 @@ const rows = ref<Row[]>([])
 const openTaps = ref(0)
 /** Taps the server refused for good. */
 const rejectedTaps = ref(0)
+/** Taps that would be lost or late if the helper left now: also those that could not even be stored. */
+const waitingTaps = computed(() => openTaps.value + (tapError.value ? unsaved.value.length : 0))
 const connected = ref<boolean | null>(null)
 const clockOffset = ref<ClockOffset | null>(null)
 const persistent = ref(false)
@@ -181,7 +183,7 @@ const homeScreenOffer = ref(
   }) && !isHomeScreenHintClosed(),
 )
 /** Only before the first time: the web app would not show times that were taken in this tab. */
-const showHomeScreenHint = computed(() => homeScreenOffer.value && listLoaded.value && rows.value.length === 0)
+const showHomeScreenHint = computed(() => homeScreenOffer.value && listLoaded.value && rows.value.length === 0 && waitingTaps.value === 0)
 
 /** Closes the hint for good on this phone. */
 function closeHomeScreenHint(): void {
@@ -487,16 +489,27 @@ async function tap(): Promise<void> {
   if (slept) void sampler?.sampleNow()
   // A database can also hang without an error.
   setTimeout(() => {
-    if (unsaved.value.includes(event)) tapError.value = true
+    if (disposed || !unsaved.value.includes(event)) return
+    tapError.value = true
+    noteUnsaved(new Error('Storing takes too long.'))
   }, STORE_SLOW_MS)
   await storeTaps()
 }
 
 /** Moves the waiting taps into the store. After a failure they stay, and it tries again by itself. */
-function storeTaps(): Promise<void> {
+async function storeTaps(): Promise<void> {
   // While the database is being opened, the taps wait; openStore() comes back here.
-  if (!store && openFailure === undefined) return Promise.resolve()
-  return (storing ??= moveTaps().finally(() => (storing = undefined)))
+  if (!store && openFailure === undefined) return
+  // The running attempt takes a new tap as well, because it goes on until none is left.
+  if (storing) return storing
+  storing = moveTaps().finally(() => (storing = undefined))
+  await storing
+  if (tapError.value || disposed) return
+  // Made after the attempt had looked for the last time.
+  if (unsaved.value.length > 0) return storeTaps()
+  // Only after the attempt has ended: reading the list takes a while, and a tap made meanwhile needs an attempt of its own.
+  await refresh()
+  sender?.trigger()
 }
 
 /** One attempt of {@link storeTaps}, up to the first failure. */
@@ -521,8 +534,6 @@ async function moveTaps(): Promise<void> {
     flashSaved()
   }
   tapError.value = false
-  await refresh()
-  sender?.trigger()
 }
 
 /**
@@ -532,8 +543,11 @@ function noteUnsaved(error: unknown): void {
   const news = unsaved.value.filter((e) => !loggedTaps.has(e.id))
   if (news.length === 0) return
   feedback.failed()
-  for (const e of news) loggedTaps.add(e.id)
-  log.add('tap.failed', `${news.map((e) => new Date(e.wallTs).toISOString()).join(' ')}: ${describeError(error)}`)
+  for (const e of news) {
+    loggedTaps.add(e.id)
+    // A line of its own for each, because the log cuts long ones.
+    log.add('tap.failed', `${new Date(e.wallTs).toISOString()}: ${describeError(error)}`)
+  }
 }
 
 /** Asks before the page is closed or loaded again while times exist only here. Not every browser does. */
@@ -716,7 +730,7 @@ onUnmounted(() => {
         <button type="button" class="open-about" :aria-label="t('about.title')" aria-haspopup="dialog" @click="about?.open()"><AppIcon name="info" /></button>
       </div>
       <p v-if="deviceName" class="device">{{ deviceName }}</p>
-      <p class="connection">{{ connectionLine }} · {{ t('header.open', { count: openTaps }) }}</p>
+      <p class="connection">{{ connectionLine }} · {{ t('header.open', { count: waitingTaps }) }}</p>
       <p v-if="rejectedTaps > 0" role="alert">{{ t('header.rejected', rejectedTaps) }}</p>
       <!-- Android app only: the time is saved, but its second copy outside the WebView is missing. -->
       <p v-if="backupProblem" role="alert">{{ t(`backup.${backupProblem}`) }}</p>
@@ -760,7 +774,7 @@ onUnmounted(() => {
     <!-- Browser on Android only: the QR code always opens the browser first. -->
     <aside v-if="appLink" class="hint">
       <!-- Android soon stops a page in the background, so its times should be on their way before the helper leaves it. -->
-      <p v-if="openTaps > 0">{{ t('openApp.waiting') }}</p>
+      <p v-if="waitingTaps > 0">{{ t('openApp.waiting') }}</p>
       <template v-else>
         <p>{{ t('openApp.text') }}</p>
         <a class="open-app" :href="appLink">{{ t('openApp.button') }}</a>

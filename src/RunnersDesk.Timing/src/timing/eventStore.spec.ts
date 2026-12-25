@@ -207,6 +207,77 @@ describe('eventStore when the storage misbehaves', () => {
     store.close()
   })
 
+  // The number tells which of two taps came first. So the later ones move as well, whether the server has seen them or not.
+  it('keeps the order of the taps when it gives out new numbers', async () => {
+    const store = await openEventStore(uniqueName())
+    const [sent, a, b, c] = [await store.record(tap()), await store.record(tap()), await store.record(tap()), await store.record(tap())]
+
+    await store.renumber([b.id, a.id], 9)
+
+    expect((await store.pending(10)).map((e) => [e.id, e.seq])).toEqual([[sent.id, 1], [a.id, 9], [b.id, 10], [c.id, 11]])
+    store.close()
+  })
+
+  // Without a limit, one write that never ends would keep every later time out of the storage.
+  it('tries again with a new connection when the storage does not answer', async () => {
+    const store = await openEventStore(uniqueName(), { answerMs: 50 })
+    const hanging = vi.spyOn(IDBObjectStore.prototype, 'get').mockImplementationOnce(() => new (IDBRequest as unknown as new () => IDBRequest)())
+
+    const stored = await store.record(tap())
+
+    expect(hanging).toHaveBeenCalled()
+    hanging.mockRestore()
+    expect((await store.list()).map((e) => e.id)).toEqual([stored.id])
+    store.close()
+  })
+
+  // The browser may also throw the whole database away while the page is open. The phone stays the same one, and what the backup
+  // has comes back at once: later it would not, because an existing database is never filled again.
+  it.each([true, false])('makes the database anew when it is gone (with a backup: %s)', async (hasBackup) => {
+    const lines: TimingEventDto[] = []
+    const backup: EventBackup | undefined = hasBackup ? { append: async (e) => void lines.push(e), readAll: async () => [...lines] } : undefined
+    const connections: IDBDatabase[] = []
+    const original = IDBDatabase.prototype.transaction
+    const spy = vi.spyOn(IDBDatabase.prototype, 'transaction').mockImplementation(function (this: IDBDatabase, ...args) {
+      if (!connections.includes(this)) connections.push(this)
+      return original.apply(this, args)
+    })
+    const name = uniqueName()
+    const store = await openEventStore(name, { backup })
+    const before = [await store.record(tap()), await store.record(tap())]
+    connections[0].close()
+    await new Promise((resolve) => (indexedDB.deleteDatabase(name).onsuccess = resolve))
+
+    const after = await store.record(tap())
+
+    expect(after.deviceId).toBe(store.deviceId)
+    expect((await store.list()).reverse().map((e) => e.id)).toEqual([...(hasBackup ? before.map((e) => e.id) : []), after.id])
+    store.close()
+    spy.mockRestore()
+  })
+
+  it('does not wait for a backup that does not answer, and writes to it in order', async () => {
+    const started: string[] = []
+    const open: (() => void)[] = []
+    const backup: EventBackup = {
+      append: (e) => new Promise((resolve) => { started.push(e.id); open.push(resolve) }),
+      readAll: async () => [],
+    }
+    const onBackupError = vi.fn()
+    const store = await openEventStore(uniqueName(), { backup, onBackupError, answerMs: 200 })
+
+    const events = [await store.record(tap()), await store.record(tap()), await store.record(tap())]
+
+    expect(started).toEqual([events[0].id])
+    open[0]()
+    await vi.waitFor(() => expect(started).toEqual(events.slice(0, 2).map((e) => e.id)))
+    expect(onBackupError).not.toHaveBeenCalled()
+    // The second one never ends. The helper has to know, and the third one must not wait for ever.
+    await vi.waitFor(() => expect(started).toEqual(events.map((e) => e.id)))
+    expect(onBackupError).toHaveBeenCalledOnce()
+    store.close()
+  })
+
   it('gives events free numbers and goes on after them, also when the database is made anew from the backup', async () => {
     const lines: TimingEventDto[] = []
     const backup: EventBackup = { append: async (e) => void lines.push(e), readAll: async () => lines }
@@ -226,11 +297,11 @@ describe('eventStore when the storage misbehaves', () => {
     expect((await store.record(tap())).seq).toBe(42)
     // A number the phone itself has already passed is not used again.
     await store.renumber([a.id], 5)
-    expect((await store.pending(10)).find((e) => e.id === a.id)?.seq).toBe(43)
+    expect((await store.pending(10)).slice(0, 2).map((e) => [e.id, e.seq])).toEqual([[a.id, 43], [b.id, 44]])
     store.close()
     const restored = await openEventStore(uniqueName(), { backup })
     expect((await restored.list()).filter((e) => e.id === a.id).map((e) => e.seq)).toEqual([43])
-    expect((await restored.record(tap())).seq).toBe(44)
+    expect((await restored.record(tap())).seq).toBe(46)
     restored.close()
   })
 })

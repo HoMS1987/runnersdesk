@@ -639,6 +639,7 @@ describe('App', () => {
     await tapButton(a)
     await vi.waitFor(() => expect(feedback.failed).toHaveBeenCalledOnce())
     expect(leaving()).toBe(true)
+    expect(a.text()).toContain('1 offen')
     now.mockReturnValue(start + 200)
     await tapButton(a)
     await vi.waitFor(() => expect(feedback.failed).toHaveBeenCalledTimes(2))
@@ -662,15 +663,54 @@ describe('App', () => {
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
     try {
       const backup: EventBackup = { append: async () => {}, readAll: () => new Promise(() => {}) }
-      const a = (app = mount(App, { props: { dbName: uniqueName(), backup } }))
+      const log = { add: vi.fn(), text: async () => '', unsent: async () => [], markSent: async () => {}, close: () => {} }
+      const feedback = { saved: vi.fn(), failed: vi.fn() }
+      const a = (app = mount(App, { props: { dbName: uniqueName(), backup, log, feedback } }))
       await flushPromises()
       await tapButton(a)
       expect(a.find('.unsaved').exists()).toBe(false)
       await vi.advanceTimersByTimeAsync(3000)
       expect(a.get('.unsaved').text()).toMatch(/^1 Zeit noch nicht gespeichert/)
+      // The helper looks at the runners, and the page may be closed before anything else happens.
+      expect(feedback.failed).toHaveBeenCalledOnce()
+      expect(log.add).toHaveBeenCalledWith('tap.failed', expect.stringMatching(/^\d{4}-\d\d-\d\dT/))
     } finally {
       vi.useRealTimers()
     }
+  })
+
+  // A line of the log has room for about twelve times.
+  it('writes every time to the log when many could not be stored', async () => {
+    stubServer({ offline: true })
+    vi.spyOn(indexedDB, 'open').mockImplementation(() => {
+      throw new Error('storage blocked')
+    })
+    let answer = () => {}
+    const backup: EventBackup = { append: async () => {}, readAll: () => new Promise((resolve) => (answer = () => resolve([]))) }
+    const log = { add: vi.fn(), text: async () => '', unsent: async () => [], markSent: async () => {}, close: () => {} }
+    const a = (app = mount(App, { props: { dbName: uniqueName(), backup, log } }))
+    await flushPromises()
+    for (let i = 0; i < 20; i++) await tapButton(a)
+    answer()
+
+    await vi.waitFor(() => expect(log.add.mock.calls.filter(([code]) => code === 'tap.failed')).toHaveLength(20))
+    expect(log.add.mock.calls.filter(([code]) => code === 'tap.failed').every(([, text]) => text.includes('blocked'))).toBe(true)
+  })
+
+  // The list is read again after every tap, and with many times that takes a while.
+  it('stores a tap made while the list is being read', async () => {
+    stubServer({ offline: true })
+    let again = true
+    const saved = () => {
+      if (again) queueMicrotask(() => void a.get('button.tap').trigger('click'))
+      again = false
+    }
+    const a = (app = mount(App, { props: { dbName: uniqueName(), feedback: { saved, failed: vi.fn() } } }))
+    await vi.waitFor(() => expect(a.text()).toContain('0 offen'))
+
+    await tapButton(a)
+
+    await vi.waitFor(() => expect(a.findAll('li')).toHaveLength(2))
   })
 
   // After the phone slept, its monotonic clock may have stood still. A finger can be faster than the event that says so.

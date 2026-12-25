@@ -133,10 +133,11 @@ internal sealed class EventStore(RunnersDeskDbContext db, TimeProvider time, ILo
                         Reject(rejected, id, Conflict);
                     }
                 }
-                else if (byKey.ContainsKey((candidate.DeviceId, candidate.Seq)))
+                else if (byKey.ContainsKey((candidate.DeviceId, candidate.Seq)) || renumber.Any(e => e.DeviceId == candidate.DeviceId))
                 {
                     // New id but the device already used this sequence number for another event. Its storage fell back to an
-                    // earlier state, for example after a power cut, and the event is a time like any other.
+                    // earlier state, for example after a power cut, and the event is a time like any other. The later ones of this
+                    // upload wait for a new number too, so that the numbers still tell which tap came first.
                     renumber.Add(candidate);
                     TimingLog.Rejected(logger, id, Conflict);
                 }
@@ -188,9 +189,10 @@ internal sealed class EventStore(RunnersDeskDbContext db, TimeProvider time, ILo
     }
 
     // ReceivedAt is left out on purpose: it is set by the server and differs between the first upload and a resend.
+    // So is Seq: a phone that got its storage back from its backup may only know the number from before a renumbering.
     // Doubles are compared with Equals so the check is exact; a resent event carries the identical numbers.
     private static bool SameContent(TimingEvent a, TimingEvent b) =>
-        a.DeviceId == b.DeviceId && a.TimeBase == b.TimeBase && a.Seq == b.Seq && a.Type == b.Type
+        a.DeviceId == b.DeviceId && a.TimeBase == b.TimeBase && a.Type == b.Type
         && a.MonoTs.Equals(b.MonoTs) && a.WallTs.Equals(b.WallTs) && a.Payload == b.Payload;
 
     /// <summary>Checks one event of the upload and turns it into an entity.</summary>
