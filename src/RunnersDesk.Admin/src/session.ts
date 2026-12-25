@@ -36,6 +36,8 @@ export interface SessionView {
   mayConnectDevices: boolean
   /** Others in the network could read a password that is typed now. */
   passwordIsExposed: boolean
+  /** This browser may end RunnersDesk: somebody is signed in at the laptop itself. */
+  canQuit: boolean
   /** A backup can be restored without signing in: there are no data yet, or they are damaged and this is the laptop itself. */
   canRestore: boolean
 }
@@ -52,6 +54,10 @@ export interface Session {
   newPassword: Ref<NewPasswordReason | null>
   /** Asks the server again, for example after signing in. */
   reload: () => Promise<void>
+  /** True once this browser has ended RunnersDesk. */
+  stopped: Readonly<Ref<boolean>>
+  /** Remembers that there is no server any more, so that nothing keeps asking for it. */
+  stop: () => void
   /** Whether the person may do something; false while nobody is signed in. */
   can: (right: Right) => boolean
 }
@@ -70,6 +76,7 @@ export function provideSession(): Session {
   const failed = ref(false)
   const notice = ref('')
   const newPassword = ref<NewPasswordReason | null>(null)
+  const stopped = ref(false)
   let timer: ReturnType<typeof setTimeout> | undefined
   /** Counts requests so a slow, older answer cannot overwrite a newer one. */
   let generation = 0
@@ -78,6 +85,7 @@ export function provideSession(): Session {
 
   async function reload(): Promise<void> {
     clearTimeout(timer)
+    if (stopped.value) return
     const mine = ++generation
     try {
       const response = await fetch('/api/session')
@@ -90,7 +98,13 @@ export function provideSession(): Session {
       if (mine !== generation) return
       failed.value = true
     }
-    if (!disposed) timer = setTimeout(reload, failed.value ? retryAfterMs : refreshIntervalMs)
+    if (!disposed && !stopped.value) timer = setTimeout(reload, failed.value ? retryAfterMs : refreshIntervalMs)
+  }
+
+  function stop(): void {
+    stopped.value = true
+    generation++
+    clearTimeout(timer)
   }
 
   /** Somebody may have signed in or out in another window. */
@@ -107,7 +121,7 @@ export function provideSession(): Session {
     window.removeEventListener('focus', onFocus)
   })
 
-  const provided: Session = { session, failed, notice, newPassword, reload, can: (right) => session.value?.rights.includes(right) ?? false }
+  const provided: Session = { session, failed, notice, newPassword, stopped, stop, reload, can: (right) => session.value?.rights.includes(right) ?? false }
   provide(sessionKey, provided)
   return provided
 }

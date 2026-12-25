@@ -13,7 +13,7 @@ let status = 204
 
 /** Mounts the page with two backups on the server. */
 async function open() {
-  const provided: Session = { session: computed(() => session.value), failed: ref(false), notice, newPassword: ref(null), reload, can: () => false }
+  const provided: Session = { session: computed(() => session.value), failed: ref(false), notice, newPassword: ref(null), stopped: ref(false), stop: () => {}, reload, can: () => false }
   const page = mount(DamagedPage, { global: { provide: { [sessionKey as symbol]: provided } }, attachTo: document.body })
   await flushPromises()
   return page
@@ -38,7 +38,7 @@ describe('DamagedPage', () => {
     notice.value = ''
     session.value = {
       state: 'Damaged', club: null, user: null, tasks: [], rights: [], needsRecoveryKey: false, asksForName: false,
-      minimumPasswordLength: 8, requiredCharacters: [], mayConnectDevices: false, passwordIsExposed: false, canRestore: true,
+      minimumPasswordLength: 8, requiredCharacters: [], mayConnectDevices: false, passwordIsExposed: false, canQuit: false, canRestore: true,
     }
   })
 

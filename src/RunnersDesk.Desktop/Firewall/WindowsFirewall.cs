@@ -61,9 +61,8 @@ internal static class WindowsFirewall
     }
 
     /// <summary>Lets Windows ask for an administrator and adds the rule.</summary>
-    /// <param name="cancellationToken">Ends waiting for the answer.</param>
     /// <returns>Whether devices can reach RunnersDesk now.</returns>
-    public static async Task<bool> AskAsync(CancellationToken cancellationToken)
+    public static async Task<bool> AskAsync()
     {
         try
         {
@@ -73,7 +72,7 @@ internal static class WindowsFirewall
                 return false;
             }
 
-            await helper.WaitForExitAsync(cancellationToken).ConfigureAwait(false);
+            await helper.WaitForExitAsync().ConfigureAwait(false);
             return helper.ExitCode == 0;
         }
         catch (Win32Exception e) when (e.NativeErrorCode == Cancelled)
@@ -94,6 +93,12 @@ internal static class WindowsFirewall
             {
                 rule.Enabled = false;
             }
+        }
+
+        // The rule is there already and only another one was in its way.
+        if (LetsDevicesIn())
+        {
+            return;
         }
 
         dynamic added = Create("HNetCfg.FWRule");

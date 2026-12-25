@@ -1,4 +1,4 @@
-import { flushPromises, mount } from '@vue/test-utils'
+import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createMemoryHistory } from 'vue-router'
 import App from './App.vue'
@@ -6,6 +6,9 @@ import { createAppRouter } from './router'
 
 // Test data only; no real club or runner data.
 const status = { product: 'RunnersDesk', version: '0.1.0-alpha01', settingsError: null }
+
+// Otherwise the interfaces of earlier tests would go on asking the server of the current one.
+enableAutoUnmount(afterEach)
 
 /** A fetch result with a JSON body; a status of 4xx/5xx makes `response.ok` false. */
 function answer(body: unknown, init?: ResponseInit) {
@@ -35,6 +38,8 @@ const without = (state: 'Locked' | 'SignedOut' | 'NewClub' | 'Damaged', over: Re
 
 /** What the server says about this browser from now on; the tests change it. */
 let current = session()
+/** Devices in touch, as GET /api/quit counts them. */
+let activeDevices = 0
 /** Every request that is no GET, as `METHOD address`, with its body. */
 let sent: [string, unknown][] = []
 /** Status for these requests, by `METHOD address`. */
@@ -60,6 +65,7 @@ function stubServer(statusAnswer: () => Promise<Response> = () => answer(status)
     if (url === '/api/session') return answer(current)
     if (url === '/api/timing/events') return answer({ taps: [], devices, now })
     if (url === '/api/timing/join-code') return answer({ code: 'K7QF2M9XPT', port: 5080, addresses: [] })
+    if (url === '/api/quit') return answer({ activeDevices })
     if (url === '/api/backups') return answer(backupState)
     if (url === '/api/users') return answer({ users: [], tasks: ['Registration', 'Results', 'Administration'] })
     return asked()
@@ -974,5 +980,89 @@ describe('App, signing in', () => {
     current = session({ tasks: ['Results'], rights: ['ManageDevices', 'SeeBackups'] })
     const { router } = await open('/settings/users')
     expect(router.currentRoute.value.path).toBe('/')
+  })
+})
+
+/** The entry for ending RunnersDesk in the menu. */
+const quitEntry = (app: Awaited<ReturnType<typeof open>>['app']) => app.findAll('#menu button').find((button) => button.text() === 'RunnersDesk beenden')
+
+// Proves that RunnersDesk can be ended without the symbol near the clock, and that nothing asks for the server afterwards.
+describe('App, ending RunnersDesk', () => {
+  beforeEach(() => {
+    vi.useFakeTimers()
+    current = session({ canQuit: true })
+    activeDevices = 0
+    sent = []
+    statuses = {}
+    replies = {}
+    effects = {}
+  })
+  afterEach(() => {
+    vi.useRealTimers()
+    document.body.innerHTML = ''
+  })
+
+  it('offers it only where the server allows it', async () => {
+    stubServer()
+    current = session({ canQuit: false })
+    const { app } = await open()
+
+    expect(app.findAll('#menu button').length).toBeGreaterThan(0)
+    expect(quitEntry(app)).toBeUndefined()
+  })
+
+  it('ends at once without devices, says so and asks the server for nothing any more', async () => {
+    stubServer()
+    const { app } = await open()
+
+    await quitEntry(app)!.trigger('click')
+    await flushPromises()
+
+    expect(sent).toEqual([['POST /api/quit', undefined]])
+    expect(app.get('main').text()).toContain('RunnersDesk ist beendet')
+    expect(document.title).toContain('RunnersDesk ist beendet')
+    const calls = vi.mocked(fetch).mock.calls.length
+    window.dispatchEvent(new Event('focus'))
+    await vi.advanceTimersByTimeAsync(180_000)
+    expect(fetch).toHaveBeenCalledTimes(calls)
+  })
+
+  it('asks first while devices are in touch', async () => {
+    stubServer()
+    activeDevices = 3
+    const { app } = await open()
+
+    await quitEntry(app)!.trigger('click')
+    await flushPromises()
+
+    const dialog = app.get<HTMLDialogElement>('dialog[aria-labelledby="quit-title"]')
+    expect(dialog.element.open).toBe(true)
+    expect(dialog.text()).toContain('3 Geräte sind verbunden.')
+    expect(sent).toEqual([])
+
+    await dialog.get('.primary').trigger('click')
+    expect(dialog.element.open).toBe(false)
+    expect(sent).toEqual([])
+
+    await quitEntry(app)!.trigger('click')
+    await flushPromises()
+    await dialog.get('button:not(.primary)').trigger('click')
+    await flushPromises()
+    expect(sent).toEqual([['POST /api/quit', undefined]])
+    expect(app.get('main').text()).toContain('RunnersDesk ist beendet')
+  })
+
+  it('says that RunnersDesk is still running if it did not work', async () => {
+    stubServer()
+    statuses['POST /api/quit'] = 401
+    const { app } = await open()
+
+    await quitEntry(app)!.trigger('click')
+    await flushPromises()
+
+    const dialog = app.get<HTMLDialogElement>('dialog[aria-labelledby="quit-title"]')
+    expect(dialog.element.open).toBe(true)
+    expect(dialog.get('[role="alert"]').text()).toContain('RunnersDesk läuft noch')
+    expect(app.text()).not.toContain('RunnersDesk ist beendet')
   })
 })

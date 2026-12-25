@@ -23,6 +23,15 @@
     "signOut": "Sign out",
     "cancel": "Cancel"
   },
+  "quit": {
+    "action": "Quit RunnersDesk",
+    "heading": "Quit RunnersDesk?",
+    "devices": "No device is connected. | {count} device is connected. Times stay on the devices and arrive only when RunnersDesk is running again. | {count} devices are connected. Times stay on the devices and arrive only when RunnersDesk is running again.",
+    "failed": "That did not work, RunnersDesk is still running. Please try again.",
+    "keep": "Keep running",
+    "confirm": "Quit",
+    "done": "You can close this window. To go on working, start RunnersDesk again."
+  },
   "about": {
     "title": "About RunnersDesk",
     "version": "Version {version}",
@@ -55,6 +64,9 @@
     },
     "setup": {
       "title": "Welcome"
+    },
+    "stopped": {
+      "title": "RunnersDesk is closed"
     },
     "signIn": {
       "title": "Sign in"
@@ -209,6 +221,10 @@
     "failed": "The code could not be loaded. Trying again …",
     "noNetwork": "No network found. Please connect this computer to the Wi-Fi or a network cable.",
     "qrLabel": "QR code for connecting a device",
+    "blocked": "Windows does not let phones and tablets reach RunnersDesk yet. To allow it, Windows asks once for an administrator.",
+    "allow": "Allow devices",
+    "asking": "Windows is asking …",
+    "refused": "That did not work, devices are not allowed yet. Somebody with administrator rights has to agree.",
     "scan": "Scan with the camera of the device and open the link.",
     "byHand": "Or by hand in the browser of the device:",
     "code": "Code: {code}",

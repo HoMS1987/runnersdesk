@@ -77,7 +77,7 @@ internal sealed class TrayApplication : ApplicationContext
             bool isOpen = await Task.Run(WindowsFirewall.LetsDevicesIn);
             if (!isOpen && Dialogs.ExplainFirewall())
             {
-                isOpen = await WindowsFirewall.AskAsync(CancellationToken.None);
+                isOpen = await WindowsFirewall.AskAsync();
             }
 
             _network = new(isOpen, WindowsFirewall.AskAsync);

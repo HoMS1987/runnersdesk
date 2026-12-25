@@ -23,6 +23,15 @@
     "signOut": "Abmelden",
     "cancel": "Abbrechen"
   },
+  "quit": {
+    "action": "RunnersDesk beenden",
+    "heading": "RunnersDesk beenden?",
+    "devices": "Kein Gerät ist verbunden. | {count} Gerät ist verbunden. Zeiten bleiben auf den Geräten und kommen erst an, wenn RunnersDesk wieder läuft. | {count} Geräte sind verbunden. Zeiten bleiben auf den Geräten und kommen erst an, wenn RunnersDesk wieder läuft.",
+    "failed": "Das hat nicht geklappt, RunnersDesk läuft noch. Bitte noch einmal versuchen.",
+    "keep": "Weiterlaufen lassen",
+    "confirm": "Beenden",
+    "done": "Dieses Fenster kann geschlossen werden. Zum Weiterarbeiten RunnersDesk neu starten."
+  },
   "about": {
     "title": "Über RunnersDesk",
     "version": "Version {version}",
@@ -55,6 +64,9 @@
     },
     "setup": {
       "title": "Willkommen"
+    },
+    "stopped": {
+      "title": "RunnersDesk ist beendet"
     },
     "signIn": {
       "title": "Anmelden"
@@ -209,6 +221,10 @@
     "failed": "Der Code konnte nicht geladen werden. Neuer Versuch läuft …",
     "noNetwork": "Kein Netzwerk gefunden. Bitte diesen Computer mit dem WLAN oder einem Netzwerkkabel verbinden.",
     "qrLabel": "QR-Code zum Verbinden eines Geräts",
+    "blocked": "Windows lässt Handys und Tablets noch nicht zu RunnersDesk durch. Zum Zulassen fragt Windows einmal nach einem Administrator.",
+    "allow": "Geräte zulassen",
+    "asking": "Windows fragt gerade …",
+    "refused": "Das hat nicht geklappt, Geräte sind noch nicht zugelassen. Jemand mit Administratorrechten muss zustimmen.",
     "scan": "Mit der Kamera des Geräts scannen und den Link öffnen.",
     "byHand": "Oder von Hand im Browser des Geräts:",
     "code": "Code: {code}",

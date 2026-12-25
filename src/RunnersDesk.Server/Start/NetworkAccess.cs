@@ -7,8 +7,8 @@ namespace RunnersDesk.Server.Start;
 /// (https://learn.microsoft.com/windows/security/operating-system-security/network-security/windows-firewall/rules).
 /// </remarks>
 /// <param name="isOpen">Whether other devices can reach RunnersDesk from the start.</param>
-/// <param name="ask">Asks for the permission; true if it was given.</param>
-public sealed class NetworkAccess(bool isOpen, Func<CancellationToken, Task<bool>> ask) : IDisposable
+/// <param name="ask">Asks for the permission; true if it was given. Cannot be cancelled: the answer counts even if the page that asked is gone.</param>
+public sealed class NetworkAccess(bool isOpen, Func<Task<bool>> ask) : IDisposable
 {
     // One question at a time, however often somebody clicks.
     private readonly SemaphoreSlim _asking = new(1, 1);
@@ -25,7 +25,7 @@ public sealed class NetworkAccess(bool isOpen, Func<CancellationToken, Task<bool
         await _asking.WaitAsync(cancellationToken).ConfigureAwait(false);
         try
         {
-            return _isOpen || (_isOpen = await ask(cancellationToken).ConfigureAwait(false));
+            return _isOpen || (_isOpen = await ask().ConfigureAwait(false));
         }
         finally
         {

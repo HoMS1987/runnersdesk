@@ -13,6 +13,8 @@ import { useSession } from './session'
 interface JoinCodeView extends ServerAddresses {
   /** Ten characters without separators. */
   code: string
+  /** The firewall of this computer keeps other devices out. */
+  isBlocked: boolean
 }
 
 /** Component props. */
@@ -32,6 +34,10 @@ const view = ref<JoinCodeView | null>(null)
 const failed = ref(false)
 /** The last attempt to replace the code did not work. */
 const renewFailed = ref(false)
+/** Windows is asking for an administrator right now. */
+const asking = ref(false)
+/** Nobody has agreed to the last question of Windows. */
+const refused = ref(false)
 let retry: ReturnType<typeof setTimeout> | undefined
 /** Set on unmount so a late answer starts no new timer. */
 let disposed = false
@@ -58,6 +64,20 @@ function load(): void {
   void request('GET')
 }
 
+/** Lets Windows ask whether other devices may get in. The answer comes only after somebody has decided. */
+async function allow(): Promise<void> {
+  asking.value = true
+  refused.value = false
+  try {
+    const response = await fetch('/api/network-access', { method: 'POST' })
+    refused.value = !response.ok
+  } catch {
+    refused.value = true
+  }
+  asking.value = false
+  load()
+}
+
 onMounted(() => {
   load()
   // Whoever comes back to this window may have just joined another Wi-Fi, which changes the addresses.
@@ -82,7 +102,12 @@ const shownCode = computed(() => view.value?.code.replace(/^(.{5})/, '$1-') ?? '
   <section>
     <h2>{{ t('join.heading') }}</h2>
     <p v-if="failed" role="alert">{{ t('join.failed') }}</p>
-    <template v-if="view">
+    <template v-if="view?.isBlocked">
+      <p>{{ t('join.blocked') }}</p>
+      <p><button type="button" class="primary" :disabled="asking" @click="allow">{{ t(asking ? 'join.asking' : 'join.allow') }}</button></p>
+      <p v-if="refused" role="alert">{{ t('join.refused') }}</p>
+    </template>
+    <template v-else-if="view">
       <p v-if="!timingPage" role="alert">{{ t('join.noNetwork') }}</p>
       <div v-else class="join">
         <!-- The code follows the `#`, which browsers never send, so it stays out of every log. -->

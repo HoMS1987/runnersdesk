@@ -10,6 +10,7 @@ import BrandMark from './BrandMark.vue'
 import { mergeByNumber } from './devices'
 import { markRuns, runMark } from './mark'
 import PasswordDialog from './PasswordDialog.vue'
+import QuitDialog from './QuitDialog.vue'
 import { useSession } from './session'
 import SignInForm from './SignInForm.vue'
 import TaskHelp from './TaskHelp.vue'
@@ -107,6 +108,13 @@ const password = useTemplateRef('password')
 function openPassword(): void {
   closeMenu()
   void password.value?.open()
+}
+
+const quit = useTemplateRef('quit')
+/** Like {@link openAbout}. */
+function openQuit(): void {
+  closeMenu()
+  void quit.value?.open()
 }
 
 /** What went wrong with locking or signing out. */
@@ -235,6 +243,7 @@ watch(
     </button>
     <button type="button" aria-haspopup="dialog" @click="openAbout"><AppIcon name="info" :size="20" />{{ t('about.title') }}</button>
     <button v-if="!locked" type="button" @click="end('/api/known-browser')"><AppIcon name="signOut" :size="20" />{{ t('frame.signOut') }}</button>
+    <button v-if="session?.canQuit" type="button" @click="openQuit"><AppIcon name="quit" :size="20" />{{ t('quit.action') }}</button>
   </div>
 
   <dialog v-if="locked" ref="unlockDialog" aria-labelledby="unlock-title" @close="unlockForm++">
@@ -244,6 +253,7 @@ watch(
 
   <!-- A new one for each person, so that nobody gets what the one before has typed. -->
   <PasswordDialog v-if="!locked" :key="session?.user ?? ''" ref="password" />
+  <QuitDialog v-if="session?.canQuit" ref="quit" />
   <AboutDialog ref="about" />
 </template>
 

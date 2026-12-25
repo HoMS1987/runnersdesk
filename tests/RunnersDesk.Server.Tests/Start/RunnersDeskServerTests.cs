@@ -110,7 +110,7 @@ public sealed class RunnersDeskServerTests : IDisposable
         IPAddress address = NetworkAddress();
         bool answer = false;
         int questions = 0;
-        using NetworkAccess network = new(isOpen: false, _ =>
+        using NetworkAccess network = new(isOpen: false, () =>
         {
             questions++;
             return Task.FromResult(answer);
@@ -160,7 +160,7 @@ public sealed class RunnersDeskServerTests : IDisposable
     public void FindDataDirectory_UsesTheArguments() =>
         RunnersDeskServer.FindDataDirectory(["--data", _directory]).Should().Be(_directory);
 
-    private static NetworkAccess Open() => new(isOpen: true, _ => throw new InvalidOperationException("There is nothing to ask."));
+    private static NetworkAccess Open() => new(isOpen: true, () => throw new InvalidOperationException("There is nothing to ask."));
 
     private static string Text(int port) => port.ToString(CultureInfo.InvariantCulture);
 
