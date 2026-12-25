@@ -209,6 +209,26 @@ describe('App', () => {
     expect(a.text()).toContain('Hier sind noch nicht alle Zeiten übertragen')
   })
 
+  // Such a time exists only in the memory of this page, which Android may close as soon as the helper leaves.
+  it('does not offer the app while a time could not even be stored', async () => {
+    browser(android)
+    stubServer({ access: false })
+    const a = await open()
+    window.location.hash = `#c=${joinCode}`
+    await vi.waitFor(() => expect(handedOver(a)).toBeDefined())
+    const original = IDBDatabase.prototype.transaction
+    vi.spyOn(IDBDatabase.prototype, 'transaction').mockImplementation(function (this: IDBDatabase, ...args) {
+      if (Array.isArray(args[0]) && args[1] === 'readwrite') throw new Error('quota exceeded')
+      return original.apply(this, args)
+    })
+
+    await tapButton(a)
+
+    await vi.waitFor(() => expect(a.find('.unsaved').exists()).toBe(true))
+    expect(handedOver(a)).toBeUndefined()
+    expect(a.text()).toContain('Hier sind noch nicht alle Zeiten übertragen')
+  })
+
   it('does not offer the app elsewhere or with a wrong code', async () => {
     browser('Mozilla/5.0 (iPhone; CPU iPhone OS 26_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 Mobile/15E148 Safari/604.1')
     stubServer({ access: false })
@@ -866,6 +886,21 @@ describe('App in a Safari tab on the iPhone', () => {
 
     await a.get('button.tap').trigger('click')
     await vi.waitFor(() => expect(a.text()).toContain('1 offen'))
+    expect(a.text()).not.toContain(hint)
+  })
+
+  it('drops it as well when the first tap could not be stored', async () => {
+    const a = open()
+    await vi.waitFor(() => expect(a.text()).toContain(hint))
+    const original = IDBDatabase.prototype.transaction
+    vi.spyOn(IDBDatabase.prototype, 'transaction').mockImplementation(function (this: IDBDatabase, ...args) {
+      if (Array.isArray(args[0]) && args[1] === 'readwrite') throw new Error('quota exceeded')
+      return original.apply(this, args)
+    })
+
+    await a.get('button.tap').trigger('click')
+
+    await vi.waitFor(() => expect(a.find('.unsaved').exists()).toBe(true))
     expect(a.text()).not.toContain(hint)
   })
 
