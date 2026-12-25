@@ -177,6 +177,8 @@ describe('BackupsPage', () => {
     const dialog = page.get('dialog')
     expect((dialog.element as HTMLDialogElement).open).toBe(true)
     expect(dialog.text()).toContain('Stand „gestern, 18:42“ wiederherstellen?')
+    // Whoever disconnected a lost phone has to know that it is back.
+    expect(dialog.text()).toContain('haben danach wieder Zugang, und der QR-Code von damals gilt wieder')
     await click(page, 'Abbrechen')
     expect((dialog.element as HTMLDialogElement).open).toBe(false)
     expect(sent).toEqual([])
