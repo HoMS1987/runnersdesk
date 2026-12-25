@@ -68,13 +68,13 @@ function stubServer(statusAnswer: () => Promise<Response> = () => answer(status)
 }
 
 /** Opens the interface at an address, without a real connection for the news of the server. */
-async function open(address = '/') {
+async function open(address = '/', start = () => Promise.resolve()) {
   // As in a browser: the address is there first, and the router finds the page only once the app is running.
   const history = createMemoryHistory()
   history.replace(address)
   const router = createAppRouter(history)
   const messages: Record<string, () => void> = {}
-  const hub = { on: (name: string, handler: () => void) => { messages[name] = handler }, onreconnected: (handler: () => void) => { messages.reconnected = handler }, onclose: (handler: () => void) => { messages.closed = handler }, start: () => Promise.resolve(), stop: () => Promise.resolve() }
+  const hub = { on: (name: string, handler: () => void) => { messages[name] = handler }, onreconnecting: (handler: () => void) => { messages.reconnecting = handler }, onreconnected: (handler: () => void) => { messages.reconnected = handler }, onclose: (handler: () => void) => { messages.closed = handler }, start, stop: () => Promise.resolve() }
   const app = mount(App, { props: { connect: () => hub }, global: { plugins: [router] }, attachTo: document.body })
   await flushPromises()
   return { app, router, messages }
@@ -552,6 +552,102 @@ describe('App, signing in', () => {
     await flushPromises()
 
     expect(app.find('.locked').exists()).toBe(true)
+  })
+
+  // Otherwise the last times stay on the screen and look as if nobody crossed the line any more.
+  it.each(['/', '/timing'])('says on %s that the server is away, until the connection is back', async (address) => {
+    stubServer()
+    const { app, messages } = await open(address)
+    const away = () => app.findAll('[role="alert"]').some((alert) => alert.text().includes('Keine Verbindung zum Server'))
+    expect(away()).toBe(false)
+
+    messages.reconnecting()
+    await flushPromises()
+    expect(away()).toBe(true)
+
+    messages.reconnected()
+    await flushPromises()
+    expect(away()).toBe(false)
+
+    // Closed for good; the page starts a new connection after five seconds.
+    messages.closed()
+    await flushPromises()
+    expect(away()).toBe(true)
+    await vi.advanceTimersByTimeAsync(5000)
+    expect(away()).toBe(false)
+  })
+
+  it('says that the server is away while the first connection fails', async () => {
+    stubServer()
+    let up = false
+    const { app } = await open('/', () => (up ? Promise.resolve() : Promise.reject(new Error('refused'))))
+    expect(app.get('[role="alert"]').text()).toContain('Keine Verbindung zum Server')
+
+    up = true
+    await vi.advanceTimersByTimeAsync(5000)
+    expect(app.find('[role="alert"]').exists()).toBe(false)
+  })
+
+  it('says that the server is away if only the session cannot be asked for', async () => {
+    stubServer()
+    const { app } = await open()
+    const answered = vi.mocked(fetch).getMockImplementation()!
+    vi.mocked(fetch).mockImplementation((url, init) => (url === '/api/session' ? Promise.reject(new TypeError('Failed to fetch')) : answered(url, init)))
+
+    await vi.advanceTimersByTimeAsync(60_000)
+
+    expect(app.get('[role="alert"]').text()).toContain('Keine Verbindung zum Server')
+  })
+
+  // The button that was clicked is gone afterwards, and the keyboard would start at the top again.
+  it('moves the focus to the page after locking and unlocking', async () => {
+    stubServer()
+    const { app } = await open()
+    const lock = app.get('[aria-label="Sperren"]')
+    ;(lock.element as HTMLElement).focus()
+    effects['DELETE /api/session'] = () => (current = without('Locked'))
+    await lock.trigger('click')
+    await flushPromises()
+    expect(document.activeElement).toBe(app.get('main').element)
+
+    await app.get('.locked button').trigger('click')
+    await flushPromises()
+    const field = app.get('dialog #password')
+    ;(field.element as HTMLElement).focus()
+    effects['POST /api/session'] = () => (current = session())
+    await field.setValue('läufer mögen warmen tee')
+    await app.get('dialog form').trigger('submit')
+    await flushPromises()
+    expect(app.find('.locked').exists()).toBe(false)
+    expect(document.activeElement).toBe(app.get('main').element)
+  })
+
+  it('leaves the focus where somebody is working when another window locks', async () => {
+    stubServer()
+    const { app, messages } = await open()
+    const menu = app.get('.menu').element as HTMLElement
+    menu.focus()
+    current = without('Locked')
+    messages.SessionChanged()
+    await flushPromises()
+    expect(app.find('.locked').exists()).toBe(true)
+    expect(document.activeElement).toBe(menu)
+  })
+
+  // "Nichts zu tun" would hide that nobody knows whether the data are safe.
+  it.each([
+    ['somebody who looks after the backups', session(), true],
+    ['somebody who cannot do anything about it', session({ tasks: ['Results'], rights: ['ManageDevices', 'SeeBackups'] }), false],
+  ])('does not say that nothing is to do while the backups are unknown to %s', async (_, person, expected) => {
+    current = person
+    stubServer(undefined, [device()])
+    const answered = vi.mocked(fetch).getMockImplementation()!
+    vi.mocked(fetch).mockImplementation((url, init) => (url === '/api/backups' ? answer({}, { status: 500 }) : answered(url, init)))
+
+    const { app } = await open()
+
+    expect(app.get('main').text().includes('Die Sicherungen konnten nicht geladen werden')).toBe(expected)
+    expect(app.get('main').text().includes('Nichts zu tun')).toBe(!expected)
   })
 
   // The session ends 12 hours after the last page was closed, so an open one has to report.

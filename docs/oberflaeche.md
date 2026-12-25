@@ -42,6 +42,7 @@ Stand: 24.12.2026. Anforderungen an Aufbau und Verhalten der Verwaltungsoberflä
   Startnummer, „Liste ansehen“ die offenen Zahlungen **[E]**. Der gesetzte Filter ist sichtbar und lässt sich abwählen.
 - Läuferdatei und Einstellungen liegen außerhalb der Veranstaltung.
 - Verbundene Handys, noch nicht übertragene Zeiten und die letzte Sicherung sind immer sichtbar **[V]**; die Sicherung nur für Angemeldete. In der Kopfzeile führt ein Klick darauf zur passenden Seite.
+- Bricht die Verbindung zum Server ab, steht das auf jeder Seite, bis sie wieder da ist **[V]**. Sonst sähen alte Zeiten so aus, als käme niemand mehr ins Ziel.
 - Das Icon von RunnersDesk steht immer ganz oben links. Das Vereinslogo kommt direkt daneben, mit dem Vereinsnamen anstelle des Schriftzugs „RunnersDesk“ **[E]**, 24.12.2026. Es kommt zusammen mit den Vereinsfarben (A-67):
   - Das Logo ist höchstens so hoch wie das Icon, breite Logos werden verkleinert. In schmalen Fenstern entfällt der Vereinsname.
   - Ist das Logo auf dunklem Grund schlecht zu erkennen, bekommt es eine helle Fläche.

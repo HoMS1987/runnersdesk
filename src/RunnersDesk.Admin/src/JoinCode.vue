@@ -30,6 +30,8 @@ const retryAfterMs = 5000
 const view = ref<JoinCodeView | null>(null)
 /** True after a failed request until the next successful one. */
 const failed = ref(false)
+/** The last attempt to replace the code did not work. */
+const renewFailed = ref(false)
 let retry: ReturnType<typeof setTimeout> | undefined
 /** Set on unmount so a late answer starts no new timer. */
 let disposed = false
@@ -37,13 +39,16 @@ let disposed = false
 /** Loads the code, or replaces it with `POST`. Only loading is repeated by itself. */
 async function request(method: 'GET' | 'POST'): Promise<void> {
   clearTimeout(retry)
+  if (method === 'POST') renewFailed.value = false
   try {
     const response = await fetch('/api/timing/join-code', { method })
     if (!response.ok) throw new Error(`HTTP ${response.status}`)
     view.value = (await response.json()) as JoinCodeView
     failed.value = false
   } catch {
-    failed.value = true
+    // The code on the screen may be the one somebody wanted to get rid of, so this is not only about loading.
+    if (method === 'POST') renewFailed.value = true
+    else failed.value = true
     if (!disposed) retry = setTimeout(load, retryAfterMs)
   }
 }
@@ -94,6 +99,7 @@ const shownCode = computed(() => view.value?.code.replace(/^(.{5})/, '$1-') ?? '
         <button type="button" @click="request('POST')">{{ t('join.renew') }}</button>
         {{ t('join.renewHint') }}
       </p>
+      <p v-if="renewFailed" role="alert">{{ t('join.renewFailed') }}</p>
     </template>
   </section>
 </template>

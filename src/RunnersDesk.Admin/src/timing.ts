@@ -44,6 +44,8 @@ export interface TimingOverview {
 export interface HubLike {
   /** Registers a handler for a server message. */
   on(method: string, handler: (...args: any[]) => void): void
+  /** Registers a handler called when the connection is lost and is about to be tried again. */
+  onreconnecting(handler: () => void): void
   /** Registers a handler called after an automatic reconnect succeeded. */
   onreconnected(handler: () => void): void
   /** Registers a handler called when the connection is closed for good (automatic reconnect gave up or stop was called). */
@@ -62,6 +64,8 @@ export interface Timing {
   loadFailed: Readonly<Ref<boolean>>
   /** Server clock minus the clock of this computer in ms. */
   clockAhead: Readonly<Ref<number>>
+  /** True while the server tells no news. What is shown may be old then. */
+  disconnected: Readonly<Ref<boolean>>
   /** Asks for a new load, for example after a change; many calls in a row become one load. */
   reload: () => void
 }
@@ -94,6 +98,8 @@ export function provideTiming(connect: () => HubLike = connectToServer, onSessio
 
   /** Server clock minus the clock of this computer in ms; they differ when the page is open on another computer. */
   const clockAhead = ref(0)
+  /** See {@link Timing.disconnected}. */
+  const disconnected = ref(false)
 
   /** The connection; created on mount, undefined before that. */
   let hub: HubLike | undefined
@@ -105,8 +111,11 @@ export function provideTiming(connect: () => HubLike = connectToServer, onSessio
   let reloadTimer: ReturnType<typeof setTimeout> | undefined
   /** Timer of the pending start retry; at most one, see scheduleRestart. */
   let restartTimer: ReturnType<typeof setTimeout> | undefined
-  /** Counts loads so a slow, older answer cannot overwrite a newer one. */
+  /** Counts loads. */
   let loadGeneration = 0
+  /** The load whose answer counts now. Later ones may still be on their way: at the finish line a new one starts every second, and
+   * if only the last one counted, a slow server would never get to show anything. */
+  let shownGeneration = 0
 
   /** Fetches the overview. A failure keeps the data on screen and only raises the hint. */
   async function load(): Promise<void> {
@@ -118,12 +127,14 @@ export function provideTiming(connect: () => HubLike = connectToServer, onSessio
       // fetch only rejects on network errors; an error status must count as failure too.
       if (!response.ok) throw new Error(`HTTP ${response.status}`)
       const body = (await response.json()) as TimingOverview
-      if (disposed || generation !== loadGeneration) return
+      if (disposed || generation < shownGeneration) return
+      shownGeneration = generation
       overview.value = body
       clockAhead.value = body.now - Date.now()
       loadFailed.value = false
     } catch {
-      if (disposed || generation !== loadGeneration) return
+      if (disposed || generation < shownGeneration) return
+      shownGeneration = generation
       loadFailed.value = true
     }
   }
@@ -162,12 +173,14 @@ export function provideTiming(connect: () => HubLike = connectToServer, onSessio
     if (disposed || !hub) return
     try {
       await hub.start()
+      disconnected.value = false
       // The load on mount ran before the connection existed, so taps stored in between sent no signal. The
       // throttle turns this into a single catch-up load at most one second after the previous one.
       requestLoad()
       // A restarted server has forgotten who was signed in.
       if (again) onSession()
     } catch {
+      disconnected.value = true
       scheduleRestart()
     }
   }
@@ -179,12 +192,17 @@ export function provideTiming(connect: () => HubLike = connectToServer, onSessio
     hub.on('EventsStored', requestLoad)
     hub.on('DevicesChanged', requestLoad)
     hub.on('SessionChanged', onSession)
+    hub.onreconnecting(() => (disconnected.value = true))
     hub.onreconnected(() => {
+      disconnected.value = false
       requestLoad()
       onSession()
     })
     // After a final close nothing reconnects by itself.
-    hub.onclose(scheduleRestart)
+    hub.onclose(() => {
+      disconnected.value = true
+      scheduleRestart()
+    })
     void startHub()
   })
 
@@ -196,7 +214,7 @@ export function provideTiming(connect: () => HubLike = connectToServer, onSessio
     void hub?.stop()
   })
 
-  const timing: Timing = { overview, loadFailed, clockAhead, reload: requestLoad }
+  const timing: Timing = { overview, loadFailed, clockAhead, disconnected, reload: requestLoad }
   provide(timingKey, timing)
   return timing
 }
