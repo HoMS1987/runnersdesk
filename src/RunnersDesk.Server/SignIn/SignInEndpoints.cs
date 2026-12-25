@@ -35,12 +35,14 @@ public enum SignInState
 /// <param name="NeedsRecoveryKey">Whether the person has to print the recovery key of the club first.</param>
 /// <param name="AsksForName">Whether signing in needs a name, because the club has several users.</param>
 /// <param name="MinimumPasswordLength">Fewest characters of a new password.</param>
+/// <param name="RequiredCharacters">Kinds of characters a new password needs.</param>
+/// <param name="MayConnectDevices">Whether this browser sees the code for connecting devices.</param>
 /// <param name="PasswordIsExposed">Whether others in the network could read a password that is typed now.</param>
 /// <param name="CanRestore">Whether a backup can be restored without a sign-in: on a new computer, or at the laptop if the
 /// database is damaged.</param>
 public sealed record SessionView(
     SignInState State, string? Club, string? User, IReadOnlyList<string> Tasks, IReadOnlyList<Right> Rights, bool NeedsRecoveryKey,
-    bool AsksForName, int MinimumPasswordLength, bool PasswordIsExposed, bool CanRestore);
+    bool AsksForName, int MinimumPasswordLength, IReadOnlyList<CharacterKinds> RequiredCharacters, bool MayConnectDevices, bool PasswordIsExposed, bool CanRestore);
 
 /// <summary>Body of POST /api/setup.</summary>
 /// <param name="Club">Name of the club.</param>
@@ -52,6 +54,10 @@ public sealed record SetupRequest(string? Club, string? User, string? Password);
 /// <param name="User">Name; may be missing if the club has only one user.</param>
 /// <param name="Password">The password.</param>
 public sealed record SignInRequest(string? User, string? Password);
+
+/// <summary>Answer of POST /api/session if the person should choose a new password; without a reason there is no answer.</summary>
+/// <param name="NewPassword">Why. Said only at the sign-in, so it comes back with every one until the password is new.</param>
+public sealed record SignInAnswer(NewPasswordReason NewPassword);
 
 /// <summary>Answer of POST /api/recovery-key.</summary>
 /// <param name="Key">The key for printing.</param>
@@ -100,7 +106,7 @@ internal static class SignInEndpoints
                 return Results.BadRequest();
             }
 
-            if (PasswordRules.Check(request.Password, mode.MinimumPasswordLength, user, club) is { } problem)
+            if (PasswordRules.Check(request.Password, PasswordRequirements.For(mode, club: null), user, club) is { } problem)
             {
                 return Results.UnprocessableEntity(new { Reason = problem });
             }
@@ -117,8 +123,8 @@ internal static class SignInEndpoints
         }).AllowEveryone();
 
         app.MapPost("/api/session", async (
-            SignInRequest request, HttpContext http, Accounts accounts, Sessions sessions, IHubContext<TimingHub> hub,
-            ILogger<Sessions> logger, CancellationToken ct) =>
+            SignInRequest request, HttpContext http, Accounts accounts, Sessions sessions, ServerMode mode, TimeProvider time,
+            IHubContext<TimingHub> hub, ILogger<Sessions> logger, CancellationToken ct) =>
         {
             if (!PasswordRules.CanExist(request.Password))
             {
@@ -133,7 +139,9 @@ internal static class SignInEndpoints
             }
 
             await NotifyAsync(hub, logger).ConfigureAwait(false);
-            return Results.NoContent();
+            return PasswordRules.ReasonForNewOne(
+                request.Password!, PasswordRequirements.For(mode, found.Club), time.GetUtcNow() - found.ChosenAt, found.Club.PasswordMaximumAgeDays)
+                is { } reason ? Results.Ok(new SignInAnswer(reason)) : Results.NoContent();
         }).AllowEveryone();
 
         // Locking. Without a right and also without a session, so that a second click does no harm.
@@ -219,10 +227,11 @@ internal static class SignInEndpoints
         var exposed = !http.Request.IsHttps && !ServerMode.IsSameComputer(http.Connection);
         if (visitor.Session is { } session)
         {
+            var own = PasswordRequirements.For(mode, await ReadRulesAsync(accounts, cancellationToken).ConfigureAwait(false));
             return new(
                 SignInState.SignedIn, session.ClubName, session.UserName, session.Tasks, [.. session.Rights],
                 session.Rights.Contains(Right.ManageBackups) && await LacksRecoveryKeyAsync(accounts, cancellationToken).ConfigureAwait(false),
-                false, mode.MinimumPasswordLength, exposed, CanRestore: false);
+                false, own.MinimumLength, own.Characters.ToList(), MayConnectDevices: true, exposed, CanRestore: false);
         }
 
         // With PostgreSQL there are no backups of our own.
@@ -230,15 +239,30 @@ internal static class SignInEndpoints
         if (await accounts.AreDamagedAsync(cancellationToken).ConfigureAwait(false))
         {
             return new(
-                SignInState.Damaged, null, null, [], [], false, false, mode.MinimumPasswordLength, exposed,
+                SignInState.Damaged, null, null, [], [], false, false, mode.MinimumPasswordLength, [], MayConnectDevices: false, exposed,
                 hasBackups && mode.IsAtLaptop(http));
         }
 
         var found = await accounts.FindClubAsync(cancellationToken).ConfigureAwait(false);
+        var requirements = PasswordRequirements.For(mode, found?.Club);
         return new(
             found is null ? SignInState.NewClub : visitor.IsKnown ? SignInState.Locked : SignInState.SignedOut,
-            found?.Club.Name, null, [], [], false, found is { HasOneUser: false }, mode.MinimumPasswordLength, exposed,
+            found?.Club.Name, null, [], [], false, found is { HasOneUser: false }, requirements.MinimumLength, requirements.Characters.ToList(),
+            visitor.IsKnown && found?.Club.LockedMayConnect == true, exposed,
             hasBackups && !await accounts.HasDataAsync(cancellationToken).ConfigureAwait(false));
+    }
+
+    private static async Task<Club?> ReadRulesAsync(Accounts accounts, CancellationToken cancellationToken)
+    {
+        try
+        {
+            return await accounts.ReadRulesAsync(cancellationToken).ConfigureAwait(false);
+        }
+        catch (Exception e) when (e is DbException || SqliteFiles.IsUnreadable(e))
+        {
+            // See LacksRecoveryKeyAsync; here a single value of the row can be the lost one. The limits of the installation still count.
+            return null;
+        }
     }
 
     private static async Task<bool> LacksRecoveryKeyAsync(Accounts accounts, CancellationToken cancellationToken)

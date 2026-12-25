@@ -8,8 +8,14 @@ const { t } = useI18n()
 const route = useRoute()
 
 /** The areas. One with several pages shows them below its name while it is open; one with a single page is just a link. */
-const areas = [
-  { key: 'users', pages: [{ key: 'users', path: '/settings/users' }] },
+const areas: readonly { key: string; pages: readonly [{ key: string; path: string }, ...{ key: string; path: string }[]] }[] = [
+  {
+    key: 'users',
+    pages: [
+      { key: 'users', path: '/settings/users' },
+      { key: 'rules', path: '/settings/users/rules' },
+    ],
+  },
   {
     key: 'backup',
     pages: [
@@ -18,7 +24,7 @@ const areas = [
       { key: 'recovery', path: '/settings/backup/recovery-key' },
     ],
   },
-] as const
+]
 
 /** Only one area is open at a time, so the column stays short however many there will be. */
 const isOpen = (area: (typeof areas)[number]) => area.pages.some((page) => page.path === route.path)

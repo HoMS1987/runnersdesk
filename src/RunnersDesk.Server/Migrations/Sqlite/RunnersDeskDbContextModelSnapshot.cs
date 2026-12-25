@@ -23,10 +23,22 @@ namespace RunnersDesk.Server.Migrations.Sqlite
                         .ValueGeneratedOnAdd()
                         .HasColumnType("TEXT");
 
+                    b.Property<bool>("LockedMayConnect")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("MinimumPasswordLength")
+                        .HasColumnType("INTEGER");
+
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasMaxLength(200)
                         .HasColumnType("TEXT");
+
+                    b.Property<int?>("PasswordMaximumAgeDays")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("RequiredCharacters")
+                        .HasColumnType("INTEGER");
 
                     b.HasKey("Id");
 

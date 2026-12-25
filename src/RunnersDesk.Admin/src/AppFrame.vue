@@ -238,7 +238,8 @@ watch(
     <SignInForm :key="unlockForm" :action="t('frame.unlock')"><button type="button" @click="unlockDialog?.close()">{{ t('frame.cancel') }}</button></SignInForm>
   </dialog>
 
-  <PasswordDialog v-if="!locked" ref="password" />
+  <!-- A new one for each person, so that nobody gets what the one before has typed. -->
+  <PasswordDialog v-if="!locked" :key="session?.user ?? ''" ref="password" />
   <AboutDialog ref="about" />
 </template>
 

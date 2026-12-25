@@ -70,6 +70,10 @@
       "title": "Benutzer",
       "help": "Hier lädst du Personen ein und legst fest, was sie tun. Zum Zeitnehmen am Handy braucht niemand einen Benutzer. Das dürfen die Aufgaben, manches davon erst, wenn es die Seiten dafür gibt:"
     },
+    "rules": {
+      "title": "Passwörter und Sperren",
+      "help": "Die Vorgaben passen für die meisten Vereine, du musst hier nichts ändern. Am besten schützt ein langes Passwort aus vier bis fünf Wörtern. Neue Regeln gelten für jedes neue Passwort. Wer noch ein altes hat, das nicht dazu passt, wird beim Anmelden um ein neues gebeten, kommt aber immer hinein."
+    },
     "invite": {
       "title": "Passwort festlegen"
     },
@@ -199,6 +203,7 @@
     "settingsError": "Fehler in den Einstellungen: {message}"
   },
   "join": {
+    "locked": "Neue Geräte verbindet hier nur, wer angemeldet ist. Verbundene Geräte nehmen weiter Zeiten.",
     "heading": "Handy oder Tablet verbinden",
     "failed": "Der Code konnte nicht geladen werden. Neuer Versuch läuft …",
     "noNetwork": "Kein Netzwerk gefunden. Bitte diesen Computer mit dem WLAN oder einem Netzwerkkabel verbinden.",
@@ -281,6 +286,37 @@
       "may": "Alles, auch Benutzer, Einstellungen, Sicherungen und Löschen.",
       "sees": "Sieht alles."
     }
+  },
+  "rules": {
+    "lead": "Was der Verein für alle vorgibt.",
+    "passwords": "Passwörter",
+    "length": "Mindestens",
+    "characters": "Zeichen",
+    "lengthHint": "Weniger als {smallest} geht nicht",
+    "range": "Bitte eine ganze Zahl von {smallest} bis {largest}",
+    "kinds": "Zusätzlich nötig",
+    "kind": {
+      "Capital": "Großbuchstabe",
+      "Small": "Kleinbuchstabe",
+      "Digit": "Zahl",
+      "Special": "Sonderzeichen, auch ein Leerzeichen zählt"
+    },
+    "kindsHint": "Nicht empfohlen: Länge schützt besser. Solche Vorgaben führen oft zu Passwörtern wie „Passwort1!“, die leicht zu erraten sind.",
+    "change": "Regelmäßig neu",
+    "changeLabel": "Nach einiger Zeit um ein neues Passwort bitten",
+    "age": "Nach",
+    "days": "Tagen",
+    "changeHint": "Nicht empfohlen: Wer oft wechseln soll, nimmt meist einfachere Passwörter.",
+    "applies": "Passt ein Passwort nicht mehr zu diesen Regeln, bittet RunnersDesk beim Anmelden um ein neues. Mit „Später“ geht es trotzdem weiter, niemand wird ausgesperrt.",
+    "locked": "Gesperrter Computer",
+    "connect": "Neue Geräte lassen sich auch am gesperrten Computer verbinden",
+    "connectHint": "So klappt es mit einem Ersatzhandy am Lauftag auch ohne Passwort. Steht der Computer unbeaufsichtigt, schalte es besser aus: Sonst könnte jemand im Vorbeigehen ein fremdes Handy verbinden.",
+    "oldCode": "Wer den Code schon fotografiert hat, kann damit weiter ein Gerät verbinden. Das endet erst mit „Neuer Code“ unter „Zeitnahme“. Verbundene Geräte bleiben dabei verbunden.",
+    "save": "Speichern",
+    "saved": "Gespeichert. Gilt ab jetzt.",
+    "retry": "Noch einmal versuchen",
+    "loadFailed": "Die Regeln konnten nicht geladen werden.",
+    "saveFailed": "Die Regeln konnten nicht gespeichert werden. Bitte noch einmal versuchen."
   },
   "users": {
     "lead": "Wer sich anmelden darf und mit welchen Aufgaben.",
@@ -366,6 +402,20 @@
     "show": "Anzeigen",
     "tip": "Tipp: Nimm vier bis fünf Wörter. Mindestens {minimum} Zeichen.",
     "tooShort": "Zu kurz.",
+    "reason": {
+      "Rules": "Dein Passwort passt nicht mehr zu den Regeln des Vereins. Bitte wähle ein neues. Keine Zeit? Dann geht das auch später.",
+      "Age": "Du benutzt dein Passwort schon lange. Der Verein bittet dich, ein neues zu wählen. Keine Zeit? Dann geht das auch später."
+    },
+    "later": "Später",
+    "required": "Das braucht es außerdem:",
+    "kind": {
+      "Capital": "Großbuchstabe",
+      "Small": "Kleinbuchstabe",
+      "Digit": "Zahl",
+      "Special": "Sonderzeichen oder Leerzeichen"
+    },
+    "met": "vorhanden",
+    "unmet": "fehlt noch",
     "strength": {
       "weak": "Schwach. Andere könnten so an die Namen der Läufer kommen.",
       "medium": "Mittel.",
@@ -376,6 +426,8 @@
       "TooShort": "Das Passwort ist zu kurz. Es braucht mindestens {minimum} Zeichen.",
       "TooLong": "Das Passwort ist zu lang. Erlaubt sind 256 Zeichen.",
       "Common": "Dieses Passwort wird sehr oft benutzt oder ist dein Name. Bitte wähle ein anderes.",
+      "MissingCharacters": "Dem Passwort fehlt noch etwas, das der Verein verlangt: Großbuchstaben, Kleinbuchstaben, Zahlen oder Sonderzeichen.",
+      "Unchanged": "Das ist dein bisheriges Passwort. Bitte wähle ein anderes.",
       "WrongPassword": "Das bisherige Passwort stimmt nicht.",
       "Mistyped": "In diesem Schlüssel steckt ein Tippfehler. Bitte vergleiche ihn mit dem Ausdruck.",
       "Outdated": "Dieser Schlüssel gehört nicht zu diesem Verein, oder es gibt inzwischen einen neueren. Schau bitte nach dem neuesten Ausdruck."

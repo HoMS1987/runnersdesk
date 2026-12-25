@@ -162,8 +162,9 @@ internal sealed class Accounts(
     /// <param name="userName">Name of the user; may be left out if there is only one.</param>
     /// <param name="password">The password as typed.</param>
     /// <param name="cancellationToken">Cancels the request.</param>
-    /// <returns>Club, user, the open data key and its envelope; null if name or password is wrong.</returns>
-    public async Task<(Club Club, User User, DataKey Key, Guid EnvelopeId)?> SignInAsync(string? userName, string password, CancellationToken cancellationToken)
+    /// <returns>Club, user, the open data key, its envelope and when the password was chosen; null if name or password is wrong.</returns>
+    public async Task<(Club Club, User User, DataKey Key, Guid EnvelopeId, DateTimeOffset ChosenAt)?> SignInAsync(
+        string? userName, string password, CancellationToken cancellationToken)
     {
         if (await FindClubAsync(cancellationToken).ConfigureAwait(false) is not var (club, hasOneUser))
         {
@@ -185,7 +186,7 @@ internal sealed class Accounts(
         }
 
         var key = await envelopes.OpenAsync(envelope.Data, new(user.ClubId, user.Id), password, cancellationToken).ConfigureAwait(false);
-        return key is null ? null : (club, user, key, envelope.Id);
+        return key is null ? null : (club, user, key, envelope.Id, DateTimeOffset.FromUnixTimeMilliseconds(envelope.CreatedAt));
     }
 
     /// <summary>Whether the club has a recovery key somebody has confirmed.</summary>
@@ -260,6 +261,50 @@ internal sealed class Accounts(
             });
             await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
             sessions.ForgetRecoveryKey(session.ClubId);
+            return true;
+        }
+        finally
+        {
+            ChangeLock.Release();
+        }
+    }
+
+    /// <summary>What the club wants for passwords and locked computers; null before the setup.</summary>
+    /// <param name="cancellationToken">Cancels the request.</param>
+    public Task<Club?> ReadRulesAsync(CancellationToken cancellationToken)
+    {
+        // Null while nobody is signed in; then there is only the one club, see above.
+        var clubId = currentClub.ClubId;
+        return db.Clubs.AsNoTracking().FirstOrDefaultAsync(c => clubId == null || c.Id == clubId, cancellationToken);
+    }
+
+    /// <summary>Saves what the club wants for passwords and locked computers.</summary>
+    /// <param name="sessions">Knows whether that person may still do it after waiting.</param>
+    /// <param name="session">Who changes it.</param>
+    /// <param name="minimumLength">Fewest characters, already checked like the rest.</param>
+    /// <param name="characters">Kinds of characters a password needs.</param>
+    /// <param name="maximumAgeDays">Days after which people are asked for a new password; null for never.</param>
+    /// <param name="lockedMayConnect">Whether a locked computer shows the code for connecting devices.</param>
+    /// <param name="cancellationToken">Cancels the request.</param>
+    /// <returns>False if the person has lost the right for it since.</returns>
+    public async Task<bool> SaveRulesAsync(
+        Sessions sessions, Session session, int minimumLength, CharacterKinds characters, int? maximumAgeDays, bool lockedMayConnect,
+        CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(sessions);
+        ArgumentNullException.ThrowIfNull(session);
+        await ChangeLock.WaitAsync(cancellationToken).ConfigureAwait(false);
+        try
+        {
+            if (!sessions.StillHas(session, Right.ManageUsers))
+            {
+                return false;
+            }
+
+            var club = await db.Clubs.SingleAsync(c => c.Id == session.ClubId, cancellationToken).ConfigureAwait(false);
+            (club.MinimumPasswordLength, club.RequiredCharacters, club.PasswordMaximumAgeDays, club.LockedMayConnect) =
+                (minimumLength, characters, maximumAgeDays, lockedMayConnect);
+            await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
             return true;
         }
         finally

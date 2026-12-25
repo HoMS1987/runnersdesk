@@ -29,10 +29,22 @@ namespace RunnersDesk.Server.Migrations.Postgres
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
+                    b.Property<bool>("LockedMayConnect")
+                        .HasColumnType("boolean");
+
+                    b.Property<int>("MinimumPasswordLength")
+                        .HasColumnType("integer");
+
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasMaxLength(200)
                         .HasColumnType("character varying(200)");
+
+                    b.Property<int?>("PasswordMaximumAgeDays")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("RequiredCharacters")
+                        .HasColumnType("integer");
 
                     b.HasKey("Id");
 

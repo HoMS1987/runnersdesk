@@ -15,7 +15,7 @@ let keys: string[]
 let status: number
 
 async function open() {
-  const provided: Session = { session: computed(() => session.value), failed: ref(false), notice, reload, can: () => true }
+  const provided: Session = { session: computed(() => session.value), failed: ref(false), notice, newPassword: ref(null), reload, can: () => true }
   const page = mount(NewRecoveryKeyPage, { global: { provide: { [sessionKey as symbol]: provided } }, attachTo: document.body })
   await flushPromises()
   return page
@@ -42,7 +42,7 @@ beforeEach(() => {
   status = 204
   session.value = {
     state: 'SignedIn', club: 'SV Musterdorf', user: 'Alex', tasks: [], rights: ['ManageBackups'], needsRecoveryKey: false, asksForName: false,
-    minimumPasswordLength: 8, passwordIsExposed: false, canRestore: false,
+    minimumPasswordLength: 8, requiredCharacters: [], mayConnectDevices: true, passwordIsExposed: false, canRestore: false,
   }
   vi.stubGlobal('fetch', vi.fn((_: string, init: RequestInit) => {
     sent.push([init.method, ...(init.body ? [JSON.parse(init.body as string)] : [])])

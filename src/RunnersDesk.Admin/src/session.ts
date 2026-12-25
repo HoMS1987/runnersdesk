@@ -4,6 +4,14 @@ import { inject, onMounted, onUnmounted, provide, ref, type InjectionKey, type R
 /** A single right, as the server names it (Rights.cs). The interface asks for rights and never for the task of a person. */
 export type Right = 'ManageDevices' | 'SeeBackups' | 'ManageBackups' | 'ManageUsers'
 
+/** Kinds of characters a club can require in passwords, in the order the pages show them (CharacterKinds.cs). */
+export const characterKinds = ['Capital', 'Small', 'Digit', 'Special'] as const
+/** One of {@link characterKinds}. */
+export type CharacterKind = (typeof characterKinds)[number]
+
+/** Why the server asks for a new password after signing in: the rules of the club, or its age. */
+export type NewPasswordReason = 'Rules' | 'Age'
+
 /** Answer of GET /api/session. */
 export interface SessionView {
   /** NewClub = nothing is set up; Damaged = nobody can sign in, a backup has to be restored; SignedOut = unknown browser; Locked = times without names; SignedIn = everything allowed. */
@@ -22,6 +30,10 @@ export interface SessionView {
   asksForName: boolean
   /** Fewest characters of a new password. */
   minimumPasswordLength: number
+  /** Kinds of characters a new password needs. */
+  requiredCharacters: CharacterKind[]
+  /** This browser sees the code for connecting devices. */
+  mayConnectDevices: boolean
   /** Others in the network could read a password that is typed now. */
   passwordIsExposed: boolean
   /** A backup can be restored without signing in: there are no data yet, or they are damaged and this is the laptop itself. */
@@ -36,6 +48,8 @@ export interface Session {
   failed: Readonly<Ref<boolean>>
   /** A message that has to survive the change to another page, for example after a restored backup. */
   notice: Ref<string>
+  /** Why the person who has just signed in should choose a new password; null once that is done or put off. */
+  newPassword: Ref<NewPasswordReason | null>
   /** Asks the server again, for example after signing in. */
   reload: () => Promise<void>
   /** Whether the person may do something; false while nobody is signed in. */
@@ -55,6 +69,7 @@ export function provideSession(): Session {
   const session = ref<SessionView | null>(null)
   const failed = ref(false)
   const notice = ref('')
+  const newPassword = ref<NewPasswordReason | null>(null)
   let timer: ReturnType<typeof setTimeout> | undefined
   /** Counts requests so a slow, older answer cannot overwrite a newer one. */
   let generation = 0
@@ -92,7 +107,7 @@ export function provideSession(): Session {
     window.removeEventListener('focus', onFocus)
   })
 
-  const provided: Session = { session, failed, notice, reload, can: (right) => session.value?.rights.includes(right) ?? false }
+  const provided: Session = { session, failed, notice, newPassword, reload, can: (right) => session.value?.rights.includes(right) ?? false }
   provide(sessionKey, provided)
   return provided
 }
