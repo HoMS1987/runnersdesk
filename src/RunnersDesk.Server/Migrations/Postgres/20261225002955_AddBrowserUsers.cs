@@ -16,7 +16,9 @@ namespace RunnersDesk.Server.Migrations.Postgres
                 name: "UserIds",
                 table: "KnownBrowsers",
                 type: "uuid[]",
-                nullable: false);
+                nullable: false,
+                // Not generated: without it the update fails if somebody has signed in before.
+                defaultValueSql: "'{}'");
         }
 
         /// <inheritdoc />
