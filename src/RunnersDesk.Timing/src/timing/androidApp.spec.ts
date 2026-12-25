@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ANDROID_APP_URL, ASK_AGAIN_MS, createAndroidAppCheck } from './androidApp'
 
 beforeEach(() => vi.useFakeTimers())
@@ -15,31 +15,33 @@ function check(...answers: (number | Error)[]) {
   return { told, fetchFn, ...createAndroidAppCheck((has) => told.push(has), fetchFn) }
 }
 
-it.each([
-  [200, true],
-  [404, false],
-])('takes %i as the answer and asks no more', async (status, has) => {
-  const c = check(status)
-  c.ask()
-  await vi.advanceTimersByTimeAsync(3 * ASK_AGAIN_MS)
-  expect(c.told).toEqual([has])
-  expect(c.fetchFn.mock.calls).toEqual([[ANDROID_APP_URL, { method: 'HEAD' }]])
-})
+describe('createAndroidAppCheck', () => {
+  it.each([
+    [200, true],
+    [404, false],
+  ])('takes %i as the answer and asks no more', async (status, has) => {
+    const c = check(status)
+    c.ask()
+    await vi.advanceTimersByTimeAsync(3 * ASK_AGAIN_MS)
+    expect(c.told).toEqual([has])
+    expect(c.fetchFn.mock.calls).toEqual([[ANDROID_APP_URL, { method: 'HEAD' }]])
+  })
 
-// Otherwise a dropout of the Wi-Fi right after scanning would hide the app for the whole visit.
-it('takes neither a lost connection nor a server in trouble as "no app", but asks again', async () => {
-  const c = check(new TypeError('Failed to fetch'), 503, 200)
-  c.ask()
-  await vi.advanceTimersByTimeAsync(ASK_AGAIN_MS)
-  expect(c.told).toEqual([])
-  await vi.advanceTimersByTimeAsync(ASK_AGAIN_MS)
-  expect(c.told).toEqual([true])
-})
+  // Otherwise a dropout of the Wi-Fi right after scanning would hide the app for the whole visit.
+  it('takes neither a lost connection nor a server in trouble as "no app", but asks again', async () => {
+    const c = check(new TypeError('Failed to fetch'), 503, 200)
+    c.ask()
+    await vi.advanceTimersByTimeAsync(ASK_AGAIN_MS)
+    expect(c.told).toEqual([])
+    await vi.advanceTimersByTimeAsync(ASK_AGAIN_MS)
+    expect(c.told).toEqual([true])
+  })
 
-it('asks no more after the page is gone', async () => {
-  const c = check(new TypeError('Failed to fetch'), 200)
-  c.ask()
-  c.stop()
-  await vi.advanceTimersByTimeAsync(3 * ASK_AGAIN_MS)
-  expect(c.fetchFn).toHaveBeenCalledTimes(1)
+  it('asks no more after the page is gone', async () => {
+    const c = check(new TypeError('Failed to fetch'), 200)
+    c.ask()
+    c.stop()
+    await vi.advanceTimersByTimeAsync(3 * ASK_AGAIN_MS)
+    expect(c.fetchFn).toHaveBeenCalledTimes(1)
+  })
 })

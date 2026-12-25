@@ -390,6 +390,16 @@ describe('App', () => {
     expect(choice(a)!.text()).toContain('Scanne danach den QR-Code noch einmal')
   })
 
+  it('says on a new page that the app is missing before the server has answered', async () => {
+    browser(android)
+    stubServer({ offline: true })
+    history.replaceState(null, '', '/t/#app-missing')
+    const a = await open()
+
+    await vi.waitFor(() => expect(choice(a)!.get('[role="status"]').text()).toContain('nicht installiert'))
+    expect(choice(a)!.findAll('button, a').map((b) => b.text())).toEqual(['Im Browser starten'])
+  })
+
   it('no longer says that the app is missing once it was downloaded', async () => {
     browser(android)
     stubServer({ access: false, androidApp: true })
@@ -430,6 +440,8 @@ describe('App', () => {
     const a = await open()
     await vi.waitFor(() => expect(a.find('form.join [role="alert"]').exists()).toBe(true))
     expect(choice(a)).toBeNull()
+    // Nor does the button for the app come back with it after a reload.
+    expect(sessionStorage).toHaveLength(0)
   })
 
   it.each([
