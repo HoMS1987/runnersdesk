@@ -180,8 +180,10 @@ flowchart TB
   - Installer: Daten im Benutzerprofil, Firewall-Regel, Startmenü-Eintrag.
   - Portabel: Daten im Unterordner `data` neben dem Programm, Firewall-Freigabe beim ersten
     Start mit Erklärung.
-  - Start über ein Tray-Symbol: „Läuft – Browser öffnen – QR-Code für Handys – Sicherung –
-    Beenden“ **[V]**.
+  - **Start [E]**, 25.12.2026 (A-120): Nach dem Start öffnet sich die Oberfläche im Browser. Eine Verknüpfung auf dem Desktop und im Startmenü startet das Programm; läuft es schon, öffnet sie nur die Oberfläche. Geprüft wird das, bevor das Programm die Datenbank anfasst, damit ein zweiter Start nichts daran ändert **[V]**.
+  - **Symbol im Infobereich (Tray) [E]**, 25.12.2026 (A-121): Es öffnet die Oberfläche und beendet RunnersDesk. Dazu „Gerät verbinden“ und „Jetzt sichern“. Sind Geräte verbunden, fragt „Beenden“ nach **[V]**. Auf Windows ein kleines eigenes Projekt, das den Server im selben Prozess startet; der Server selbst bleibt für Linux und Docker ohne Symbol **[V]**, noch nicht ausprobiert.
+  - **Update [E]**, 25.12.2026 (A-122): Der Installer aktualisiert von selbst, ohne dass jemand Daten kopiert. Gesucht wird nur mit Internet, eingerichtet beim nächsten Start und nie, während das Programm läuft **[V]**. Die Datenbank wird vorher gesichert, das gibt es schon ([ADR 0035](../adrs/0035-ein-modell-zwei-migrationssaetze.md)).
+  - **Zu beachten bei Velopack:** Es installiert je Benutzer nach `%LocalAppData%\<Paketname>` und entfernt diesen Ordner beim Deinstallieren ([Doku](https://docs.velopack.io/integrating/preserved-files)). Der Datenordner heißt heute `%LocalAppData%\RunnersDesk`. Beide müssen verschieden sein, sonst löscht eine Deinstallation die Daten des Vereins. Eine Firewall-Regel braucht Administratorrechte, die diese Installation nicht hat **[O]**.
 - **Plattform-Reihenfolge:** Windows zuerst und signiert (SignPath) **[E]**. macOS wird gebaut und
   getestet, aber unsigniert ausgeliefert, mit Anleitung zum Öffnen **[E]**. Linux über Tarball
   und Docker **[V]**.
@@ -344,8 +346,8 @@ Grundlage: [tech-analyse.md](../tech-analyse.md), Abschnitt 3. Vom Eigentümer b
 - **Live-Anzeige** von Zwischenständen und Ergebnissen auf einem Bildschirm oder Handy, z. B. für
   Moderation und Siegerehrung, über dieselbe SignalR-Verbindung; ohne Personendaten nur mit
   Startnummern **[E]**.
-- **Android-Paket als Zusatz** **[E]**: APK mit Capacitor aus demselben Web-Code, nach dem ersten
-  Feldtest. Der Server liefert es selbst aus; der QR-Code führt auf eine Beitrittsseite mit „Im
+- **Android-Paket als Zusatz** **[E]**: APK mit Capacitor aus demselben Web-Code. Die App gibt es seit
+  21.12.2026, sie gehört zu Stufe 1 **[E]**, 25.12.2026 (A-53). Noch offen ist die Auslieferung: Der Server liefert es selbst aus; der QR-Code führt auf eine Beitrittsseite mit „Im
   Browser starten“ und „App installieren“. iOS bleibt bei der Web-App. Einstellbare Server-Adresse
   und Abgleich der Protokollversion sind ab Stufe 1 vorgesehen
   ([ADR 0018](../adrs/0018-android-paket-als-zusatz.md)).

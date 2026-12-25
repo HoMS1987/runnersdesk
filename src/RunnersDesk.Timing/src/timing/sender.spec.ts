@@ -91,6 +91,52 @@ describe('sender', () => {
     expect(await store.counts()).toEqual({ saved: 0, confirmed: 3, rejected: 0 })
   })
 
+  /** Server that says who it is and stores everything. */
+  function namedServer(id: string) {
+    const received: string[][] = []
+    const fetchStub = vi.fn(async (_url: unknown, init?: RequestInit) => {
+      const { events } = JSON.parse(init!.body as string) as UploadRequest
+      expect(events.every((e) => !('server' in e) && !('status' in e))).toBe(true)
+      received.push(events.map((e) => e.id))
+      return json({ stored: events.map((e) => e.id), rejected: [], server: { id, restore: 'r1' } })
+    })
+    return { received, start: () => start(fetchStub as unknown as typeof fetch).trigger() }
+  }
+
+  // The phone has scanned the code of another club. An empty upload finds that out; the waiting time stays.
+  it('asks which server it is before it sends what is for a certain one', async () => {
+    const waiting = await store.record(tap())
+    await store.noteServer({ id: 'laptop', restore: 'r1' })
+
+    await store.leaveServer()
+    const other = namedServer('other')
+    other.start()
+    await settle()
+    expect(other.received).toEqual([[]])
+    expect((await store.held()).taps.map((e) => e.id)).toEqual([waiting.id])
+    sender!.stop()
+
+    // Back at the first one: nobody has to do anything, and it does not take another round.
+    await store.leaveServer()
+    const laptop = namedServer('laptop')
+    laptop.start()
+    await settle()
+    expect(laptop.received).toEqual([[], [waiting.id]])
+    expect(await store.counts()).toEqual({ saved: 0, confirmed: 1, rejected: 0 })
+  })
+
+  // A server that does not say who it is must not leave the times on the phone without a question.
+  it('holds times for a certain server when the answer does not say which one it is', async () => {
+    const waiting = await store.record(tap())
+    await store.noteServer({ id: 'laptop', restore: 'r1' })
+    await store.leaveServer()
+    const server = okServer()
+    start(server.fetchStub as unknown as typeof fetch).trigger()
+    await settle()
+    expect((await store.held()).ask?.taps.map((e) => e.id)).toEqual([waiting.id])
+    expect(server.requests.map((r) => r.events)).toEqual([[]])
+  })
+
   // Basic path: everything open goes out in one request, without the local status field.
   it('sends all pending events in one request and confirms them', async () => {
     const server = okServer()

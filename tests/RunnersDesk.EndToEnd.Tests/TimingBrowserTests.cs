@@ -641,6 +641,45 @@ public sealed partial class TimingBrowserTests(BrowserFixture browser) : IClassF
         await Expect(heading).Not.ToBeInViewportAsync();
     }
 
+    // On a phone the state takes rows of its own. Lock, menu and help stay where they are on a laptop, and the menu opens below them.
+    [Theory]
+    [InlineData(1000)]
+    [InlineData(375)]
+    [InlineData(320)]
+    public async Task Admin_HeaderButtons_AreAtTheTopRight(int width)
+    {
+        (RunningServer server, string _) = await StartServerAsync();
+        IPage page = await OpenLaptopAsync(server, options: new() { ViewportSize = new() { Width = width, Height = 640 } });
+        await Expect(page.Locator("header .state")).ToHaveCountAsync(3);
+        ILocator menu = page.GetByRole(AriaRole.Button, new() { Name = "Menü" });
+        await CheckAsync("Hilfe", "Menü", "Sperren");
+
+        await menu.ClickAsync();
+        LocatorBoundingBoxResult button = (await menu.BoundingBoxAsync())!;
+        (await page.Locator("#menu").BoundingBoxAsync())!.Y.Should().BeGreaterThanOrEqualTo(button.Y + button.Height);
+        await page.Keyboard.PressAsync("Escape");
+
+        // Without the button for locking there is more room, which the state must not take.
+        await page.GetByRole(AriaRole.Button, new() { Name = "Sperren", Exact = true }).ClickAsync();
+        await Expect(page.GetByRole(AriaRole.Button, new() { Name = "Entsperren" })).ToBeVisibleAsync();
+        await CheckAsync("Hilfe", "Menü");
+
+        async Task CheckAsync(params string[] names)
+        {
+            LocatorBoundingBoxResult logo = (await page.Locator("header .logo").BoundingBoxAsync())!;
+            LocatorBoundingBoxResult club = (await page.Locator("header strong").BoundingBoxAsync())!;
+            club.Height.Should().BeLessThan(60, "the club has room for its name in at most two lines");
+            double right = width;
+            foreach (string name in names)
+            {
+                LocatorBoundingBoxResult box = (await page.Locator("header").GetByRole(AriaRole.Button, new() { Name = name }).BoundingBoxAsync())!;
+                (right - box.X - box.Width).Should().BeInRange(0, 16, $"{name} follows the edge or the button beside it");
+                (box.Y + (box.Height / 2)).Should().BeApproximately(logo.Y + (logo.Height / 2), 2, $"{name} is in the row of the logo");
+                right = box.X;
+            }
+        }
+    }
+
     // The page scrolls to the message at its top. It must not end up behind the warning that stays there.
     [Theory]
     [InlineData(1000)]

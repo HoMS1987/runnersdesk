@@ -140,15 +140,18 @@ export function createSender(options: SenderOptions): Sender {
 
   /**
    * Sends one batch. Resolves with `sent: false` if nothing was pending, and with `progress: true`
-   * if at least one event was confirmed or rejected; throws on any failure, leaving the store untouched.
+   * if at least one event was confirmed or rejected, or if it is known now which server this is; throws on any failure, leaving the store untouched.
    */
   async function sendBatch(): Promise<{ sent: boolean; progress: boolean }> {
     const batch = await store.pending(BATCH_SIZE)
     // stop() may have run while pending() was awaited; no controller exists yet to abort, so check here.
-    if (batch.length === 0 || stopped) return { sent: false, progress: false }
+    // After joining it can be another server than before, and what is for a certain one waits until its answer says which it is.
+    // So with nothing else to send, an empty upload asks.
+    const asks = batch.length === 0 && (await store.counts()).saved > 0
+    if ((batch.length === 0 && !asks) || stopped) return { sent: false, progress: false }
 
-    // The local upload status is not part of the wire contract.
-    const events = batch.map(({ status: _status, ...dto }) => dto)
+    // The local upload status and the server are not part of the wire contract.
+    const events = batch.map(({ status: _status, server: _server, ...dto }) => dto)
 
     // One controller covers both the timeout and stop(); aborting it turns a hang into a failure.
     const controller = new AbortController()
@@ -186,7 +189,8 @@ export function createSender(options: SenderOptions): Sender {
     const taken = refused.filter((r) => Number.isInteger(r.nextSeq))
     const rejected = refused.filter((r) => !taken.includes(r))
     // First, so that the events of this answer, which the restored database has, are confirmed and not sent again.
-    const server = readServerState(result.server)
+    // One that does not say who it is counts as another one. Otherwise what is for a certain server would wait without a question.
+    const server = readServerState(result.server) ?? (asks ? { id: '', restore: '' } : null)
     const sentAgain = server ? await store.noteServer(server) : 0
     await store.markConfirmed(stored)
     await store.markRejected(rejected.map((r) => r.id))
@@ -203,7 +207,7 @@ export function createSender(options: SenderOptions): Sender {
     } catch {
       // Intentionally ignored: a failing listener must not turn a stored batch into a failed one.
     }
-    return { sent: true, progress: stored.length + rejected.length > 0 }
+    return { sent: true, progress: stored.length + rejected.length > 0 || asks }
   }
 
   /**

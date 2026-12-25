@@ -104,6 +104,8 @@ public sealed class MigrationTests(PostgresServer postgres)
         KnownBrowser browser = await db.KnownBrowsers.IgnoreQueryFilters().SingleAsync(Token);
         browser.SignedInAt.Should().Be(7);
         browser.UserIds.Should().BeEquivalentTo([alex, kim]);
+        // What a locked computer could do before the setting existed.
+        (await db.Clubs.ToListAsync(Token)).Should().HaveCount(2).And.OnlyContain(c => c.LockedMayConnect && c.MinimumPasswordLength == 0);
         // As the database compares them when one of the two is removed.
         (await db.KnownBrowsers.IgnoreQueryFilters().AnyAsync(b => b.UserIds.Contains(kim), Token)).Should().BeTrue();
     }

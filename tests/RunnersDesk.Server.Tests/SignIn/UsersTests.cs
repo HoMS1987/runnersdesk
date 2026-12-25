@@ -457,7 +457,7 @@ public abstract class UsersTests : IAsyncLifetime
         using IServiceScope scope = _server.Services.CreateScope();
         ClubUsers users = scope.ServiceProvider.GetRequiredService<ClubUsers>();
         Accounts accounts = scope.ServiceProvider.GetRequiredService<Accounts>();
-        (Club club, User user, DataKey key, Guid envelopeId) = (await accounts.SignInAsync("Kim", KimsPassword, Token))!.Value;
+        (Club club, User user, DataKey key, Guid envelopeId, DateTimeOffset _) = (await accounts.SignInAsync("Kim", KimsPassword, Token))!.Value;
         DefaultHttpContext http = new();
         await SignInEndpoints.StartAsync(http, accounts, scope.ServiceProvider.GetRequiredService<Sessions>(), club, user, key, envelopeId);
         Session session = FindSession(http)!;
@@ -482,7 +482,7 @@ public abstract class UsersTests : IAsyncLifetime
         using IServiceScope scope = _server.Services.CreateScope();
         Accounts accounts = scope.ServiceProvider.GetRequiredService<Accounts>();
         Sessions sessions = scope.ServiceProvider.GetRequiredService<Sessions>();
-        (Club club, User user, DataKey key, Guid envelopeId) = (await accounts.SignInAsync("Kim", KimsPassword, Token))!.Value;
+        (Club club, User user, DataKey key, Guid envelopeId, DateTimeOffset _) = (await accounts.SignInAsync("Kim", KimsPassword, Token))!.Value;
 
         switch (what)
         {

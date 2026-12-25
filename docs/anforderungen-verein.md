@@ -34,7 +34,7 @@ Vereine beteiligt sind, sollen sich damit auswerten lassen.
 
 Dieses Dokument beschreibt, was die Software können soll. Es ist ein Entwurf: Ziel ist, gemeinsam
 herauszufinden, was im Vereinsalltag wirklich gebraucht wird, was fehlt und was überflüssig ist.
-Bisher gibt es einen ersten Prototyp für die Zeitnahme mit Handys, dazu die Sicherung der Daten und die Anmeldung. Die übrigen
+Bisher gibt es einen ersten Prototyp für die Zeitnahme mit Handys, auch als App für Android, dazu die Sicherung der Daten und die Anmeldung. Die übrigen
 Funktionen werden erst programmiert, wenn die Anforderungen abgestimmt sind.
 
 ## Wie dieses Dokument zu lesen ist
@@ -132,7 +132,7 @@ Am Ende stehen Fragen an den Verein. Die Antworten fließen direkt in die nächs
 | A-50 | Zwischenstände und Ergebnisse können live auf einem Bildschirm oder auf Handys angezeigt werden, z. B. für Moderation und Siegerehrung. | 1 |
 | A-51 | Zeiten, die mit der Stoppuhr genommen und auf Papier notiert wurden, können von Hand eingetragen werden, für einzelne Läufer oder für den ganzen Lauf. Das geht auch ganz ohne Handys. | 1 |
 | A-52 | Werden Zeiten gleichzeitig mit der Stoppuhr und mit Handys genommen, bleiben beide getrennt erhalten. Der Verein legt fest, welche gelten, und kann die Abweichungen je Startnummer vergleichen. | 1 |
-| A-53 | Für Android-Handys gibt es zusätzlich eine App, die sich direkt vom Laptop oder Server installieren lässt. Sie ist freiwillig, die Zeitnahme im Browser bleibt möglich. | Später |
+| A-53 | Für Android-Handys gibt es zusätzlich eine App, die sich direkt vom Laptop oder Server installieren lässt. Sie ist freiwillig, die Zeitnahme im Browser bleibt möglich. | 1 |
 | A-54 | Zeiten aus anderen Zeitmessprogrammen oder Chip-Systemen können als Text- oder CSV-Datei übernommen werden. Danach zeigt die Software, was übernommen wurde, was nicht und warum. | 1 |
 | A-55 | Wird dieselbe Startnummer innerhalb weniger Sekunden doppelt erfasst, zählt sie nur einmal. Bei zweimal Tippen am selben Gerät gilt die erste Zeit, bei zwei Geräten die längere, wie es die Leichtathletikregeln vorsehen. Liegen die Zeiten mehr als eine Sekunde auseinander, kommt der Fall auf die Prüfliste. | 1 |
 | A-56 | Das Handy warnt sofort, wenn eine Startnummer nicht vergeben ist, z. B. bei einem Zahlendreher. | 1 |
@@ -220,6 +220,9 @@ Die Vorschläge beruhen auf einer eigenen Recherche und sind nicht rechtlich gep
 | A-93 | Arbeitet der Verein mit einem Server, kann ein Laptop eine Veranstaltung „ausleihen“: Er nimmt sie mit ans Ziel, arbeitet dort ohne Internet und spielt die Ergebnisse danach zurück. Gleichzeitig stattfindende Veranstaltungen können von verschiedenen Laptops ausgeliehen werden. | 1 |
 | A-94 | Eine Datensicherung lässt sich mit einem Klick erstellen, z. B. auf einen USB-Stick, und wiederherstellen. | 1 |
 | A-118 | Zusätzlich sichert die Software die Daten automatisch und erinnert daran, eine Kopie auf einen USB-Stick zu legen. | 1 |
+| A-120 | Beim Start öffnet sich die Oberfläche von selbst im Browser. Läuft die Software schon, öffnet ein weiterer Klick auf das Symbol nur die Oberfläche. | 1 |
+| A-121 | Ein kleines Symbol neben der Uhr zeigt, dass die Software läuft. Darüber lässt sie sich öffnen und beenden. | 1 |
+| A-122 | Eine neue Version richtet sich von selbst ein, nie während einer Veranstaltung. Alle Daten bleiben dabei erhalten, niemand muss etwas kopieren. | 1 |
 | A-119 | Die Software ist gut lesbar und lässt sich vollständig mit der Tastatur bedienen, auch für Menschen mit Einschränkungen beim Sehen oder in der Beweglichkeit. | 1 |
 | A-95 | Die Oberfläche ist auf Deutsch und Englisch verfügbar. Weitere Sprachen, z. B. Polnisch, können später ergänzt werden. | 1 |
 | A-96 | Es gibt eine Hilfe zu den wichtigsten Funktionen und eine Kurzanleitung für den Lauftag. | 1 |
@@ -228,7 +231,7 @@ Die Vorschläge beruhen auf einer eigenen Recherche und sind nicht rechtlich gep
 ## 10. Bewusst nicht vorgesehen (Stufe 1)
 
 - Eigene Zeitmessung mit Chips bzw. Transpondern (Ergebnisdateien solcher Systeme lassen sich übernehmen, siehe A-54)
-- Apps für die Zeitnahme (Android-App später, siehe A-53; auf dem iPhone bleibt es beim Browser)
+- Eine App für das iPhone, dort bleibt es beim Browser (die App für Android ist A-53)
 - Online-Anmeldung mit Bezahlung (später)
 - Wertungsarten mit Gewicht, Mehrkampf oder Handicap (später)
 

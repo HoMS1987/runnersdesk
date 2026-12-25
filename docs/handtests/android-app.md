@@ -1,0 +1,17 @@
+# Handtests: Android-App
+
+Wie ein Ergebnis eingetragen wird, steht in der [Übersicht](README.md). **R** heißt: vor jedem Release neu prüfen.
+
+| Nr. | Was tun | Was passieren muss | Zuletzt geprüft |
+|---|---|---|---|
+| APP-01 **R** | Neue Version über die vorige installieren, ohne sie zu entfernen. Vorher zwei Zeiten ohne Verbindung tippen | Installation geht ohne Fehlermeldung, die zwei Zeiten sind noch da und kommen an | offen |
+| APP-02 **R** | QR-Code scannen, „In der App öffnen“, Zeit tippen, mit Edge und mit Chrome | App öffnet sich verbunden, Zeit steht am Laptop | bestanden 24.12.2026, Honor Magic5 Pro, #61 |
+| APP-03 **R** | WLAN aus, App schließen, neu öffnen, tippen, WLAN an | App startet ohne Verbindung, alle Zeiten kommen an | bestanden 21.12.2026, Android, Prototyp; seitdem viel geändert |
+| APP-04 | WLAN ohne Internet, mobile Daten an, mindestens 5 Minuten nach dem Verbinden tippen | Zeiten kommen weiter an | bestanden 23.12.2026, Honor Magic5 Pro |
+| APP-05 | Wie APP-04 mit einem Handy eines anderen Herstellers | wie APP-04 | offen |
+| APP-06 | Datenbank der App löschen, App neu starten (Anleitung im [Design der Sicherungsdatei](../specs/2026-12-21-sicherungsdatei-app-design.md)) | Alle Zeiten sind wieder da und kommen genau einmal an | bestanden 23.12.2026, Honor Magic5 Pro, #15; mit der Frage aus Z-12 noch einmal prüfen |
+| APP-07 | Bildschirm zehn Minuten nicht berühren | Er bleibt an | bestanden 21.12.2026, Android, Prototyp |
+| APP-08 | Android 17: App zum ersten Mal verbinden | Android fragt nach dem lokalen Netz, danach geht die Verbindung. Nach „Ablehnen“ erklärt die App, was fehlt | offen, braucht ein Handy mit Android 17 |
+| APP-09 | App auf ein neues Handy übertragen lassen (Umzug von Android) | Das neue Handy übernimmt weder Kennung noch Zeiten des alten | offen |
+| APP-10 | „Über RunnersDesk“ öffnen, den Link zum Quelltext antippen | Der Browser öffnet sich | offen |
+| APP-11 | Die Schritte Z-12 bis Z-14 aus der [Zeitnahme](zeitnahme.md) mit der App | wie dort | offen |

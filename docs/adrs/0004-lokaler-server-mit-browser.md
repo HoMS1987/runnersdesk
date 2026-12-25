@@ -17,6 +17,8 @@ Keine Desktop-Hülle. Die Anwendung startet einen lokalen Webserver und öffnet 
 Standardbrowser. Ein Tray-Symbol bietet: Browser öffnen, QR-Code für Handys, Sicherung, Beenden.
 Dieselbe Oberfläche dient lokal und im Server-Betrieb.
 
+Ein zweiter Start auf demselben Rechner startet keinen zweiten Server, sondern öffnet nur die Oberfläche (ergänzt am 25.12.2026).
+
 ## Konsequenzen
 
 - Eine Oberfläche für alle Betriebsarten, keine zweite Toolchain.

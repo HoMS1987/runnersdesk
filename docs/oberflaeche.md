@@ -48,6 +48,7 @@ Stand: 24.12.2026. Anforderungen an Aufbau und Verhalten der Verwaltungsoberflä
   - Ist das Logo auf dunklem Grund schlecht zu erkennen, bekommt es eine helle Fläche.
   - „RunnersDesk“ bleibt im Fenstertitel und im Dialog „Über RunnersDesk“.
   - Auf Listen und der Live-Anzeige steht das Vereinslogo groß und das Icon von RunnersDesk klein am Rand.
+- In schmalen Fenstern stehen Logo, Vereinsname und die Knöpfe zum Sperren, für Menü und Hilfe in der ersten Zeile, die Knöpfe rechts wie am Laptop **[E]**, 25.12.2026. Der Zustand (Geräte, Sicherung, Uhrzeit) steht darunter.
 - Als Knöpfe stehen oben rechts nur Schloss, Menü ☰ und „?“ **[E]**, 24.12.2026. Das Schloss sperrt sofort. Im Menü stehen die angemeldete Person mit ihren Aufgaben, Einstellungen (Zahnrad), „Über RunnersDesk“ und Abmelden ([Entwurf zur Anmeldung](specs/2026-12-24-anmeldung-design.md)).
 - Gesperrt zeigt die Seite oben eine Leiste „Gesperrt. Zeiten laufen weiter, Namen sind ausgeblendet.“ mit dem Knopf „Entsperren“. Übersicht und Zeitnahme bleiben, Einstellungen und alles zum Ändern verschwinden **[E]**, 24.12.2026.
 - Zwischen hell und dunkel wechselt ein Eintrag mit Sonne oder Mond im Menü **[E]**, 24.12.2026. Er zeigt, wohin er wechselt. Ohne eigene Wahl gilt die Einstellung des Geräts ([ADR 0021](adrs/0021-helles-und-dunkles-design.md)).
@@ -119,7 +120,7 @@ Vorschläge **[V]**:
 - Ein Bereich kann Unterpunkte haben **[E]**, 24.12.2026. Sie klappen unter dem gewählten Bereich auf, immer nur in einem Bereich zugleich, damit die Spalte kurz bleibt. Ein Bereich mit nur einer Seite hat keine Unterpunkte.
 - „Für mich“ bietet je Wert „Wie Verein (…)“ und die eigenen Möglichkeiten an. Unter „Anzeige für alle“ steht bei jedem
   Ausgangswert, wie viele Personen eine eigene Wahl haben **[V]**.
-- „Benutzer“: Hier erhöht die Vereinsverwaltung die Mindestlänge für Passwörter und kann Vorgaben zu Groß- und Kleinbuchstaben, Zahlen und Sonderzeichen sowie einen regelmäßigen Wechsel einschalten. Daneben steht, warum beides nicht empfohlen ist **[E]** (A-112).
+- „Benutzer“ hat die Unterpunkte „Benutzer“ und „Passwörter und Sperren“. Auf der zweiten Seite steht der Schalter, ob ein gesperrter Computer neue Geräte verbindet. Hier erhöht die Vereinsverwaltung die Mindestlänge für Passwörter und kann Vorgaben zu Groß- und Kleinbuchstaben, Zahlen und Sonderzeichen sowie einen regelmäßigen Wechsel einschalten. Daneben steht, warum beides nicht empfohlen ist **[E]** (A-112).
 - „Verein“: Name und Logo, Hauptfarbe und optional eine Zweitfarbe, je mit Farbwähler und genauem Farbwert, dazu „Aus Logo
   übernehmen“. Daneben eine Vorschau der Ergebnisliste **[E]**. Die Schrift auf der Vereinsfarbe wählt die Software
   selbst (Weiß oder Dunkel), eine freie Textfarbe gibt es nicht **[E]**.

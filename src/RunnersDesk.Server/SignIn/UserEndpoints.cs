@@ -109,7 +109,7 @@ internal static class UserEndpoints
         }).AllowSignedIn(Right.ManageUsers);
 
         app.MapPut("/api/password", async (
-            PasswordRequest request, HttpContext http, Visitor visitor, ClubUsers users, ServerMode mode, IHubContext<TimingHub> hub,
+            PasswordRequest request, HttpContext http, Visitor visitor, Accounts accounts, ClubUsers users, ServerMode mode, IHubContext<TimingHub> hub,
             ILogger<Sessions> logger, CancellationToken ct) =>
         {
             Session session = visitor.Session!;
@@ -118,7 +118,8 @@ internal static class UserEndpoints
                 return Results.BadRequest();
             }
 
-            if (PasswordRules.Check(request.Password, mode.MinimumPasswordLength, session.UserName, session.ClubName) is { } problem)
+            PasswordRequirements requirements = PasswordRequirements.For(mode, await accounts.ReadRulesAsync(ct).ConfigureAwait(false));
+            if (PasswordRules.Check(request.Password, requirements, session.UserName, session.ClubName) is { } problem)
             {
                 return Results.UnprocessableEntity(new { Reason = problem });
             }
@@ -132,6 +133,12 @@ internal static class UserEndpoints
 
             using (key)
             {
+                // Otherwise the request for a new one would end without a new one. Only said to somebody who knows the old one.
+                if (request.Password.Normalize() == request.Current!.Normalize())
+                {
+                    return Results.UnprocessableEntity(new { Reason = PasswordProblem.Unchanged });
+                }
+
                 // The password may have been replaced in the meantime, and then this one no longer counts.
                 if (await users.SetPasswordAsync(
                     user, key, request.Password, () => users.HasEnvelopeAsync(envelopeId, ct), usesRecoveryKey: false,
@@ -263,7 +270,7 @@ internal static class UserEndpoints
         bool handedOver = false;
         try
         {
-            if (PasswordRules.Check(password, mode.MinimumPasswordLength, user.Name, club.Name) is { } problem)
+            if (PasswordRules.Check(password, PasswordRequirements.For(mode, club), user.Name, club.Name) is { } problem)
             {
                 return Results.UnprocessableEntity(new { Reason = problem });
             }

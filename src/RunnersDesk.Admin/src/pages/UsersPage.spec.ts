@@ -30,7 +30,7 @@ const session = ref<SessionView | null>(null)
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status })
 
 async function open() {
-  const provided: Session = { session: computed(() => session.value), failed: ref(false), notice: ref(''), reload, can: () => true }
+  const provided: Session = { session: computed(() => session.value), failed: ref(false), notice: ref(''), newPassword: ref(null), reload, can: () => true }
   const frame = defineComponent(() => {
     provideTiming(() => ({ on: () => {}, onreconnecting: () => {}, onreconnected: () => {}, onclose: () => {}, start: () => Promise.resolve(), stop: () => Promise.resolve() }))
     return () => h(UsersPage)
