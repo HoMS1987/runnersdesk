@@ -1000,7 +1000,9 @@ header p {
 }
 
 /* Room between two buttons, also when they wrap. */
-.held button {
+.held button,
+.open-app,
+.hint .install-app {
   margin: 0 0.5rem 0.5rem 0;
 }
 
