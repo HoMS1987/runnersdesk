@@ -287,7 +287,7 @@ describe('eventStore when the storage misbehaves', () => {
   it('keeps a time that gets into the backup while that is being read', async () => {
     let written = () => {}
     const backup: EventBackup = {
-      append: vi.fn(async () => {}).mockReturnValueOnce(new Promise<void>((resolve) => (written = resolve))),
+      append: vi.fn(async () => {}),
       readAll: vi.fn(async () => {
         written()
         await new Promise((resolve) => setTimeout(resolve, 20))
@@ -302,6 +302,8 @@ describe('eventStore when the storage misbehaves', () => {
     })
     const name = uniqueName()
     const store = await openEventStore(name, { backup })
+    const writing = new Promise<void>((resolve) => (written = resolve))
+    vi.mocked(backup.append).mockReturnValueOnce(writing)
     const event = await store.record(tap())
     connections[0].close()
     await new Promise((resolve) => (indexedDB.deleteDatabase(name).onsuccess = resolve))
