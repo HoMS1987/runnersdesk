@@ -1,4 +1,5 @@
 using AwesomeAssertions;
+using Microsoft.AspNetCore.Builder;
 
 namespace RunnersDesk.Server.Tests;
 
@@ -12,7 +13,7 @@ public sealed class ServerHostTests
     [Fact]
     public void CreateOptions_UsesTheProgramFolderAsContentRoot_NotTheWorkingDirectory()
     {
-        var options = ServerHost.CreateOptions([]);
+        WebApplicationOptions options = ServerHost.CreateOptions([]);
 
         options.ContentRootPath.Should().Be(AppContext.BaseDirectory);
     }

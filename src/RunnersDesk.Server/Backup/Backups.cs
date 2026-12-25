@@ -89,7 +89,7 @@ internal sealed class Backups(
         await _lock.WaitAsync(cancellationToken).ConfigureAwait(false);
         try
         {
-            using var inside = await gate.EnterAsync(cancellationToken).ConfigureAwait(false);
+            using IDisposable inside = await gate.EnterAsync(cancellationToken).ConfigureAwait(false);
             // SQLite and the compression block the thread for up to some seconds.
             return await Task.Run(() => Create(onlyIfChanged), CancellationToken.None).ConfigureAwait(false);
         }
@@ -104,7 +104,7 @@ internal sealed class Backups(
     /// <param name="cancellationToken">Cancels the waiting.</param>
     public async Task CopyToDriveAsync(string root, CancellationToken cancellationToken)
     {
-        var backup = await CreateAsync(onlyIfChanged: true, cancellationToken).ConfigureAwait(false);
+        BackupFile backup = await CreateAsync(onlyIfChanged: true, cancellationToken).ConfigureAwait(false);
         await Task.Run(() => CopyToDrive(backup, root), cancellationToken).ConfigureAwait(false);
         BackupLog.CopiedToDrive(logger, backup.Name);
     }
@@ -122,11 +122,11 @@ internal sealed class Backups(
         ArgumentNullException.ThrowIfNull(isStillAllowed);
         ArgumentNullException.ThrowIfNull(onReplaced);
         // A name of its own, because several files can arrive at the same time.
-        var staged = $"{databaseFile}{Staged}-{Guid.NewGuid():N}";
+        string staged = $"{databaseFile}{Staged}-{Guid.NewGuid():N}";
         try
         {
             // Without the lock: a file that arrives slowly must not stop the backups.
-            var result = await StageAsync(source, staged, cancellationToken).ConfigureAwait(false);
+            RestoreResult result = await StageAsync(source, staged, cancellationToken).ConfigureAwait(false);
             if (result == RestoreResult.Done)
             {
                 result = await ReplaceAsync(staged, isStillAllowed, onReplaced, cancellationToken).ConfigureAwait(false);
@@ -154,8 +154,8 @@ internal sealed class Backups(
     public void CleanUp()
     {
         // The clock of the computer, because that one is on the files.
-        var latest = DateTime.UtcNow - LeftoverAge;
-        foreach (var file in Directory.EnumerateFiles(Path.GetDirectoryName(databaseFile)!, Path.GetFileName(databaseFile) + Staged + "*")
+        DateTime latest = DateTime.UtcNow - LeftoverAge;
+        foreach (string file in Directory.EnumerateFiles(Path.GetDirectoryName(databaseFile)!, Path.GetFileName(databaseFile) + Staged + "*")
             .Where(f => File.GetLastWriteTimeUtc(f) < latest))
         {
             File.Delete(file);
@@ -163,7 +163,7 @@ internal sealed class Backups(
 
         if (Directory.Exists(_folder))
         {
-            foreach (var file in Directory.EnumerateFiles(_folder, "*" + Unfinished)
+            foreach (string file in Directory.EnumerateFiles(_folder, "*" + Unfinished)
                 .Where(f => File.GetLastWriteTimeUtc(f) < latest))
             {
                 File.Delete(file);
@@ -179,13 +179,13 @@ internal sealed class Backups(
         try
         {
             Directory.CreateDirectory(_folder);
-            var snapshot = Path.Combine(_folder, "snapshot" + Unfinished);
+            string snapshot = Path.Combine(_folder, "snapshot" + Unfinished);
             try
             {
                 File.Delete(snapshot);
                 SqliteFiles.Snapshot(databaseFile, snapshot);
-                var content = HashOf(snapshot);
-                if (List() is not [var newest, ..] || !onlyIfChanged || !content.SequenceEqual(ContentHash(newest)))
+                byte[] content = HashOf(snapshot);
+                if (List() is not [BackupFile newest, ..] || !onlyIfChanged || !content.SequenceEqual(ContentHash(newest)))
                 {
                     newest = Compress(snapshot, content);
                 }
@@ -210,20 +210,20 @@ internal sealed class Backups(
     // Under another name until it is complete and checked, so an interrupted run leaves nothing that looks like a backup.
     private BackupFile Compress(string snapshot, byte[] content)
     {
-        var createdAt = time.GetLocalNow();
+        DateTimeOffset createdAt = time.GetLocalNow();
         while (File.Exists(Path.Combine(_folder, BackupFile.NameFor(createdAt))))
         {
             createdAt = createdAt.AddSeconds(1);
         }
 
-        var file = Path.Combine(_folder, BackupFile.NameFor(createdAt));
-        var partial = file + Unfinished;
+        string file = Path.Combine(_folder, BackupFile.NameFor(createdAt));
+        string partial = file + Unfinished;
         try
         {
-            using (var target = File.Create(partial))
+            using (FileStream target = File.Create(partial))
             {
-                using (var source = File.OpenRead(snapshot))
-                using (var gzip = new GZipStream(target, CompressionLevel.Optimal, leaveOpen: true))
+                using (FileStream source = File.OpenRead(snapshot))
+                using (GZipStream gzip = new(target, CompressionLevel.Optimal, leaveOpen: true))
                 {
                     source.CopyTo(gzip);
                 }
@@ -245,7 +245,7 @@ internal sealed class Backups(
             File.Delete(partial);
         }
 
-        var backup = BackupFile.From(new FileInfo(file), time.LocalTimeZone)!;
+        BackupFile backup = BackupFile.From(new FileInfo(file), time.LocalTimeZone)!;
         BackupLog.Created(logger, file, backup.Size);
         return backup;
     }
@@ -253,8 +253,8 @@ internal sealed class Backups(
     // A failure here must not look like a failed backup.
     private void Prune()
     {
-        var settings = BackupSettings.Read(configuration, key => BackupLog.InvalidSetting(logger, key));
-        foreach (var expired in BackupRetention.Expired(List(), DateOnly.FromDateTime(time.GetLocalNow().DateTime), settings))
+        BackupSettings settings = BackupSettings.Read(configuration, key => BackupLog.InvalidSetting(logger, key));
+        foreach (BackupFile expired in BackupRetention.Expired(List(), DateOnly.FromDateTime(time.GetLocalNow().DateTime), settings))
         {
             try
             {
@@ -270,13 +270,13 @@ internal sealed class Backups(
 
     private void CopyToDrive(BackupFile backup, string root)
     {
-        var source = Path.Combine(_folder, backup.Name);
-        var target = Path.Combine(Directory.CreateDirectory(Path.Combine(root, DriveFolder)).FullName, backup.Name);
-        var partial = target + Unfinished;
+        string source = Path.Combine(_folder, backup.Name);
+        string target = Path.Combine(Directory.CreateDirectory(Path.Combine(root, DriveFolder)).FullName, backup.Name);
+        string partial = target + Unfinished;
         try
         {
-            using (var from = File.OpenRead(source))
-            using (var to = File.Create(partial))
+            using (FileStream from = File.OpenRead(source))
+            using (FileStream to = File.Create(partial))
             {
                 from.CopyTo(to);
                 to.Flush(flushToDisk: true);
@@ -304,7 +304,7 @@ internal sealed class Backups(
         DeleteWithSideFiles(staged);
         try
         {
-            var target = File.Create(staged);
+            FileStream target = File.Create(staged);
             await using (target.ConfigureAwait(false))
             {
                 await UnpackAsync(source, target, cancellationToken).ConfigureAwait(false);
@@ -333,16 +333,16 @@ internal sealed class Backups(
 
     private static async Task UnpackAsync(Stream source, Stream target, CancellationToken cancellationToken)
     {
-        var start = new byte[GzipStart.Length];
-        var read = await source.ReadAtLeastAsync(start, start.Length, throwOnEndOfStream: false, cancellationToken).ConfigureAwait(false);
-        using var rest = new PrefixedStream(start.AsMemory(0, read), source);
+        byte[] start = new byte[GzipStart.Length];
+        int read = await source.ReadAtLeastAsync(start, start.Length, throwOnEndOfStream: false, cancellationToken).ConfigureAwait(false);
+        using PrefixedStream rest = new(start.AsMemory(0, read), source);
         if (!start.SequenceEqual(GzipStart))
         {
             await rest.CopyToAsync(target, cancellationToken).ConfigureAwait(false);
             return;
         }
 
-        var gzip = new GZipStream(rest, CompressionMode.Decompress);
+        GZipStream gzip = new(rest, CompressionMode.Decompress);
         await using (gzip.ConfigureAwait(false))
         {
             await gzip.CopyToAsync(target, cancellationToken).ConfigureAwait(false);
@@ -352,8 +352,8 @@ internal sealed class Backups(
     /// <summary>Null if the running database cannot be read, which is a reason to restore and none to fail.</summary>
     private async Task<Installation?> CurrentInstallationAsync(CancellationToken cancellationToken)
     {
-        var options = new DbContextOptionsBuilder<RunnersDeskDbContext>().UseSqlite($"Data Source={databaseFile};Pooling=False").Options;
-        var db = new RunnersDeskDbContext(options, new CurrentClub());
+        DbContextOptions<RunnersDeskDbContext> options = new DbContextOptionsBuilder<RunnersDeskDbContext>().UseSqlite($"Data Source={databaseFile};Pooling=False").Options;
+        RunnersDeskDbContext db = new(options, new CurrentClub());
         await using (db.ConfigureAwait(false))
         {
             try
@@ -390,7 +390,7 @@ internal sealed class Backups(
     // Not cancelled from here on: a closed browser window must not stop it halfway.
     private async Task<RestoreResult> ReplaceLockedAsync(string staged, Func<Task<bool>> isStillAllowed, Action onReplaced)
     {
-        using var closed = await gate.CloseAsync(GateTimeout).ConfigureAwait(false);
+        using IDisposable? closed = await gate.CloseAsync(GateTimeout).ConfigureAwait(false);
         if (closed is null)
         {
             return RestoreResult.Busy;
@@ -429,15 +429,15 @@ internal sealed class Backups(
     // Copied and not moved: without a database file, a power cut now would lead to an empty one at the next start.
     private void KeepDamaged(DatabaseDamagedException reason)
     {
-        var kept = Path.Combine(_folder, $"damaged-{BackupFile.NameFor(time.GetLocalNow())}"[..^".gz".Length]);
+        string kept = Path.Combine(_folder, $"damaged-{BackupFile.NameFor(time.GetLocalNow())}"[..^".gz".Length]);
         File.Copy(databaseFile, kept, overwrite: true);
-        foreach (var side in SqliteFiles.SideFiles(databaseFile).Where(File.Exists))
+        foreach (string side in SqliteFiles.SideFiles(databaseFile).Where(File.Exists))
         {
             File.Copy(side, kept + side[databaseFile.Length..], overwrite: true);
         }
 
         BackupLog.KeptDamaged(logger, kept, reason);
-        foreach (var side in SqliteFiles.SideFiles(databaseFile))
+        foreach (string side in SqliteFiles.SideFiles(databaseFile))
         {
             File.Delete(side);
         }
@@ -448,9 +448,9 @@ internal sealed class Backups(
     /// <summary>Hash of the database in a backup, whether it is compressed or not; empty if it cannot be unpacked.</summary>
     private static byte[] ContentHash(string backup)
     {
-        using var file = File.OpenRead(backup);
+        using FileStream file = File.OpenRead(backup);
         Span<byte> start = stackalloc byte[GzipStart.Length];
-        var compressed = file.ReadAtLeast(start, start.Length, throwOnEndOfStream: false) == start.Length && start.SequenceEqual(GzipStart);
+        bool compressed = file.ReadAtLeast(start, start.Length, throwOnEndOfStream: false) == start.Length && start.SequenceEqual(GzipStart);
         file.Position = 0;
         if (!compressed)
         {
@@ -459,7 +459,7 @@ internal sealed class Backups(
 
         try
         {
-            using var gzip = new GZipStream(file, CompressionMode.Decompress);
+            using GZipStream gzip = new(file, CompressionMode.Decompress);
             return SHA256.HashData(gzip);
         }
         catch (InvalidDataException)
@@ -470,13 +470,13 @@ internal sealed class Backups(
 
     private static byte[] HashOf(string path)
     {
-        using var file = File.OpenRead(path);
+        using FileStream file = File.OpenRead(path);
         return SHA256.HashData(file);
     }
 
     private static void DeleteWithSideFiles(string database)
     {
-        foreach (var file in SqliteFiles.SideFiles(database).Append(database))
+        foreach (string file in SqliteFiles.SideFiles(database).Append(database))
         {
             File.Delete(file);
         }

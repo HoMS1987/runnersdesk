@@ -45,20 +45,20 @@ public sealed class DeviceLogTests
     /// <summary>Posts a body to a fresh server and returns the status and what was logged.</summary>
     private static async Task<(HttpStatusCode Status, string[] Lines)> PostAsync(object body)
     {
-        using var collector = new Collector();
-        using var factory = new ServerFactory();
-        using var client = factory
+        using Collector collector = new();
+        using ServerFactory factory = new();
+        using HttpClient client = factory
             .WithWebHostBuilder(b => b.ConfigureTestServices(s => s.AddSingleton<ILoggerProvider>(collector)))
             .CreateClient();
         await client.JoinAsync();
-        using var response = await client.PostAsJsonAsync("/api/timing/log", body, TestContext.Current.CancellationToken);
+        using HttpResponseMessage response = await client.PostAsJsonAsync("/api/timing/log", body, TestContext.Current.CancellationToken);
         return (response.StatusCode, [.. collector.Lines]);
     }
 
     [Fact]
     public async Task Lines_AreWrittenInOrder()
     {
-        var (status, lines) = await PostAsync(new
+        (HttpStatusCode status, string[] lines) = await PostAsync(new
         {
             deviceId = Device,
             entries = new[] { Entry(7, "connection.lost"), Entry(8, "upload.failed", "HTTP 500", count: 3) },
@@ -74,13 +74,13 @@ public sealed class DeviceLogTests
     [Fact]
     public async Task Detail_StaysOnOneShortLine()
     {
-        var (_, lines) = await PostAsync(new
+        (HttpStatusCode _, string[] lines) = await PostAsync(new
         {
             deviceId = Device,
             entries = new[] { Entry(1, "app.error", "a\r\nb\u2028c" + new string('x', 5000)) },
         });
 
-        var line = lines.Should().ContainSingle().Subject;
+        string line = lines.Should().ContainSingle().Subject;
         line.Should().Contain("a  b c").And.NotContainAny("\r", "\n", "\u2028");
         line.Length.Should().BeLessThan(DeviceLog.MaxDetailLength + 150);
     }
@@ -89,7 +89,7 @@ public sealed class DeviceLogTests
     [Fact]
     public async Task UnusableLines_AreSkipped()
     {
-        var (status, lines) = await PostAsync(new
+        (HttpStatusCode status, string[] lines) = await PostAsync(new
         {
             deviceId = Device,
             entries = new[]
@@ -105,7 +105,7 @@ public sealed class DeviceLogTests
     [Fact]
     public async Task TooManyLines_AreCut()
     {
-        var (_, lines) = await PostAsync(new
+        (HttpStatusCode _, string[] lines) = await PostAsync(new
         {
             deviceId = Device,
             entries = Enumerable.Range(1, DeviceLog.MaxEntries + 50).Select(i => Entry(i, "app.visible")),
@@ -117,7 +117,7 @@ public sealed class DeviceLogTests
     [Fact]
     public async Task WithoutDevice_IsRejected()
     {
-        var (status, lines) = await PostAsync(new { entries = new[] { Entry(1, "app.started") } });
+        (HttpStatusCode status, string[] lines) = await PostAsync(new { entries = new[] { Entry(1, "app.started") } });
 
         status.Should().Be(HttpStatusCode.BadRequest);
         lines.Should().BeEmpty();

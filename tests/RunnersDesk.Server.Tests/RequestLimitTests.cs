@@ -4,6 +4,7 @@ using System.Net.Sockets;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.Extensions.Configuration;
@@ -33,12 +34,12 @@ public sealed class RequestLimitTests
     [InlineData("/api/timing/log", TimingEndpoints.MaxUploadBytes * 2, HttpStatusCode.RequestEntityTooLarge)]
     public async Task Request_LargerThanItsUse_IsRefused(string path, int size, HttpStatusCode expected)
     {
-        var port = FreePort();
-        using var factory = new ServerFactory(settings: new Dictionary<string, string> { ["server:port"] = $"{port}" });
+        int port = FreePort();
+        using ServerFactory factory = new(settings: new Dictionary<string, string> { ["server:port"] = $"{port}" });
         factory.UseKestrel(port);
-        using var client = factory.CreateClient();
+        using HttpClient client = factory.CreateClient();
 
-        using var response = await client.PostAsJsonAsync(path, new { user = "Alex", password = "x", filler = new string('x', size) }, Token);
+        using HttpResponseMessage response = await client.PostAsJsonAsync(path, new { user = "Alex", password = "x", filler = new string('x', size) }, Token);
 
         response.StatusCode.Should().Be(expected);
     }
@@ -47,13 +48,13 @@ public sealed class RequestLimitTests
     [Fact]
     public async Task Backup_FromAFile_HasNoLimit()
     {
-        var port = FreePort();
-        using var factory = new ServerFactory(settings: new Dictionary<string, string> { ["server:port"] = $"{port}" });
+        int port = FreePort();
+        using ServerFactory factory = new(settings: new Dictionary<string, string> { ["server:port"] = $"{port}" });
         factory.UseKestrel(port);
-        using var client = factory.CreateClient();
-        using var content = new ByteArrayContent(new byte[ServerHost.MaxRequestBytes * 20]);
+        using HttpClient client = factory.CreateClient();
+        using ByteArrayContent content = new(new byte[ServerHost.MaxRequestBytes * 20]);
 
-        using var response = await client.PutAsync(new Uri("/api/backups/restore", UriKind.Relative), content, Token);
+        using HttpResponseMessage response = await client.PutAsync(new Uri("/api/backups/restore", UriKind.Relative), content, Token);
 
         response.StatusCode.Should().Be(HttpStatusCode.Conflict);
         (await response.Content.ReadAsStringAsync(Token)).Should().Contain("reason").And.NotContain("Busy");
@@ -63,21 +64,21 @@ public sealed class RequestLimitTests
     [Fact]
     public async Task Request_ThatArrivesSlowly_DoesNotHoldTheDatabase()
     {
-        var arriving = new SlowBody();
-        await using var factory = new ServerFactory();
-        await using var server = factory.WithWebHostBuilder(b => b.ConfigureTestServices(s => s.AddSingleton<IStartupFilter>(arriving)));
-        using var client = await server.CreateClient().SetUpClubAsync();
+        SlowBody arriving = new();
+        await using ServerFactory factory = new();
+        await using WebApplicationFactory<Program> server = factory.WithWebHostBuilder(b => b.ConfigureTestServices(s => s.AddSingleton<IStartupFilter>(arriving)));
+        using HttpClient client = await server.CreateClient().SetUpClubAsync();
         arriving.IsSlow = true;
-        var request = client.PostSignInAsync(SignInClient.UserName, SignInClient.Password);
+        Task<HttpResponseMessage> request = client.PostSignInAsync(SignInClient.UserName, SignInClient.Password);
         await arriving.Reading.WaitAsync(TimeSpan.FromSeconds(10), Token);
 
-        using (var closed = await server.Services.GetRequiredService<DatabaseGate>().CloseAsync(TimeSpan.FromMilliseconds(200)))
+        using (IDisposable? closed = await server.Services.GetRequiredService<DatabaseGate>().CloseAsync(TimeSpan.FromMilliseconds(200)))
         {
             closed.Should().NotBeNull("nobody uses the database yet");
         }
 
         arriving.Finish();
-        using var response = await request;
+        using HttpResponseMessage response = await request;
         response.StatusCode.Should().Be(HttpStatusCode.NoContent, "the body still reaches the endpoint");
     }
 
@@ -87,19 +88,19 @@ public sealed class RequestLimitTests
     [InlineData("/api/timing/join-code")]
     public async Task Request_WhoseSenderHasLeftMeanwhile_IsRefused(string path)
     {
-        var arriving = new SlowBody();
-        await using var factory = new ServerFactory();
-        await using var server = factory.WithWebHostBuilder(b => b.ConfigureTestServices(s => s.AddSingleton<IStartupFilter>(arriving)));
-        using var client = await server.CreateClient().SetUpClubAsync();
+        SlowBody arriving = new();
+        await using ServerFactory factory = new();
+        await using WebApplicationFactory<Program> server = factory.WithWebHostBuilder(b => b.ConfigureTestServices(s => s.AddSingleton<IStartupFilter>(arriving)));
+        using HttpClient client = await server.CreateClient().SetUpClubAsync();
         arriving.IsSlow = true;
-        var request = client.PostAsJsonAsync(path, new { filler = "x" }, Token);
+        Task<HttpResponseMessage> request = client.PostAsJsonAsync(path, new { filler = "x" }, Token);
         await arriving.Reading.WaitAsync(TimeSpan.FromSeconds(10), Token);
         arriving.IsSlow = false;
-        using var locking = await client.DeleteAsync(new Uri("/api/session", UriKind.Relative), Token);
+        using HttpResponseMessage locking = await client.DeleteAsync(new Uri("/api/session", UriKind.Relative), Token);
 
         arriving.Finish();
 
-        using var response = await request;
+        using HttpResponseMessage response = await request;
         response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
     }
 
@@ -109,20 +110,20 @@ public sealed class RequestLimitTests
     [InlineData("DELETE", "/api/timing/devices/0198f0a0-0000-7000-8000-000000000001")]
     public async Task Request_ThatWaitedForARestore_IsRefused(string method, string path)
     {
-        await using var factory = new ServerFactory();
-        using var client = await factory.CreateClient().SetUpClubAsync();
-        var gate = factory.Services.GetRequiredService<DatabaseGate>();
+        await using ServerFactory factory = new();
+        using HttpClient client = await factory.CreateClient().SetUpClubAsync();
+        DatabaseGate gate = factory.Services.GetRequiredService<DatabaseGate>();
         Task<HttpResponseMessage> waiting;
         using (await gate.CloseAsync(TimeSpan.FromSeconds(5)))
         {
-            using var request = new HttpRequestMessage(new(method), new Uri(path, UriKind.Relative));
+            using HttpRequestMessage request = new(new(method), new Uri(path, UriKind.Relative));
             waiting = client.SendAsync(request, Token);
             await Task.Delay(TimeSpan.FromMilliseconds(300), Token);
             waiting.IsCompleted.Should().BeFalse();
             factory.Services.GetRequiredService<Sessions>().EndAll();
         }
 
-        using var response = await waiting;
+        using HttpResponseMessage response = await waiting;
         response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
     }
 
@@ -130,13 +131,13 @@ public sealed class RequestLimitTests
     [Fact]
     public async Task Receive_LargestUpload_StaysInMemory()
     {
-        using var body = new MemoryStream(new byte[TimingEndpoints.MaxUploadBytes]);
-        var http = new DefaultHttpContext();
+        using MemoryStream body = new(new byte[TimingEndpoints.MaxUploadBytes]);
+        DefaultHttpContext http = new();
         http.Request.Body = new WaitingStream(body, new(), Task.CompletedTask);
 
         await BackupEndpoints.ReceiveAsync(http);
 
-        var received = http.Request.Body.Should().BeOfType<FileBufferingReadStream>().Subject;
+        FileBufferingReadStream received = http.Request.Body.Should().BeOfType<FileBufferingReadStream>().Subject;
         received.InMemory.Should().BeTrue();
         received.Position.Should().Be(0);
         received.Length.Should().Be(TimingEndpoints.MaxUploadBytes);
@@ -146,11 +147,11 @@ public sealed class RequestLimitTests
     [Fact]
     public async Task JoinCode_PortChangedWhileRunning_ShowsTheOneInUse()
     {
-        using var factory = new ServerFactory(settings: new Dictionary<string, string> { ["server:port"] = "5081" });
-        using var client = factory.CreateClient();
+        using ServerFactory factory = new(settings: new Dictionary<string, string> { ["server:port"] = "5081" });
+        using HttpClient client = factory.CreateClient();
         factory.Services.GetRequiredService<IConfiguration>()["server:port"] = "6000";
 
-        var code = await client.GetFromJsonAsync<JoinCodeView>("/api/timing/join-code", Token);
+        JoinCodeView? code = await client.GetFromJsonAsync<JoinCodeView>("/api/timing/join-code", Token);
 
         code!.Port.Should().Be(5081);
     }
@@ -158,7 +159,7 @@ public sealed class RequestLimitTests
     /// <summary>Asks the operating system for an unused port.</summary>
     private static int FreePort()
     {
-        using var listener = new TcpListener(IPAddress.Loopback, 0);
+        using TcpListener listener = new(IPAddress.Loopback, 0);
         listener.Start();
         return ((IPEndPoint)listener.LocalEndpoint).Port;
     }

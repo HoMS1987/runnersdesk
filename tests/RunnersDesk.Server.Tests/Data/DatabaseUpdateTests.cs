@@ -30,13 +30,13 @@ public sealed class DatabaseUpdateTests : IDisposable
     {
         Start();
         await ExecuteAsync("INSERT INTO __EFMigrationsHistory VALUES ('29991231000000_FromTheFuture', '99.0.0')");
-        var before = await File.ReadAllBytesAsync(DatabaseFile, Token);
+        byte[] before = await File.ReadAllBytesAsync(DatabaseFile, Token);
 
-        var start = Start;
+        Action start = Start;
 
         start.Should().Throw<InvalidOperationException>().WithMessage("*newer version*29991231000000_FromTheFuture*");
         (await File.ReadAllBytesAsync(DatabaseFile, Token)).Should().Equal(before);
-        var logs = Directory.GetFiles(Path.Combine(_directory, "logs")).Select(File.ReadAllText);
+        IEnumerable<string> logs = Directory.GetFiles(Path.Combine(_directory, "logs")).Select(File.ReadAllText);
         string.Concat(logs).Should().Contain("29991231000000_FromTheFuture");
     }
 
@@ -46,7 +46,7 @@ public sealed class DatabaseUpdateTests : IDisposable
     {
         Start();
 
-        await using var db = Open(DatabaseFile);
+        await using RunnersDeskDbContext db = Open(DatabaseFile);
         (await db.Database.SqlQueryRaw<string>("SELECT journal_mode AS Value FROM pragma_journal_mode").SingleAsync(Token)).Should().Be("wal");
     }
 
@@ -61,7 +61,7 @@ public sealed class DatabaseUpdateTests : IDisposable
             INSERT INTO "__EFMigrationsLock" ("Id", "Timestamp") VALUES (1, '2026-12-24 10:00:00+00:00');
             """);
 
-        var starting = Task.Run(Start, Token);
+        Task starting = Task.Run(Start, Token);
 
         await starting.WaitAsync(TimeSpan.FromSeconds(20), Token);
     }
@@ -73,7 +73,7 @@ public sealed class DatabaseUpdateTests : IDisposable
         Start();
         await ExecuteAsync("INSERT INTO \"__EFMigrationsLock\" (\"Id\", \"Timestamp\") VALUES (1, '2026-12-24 10:00:00+00:00')");
         // The backup the other one is writing at the moment, before it changes anything.
-        var unfinished = Path.Combine(_directory, "backups", "snapshot.partial");
+        string unfinished = Path.Combine(_directory, "backups", "snapshot.partial");
         Directory.CreateDirectory(Path.GetDirectoryName(unfinished)!);
         await File.WriteAllTextAsync(unfinished, "half", Token);
         Task starting;
@@ -84,7 +84,7 @@ public sealed class DatabaseUpdateTests : IDisposable
 
             starting.IsCompleted.Should().BeFalse();
             File.Exists(unfinished).Should().BeTrue("it belongs to the other one");
-            await using var db = Open(DatabaseFile);
+            await using RunnersDeskDbContext db = Open(DatabaseFile);
             (await db.Database.SqlQueryRaw<int>("SELECT COUNT(*) AS Value FROM \"__EFMigrationsLock\"").SingleAsync(Token)).Should().Be(1);
         }
 
@@ -95,14 +95,14 @@ public sealed class DatabaseUpdateTests : IDisposable
     [Fact]
     public async Task WaitForOtherProgram_KeepsTheNextOneWaiting()
     {
-        var first = await DatabaseSetup.WaitForOtherProgramAsync(DatabaseFile);
-        var second = DatabaseSetup.WaitForOtherProgramAsync(DatabaseFile);
+        FileStream first = await DatabaseSetup.WaitForOtherProgramAsync(DatabaseFile);
+        Task<FileStream> second = DatabaseSetup.WaitForOtherProgramAsync(DatabaseFile);
         await Task.Delay(TimeSpan.FromSeconds(1), Token);
         second.IsCompleted.Should().BeFalse();
 
         await first.DisposeAsync();
 
-        await using var waited = await second.WaitAsync(TimeSpan.FromSeconds(20), Token);
+        await using FileStream waited = await second.WaitAsync(TimeSpan.FromSeconds(20), Token);
     }
 
     // Otherwise the folder fills with copies of the same, because a backup is only left out if the content is the same byte by byte.
@@ -121,7 +121,7 @@ public sealed class DatabaseUpdateTests : IDisposable
     [Fact]
     public async Task Start_OlderDatabase_KeepsCopyFromBeforeTheUpdate()
     {
-        await using (var old = Open(DatabaseFile))
+        await using (RunnersDeskDbContext old = Open(DatabaseFile))
         {
             await old.GetService<IMigrator>().MigrateAsync(FirstMigration, Token);
         }
@@ -135,17 +135,17 @@ public sealed class DatabaseUpdateTests : IDisposable
 
         Start();
 
-        var unpacked = Path.Combine(_directory, "unpacked.db");
-        await using (var backup = new GZipStream(File.OpenRead(Backups.Should().ContainSingle().Which), CompressionMode.Decompress))
-        await using (var target = File.Create(unpacked))
+        string unpacked = Path.Combine(_directory, "unpacked.db");
+        await using (GZipStream backup = new(File.OpenRead(Backups.Should().ContainSingle().Which), CompressionMode.Decompress))
+        await using (FileStream target = File.Create(unpacked))
         {
             await backup.CopyToAsync(target, Token);
         }
 
-        await using var copy = Open(unpacked);
+        await using RunnersDeskDbContext copy = Open(unpacked);
         (await copy.Database.GetAppliedMigrationsAsync(Token)).Should().Equal(FirstMigration);
         (await copy.Events.SingleAsync(Token)).Seq.Should().Be(7);
-        await using var updated = Open(DatabaseFile);
+        await using RunnersDeskDbContext updated = Open(DatabaseFile);
         (await updated.Database.GetPendingMigrationsAsync(Token)).Should().BeEmpty();
         (await updated.Events.SingleAsync(Token)).Seq.Should().Be(7);
     }
@@ -162,7 +162,7 @@ public sealed class DatabaseUpdateTests : IDisposable
 
     private void Start()
     {
-        using var factory = new ServerFactory(_directory);
+        using ServerFactory factory = new(_directory);
         factory.Services.GetRequiredService<TimeProvider>();
     }
 
@@ -172,9 +172,9 @@ public sealed class DatabaseUpdateTests : IDisposable
 
     private async Task ExecuteAsync(string sql)
     {
-        await using var connection = new SqliteConnection($"Data Source={DatabaseFile};Pooling=False");
+        await using SqliteConnection connection = new($"Data Source={DatabaseFile};Pooling=False");
         await connection.OpenAsync(Token);
-        await using var command = connection.CreateCommand();
+        await using SqliteCommand command = connection.CreateCommand();
 #pragma warning disable CA2100 // The statements are constants of this class.
         command.CommandText = sql;
 #pragma warning restore CA2100

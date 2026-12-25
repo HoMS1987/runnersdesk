@@ -80,9 +80,9 @@ internal static class Access
     /// <param name="http">The request.</param>
     public static async Task<bool> IsStillAllowedAsync(HttpContext http)
     {
-        var rule = http.GetEndpoint()!.Metadata.GetRequiredMetadata<AccessRule>();
+        AccessRule rule = http.GetEndpoint()!.Metadata.GetRequiredMetadata<AccessRule>();
         // Asked again, because the person may have locked or signed out by now.
-        var session = http.RequestServices.GetRequiredService<Sessions>().Find(http.Request.Cookies[SignInCookies.Session]);
+        Session? session = http.RequestServices.GetRequiredService<Sessions>().Find(http.Request.Cookies[SignInCookies.Session]);
         return HasRight(session, rule)
             || await IsExemptAsync(http, rule.Exemption, http.RequestServices.GetRequiredService<Accounts>()).ConfigureAwait(false);
     }
@@ -128,9 +128,9 @@ internal static class Access
             return null;
         }
 
-        var visitor = await IdentifyAsync(http).ConfigureAwait(false);
-        var signedIn = HasRight(visitor.Session, rule);
-        var allowed = rule?.Audience switch
+        Visitor visitor = await IdentifyAsync(http).ConfigureAwait(false);
+        bool signedIn = HasRight(visitor.Session, rule);
+        bool allowed = rule?.Audience switch
         {
             Audience.Everyone => true,
             Audience.KnownBrowser => visitor.IsKnown,
@@ -148,8 +148,8 @@ internal static class Access
 
     private static async Task<Visitor> IdentifyAsync(HttpContext http)
     {
-        var services = http.RequestServices;
-        var visitor = services.GetRequiredService<Visitor>();
+        IServiceProvider services = http.RequestServices;
+        Visitor visitor = services.GetRequiredService<Visitor>();
         // Without the database, so that somebody who is signed in can restore a backup even if the database is damaged.
         visitor.Session = services.GetRequiredService<Sessions>().Find(http.Request.Cookies[SignInCookies.Session]);
         if (visitor.Session is { } session)
@@ -170,7 +170,7 @@ internal static class Access
 
     private static async Task<bool> InDatabaseAsync(HttpContext http, Func<Accounts, Task<bool>> question)
     {
-        using var inside = await http.RequestServices.GetRequiredService<DatabaseGate>().EnterAsync(http.RequestAborted).ConfigureAwait(false);
+        using IDisposable inside = await http.RequestServices.GetRequiredService<DatabaseGate>().EnterAsync(http.RequestAborted).ConfigureAwait(false);
         return await question(http.RequestServices.GetRequiredService<Accounts>()).ConfigureAwait(false);
     }
 }

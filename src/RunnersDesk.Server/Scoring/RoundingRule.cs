@@ -50,7 +50,7 @@ public readonly record struct RoundingRule(RoundingMode Mode, TimePrecision Prec
     public long Round(long timeMs)
     {
         ArgumentOutOfRangeException.ThrowIfNegative(timeMs);
-        var step = Precision switch
+        int step = Precision switch
         {
             TimePrecision.Second => 1000,
             TimePrecision.Tenth => 100,
@@ -58,8 +58,8 @@ public readonly record struct RoundingRule(RoundingMode Mode, TimePrecision Prec
         };
 
         // Whole numbers only: with floating point, 24:31.000 could end up as 24:32.
-        var rest = timeMs % step;
-        var goesUp = Mode switch
+        long rest = timeMs % step;
+        bool goesUp = Mode switch
         {
             RoundingMode.Up => rest > 0,
             RoundingMode.HalfUp => rest * 2 >= step,

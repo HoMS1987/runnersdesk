@@ -15,7 +15,7 @@ public sealed class FinishRecordingsTests
     [Fact]
     public void Merge_SingleRecording_Counts()
     {
-        var only = On(1, 345);
+        FinishRecording only = On(1, 345);
 
         FinishRecordings.Merge([only]).Should().Be(new MergedRecording(only, NeedsReview: false));
     }
@@ -23,9 +23,9 @@ public sealed class FinishRecordingsTests
     [Fact]
     public void Merge_SameDevice_TakesFirstTapNotTheLonger()
     {
-        var first = On(1, 100, seq: 7);
-        var second = On(1, 600, seq: 8);
-        var third = On(1, 900, seq: 9);
+        FinishRecording first = On(1, 100, seq: 7);
+        FinishRecording second = On(1, 600, seq: 8);
+        FinishRecording third = On(1, 900, seq: 9);
 
         FinishRecordings.Merge([third, first, second]).Should().Be(new MergedRecording(first, NeedsReview: false));
     }
@@ -34,8 +34,8 @@ public sealed class FinishRecordingsTests
     [Fact]
     public void Merge_SameDevice_TrustsSequenceMoreThanTime()
     {
-        var first = On(1, 20, seq: 7);
-        var second = On(1, 10, seq: 8);
+        FinishRecording first = On(1, 20, seq: 7);
+        FinishRecording second = On(1, 10, seq: 8);
 
         FinishRecordings.Merge([second, first]).Counting.Should().Be(first);
     }
@@ -46,10 +46,10 @@ public sealed class FinishRecordingsTests
     public void Merge_TwoDevices_TakesTheLongerWithItsExactTime(bool longerFirst)
     {
         // The device ids run against the times here and below, so sorting by device cannot look right by accident.
-        var shorter = On(2, 499);
-        var longer = On(1, 501);
+        FinishRecording shorter = On(2, 499);
+        FinishRecording longer = On(1, 501);
 
-        var merged = FinishRecordings.Merge(longerFirst ? [longer, shorter] : [shorter, longer]);
+        MergedRecording merged = FinishRecordings.Merge(longerFirst ? [longer, shorter] : [shorter, longer]);
 
         merged.Should().Be(new MergedRecording(longer, NeedsReview: false));
         merged.Counting.TimeMs.Should().Be(3_723_501);
@@ -59,13 +59,13 @@ public sealed class FinishRecordingsTests
     [Fact]
     public void Merge_TwoDevicesOneTappedTwice_ComparesOnlyFirstTaps()
     {
-        var first = On(1, 100, seq: 1);
-        var again = On(1, 400, seq: 2);
-        var other = On(2, 700, seq: 1);
+        FinishRecording first = On(1, 100, seq: 1);
+        FinishRecording again = On(1, 400, seq: 2);
+        FinishRecording other = On(2, 700, seq: 1);
 
         FinishRecordings.Merge([first, again, other]).Counting.Should().Be(other);
         // The first tap of the second device is the shorter one here, and its second tap must not win.
-        var late = On(2, 900, seq: 5);
+        FinishRecording late = On(2, 900, seq: 5);
         FinishRecordings.Merge([late, On(2, 50, seq: 4), first]).Counting.Should().Be(first);
     }
 
@@ -90,19 +90,19 @@ public sealed class FinishRecordingsTests
     [MemberData(nameof(AllRules))]
     public void Merge_AnyRounding_GivesTheOfficialTimeOfTheRule(RoundingMode mode, TimePrecision precision)
     {
-        var rule = new RoundingRule(mode, precision);
+        RoundingRule rule = new(mode, precision);
         long[] millis = [0, 1, 99, 100, 101, 499, 500, 501, 999, 1000, 1001, 1500, 2001];
 
-        foreach (var a in millis)
+        foreach (long a in millis)
         {
-            foreach (var b in millis)
+            foreach (long b in millis)
             {
                 Official(On(1, a), On(2, b)).Should().Be(Math.Max(rule.Round(Base + a), rule.Round(Base + b)));
-                foreach (var c in millis)
+                foreach (long c in millis)
                 {
                     long[] rounded = [rule.Round(Base + a), rule.Round(Base + b), rule.Round(Base + c)];
-                    var shared = rounded.GroupBy(t => t).FirstOrDefault(g => g.Count() >= 2);
-                    var expected = shared?.Key ?? rounded.Order().ElementAt(1);
+                    IGrouping<long, long>? shared = rounded.GroupBy(t => t).FirstOrDefault(g => g.Count() >= 2);
+                    long expected = shared?.Key ?? rounded.Order().ElementAt(1);
 
                     Official(On(1, a), On(2, b), On(3, c)).Should().Be(expected, "of {0}, {1} and {2}", a, b, c);
                 }
@@ -116,7 +116,7 @@ public sealed class FinishRecordingsTests
     [Fact]
     public void Merge_FourDevices_TakesTheLongerOfTheMiddleTwo()
     {
-        var expected = On(1, 300);
+        FinishRecording expected = On(1, 300);
 
         FinishRecordings.Merge([On(2, 400), expected, On(4, 100), On(3, 200)]).Counting.Should().Be(expected);
     }
@@ -136,8 +136,8 @@ public sealed class FinishRecordingsTests
     [Fact]
     public void Merge_SameTimeOnTwoDevices_DoesNotDependOnInputOrder()
     {
-        var a = On(1, 250);
-        var b = On(2, 250);
+        FinishRecording a = On(1, 250);
+        FinishRecording b = On(2, 250);
 
         FinishRecordings.Merge([a, b]).Should().Be(FinishRecordings.Merge([b, a]));
     }
@@ -145,7 +145,7 @@ public sealed class FinishRecordingsTests
     [Fact]
     public void Merge_NoRecording_IsRefused()
     {
-        var merge = () => FinishRecordings.Merge([]);
+        Func<MergedRecording> merge = () => FinishRecordings.Merge([]);
 
         merge.Should().Throw<ArgumentException>().WithMessage("*at least one*");
     }

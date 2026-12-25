@@ -25,7 +25,7 @@ public static class TimingApi
     /// <summary>Fetches the current overview of stored taps.</summary>
     public static async Task<Overview> GetAsync(RunningServer server)
     {
-        using var client = new HttpClient { BaseAddress = server.BaseAddress };
+        using HttpClient client = new() { BaseAddress = server.BaseAddress };
         return (await client.GetFromJsonAsync<Overview>("api/timing/events", Json, TestContext.Current.CancellationToken)
             .ConfigureAwait(false))!;
     }
@@ -33,8 +33,8 @@ public static class TimingApi
     /// <summary>The address the QR code on the laptop holds: the timing page with the code for joining.</summary>
     public static async Task<string> GetJoinAddressAsync(RunningServer server)
     {
-        using var client = new HttpClient { BaseAddress = server.BaseAddress };
-        using var answer = await client.GetFromJsonAsync<JsonDocument>(
+        using HttpClient client = new() { BaseAddress = server.BaseAddress };
+        using JsonDocument? answer = await client.GetFromJsonAsync<JsonDocument>(
             "api/timing/join-code", TestContext.Current.CancellationToken).ConfigureAwait(false);
         return new Uri(server.BaseAddress, $"t/#c={answer!.RootElement.GetProperty("code").GetString()}").ToString();
     }
@@ -45,7 +45,7 @@ public static class TimingApi
     /// </summary>
     public static async Task<Overview> WaitForTapsAsync(RunningServer server, int count, TimeSpan? timeout = null)
     {
-        var deadline = DateTime.UtcNow + (timeout ?? TimeSpan.FromSeconds(60));
+        DateTime deadline = DateTime.UtcNow + (timeout ?? TimeSpan.FromSeconds(60));
         Overview last;
         do
         {
@@ -73,7 +73,7 @@ public static class TimingApi
     public static async Task WaitForPrecisionAsync(
         RunningServer server, long seq, string precision, TimeSpan? timeout = null)
     {
-        var deadline = DateTime.UtcNow + (timeout ?? TimeSpan.FromSeconds(60));
+        DateTime deadline = DateTime.UtcNow + (timeout ?? TimeSpan.FromSeconds(60));
         string? last;
         do
         {
@@ -94,12 +94,12 @@ public static class TimingApi
     /// <returns>A client that is signed in; the caller disposes it.</returns>
     public static async Task<HttpClient> SetUpClubAsync(RunningServer server)
     {
-        var client = new HttpClient { BaseAddress = server.BaseAddress };
+        HttpClient client = new() { BaseAddress = server.BaseAddress };
         await SendAsync(client.PostAsJsonAsync("api/setup", new { club = "SV Musterdorf", user = "Alex", password = Password }, TestContext.Current.CancellationToken))
             .ConfigureAwait(false);
-        using var shown = await client.PostAsync(new Uri("api/recovery-key", UriKind.Relative), null, TestContext.Current.CancellationToken).ConfigureAwait(false);
-        using var key = (await shown.Content.ReadFromJsonAsync<JsonDocument>(TestContext.Current.CancellationToken).ConfigureAwait(false))!;
-        var lastCharacters = key.RootElement.GetProperty("key").GetString()!.Replace("-", "", StringComparison.Ordinal)[^5..];
+        using HttpResponseMessage shown = await client.PostAsync(new Uri("api/recovery-key", UriKind.Relative), null, TestContext.Current.CancellationToken).ConfigureAwait(false);
+        using JsonDocument key = (await shown.Content.ReadFromJsonAsync<JsonDocument>(TestContext.Current.CancellationToken).ConfigureAwait(false))!;
+        string lastCharacters = key.RootElement.GetProperty("key").GetString()!.Replace("-", "", StringComparison.Ordinal)[^5..];
         await SendAsync(client.PutAsJsonAsync("api/recovery-key", new { key = key.RootElement.GetProperty("key").GetString(), lastCharacters }, TestContext.Current.CancellationToken)).ConfigureAwait(false);
         return client;
     }
@@ -112,7 +112,7 @@ public static class TimingApi
     /// <summary>Waits for an answer and fails if it is not a success.</summary>
     private static async Task SendAsync(Task<HttpResponseMessage> request)
     {
-        using var response = await request.ConfigureAwait(false);
+        using HttpResponseMessage response = await request.ConfigureAwait(false);
         response.EnsureSuccessStatusCode();
     }
 
@@ -121,7 +121,7 @@ public static class TimingApi
     public static async Task<string> BackUpAsync(HttpClient client)
     {
         await SendAsync(client.PostAsync(new Uri("api/backups", UriKind.Relative), null, TestContext.Current.CancellationToken)).ConfigureAwait(false);
-        using var overview = await client.GetFromJsonAsync<JsonDocument>("api/backups", TestContext.Current.CancellationToken)
+        using JsonDocument? overview = await client.GetFromJsonAsync<JsonDocument>("api/backups", TestContext.Current.CancellationToken)
             .ConfigureAwait(false);
         return overview!.RootElement.GetProperty("backups")[0].GetProperty("name").GetString()!;
     }

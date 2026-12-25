@@ -49,7 +49,7 @@ internal sealed class DataKey : IDisposable
     /// <exception cref="ObjectDisposedException">The club has signed out.</exception>
     internal AesGcm OpenCipher(int tagSize)
     {
-        var bytes = CopyBytes();
+        byte[] bytes = CopyBytes();
         try
         {
             return new AesGcm(bytes, tagSize);
@@ -64,7 +64,7 @@ internal sealed class DataKey : IDisposable
     /// <param name="number">Number of the key within the club, starting at 1.</param>
     public static DataKey Create(int number = 1)
     {
-        var bytes = RandomNumberGenerator.GetBytes(Size);
+        byte[] bytes = RandomNumberGenerator.GetBytes(Size);
         try
         {
             return new DataKey(number, bytes);

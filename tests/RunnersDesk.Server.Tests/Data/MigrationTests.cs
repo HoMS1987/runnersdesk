@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Migrations;
 using RunnersDesk.Server.Data;
+using RunnersDesk.Server.SignIn;
 
 namespace RunnersDesk.Server.Tests.Data;
 
@@ -33,16 +34,16 @@ public sealed class MigrationTests(PostgresServer postgres)
     [InlineData(DatabaseSetup.Postgres)]
     public async Task Migrate_EmptyDatabase_StoresAndReadsClub(string type)
     {
-        using var database = await TestDatabase.CreateAsync(type, postgres);
-        await using (var db = Open(database, type))
+        using TestDatabase database = await TestDatabase.CreateAsync(type, postgres);
+        await using (RunnersDeskDbContext db = Open(database, type))
         {
             await db.Database.MigrateAsync(Token);
             db.Clubs.Add(new Club { Name = "Żółć e. V." });
             await db.SaveChangesAsync(Token);
         }
 
-        await using var again = Open(database, type);
-        var club = await again.Clubs.SingleAsync(Token);
+        await using RunnersDeskDbContext again = Open(database, type);
+        Club club = await again.Clubs.SingleAsync(Token);
         club.Name.Should().Be("Żółć e. V.");
         club.Id.Version.Should().Be(7);
     }
@@ -51,8 +52,8 @@ public sealed class MigrationTests(PostgresServer postgres)
     [Fact]
     public async Task Migrate_SqliteWithTimesFromFirstVersion_KeepsThem()
     {
-        using var database = await TestDatabase.CreateAsync(DatabaseSetup.Sqlite, postgres);
-        await using (var old = Open(database, DatabaseSetup.Sqlite))
+        using TestDatabase database = await TestDatabase.CreateAsync(DatabaseSetup.Sqlite, postgres);
+        await using (RunnersDeskDbContext old = Open(database, DatabaseSetup.Sqlite))
         {
             await old.GetService<IMigrator>().MigrateAsync("20261221135348_AddTimingEvents", Token);
             await old.Database.ExecuteSqlRawAsync(
@@ -63,7 +64,7 @@ public sealed class MigrationTests(PostgresServer postgres)
                 """, Token);
         }
 
-        await using var db = Open(database, DatabaseSetup.Sqlite);
+        await using RunnersDeskDbContext db = Open(database, DatabaseSetup.Sqlite);
         await db.Database.MigrateAsync(Token);
 
         (await db.Events.SingleAsync(Token)).Should().BeEquivalentTo(new { Seq = 7L, MonoTs = 1.5, WallTs = 2.5, ReceivedAt = 3.5 });
@@ -76,8 +77,8 @@ public sealed class MigrationTests(PostgresServer postgres)
     public async Task Migrate_WithKnownBrowsers_NotesThePeopleOfTheClub(string type, string from)
     {
         Guid alex = new("019B0000-0000-7000-8000-000000000003"), kim = new("019B0000-0000-7000-8000-000000000004");
-        using var database = await TestDatabase.CreateAsync(type, postgres);
-        await using (var old = Open(database, type))
+        using TestDatabase database = await TestDatabase.CreateAsync(type, postgres);
+        await using (RunnersDeskDbContext old = Open(database, type))
         {
             await old.GetService<IMigrator>().MigrateAsync(from, Token);
             await old.Database.ExecuteSqlRawAsync(
@@ -97,10 +98,10 @@ public sealed class MigrationTests(PostgresServer postgres)
                 """.Replace("$", type == DatabaseSetup.Postgres ? "{{}}" : "[]", StringComparison.Ordinal), Token);
         }
 
-        await using var db = Open(database, type);
+        await using RunnersDeskDbContext db = Open(database, type);
         await db.Database.MigrateAsync(Token);
 
-        var browser = await db.KnownBrowsers.IgnoreQueryFilters().SingleAsync(Token);
+        KnownBrowser browser = await db.KnownBrowsers.IgnoreQueryFilters().SingleAsync(Token);
         browser.SignedInAt.Should().Be(7);
         browser.UserIds.Should().BeEquivalentTo([alex, kim]);
         // What a locked computer could do before the setting existed.

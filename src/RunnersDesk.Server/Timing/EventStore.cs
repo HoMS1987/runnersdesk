@@ -78,14 +78,14 @@ internal sealed class EventStore(RunnersDeskDbContext db, TimeProvider time, ILo
     public async Task<UploadResult> AppendAsync(IReadOnlyList<TimingEventDto> dtos, bool renumbers, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(dtos);
-        var stored = new List<string>();
-        var rejected = new List<Rejection>();
-        var candidates = new List<TimingEvent>();
+        List<string> stored = new();
+        List<Rejection> rejected = new();
+        List<TimingEvent> candidates = new();
 
         // Validate first, outside the lock: one malformed event must not affect the others in the batch.
-        foreach (var dto in dtos)
+        foreach (TimingEventDto dto in dtos)
         {
-            var parsed = Parse(dto);
+            TimingEvent? parsed = Parse(dto);
             if (parsed is null)
             {
                 Reject(rejected, dto?.Id, Invalid);
@@ -105,24 +105,24 @@ internal sealed class EventStore(RunnersDeskDbContext db, TimeProvider time, ILo
         {
             // One query for the whole batch instead of one per event. The (device, seq) filter may fetch a few
             // extra rows (a cross product of the two lists); that is harmless because lookups below are exact.
-            var ids = candidates.Select(c => c.Id).Distinct().ToList();
-            var devices = candidates.Select(c => c.DeviceId).Distinct().ToList();
-            var seqs = candidates.Select(c => c.Seq).Distinct().ToList();
-            var existing = await db.Events.AsNoTracking()
+            List<Guid> ids = candidates.Select(c => c.Id).Distinct().ToList();
+            List<Guid> devices = candidates.Select(c => c.DeviceId).Distinct().ToList();
+            List<long> seqs = candidates.Select(c => c.Seq).Distinct().ToList();
+            List<TimingEvent> existing = await db.Events.AsNoTracking()
                 .Where(e => ids.Contains(e.Id) || (devices.Contains(e.DeviceId) && seqs.Contains(e.Seq)))
                 .ToListAsync(cancellationToken).ConfigureAwait(false);
 
-            var byId = existing.ToDictionary(e => e.Id);
-            var byKey = existing.ToDictionary(e => (e.DeviceId, e.Seq));
+            Dictionary<Guid, TimingEvent> byId = existing.ToDictionary(e => e.Id);
+            Dictionary<(Guid DeviceId, long Seq), TimingEvent> byKey = existing.ToDictionary(e => (e.DeviceId, e.Seq));
             // One timestamp for the whole batch: it is the moment the server received this upload.
-            var receivedAt = (double)time.GetUtcNow().ToUnixTimeMilliseconds();
-            var added = new List<TimingEvent>();
-            var renumber = new List<TimingEvent>();
+            double receivedAt = (double)time.GetUtcNow().ToUnixTimeMilliseconds();
+            List<TimingEvent> added = new();
+            List<TimingEvent> renumber = new();
 
-            foreach (var candidate in candidates)
+            foreach (TimingEvent candidate in candidates)
             {
-                var id = candidate.Id.ToString("D");
-                if (byId.TryGetValue(candidate.Id, out var sameId))
+                string id = candidate.Id.ToString("D");
+                if (byId.TryGetValue(candidate.Id, out TimingEvent? sameId))
                 {
                     if (SameContent(sameId, candidate))
                     {
@@ -161,10 +161,10 @@ internal sealed class EventStore(RunnersDeskDbContext db, TimeProvider time, ILo
                 await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
             }
 
-            foreach (var taken in renumber.GroupBy(e => e.DeviceId))
+            foreach (IGrouping<Guid, TimingEvent> taken in renumber.GroupBy(e => e.DeviceId))
             {
                 // After saving, so that the new events of this upload count as well.
-                var highest = await db.Events.Where(e => e.DeviceId == taken.Key).MaxAsync(e => e.Seq, cancellationToken).ConfigureAwait(false);
+                long highest = await db.Events.Where(e => e.DeviceId == taken.Key).MaxAsync(e => e.Seq, cancellationToken).ConfigureAwait(false);
                 rejected.AddRange(taken.Select(e => new Rejection(e.Id.ToString("D"), Conflict, highest + 1)));
             }
 
@@ -202,20 +202,20 @@ internal sealed class EventStore(RunnersDeskDbContext db, TimeProvider time, ILo
     private static TimingEvent? Parse(TimingEventDto? dto)
     {
         if (dto is null
-            || !TryGuid(dto.Id, out var id)
-            || !TryGuid(dto.DeviceId, out var deviceId)
-            || !TryGuid(dto.TimeBase, out var timeBase)
-            || !TryInteger(dto.Seq, out var seq) || seq < 1
+            || !TryGuid(dto.Id, out Guid id)
+            || !TryGuid(dto.DeviceId, out Guid deviceId)
+            || !TryGuid(dto.TimeBase, out Guid timeBase)
+            || !TryInteger(dto.Seq, out long seq) || seq < 1
             // Enum.TryParse also accepts numbers such as "7"; IsDefined rules out values that name no event type.
-            || !Enum.TryParse<TimingEventType>(dto.Type, out var type)
+            || !Enum.TryParse<TimingEventType>(dto.Type, out TimingEventType type)
             || !Enum.IsDefined(type)
-            || !TryNumber(dto.MonoTs, out var monoTs)
-            || !TryNumber(dto.WallTs, out var wallTs))
+            || !TryNumber(dto.MonoTs, out double monoTs)
+            || !TryNumber(dto.WallTs, out double wallTs))
         {
             return null;
         }
 
-        var payload = dto.Payload is { ValueKind: not (JsonValueKind.Null or JsonValueKind.Undefined) } p
+        string? payload = dto.Payload is { ValueKind: not (JsonValueKind.Null or JsonValueKind.Undefined) } p
             ? p.GetRawText()
             : null;
         // Only a clock sample has a payload. Its content is checked when the sample is used (ClockConversion).

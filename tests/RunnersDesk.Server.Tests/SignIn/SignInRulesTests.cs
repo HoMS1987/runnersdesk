@@ -71,7 +71,7 @@ public abstract class SignInRulesTests : IAsyncLifetime
     [Fact]
     public async Task Rules_AreSavedAndShownToWhoeverChoosesAPassword()
     {
-        var rules = new Rules(12, ["Small", "Special"], 90, false);
+        Rules rules = new(12, ["Small", "Special"], 90, false);
 
         (await SaveAsync(rules)).Should().Be(HttpStatusCode.NoContent);
 
@@ -94,9 +94,9 @@ public abstract class SignInRulesTests : IAsyncLifetime
     public async Task Rules_OutOfRangeOrIncomplete_AreRefused(string body)
     {
         await SaveAsync(new(10, ["Digit"], 40, false));
-        using var content = new StringContent(body, System.Text.Encoding.UTF8, "application/json");
+        using StringContent content = new(body, System.Text.Encoding.UTF8, "application/json");
 
-        using var response = await _alex.PutAsync(new Uri("/api/sign-in-rules", UriKind.Relative), content, Token);
+        using HttpResponseMessage response = await _alex.PutAsync(new Uri("/api/sign-in-rules", UriKind.Relative), content, Token);
 
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
         (await RulesAsync()).Should().BeEquivalentTo(new Rules(10, ["Digit"], 40, false));
@@ -106,7 +106,7 @@ public abstract class SignInRulesTests : IAsyncLifetime
     public async Task Rules_NeedTheRightAlsoAfterWaiting()
     {
         await _server.Services.AddUserAsync("Kim", KimsPassword, [ClubTasks.Administration]);
-        var kim = NewClient();
+        HttpClient kim = NewClient();
         await SignInAsync(kim, KimsPassword, "Kim");
         await Accounts.ChangeLock.WaitAsync(Token);
         Task<HttpStatusCode> saving;
@@ -115,7 +115,7 @@ public abstract class SignInRulesTests : IAsyncLifetime
             saving = SaveAsync(new(20, [], null, true), kim);
             await Task.Delay(100, Token);
             saving.IsCompleted.Should().BeFalse();
-            using var locked = await kim.DeleteAsync(new Uri("/api/session", UriKind.Relative), Token);
+            using HttpResponseMessage locked = await kim.DeleteAsync(new Uri("/api/session", UriKind.Relative), Token);
         }
         finally
         {
@@ -147,9 +147,9 @@ public abstract class SignInRulesTests : IAsyncLifetime
     {
         // The password of Kim has one of the two; it needs both.
         await SaveAsync(new(12, ["Small", "Digit"], null, true));
-        using var invited = await _alex.PostAsJsonAsync("/api/users", new UserRequest("Kim", ["Results"]), Token);
-        var secret = (await invited.Content.ReadFromJsonAsync<Link>(Token))!.Secret;
-        var kim = NewClient(Tablet);
+        using HttpResponseMessage invited = await _alex.PostAsJsonAsync("/api/users", new UserRequest("Kim", ["Results"]), Token);
+        string secret = (await invited.Content.ReadFromJsonAsync<Link>(Token))!.Secret;
+        HttpClient kim = NewClient(Tablet);
 
         (await PutAsync(kim, "/api/invitation", new { secret, password = "kim rennt 5" })).Should().Be((HttpStatusCode.UnprocessableEntity, "TooShort"));
         (await PutAsync(kim, "/api/invitation", new { secret, password = KimsPassword })).Should().Be((HttpStatusCode.UnprocessableEntity, "MissingCharacters"));
@@ -162,7 +162,7 @@ public abstract class SignInRulesTests : IAsyncLifetime
         (await SignInAsync(NewClient(), SignInClient.Password)).Should().BeNull();
         await SaveAsync(new(8, ["Digit"], null, true));
 
-        var client = NewClient();
+        HttpClient client = NewClient();
         (await SignInAsync(client, SignInClient.Password)).Should().Be("Rules");
         (await client.GetStateAsync()).Should().Be("SignedIn");
         (await SignInAsync(client, SignInClient.Password)).Should().Be("Rules");
@@ -203,9 +203,9 @@ public abstract class SignInRulesTests : IAsyncLifetime
     [Fact]
     public async Task LockedComputer_ShowsTheCodeOnlyIfTheClubAllowsIt()
     {
-        var locked = NewClient(Tablet);
+        HttpClient locked = NewClient(Tablet);
         await SignInAsync(locked, SignInClient.Password);
-        using var lockedNow = await locked.DeleteAsync(new Uri("/api/session", UriKind.Relative), Token);
+        using HttpResponseMessage lockedNow = await locked.DeleteAsync(new Uri("/api/session", UriKind.Relative), Token);
         (await locked.GetStateAsync()).Should().Be("Locked");
         (await CodeAsync(locked)).Should().Be(HttpStatusCode.OK);
         (await ViewAsync(locked)).MayConnectDevices.Should().BeTrue();
@@ -218,13 +218,13 @@ public abstract class SignInRulesTests : IAsyncLifetime
         (await CodeAsync(NewClient())).Should().Be(HttpStatusCode.Unauthorized);
         (await CodeAsync(_alex)).Should().Be(HttpStatusCode.OK);
         // Times go on.
-        using var times = await locked.GetAsync(new Uri("/api/timing/events", UriKind.Relative), Token);
+        using HttpResponseMessage times = await locked.GetAsync(new Uri("/api/timing/events", UriKind.Relative), Token);
         times.StatusCode.Should().Be(HttpStatusCode.OK);
     }
 
     private HttpClient NewClient(string? address = null)
     {
-        var client = _server.CreateClient();
+        HttpClient client = _server.CreateClient();
         _clients.Add(client);
         return address is null ? client : client.From(address);
     }
@@ -241,20 +241,20 @@ public abstract class SignInRulesTests : IAsyncLifetime
     /// <summary>Signs in and returns why the person should choose another password.</summary>
     private static async Task<string?> SignInAsync(HttpClient client, string password, string user = SignInClient.UserName)
     {
-        using var response = await client.PostSignInAsync(user, password);
+        using HttpResponseMessage response = await client.PostSignInAsync(user, password);
         response.IsSuccessStatusCode.Should().BeTrue();
         return response.StatusCode == HttpStatusCode.NoContent ? null : (await response.Content.ReadFromJsonAsync<Reply>(Token))!.NewPassword;
     }
 
     private static async Task<HttpStatusCode> CodeAsync(HttpClient client)
     {
-        using var response = await client.GetAsync(new Uri("/api/timing/join-code", UriKind.Relative), Token);
+        using HttpResponseMessage response = await client.GetAsync(new Uri("/api/timing/join-code", UriKind.Relative), Token);
         return response.StatusCode;
     }
 
     private static async Task<(HttpStatusCode Status, string? Reason)> PutAsync(HttpClient client, string path, object body)
     {
-        using var response = await client.PutAsJsonAsync(path, body, Token);
+        using HttpResponseMessage response = await client.PutAsJsonAsync(path, body, Token);
         return (response.StatusCode, response.StatusCode == HttpStatusCode.UnprocessableEntity ? (await response.Content.ReadFromJsonAsync<Reply>(Token))!.Reason : null);
     }
 }

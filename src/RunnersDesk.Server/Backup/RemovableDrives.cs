@@ -22,8 +22,8 @@ internal sealed class RemovableDrives : IRemovableDrives
     /// <inheritdoc />
     public IReadOnlyList<RemovableDrive> Find()
     {
-        var found = new List<RemovableDrive>();
-        foreach (var drive in DriveInfo.GetDrives())
+        List<RemovableDrive> found = new();
+        foreach (DriveInfo drive in DriveInfo.GetDrives())
         {
             try
             {

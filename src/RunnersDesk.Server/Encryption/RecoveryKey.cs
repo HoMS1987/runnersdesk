@@ -31,16 +31,16 @@ internal sealed class RecoveryKey : EnvelopeSecret
     /// <returns>The key, or null if it contains a typing error.</returns>
     public static RecoveryKey? TryParse(string? text)
     {
-        var values = new List<int>(Characters + 1);
-        foreach (var c in text ?? "")
+        List<int> values = new(Characters + 1);
+        foreach (char c in text ?? "")
         {
             if (c == '-' || char.IsWhiteSpace(c))
             {
                 continue;
             }
 
-            var value = Alphabet.IndexOf(
-                char.ToUpperInvariant(c) switch { 'O' => '0', 'I' or 'L' => '1', var other => other },
+            int value = Alphabet.IndexOf(
+                char.ToUpperInvariant(c) switch { 'O' => '0', 'I' or 'L' => '1', char other => other },
                 StringComparison.Ordinal);
             if (value < 0 || values.Count > Characters)
             {
@@ -55,10 +55,10 @@ internal sealed class RecoveryKey : EnvelopeSecret
             return null;
         }
 
-        var bytes = new byte[Size];
-        for (var bit = 0; bit < Size * 8; bit++)
+        byte[] bytes = new byte[Size];
+        for (int bit = 0; bit < Size * 8; bit++)
         {
-            var set = values[bit / 5] >> (4 - (bit % 5)) & 1;
+            int set = values[bit / 5] >> (4 - (bit % 5)) & 1;
             bytes[bit / 8] |= (byte)(set << (7 - (bit % 8)));
         }
 
@@ -68,15 +68,15 @@ internal sealed class RecoveryKey : EnvelopeSecret
     /// <summary>The key for printing, for example <c>7K2M-…-9QXA-C</c>. Never log it.</summary>
     public override string ToString()
     {
-        var values = new int[Characters];
-        for (var bit = 0; bit < Size * 8; bit++)
+        int[] values = new int[Characters];
+        for (int bit = 0; bit < Size * 8; bit++)
         {
-            var set = Bytes[bit / 8] >> (7 - (bit % 8)) & 1;
+            int set = Bytes[bit / 8] >> (7 - (bit % 8)) & 1;
             values[bit / 5] |= set << (4 - (bit % 5));
         }
 
-        var text = new StringBuilder();
-        for (var i = 0; i < Characters; i++)
+        StringBuilder text = new();
+        for (int i = 0; i < Characters; i++)
         {
             text.Append(Alphabet[values[i]]);
             if (i % GroupSize == GroupSize - 1)
@@ -94,8 +94,8 @@ internal sealed class RecoveryKey : EnvelopeSecret
     /// </summary>
     private static int CheckValue(IEnumerable<int> values)
     {
-        var sum = 0;
-        foreach (var value in values)
+        int sum = 0;
+        foreach (int value in values)
         {
             sum = Double(sum) ^ value;
         }

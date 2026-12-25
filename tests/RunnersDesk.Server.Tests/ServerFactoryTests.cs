@@ -11,10 +11,10 @@ public sealed class ServerFactoryTests
     [Fact]
     public async Task Dispose_AfterRequests_RemovesDataDirectoryWithLogFile()
     {
-        for (var i = 0; i < Repetitions; i++)
+        for (int i = 0; i < Repetitions; i++)
         {
-            var factory = new ServerFactory();
-            using (var client = factory.CreateClient())
+            ServerFactory factory = new();
+            using (HttpClient client = factory.CreateClient())
             {
                 await client.GetAsync(new Uri("/api/status", UriKind.Relative), TestContext.Current.CancellationToken);
             }

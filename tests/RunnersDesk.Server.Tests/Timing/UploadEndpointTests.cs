@@ -1,4 +1,5 @@
 using System.Net.Http.Json;
+using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Time.Testing;
@@ -50,7 +51,7 @@ public abstract class UploadEndpointTests
     /// <summary>Uploads a body and returns the answer; fails the test on a non-success status.</summary>
     private static async Task<UploadResponse> PostAsync(HttpClient client, object body)
     {
-        var response = await client.PostAsJsonAsync("/api/timing/events", body, TestContext.Current.CancellationToken);
+        HttpResponseMessage response = await client.PostAsJsonAsync("/api/timing/events", body, TestContext.Current.CancellationToken);
         response.EnsureSuccessStatusCode();
         return (await response.Content.ReadFromJsonAsync<UploadResponse>(TestContext.Current.CancellationToken))!;
     }
@@ -63,13 +64,13 @@ public abstract class UploadEndpointTests
     [Fact]
     public async Task Upload_NewEvents_StoresThemAndReportsTheirIds()
     {
-        using var factory = await CreateServerAsync();
-        using var client = factory.CreateClient();
+        using ServerFactory factory = await CreateServerAsync();
+        using HttpClient client = factory.CreateClient();
         await client.JoinAsync();
-        var first = Tap(seq: 1);
-        var second = Tap(seq: 2);
+        object first = Tap(seq: 1);
+        object second = Tap(seq: 2);
 
-        var result = await UploadAsync(client, first, second);
+        UploadResponse result = await UploadAsync(client, first, second);
 
         result.Stored.Should().BeEquivalentTo([IdOf(first), IdOf(second)]);
         result.Rejected.Should().BeEmpty();
@@ -80,13 +81,13 @@ public abstract class UploadEndpointTests
     [Fact]
     public async Task Upload_SameBatchTwice_StoresEachEventOnce()
     {
-        using var factory = await CreateServerAsync();
-        using var client = factory.CreateClient();
+        using ServerFactory factory = await CreateServerAsync();
+        using HttpClient client = factory.CreateClient();
         await client.JoinAsync();
-        var batch = new[] { Tap(seq: 1), Tap(seq: 2) };
+        object[] batch = new[] { Tap(seq: 1), Tap(seq: 2) };
 
         await UploadAsync(client, batch);
-        var again = await UploadAsync(client, batch);
+        UploadResponse again = await UploadAsync(client, batch);
 
         again.Stored.Should().BeEquivalentTo(batch.Select(IdOf));
         again.Rejected.Should().BeEmpty();
@@ -97,14 +98,14 @@ public abstract class UploadEndpointTests
     [Fact]
     public async Task Upload_SameIdWithOtherContent_RejectsAsConflict()
     {
-        using var factory = await CreateServerAsync();
-        using var client = factory.CreateClient();
+        using ServerFactory factory = await CreateServerAsync();
+        using HttpClient client = factory.CreateClient();
         await client.JoinAsync();
-        var id = Guid.CreateVersion7();
-        var original = Tap(id, seq: 1, monoTs: 1000);
+        Guid id = Guid.CreateVersion7();
+        object original = Tap(id, seq: 1, monoTs: 1000);
         await UploadAsync(client, original);
 
-        var result = await UploadAsync(client, Tap(id, seq: 1, monoTs: 2000));
+        UploadResponse result = await UploadAsync(client, Tap(id, seq: 1, monoTs: 2000));
 
         result.Stored.Should().BeEmpty();
         result.Rejected.Should().Equal(new Rejection(id, "conflict"));
@@ -115,18 +116,18 @@ public abstract class UploadEndpointTests
     [Fact]
     public async Task Upload_SameDeviceAndSeqWithOtherId_RejectsAsConflict()
     {
-        using var factory = await CreateServerAsync();
-        using var client = factory.CreateClient();
+        using ServerFactory factory = await CreateServerAsync();
+        using HttpClient client = factory.CreateClient();
         await client.JoinAsync();
-        var original = Tap(seq: 1, monoTs: 1000);
+        object original = Tap(seq: 1, monoTs: 1000);
         await UploadAsync(client, original);
-        var other = Tap(seq: 1, monoTs: 2000);
+        object other = Tap(seq: 1, monoTs: 2000);
 
-        var result = await UploadAsync(client, other);
+        UploadResponse result = await UploadAsync(client, other);
 
         result.Stored.Should().BeEmpty();
         result.Rejected.Should().Equal(new Rejection(IdOf(other), "conflict", 2));
-        var stored = (await GetOverviewAsync(client)).Taps.Should().ContainSingle().Subject;
+        TapView stored = (await GetOverviewAsync(client)).Taps.Should().ContainSingle().Subject;
         stored.Id.Should().Be(IdOf(original));
         stored.WallTs.Should().Be(WallTsOf(original));
     }
@@ -136,13 +137,13 @@ public abstract class UploadEndpointTests
     [Fact]
     public async Task Upload_SameEventWithAnotherNumber_CountsAsStored()
     {
-        using var factory = await CreateServerAsync();
-        using var client = factory.CreateClient();
+        using ServerFactory factory = await CreateServerAsync();
+        using HttpClient client = factory.CreateClient();
         await client.JoinAsync();
-        var id = Guid.CreateVersion7();
+        Guid id = Guid.CreateVersion7();
         await UploadAsync(client, Tap(id, seq: 8));
 
-        var result = await UploadAsync(client, Tap(id, seq: 3));
+        UploadResponse result = await UploadAsync(client, Tap(id, seq: 3));
 
         result.Rejected.Should().BeEmpty();
         result.Stored.Should().Equal(id);
@@ -155,18 +156,18 @@ public abstract class UploadEndpointTests
     [Fact]
     public async Task Upload_NumbersTaken_NamesTheNextFreeOneOfThisPhone()
     {
-        using var factory = await CreateServerAsync();
-        using var client = factory.CreateClient();
+        using ServerFactory factory = await CreateServerAsync();
+        using HttpClient client = factory.CreateClient();
         await client.JoinAsync();
         await UploadAsync(client, Tap(seq: 1), Tap(seq: 2), Tap(deviceId: DeviceB, seq: 90));
         object free = Tap(seq: 5), first = Tap(seq: 1), second = Tap(seq: 2), later = Tap(seq: 7), other = Tap(deviceId: DeviceB, seq: 91);
 
-        var refused = await UploadAsync(client, free, first, second, later, other);
+        UploadResponse refused = await UploadAsync(client, free, first, second, later, other);
 
         refused.Stored.Should().Equal(IdOf(free), IdOf(other));
         refused.Rejected.Should().Equal(
             new Rejection(IdOf(first), "conflict", 6), new Rejection(IdOf(second), "conflict", 6), new Rejection(IdOf(later), "conflict", 6));
-        var again = await UploadAsync(client, Tap(IdOf(first), seq: 6), Tap(IdOf(second), seq: 7), Tap(IdOf(later), seq: 8));
+        UploadResponse again = await UploadAsync(client, Tap(IdOf(first), seq: 6), Tap(IdOf(second), seq: 7), Tap(IdOf(later), seq: 8));
         again.Stored.Should().Equal(IdOf(first), IdOf(second), IdOf(later));
     }
 
@@ -174,13 +175,13 @@ public abstract class UploadEndpointTests
     [Fact]
     public async Task Upload_NumbersTakenAndPhoneCannotRenumber_StoresTheLaterOnes()
     {
-        using var factory = await CreateServerAsync();
-        using var client = factory.CreateClient();
+        using ServerFactory factory = await CreateServerAsync();
+        using HttpClient client = factory.CreateClient();
         await client.JoinAsync();
         await UploadAsync(client, Tap(seq: 1));
         object taken = Tap(seq: 1), later = Tap(seq: 2), last = Tap(seq: 3);
 
-        var result = await PostAsync(client, new { events = new[] { taken, later, last } });
+        UploadResponse result = await PostAsync(client, new { events = new[] { taken, later, last } });
 
         result.Stored.Should().Equal(IdOf(later), IdOf(last));
         result.Rejected.Select(r => r.Id).Should().Equal(IdOf(taken));
@@ -190,10 +191,10 @@ public abstract class UploadEndpointTests
     [Fact]
     public async Task Upload_InvalidEvent_RejectsOnlyThatEvent()
     {
-        using var factory = await CreateServerAsync();
-        using var client = factory.CreateClient();
+        using ServerFactory factory = await CreateServerAsync();
+        using HttpClient client = factory.CreateClient();
         await client.JoinAsync();
-        var zeroSeq = Tap(seq: 0);
+        object zeroSeq = Tap(seq: 0);
         var unknownType = new
         {
             id = Guid.CreateVersion7(),
@@ -205,9 +206,9 @@ public abstract class UploadEndpointTests
             wallTs = 1d,
             payload = (object?)null,
         };
-        var valid = Tap(seq: 3);
+        object valid = Tap(seq: 3);
 
-        var result = await UploadAsync(client, zeroSeq, unknownType, valid);
+        UploadResponse result = await UploadAsync(client, zeroSeq, unknownType, valid);
 
         result.Stored.Should().Equal(IdOf(valid));
         result.Rejected.Should().BeEquivalentTo(
@@ -219,11 +220,11 @@ public abstract class UploadEndpointTests
     [Fact]
     public async Task Upload_TwoDevicesWithSameSeq_StoresBoth()
     {
-        using var factory = await CreateServerAsync();
-        using var client = factory.CreateClient();
+        using ServerFactory factory = await CreateServerAsync();
+        using HttpClient client = factory.CreateClient();
         await client.JoinAsync();
 
-        var result = await UploadAsync(client, Tap(deviceId: DeviceA, seq: 1), Tap(deviceId: DeviceB, seq: 1));
+        UploadResponse result = await UploadAsync(client, Tap(deviceId: DeviceA, seq: 1), Tap(deviceId: DeviceB, seq: 1));
 
         result.Stored.Should().HaveCount(2);
         result.Rejected.Should().BeEmpty();
@@ -234,16 +235,16 @@ public abstract class UploadEndpointTests
     [Fact]
     public async Task Upload_ThenRestart_EventsSurvive()
     {
-        using var first = await CreateServerAsync();
-        using (var running = first.WithWebHostBuilder(_ => { }))
-        using (var client = running.CreateClient())
+        using ServerFactory first = await CreateServerAsync();
+        using (WebApplicationFactory<Program> running = first.WithWebHostBuilder(_ => { }))
+        using (HttpClient client = running.CreateClient())
         {
             await client.JoinAsync();
             await UploadAsync(client, Tap(seq: 1), Tap(seq: 2));
         }
 
-        using var second = new ServerFactory(first.DataDirectory, first.Settings);
-        using var restarted = second.CreateClient();
+        using ServerFactory second = new(first.DataDirectory, first.Settings);
+        using HttpClient restarted = second.CreateClient();
 
         (await GetOverviewAsync(restarted)).Taps.Should().HaveCount(2);
     }
@@ -252,16 +253,16 @@ public abstract class UploadEndpointTests
     [Fact]
     public async Task Upload_SetsReceivedAtFromServerClock()
     {
-        var clock = new FakeTimeProvider(new DateTimeOffset(2026, 5, 1, 10, 0, 0, TimeSpan.Zero));
-        using var factory = await CreateServerAsync();
-        using var client = factory
+        FakeTimeProvider clock = new(new DateTimeOffset(2026, 5, 1, 10, 0, 0, TimeSpan.Zero));
+        using ServerFactory factory = await CreateServerAsync();
+        using HttpClient client = factory
             .WithWebHostBuilder(b => b.ConfigureTestServices(s => s.AddSingleton<TimeProvider>(clock)))
             .CreateClient();
         await client.JoinAsync();
 
         await UploadAsync(client, Tap(seq: 1));
 
-        var tap = (await GetOverviewAsync(client)).Taps.Single();
+        TapView tap = (await GetOverviewAsync(client)).Taps.Single();
         tap.ReceivedAt.Should().Be(clock.GetUtcNow().ToUnixTimeMilliseconds());
     }
 
@@ -271,8 +272,8 @@ public abstract class UploadEndpointTests
     /// <summary>Posts JSON text as it is, for payloads the typed helpers cannot produce (wrong number types).</summary>
     private static async Task<UploadResponse> UploadRawAsync(HttpClient client, string json)
     {
-        using var content = new StringContent(json, System.Text.Encoding.UTF8, "application/json");
-        var response = await client.PostAsync(
+        using StringContent content = new(json, System.Text.Encoding.UTF8, "application/json");
+        HttpResponseMessage response = await client.PostAsync(
             new Uri("/api/timing/events", UriKind.Relative), content, TestContext.Current.CancellationToken);
         response.EnsureSuccessStatusCode();
         return (await response.Content.ReadFromJsonAsync<UploadResponse>(TestContext.Current.CancellationToken))!;
@@ -289,20 +290,20 @@ public abstract class UploadEndpointTests
     [InlineData("\"monoTs\": 1, \"wallTs\": 1")]
     public async Task Upload_MalformedNumbers_RejectsOnlyThatEvent(string numberFields)
     {
-        using var factory = await CreateServerAsync();
-        using var client = factory.CreateClient();
+        using ServerFactory factory = await CreateServerAsync();
+        using HttpClient client = factory.CreateClient();
         await client.JoinAsync();
-        var badId = Guid.CreateVersion7();
-        var valid = Tap(seq: 7);
-        var validJson = System.Text.Json.JsonSerializer.Serialize(valid);
-        var json = $$"""
+        Guid badId = Guid.CreateVersion7();
+        object valid = Tap(seq: 7);
+        string validJson = System.Text.Json.JsonSerializer.Serialize(valid);
+        string json = $$"""
             { "events": [
               { "id": "{{badId}}", "deviceId": "{{DeviceA}}", "timeBase": "{{TimeBase}}", "type": "Tap", {{numberFields}}, "payload": null },
               {{validJson}}
             ] }
             """;
 
-        var result = await UploadRawAsync(client, json);
+        UploadResponse result = await UploadRawAsync(client, json);
 
         result.Stored.Should().Equal(IdOf(valid));
         result.Rejected.Should().Equal(new Rejection(badId, "invalid"));
@@ -334,8 +335,8 @@ public sealed class UploadEndpointPostgresTests(PostgresServer postgres) : Uploa
     [Fact]
     public async Task Server_UsesPostgresAndNoFile()
     {
-        using var factory = await CreateServerAsync();
-        using var client = factory.CreateClient();
+        using ServerFactory factory = await CreateServerAsync();
+        using HttpClient client = factory.CreateClient();
         await client.JoinAsync();
 
         File.Exists(Path.Combine(factory.DataDirectory, "runnersdesk.db")).Should().BeFalse();

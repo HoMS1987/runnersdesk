@@ -45,17 +45,17 @@ public sealed class ClubSeparationTests(PostgresServer postgres)
 
     private async Task<Clubs> CreateAsync(string type)
     {
-        var clubs = new Clubs(await TestDatabase.CreateAsync(type, postgres));
-        await using (var db = clubs.Open(null))
+        Clubs clubs = new(await TestDatabase.CreateAsync(type, postgres));
+        await using (NotesContext db = clubs.Open(null))
         {
             await db.Database.EnsureCreatedAsync(Token);
             db.Clubs.AddRange(new Club { Id = clubs.North, Name = "Nord" }, new Club { Id = clubs.South, Name = "Süd" });
             await db.SaveChangesAsync(Token);
         }
 
-        foreach (var (club, texts) in new[] { (clubs.North, new[] { "n1", "n2" }), (clubs.South, ["s1", "s2"]) })
+        foreach ((Guid club, string[] texts) in new[] { (clubs.North, new[] { "n1", "n2" }), (clubs.South, ["s1", "s2"]) })
         {
-            await using var db = clubs.Open(club);
+            await using NotesContext db = clubs.Open(club);
             db.Notes.AddRange(texts.Select(t => new Note { Text = t }));
             await db.SaveChangesAsync(Token);
         }
@@ -70,10 +70,10 @@ public sealed class ClubSeparationTests(PostgresServer postgres)
     [InlineData(DatabaseSetup.Postgres)]
     public async Task Query_ReturnsOnlyRowsOfCurrentClub(string type)
     {
-        using var clubs = await CreateAsync(type);
+        using Clubs clubs = await CreateAsync(type);
 
-        await using var north = clubs.Open(clubs.North);
-        await using var south = clubs.Open(clubs.South);
+        await using NotesContext north = clubs.Open(clubs.North);
+        await using NotesContext south = clubs.Open(clubs.South);
 
         (await north.Notes.Select(n => n.Text).ToListAsync(Token)).Should().BeEquivalentTo("n1", "n2");
         (await south.Notes.Select(n => n.Text).ToListAsync(Token)).Should().BeEquivalentTo("s1", "s2");
@@ -85,9 +85,9 @@ public sealed class ClubSeparationTests(PostgresServer postgres)
     [InlineData(DatabaseSetup.Postgres)]
     public async Task Query_WithoutCurrentClub_ReturnsNothing(string type)
     {
-        using var clubs = await CreateAsync(type);
+        using Clubs clubs = await CreateAsync(type);
 
-        await using var db = clubs.Open(null);
+        await using NotesContext db = clubs.Open(null);
 
         (await db.Notes.ToListAsync(Token)).Should().BeEmpty();
         (await db.Notes.IgnoreQueryFilters().CountAsync(Token)).Should().Be(4);
@@ -99,12 +99,12 @@ public sealed class ClubSeparationTests(PostgresServer postgres)
     [InlineData(DatabaseSetup.Postgres)]
     public async Task BulkDelete_LeavesOtherClubUntouched(string type)
     {
-        using var clubs = await CreateAsync(type);
+        using Clubs clubs = await CreateAsync(type);
 
-        await using var north = clubs.Open(clubs.North);
+        await using NotesContext north = clubs.Open(clubs.North);
         await north.Notes.ExecuteDeleteAsync(Token);
 
-        await using var south = clubs.Open(clubs.South);
+        await using NotesContext south = clubs.Open(clubs.South);
         (await north.Notes.CountAsync(Token)).Should().Be(0);
         (await south.Notes.CountAsync(Token)).Should().Be(2);
     }
@@ -114,9 +114,9 @@ public sealed class ClubSeparationTests(PostgresServer postgres)
     [InlineData(DatabaseSetup.Postgres)]
     public async Task Save_NewRow_GetsCurrentClubAndUuidV7(string type)
     {
-        using var clubs = await CreateAsync(type);
-        await using var db = clubs.Open(clubs.South);
-        var note = new Note { Text = "new" };
+        using Clubs clubs = await CreateAsync(type);
+        await using NotesContext db = clubs.Open(clubs.South);
+        Note note = new() { Text = "new" };
 
         db.Notes.Add(note);
         await db.SaveChangesAsync(Token);
@@ -130,11 +130,11 @@ public sealed class ClubSeparationTests(PostgresServer postgres)
     [InlineData(DatabaseSetup.Postgres)]
     public async Task Save_WithoutCurrentClub_IsRefused(string type)
     {
-        using var clubs = await CreateAsync(type);
-        await using var db = clubs.Open(null);
+        using Clubs clubs = await CreateAsync(type);
+        await using NotesContext db = clubs.Open(null);
         db.Notes.Add(new Note { Text = "new", ClubId = clubs.North });
 
-        var save = () => db.SaveChangesAsync(Token);
+        Func<Task<int>> save = () => db.SaveChangesAsync(Token);
 
         await save.Should().ThrowAsync<InvalidOperationException>().WithMessage("No current club*");
     }
@@ -160,8 +160,8 @@ public sealed class ClubSeparationTests(PostgresServer postgres)
 
     public static TheoryData<string, Attack> Attacks()
     {
-        var data = new TheoryData<string, Attack>();
-        foreach (var attack in Enum.GetValues<Attack>())
+        TheoryData<string, Attack> data = new();
+        foreach (Attack attack in Enum.GetValues<Attack>())
         {
             data.Add(DatabaseSetup.Sqlite, attack);
             data.Add(DatabaseSetup.Postgres, attack);
@@ -174,11 +174,11 @@ public sealed class ClubSeparationTests(PostgresServer postgres)
     [MemberData(nameof(Attacks))]
     public async Task Save_RowOfOtherClub_IsRefused(string type, Attack attack)
     {
-        using var clubs = await CreateAsync(type);
-        await using var db = clubs.Open(clubs.North);
+        using Clubs clubs = await CreateAsync(type);
+        await using NotesContext db = clubs.Open(clubs.North);
         // Read past the filter, as faulty code could do.
-        var foreign = await db.Notes.IgnoreQueryFilters().FirstAsync(n => n.ClubId == clubs.South, Token);
-        var own = await db.Notes.FirstAsync(Token);
+        Note foreign = await db.Notes.IgnoreQueryFilters().FirstAsync(n => n.ClubId == clubs.South, Token);
+        Note own = await db.Notes.FirstAsync(Token);
         switch (attack)
         {
             case Attack.Add:
@@ -198,10 +198,10 @@ public sealed class ClubSeparationTests(PostgresServer postgres)
                 break;
         }
 
-        var save = () => db.SaveChangesAsync(Token);
+        Func<Task<int>> save = () => db.SaveChangesAsync(Token);
 
         await save.Should().ThrowAsync<InvalidOperationException>().WithMessage("*belongs to another club*");
-        await using var south = clubs.Open(clubs.South);
+        await using NotesContext south = clubs.Open(clubs.South);
         (await south.Notes.Select(n => n.Text).ToListAsync(Token)).Should().BeEquivalentTo("s1", "s2");
     }
 }

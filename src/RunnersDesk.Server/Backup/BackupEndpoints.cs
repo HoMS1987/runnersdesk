@@ -82,10 +82,10 @@ internal static class BackupEndpoints
     /// </remarks>
     public static void UseDatabaseGate(this WebApplication app)
     {
-        var gate = app.Services.GetRequiredService<DatabaseGate>();
+        DatabaseGate gate = app.Services.GetRequiredService<DatabaseGate>();
         app.Use(async (context, next) =>
         {
-            var path = context.Request.Path;
+            PathString path = context.Request.Path;
             if ((!path.StartsWithSegments("/api") && !path.StartsWithSegments("/health/ready"))
                 || path.StartsWithSegments(Prefix) || path.StartsWithSegments("/api/clock"))
             {
@@ -94,7 +94,7 @@ internal static class BackupEndpoints
             }
 
             await ReceiveAsync(context).ConfigureAwait(false);
-            using var inside = await gate.EnterAsync(context.RequestAborted).ConfigureAwait(false);
+            using IDisposable inside = await gate.EnterAsync(context.RequestAborted).ConfigureAwait(false);
             // Both may have taken their time, the body and a restore, which ends every session.
             if (await Access.RefusalAfterWaitingAsync(context).ConfigureAwait(false) is { } status)
             {
@@ -138,9 +138,9 @@ internal static class BackupEndpoints
                 return new BackupOverview(false, [], null, false, null, false, false, []);
             }
 
-            var files = backups.List();
-            var copy = backups.LastDriveCopy;
-            var atServer = mode.IsAtLaptop(http);
+            IReadOnlyList<BackupFile> files = backups.List();
+            Backups.LastCopy? copy = backups.LastDriveCopy;
+            bool atServer = mode.IsAtLaptop(http);
             return new BackupOverview(
                 true,
                 [.. files.Select(f => new BackupView(f.Name, f.CreatedAt.ToUnixTimeMilliseconds(), f.Size))],
@@ -149,7 +149,7 @@ internal static class BackupEndpoints
                 copy?.At.ToUnixTimeMilliseconds(),
                 copy is null
                     ? await HasDataAsync(gate, db, ct).ConfigureAwait(false)
-                    : files is [var newest, ..] && newest.CreatedAt > copy.BackupFrom && time.GetUtcNow() - copy.At > CopyInterval,
+                    : files is [BackupFile newest, ..] && newest.CreatedAt > copy.BackupFrom && time.GetUtcNow() - copy.At > CopyInterval,
                 atServer,
                 atServer ? drives.Find() : []);
         }).AllowSignedIn(Right.SeeBackups, Exemption.Damaged);
@@ -204,7 +204,7 @@ internal static class BackupEndpoints
         app.MapGet(Prefix + "/limits", () =>
         {
             // A wrong value is logged by the next backup; here only what applies counts.
-            var current = BackupSettings.Read(configuration, _ => { });
+            BackupSettings current = BackupSettings.Read(configuration, _ => { });
             return new BackupLimits(
                 current.KeepDays, current.MaxMegabytes, BackupSettings.KeepDaysLimit, BackupSettings.MaxMegabytesLimit,
                 BackupSettings.IsFixed(configuration, settingsFile));
@@ -213,7 +213,7 @@ internal static class BackupEndpoints
         // The new limits apply from the next backup on. Until then somebody who mistyped can correct it.
         app.MapPut(Prefix + "/limits", (LimitsRequest request, HttpContext http, ILogger<Backups> logger) =>
         {
-            var settings = new BackupSettings(request.KeepDays, request.MaxMegabytes);
+            BackupSettings settings = new(request.KeepDays, request.MaxMegabytes);
             if (http.RequestServices.GetService<Backups>() is null)
             {
                 return Results.NotFound();
@@ -250,7 +250,7 @@ internal static class BackupEndpoints
     // Without devices there is nothing worth a USB drive, and the reminder would greet every new club.
     private static async Task<bool> HasDataAsync(DatabaseGate gate, RunnersDeskDbContext db, CancellationToken cancellationToken)
     {
-        using var inside = await gate.EnterAsync(cancellationToken).ConfigureAwait(false);
+        using IDisposable inside = await gate.EnterAsync(cancellationToken).ConfigureAwait(false);
         try
         {
             return await db.Devices.AnyAsync(cancellationToken).ConfigureAwait(false);

@@ -106,7 +106,7 @@ public sealed class PlacesTests
     [Fact]
     public void Assign_SameRunnerTwice_IsRefused()
     {
-        var assign = () => Places.Assign([Finished(A, 100), Finished(A, 200)]);
+        Func<IReadOnlyList<RunnerPlace>> assign = () => Places.Assign([Finished(A, 100), Finished(A, 200)]);
 
         assign.Should().Throw<ArgumentException>().WithMessage("*more than once*");
     }
@@ -115,8 +115,8 @@ public sealed class PlacesTests
     [Fact]
     public void Assign_LongerTimeOfSecondDevice_CanChangeOrderOfArrival()
     {
-        var a = FinishRecordings.Merge([new(Id(11), Id(21), 1, Base + 200), new(Id(12), Id(22), 1, Base + 900)]);
-        var b = FinishRecordings.Merge([new(Id(13), Id(21), 2, Base + 500)]);
+        MergedRecording a = FinishRecordings.Merge([new(Id(11), Id(21), 1, Base + 200), new(Id(12), Id(22), 1, Base + 900)]);
+        MergedRecording b = FinishRecordings.Merge([new(Id(13), Id(21), 2, Base + 500)]);
 
         Places.Assign([
                 new(A, RunnerStatus.Regular, a.Counting.TimeMs), new(B, RunnerStatus.Regular, b.Counting.TimeMs)])

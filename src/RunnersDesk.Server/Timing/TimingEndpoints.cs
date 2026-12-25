@@ -129,9 +129,9 @@ public static class TimingEndpoints
             ILogger<TimingHub> logger,
             CancellationToken ct) =>
         {
-            var result = await store.AppendAsync(request.Events ?? [], request.Renumbers, ct).ConfigureAwait(false);
+            UploadResult result = await store.AppendAsync(request.Events ?? [], request.Renumbers, ct).ConfigureAwait(false);
             Device? device = null;
-            if (request.Events?.FirstOrDefault()?.DeviceId is { } sender && Guid.TryParse(sender, out var deviceId)
+            if (request.Events?.FirstOrDefault()?.DeviceId is { } sender && Guid.TryParse(sender, out Guid deviceId)
                 && deviceId != Guid.Empty)
             {
                 device = await access.NoteDeviceAsync(DeviceAccessEndpoints.KeyOf(http.Request)!, deviceId, ct).ConfigureAwait(false);
@@ -170,21 +170,21 @@ public static class TimingEndpoints
         app.MapGet("/api/timing/events", async (
             EventStore store, DeviceAccessStore access, ServerClock clock, TimeProvider time, CancellationToken ct) =>
         {
-            var events = await store.ListAsync(ct).ConfigureAwait(false);
-            var joined = await access.ConnectedDevicesAsync(ct).ConfigureAwait(false);
-            var names = await access.DevicesAsync(ct).ConfigureAwait(false);
-            var stretch = clock.Read().Base;
-            var known = ClockConversion.Devices(events, stretch);
+            IReadOnlyList<TimingEvent> events = await store.ListAsync(ct).ConfigureAwait(false);
+            IReadOnlyDictionary<Guid, double> joined = await access.ConnectedDevicesAsync(ct).ConfigureAwait(false);
+            IReadOnlyDictionary<Guid, Device> names = await access.DevicesAsync(ct).ConfigureAwait(false);
+            Guid stretch = clock.Read().Base;
+            IReadOnlyList<DeviceView> known = ClockConversion.Devices(events, stretch);
             // A phone that has joined shows up at once, before its first event.
-            var silent = joined.Keys.Except(known.Select(d => d.DeviceId)).Select(d => new DeviceView(d, 0, null, null, 0));
+            IEnumerable<DeviceView> silent = joined.Keys.Except(known.Select(d => d.DeviceId)).Select(d => new DeviceView(d, 0, null, null, 0));
             return new TimingOverview(
                 ClockConversion.Convert(events, stretch),
                 [
                     .. known.Concat(silent)
-                        .Select(d => joined.TryGetValue(d.DeviceId, out var joinedAt)
+                        .Select(d => joined.TryGetValue(d.DeviceId, out double joinedAt)
                             ? d with { Connected = true, LastContactAt = Math.Max(d.LastContactAt, joinedAt) }
                             : d)
-                        .Select(d => names.TryGetValue(d.DeviceId, out var device)
+                        .Select(d => names.TryGetValue(d.DeviceId, out Device? device)
                             ? d with { Number = device.Number, Name = device.Name, Kind = device.Kind }
                             : d)
                         .OrderBy(d => d.Number ?? int.MaxValue),
@@ -197,8 +197,8 @@ public static class TimingEndpoints
         // time is the only thing between them; the phone subtracts it from the round trip.
         app.MapPost("/api/clock", async (ClockRequest request, HttpContext http, DatabaseGate gate, ServerClock clock) =>
         {
-            var received = clock.Read();
-            using var inside = await gate.EnterAsync(http.RequestAborted).ConfigureAwait(false);
+            ServerTime received = clock.Read();
+            using IDisposable inside = await gate.EnterAsync(http.RequestAborted).ConfigureAwait(false);
             // Checked after reading the clock and not by RequireDeviceAccess: the database query would count as network time in one
             // direction only and shift the measured clock.
             if (!await DeviceAccessEndpoints.HasDeviceAccessAsync(http).ConfigureAwait(false))

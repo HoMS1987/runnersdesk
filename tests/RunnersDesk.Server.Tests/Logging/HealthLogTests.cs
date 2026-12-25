@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -11,17 +12,17 @@ public sealed class HealthLogTests
     [Fact]
     public async Task PassedChecks_LeaveNoLines_OtherRequestsDo()
     {
-        var cancellationToken = TestContext.Current.CancellationToken;
-        using var factory = new ServerFactory();
-        using var client = factory.CreateClient();
+        CancellationToken cancellationToken = TestContext.Current.CancellationToken;
+        using ServerFactory factory = new();
+        using HttpClient client = factory.CreateClient();
 
         // "/healthy" only starts with the same letters and is an ordinary address.
-        foreach (var path in new[] { "/health/live", "/health/ready", "/api/status", "/healthy" })
+        foreach (string path in new[] { "/health/live", "/health/ready", "/api/status", "/healthy" })
         {
-            using var response = await client.GetAsync(path, cancellationToken);
+            using HttpResponseMessage response = await client.GetAsync(path, cancellationToken);
         }
 
-        var log = factory.ReadLog();
+        string log = factory.ReadLog();
         log.Should().Contain("/api/status").And.Contain("/healthy");
         log.Should().NotContain("/health/").And.NotContain("Health checks");
     }
@@ -29,14 +30,14 @@ public sealed class HealthLogTests
     [Fact]
     public async Task FailedCheck_StaysInTheLog()
     {
-        using var factory = new ServerFactory();
-        using var broken = factory.WithWebHostBuilder(b => b.ConfigureTestServices(s =>
+        using ServerFactory factory = new();
+        using WebApplicationFactory<Program> broken = factory.WithWebHostBuilder(b => b.ConfigureTestServices(s =>
             s.AddScoped<DatabaseHealthCheck>(p => new DatabaseHealthCheck(new RunnersDeskDbContext(
                 new DbContextOptionsBuilder<RunnersDeskDbContext>().UseSqlite("Data Source=/not/there/x.db;Mode=ReadOnly").Options,
                 p.GetRequiredService<CurrentClub>())))));
-        using var client = broken.CreateClient();
+        using HttpClient client = broken.CreateClient();
 
-        using var response = await client.GetAsync("/health/ready", TestContext.Current.CancellationToken);
+        using HttpResponseMessage response = await client.GetAsync("/health/ready", TestContext.Current.CancellationToken);
 
         factory.ReadLog().Should().MatchRegex(@"(WRN|ERR)\] Health check database");
     }

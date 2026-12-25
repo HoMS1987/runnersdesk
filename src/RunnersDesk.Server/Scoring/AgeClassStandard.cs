@@ -77,7 +77,7 @@ public sealed class AgeClassStandard
         }
 
         // The age reached in the year of the event, and the age before that birthday.
-        var ageThisYear = eventDate.Year - birthYear;
+        int ageThisYear = eventDate.Year - birthYear;
         if (Reference == AgeReference.CalendarYear)
         {
             return Find(gender, ageThisYear);
@@ -86,13 +86,13 @@ public sealed class AgeClassStandard
         if (birthDate is { } known)
         {
             // Compared by month and day, so someone born on 29 February has the birthday on 1 March in other years.
-            var hadBirthday = (eventDate.Month, eventDate.Day).CompareTo((known.Month, known.Day)) >= 0;
+            bool hadBirthday = (eventDate.Month, eventDate.Day).CompareTo((known.Month, known.Day)) >= 0;
             return Find(gender, hadBirthday ? ageThisYear : ageThisYear - 1);
         }
 
-        var after = Find(gender, ageThisYear);
+        AgeClassResult after = Find(gender, ageThisYear);
         // On 31 December everybody has had the birthday.
-        var before = eventDate is { Month: 12, Day: 31 } ? after : Find(gender, ageThisYear - 1);
+        AgeClassResult before = eventDate is { Month: 12, Day: 31 } ? after : Find(gender, ageThisYear - 1);
         // Asking for the date only when it matters keeps the stored data small (ADR 0009).
         return after == before ? after : new AgeClassResult(AgeClassOutcome.BirthDateNeeded);
     }
@@ -109,9 +109,9 @@ public sealed class AgeClassStandard
             return "A standard needs at least one age class.";
         }
 
-        for (var i = 0; i < classes.Count; i++)
+        for (int i = 0; i < classes.Count; i++)
         {
-            var current = classes[i];
+            AgeClass current = classes[i];
             if (string.IsNullOrWhiteSpace(current.Code))
             {
                 return "An age class has no code.";
@@ -122,7 +122,7 @@ public sealed class AgeClassStandard
                 return $"The ages of {current.Code} are not a valid range.";
             }
 
-            foreach (var other in classes.Take(i))
+            foreach (AgeClass other in classes.Take(i))
             {
                 if (string.Equals(other.Code, current.Code, StringComparison.OrdinalIgnoreCase))
                 {

@@ -72,7 +72,7 @@ internal static class UserEndpoints
         app.MapPost("/api/users", async (
             UserRequest request, Visitor visitor, ClubUsers users, ILogger<Sessions> logger, CancellationToken ct) =>
         {
-            if (!TryRead(request, out var name, out var tasks))
+            if (!TryRead(request, out string? name, out IReadOnlyList<string>? tasks))
             {
                 return Results.BadRequest();
             }
@@ -88,7 +88,7 @@ internal static class UserEndpoints
             Guid id, UserRequest request, Visitor visitor, ClubUsers users, IHubContext<TimingHub> hub, ILogger<Sessions> logger,
             CancellationToken ct) =>
         {
-            if (!TryRead(request, out var name, out var tasks))
+            if (!TryRead(request, out string? name, out IReadOnlyList<string>? tasks))
             {
                 return Results.BadRequest();
             }
@@ -99,7 +99,7 @@ internal static class UserEndpoints
         app.MapDelete("/api/users/{id:guid}", async (
             Guid id, Visitor visitor, ClubUsers users, IHubContext<TimingHub> hub, ILogger<Sessions> logger, CancellationToken ct) =>
         {
-            var problem = await users.RemoveAsync(visitor.Session!, id, ct).ConfigureAwait(false);
+            UserProblem? problem = await users.RemoveAsync(visitor.Session!, id, ct).ConfigureAwait(false);
             if (problem is null)
             {
                 SignInLog.UserRemoved(logger, id);
@@ -112,20 +112,20 @@ internal static class UserEndpoints
             PasswordRequest request, HttpContext http, Visitor visitor, Accounts accounts, ClubUsers users, ServerMode mode, IHubContext<TimingHub> hub,
             ILogger<Sessions> logger, CancellationToken ct) =>
         {
-            var session = visitor.Session!;
+            Session session = visitor.Session!;
             if (string.IsNullOrEmpty(request.Password))
             {
                 return Results.BadRequest();
             }
 
-            var requirements = PasswordRequirements.For(mode, await accounts.ReadRulesAsync(ct).ConfigureAwait(false));
+            PasswordRequirements requirements = PasswordRequirements.For(mode, await accounts.ReadRulesAsync(ct).ConfigureAwait(false));
             if (PasswordRules.Check(request.Password, requirements, session.UserName, session.ClubName) is { } problem)
             {
                 return Results.UnprocessableEntity(new { Reason = problem });
             }
 
             if (!PasswordRules.CanExist(request.Current)
-                || await users.OpenAsync(session, request.Current!, ct).ConfigureAwait(false) is not var (user, key, envelopeId))
+                || await users.OpenAsync(session, request.Current!, ct).ConfigureAwait(false) is not (User user, DataKey key, Guid envelopeId))
             {
                 SignInLog.Refused(logger, http.Connection.RemoteIpAddress);
                 return Results.UnprocessableEntity(new { Reason = SecretProblem.WrongPassword });
@@ -158,7 +158,7 @@ internal static class UserEndpoints
         {
             if (InvitationSecret.TryParse(request.Secret) is not { } secret
                 || await accounts.FindClubAsync(ct).ConfigureAwait(false) is not { } found
-                || await users.OpenInvitationAsync(secret, ct).ConfigureAwait(false) is not var (user, key))
+                || await users.OpenInvitationAsync(secret, ct).ConfigureAwait(false) is not (User user, DataKey key))
             {
                 return Results.NotFound();
             }
@@ -178,7 +178,7 @@ internal static class UserEndpoints
 
             if (InvitationSecret.TryParse(request.Secret) is not { } secret
                 || await accounts.FindClubAsync(ct).ConfigureAwait(false) is not { } found
-                || await users.OpenInvitationAsync(secret, ct).ConfigureAwait(false) is not var (user, key))
+                || await users.OpenInvitationAsync(secret, ct).ConfigureAwait(false) is not (User user, DataKey key))
             {
                 return Results.NotFound();
             }
@@ -186,7 +186,7 @@ internal static class UserEndpoints
             return await FinishAsync(
                 new(found.Club, user, key, request.Password, UsesRecoveryKey: false, async () =>
                 {
-                    if (await users.OpenInvitationAsync(secret, ct).ConfigureAwait(false) is not var (_, again))
+                    if (await users.OpenInvitationAsync(secret, ct).ConfigureAwait(false) is not (_, DataKey again))
                     {
                         return false;
                     }
@@ -205,7 +205,7 @@ internal static class UserEndpoints
             }
 
             if (await accounts.FindClubAsync(ct).ConfigureAwait(false) is not { } found
-                || await users.OpenRecoveryAsync(found.Club.Id, recoveryKey, ct).ConfigureAwait(false) is not var (administrators, key))
+                || await users.OpenRecoveryAsync(found.Club.Id, recoveryKey, ct).ConfigureAwait(false) is not (IReadOnlyList<User> administrators, DataKey key))
             {
                 return Results.UnprocessableEntity(new { Reason = SecretProblem.Outdated });
             }
@@ -225,7 +225,7 @@ internal static class UserEndpoints
 
             if (RecoveryKey.TryParse(request.Key) is not { } recoveryKey
                 || await accounts.FindClubAsync(ct).ConfigureAwait(false) is not { } found
-                || await users.OpenRecoveryAsync(found.Club.Id, recoveryKey, ct).ConfigureAwait(false) is not var (administrators, key))
+                || await users.OpenRecoveryAsync(found.Club.Id, recoveryKey, ct).ConfigureAwait(false) is not (IReadOnlyList<User> administrators, DataKey key))
             {
                 return Results.UnprocessableEntity(new { Reason = SecretProblem.Outdated });
             }
@@ -239,7 +239,7 @@ internal static class UserEndpoints
             return await FinishAsync(
                 new(found.Club, user, key, request.Password, UsesRecoveryKey: true, async () =>
                 {
-                    if (await users.OpenRecoveryAsync(found.Club.Id, recoveryKey, ct).ConfigureAwait(false) is not var (_, again))
+                    if (await users.OpenRecoveryAsync(found.Club.Id, recoveryKey, ct).ConfigureAwait(false) is not (_, DataKey again))
                     {
                         return false;
                     }
@@ -266,8 +266,8 @@ internal static class UserEndpoints
         NewPassword chosen, HttpContext http, Accounts accounts, ClubUsers users, Sessions sessions, ServerMode mode, IHubContext<TimingHub> hub,
         ILogger<Sessions> logger, CancellationToken cancellationToken)
     {
-        var (club, user, key, password, usesRecoveryKey, isStillValid) = chosen;
-        var handedOver = false;
+        (Club club, User user, DataKey key, string password, bool usesRecoveryKey, Func<Task<bool>> isStillValid) = chosen;
+        bool handedOver = false;
         try
         {
             if (PasswordRules.Check(password, PasswordRequirements.For(mode, club), user.Name, club.Name) is { } problem)

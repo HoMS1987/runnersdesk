@@ -40,7 +40,7 @@ public static class FinishRecordings
 
         // By sequence and not by time: two taps can be converted with different clock samples, and then the
         // later one can get the earlier time.
-        var byTime = recordings
+        List<FinishRecording> byTime = recordings
             .GroupBy(r => r.DeviceId)
             .Select(device => device.MinBy(r => r.Seq))
             .OrderBy(r => r.TimeMs)
@@ -50,10 +50,10 @@ public static class FinishRecordings
 
         // TR19.11 compares rounded times, yet no rounding rule is needed here: rounding never swaps two times. So the
         // longer one stays the longer one, and if two of three are equal after rounding, the middle one is among them.
-        var counting = byTime[byTime.Count / 2];
+        FinishRecording counting = byTime[byTime.Count / 2];
 
         // Exact times and all taps, also repeated ones on one device: when in doubt, ask rather than hide the case.
-        var difference = recordings.Max(r => r.TimeMs) - recordings.Min(r => r.TimeMs);
+        long difference = recordings.Max(r => r.TimeMs) - recordings.Min(r => r.TimeMs);
         return new MergedRecording(counting, difference > MaxDifferenceMs);
     }
 }

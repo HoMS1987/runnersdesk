@@ -26,13 +26,13 @@ public sealed class PostgresServer : IAsyncDisposable
     /// </remarks>
     public async Task<string> CreateDatabaseAsync()
     {
-        var cancellationToken = TestContext.Current.CancellationToken;
+        CancellationToken cancellationToken = TestContext.Current.CancellationToken;
         await _startLock.WaitAsync(cancellationToken);
         try
         {
             if (_container is null)
             {
-                var container = new PostgreSqlBuilder(Image).Build();
+                PostgreSqlContainer container = new PostgreSqlBuilder(Image).Build();
                 await container.StartAsync(cancellationToken);
                 _container = container;
             }
@@ -46,10 +46,10 @@ public sealed class PostgresServer : IAsyncDisposable
             _startLock.Release();
         }
 
-        var name = $"test_{Guid.NewGuid():N}";
-        await using var connection = new NpgsqlConnection(_container!.GetConnectionString());
+        string name = $"test_{Guid.NewGuid():N}";
+        await using NpgsqlConnection connection = new(_container!.GetConnectionString());
         await connection.OpenAsync(cancellationToken);
-        await using var command = connection.CreateCommand();
+        await using NpgsqlCommand command = connection.CreateCommand();
 #pragma warning disable CA2100 // The name is generated above; a database name cannot be a parameter.
         command.CommandText = $"CREATE DATABASE {name}";
 #pragma warning restore CA2100
