@@ -3,7 +3,7 @@
 WelcomeLabel1=Set up RunnersDesk
 PrivilegesRequiredOverrideTitle=Set up RunnersDesk
 PrivilegesRequiredOverrideInstruction=Who will use RunnersDesk?
-PrivilegesRequiredOverrideText2="Only me" needs no administrator.%n%nWith "All users", everybody who signs in to Windows on this computer sees the same club. For that Windows needs an administrator once.
+PrivilegesRequiredOverrideText2="Only me" needs no administrator.%n%nWith "All users", everybody who signs in to Windows on this computer works with the same club. They can also change and delete its files. For that Windows needs an administrator once.
 PrivilegesRequiredOverrideCurrentUserRecommended=Only &me
 PrivilegesRequiredOverrideAllUsers=&All users
 ApplicationsFound=RunnersDesk is still running and has to be closed first. All data is saved. Connected phones and tablets keep their times and send them as soon as RunnersDesk runs again.

@@ -3,7 +3,7 @@
 WelcomeLabel1=RunnersDesk einrichten
 PrivilegesRequiredOverrideTitle=RunnersDesk einrichten
 PrivilegesRequiredOverrideInstruction=Wer soll RunnersDesk benutzen?
-PrivilegesRequiredOverrideText2=„Nur für mich“ geht ohne Administrator.%n%nBei „Für alle Benutzer“ sehen alle, die sich an diesem Computer bei Windows anmelden, denselben Verein. Dafür braucht Windows einmal einen Administrator.
+PrivilegesRequiredOverrideText2=„Nur für mich“ geht ohne Administrator.%n%nBei „Für alle Benutzer“ arbeiten alle, die sich an diesem Computer bei Windows anmelden, mit demselben Verein. Sie können seine Dateien auch ändern und löschen. Dafür braucht Windows einmal einen Administrator.
 PrivilegesRequiredOverrideCurrentUserRecommended=Nur für &mich
 PrivilegesRequiredOverrideAllUsers=Für &alle Benutzer
 ApplicationsFound=RunnersDesk läuft noch und muss dafür beendet werden. Alle Daten sind gespeichert. Verbundene Handys und Tablets behalten ihre Zeiten und senden sie, sobald RunnersDesk wieder läuft.
