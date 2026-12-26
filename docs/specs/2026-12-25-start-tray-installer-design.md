@@ -11,7 +11,7 @@ Stand: 25.12.2026, Entwurf. **[E]** = vom Eigentümer entschieden, **[V]** = Vor
 - Mit Internet zeigt die Oberfläche eine neue Version an und bietet das Update an. Auf einem Server zeigt sie nur den Hinweis **[E]** (A-123).
 - Die Firewall ist der heikelste Punkt: Fragt Windows jemanden ohne Administratorrechte, sperrt es die Handys aus, egal was die Person antwortet. Das Programm holt die Erlaubnis deshalb selbst ein, bevor Windows fragt **[V]**.
 - Gebaut wird in drei Schritten; der erste braucht keinen Installer (Abschnitt „Schritte“).
-- Schritt 1 ist freigegeben und gebaut. Was nur mit echten Geräten geht, steht in den [Handtests](../handtests/start.md). Zum Installer sind zwei Fragen offen (Abschnitt „Fragen“).
+- Schritt 1 ist freigegeben und gebaut. Was nur mit echten Geräten geht, steht in den [Handtests](../handtests/start.md). Die Fragen zum Installer sind beantwortet, gebaut wird er erst nach Freigabe (Abschnitt „Fragen“).
 
 ## Ausgangslage
 
@@ -149,13 +149,30 @@ Der Installer liegt bei jeder Version auf der Release-Seite bei GitHub **[E]**. 
 
 Empfehlung: Inno Setup **[V]**. Es erfüllt die Vorgaben zum Installieren und Erkennen von Haus aus. Das Update aus der Oberfläche lädt dann denselben Installer und startet ihn, das ist überschaubar **[Einschätzung]**.
 
-Dafür braucht es eine Ausnahme von unserer Regel, nur Bestandteile mit OSI-Lizenz auszuliefern ([ADR 0012](../adrs/0012-lizenzen-und-code-signatur.md)). Der [Lizenztext](https://jrsoftware.org/files/is/license.txt) erlaubt jede Nutzung, auch geschäftlich, und das Ändern und Weitergeben; nur geprüft hat ihn die OSI nicht. Ob SignPath das akzeptiert, ist noch zu klären **[O]**. Ohne Ausnahme bleibt Velopack mit MSI, und das Erkennen müssten wir selbst bauen. Die Entscheidung kommt nach dem Versuch in einen ADR.
+Dafür gilt eine Ausnahme von unserer Regel, nur Bestandteile mit OSI-Lizenz auszuliefern **[E]** ([ADR 0012](../adrs/0012-lizenzen-und-code-signatur.md)). Der [Lizenztext](https://jrsoftware.org/files/is/license.txt) erlaubt jede Nutzung, auch geschäftlich, und das Ändern und Weitergeben; anerkannt hat ihn die OSI nicht. SignPath signiert solche Installer trotzdem (nächster Absatz). Die Entscheidung für ein Werkzeug kommt nach dem Versuch in einen ADR.
 
-**Wo die Daten liegen.** Heute hat jeder Windows-Benutzer eigene Daten in `%LocalAppData%\RunnersDesk`. Bei „für alle“ sähe ein zweiter Benutzer am selben Laptop deshalb einen leeren Verein. Vorschlag: Bei „für alle“ liegen die Daten gemeinsam in `%ProgramData%\RunnersDesk` **[V]** (Frage 2). Eine Deinstallation lässt sie in beiden Fällen stehen.
+**Wo die Daten liegen.** Heute hat jeder Windows-Benutzer eigene Daten in `%LocalAppData%\RunnersDesk`. Bei „für alle“ sähe ein zweiter Benutzer am selben Laptop deshalb einen leeren Verein. Bei „für alle“ sind die Daten deshalb gemeinsam **[E]**, 25.12.2026, und zwar in `%ProgramData%\RunnersDesk` **[V]**. Eine Deinstallation lässt sie in beiden Fällen stehen. Der Versuch prüft, ob ein zweiter Windows-Benutzer mit den Dateien des ersten weiterarbeiten kann oder ob der Installer dafür Rechte am Ordner setzen muss **[O]**.
 
 **Falls es Velopack wird:** Es installiert nach `%LocalAppData%\<Paketname>`. Beim Deinstallieren entfernt es den ganzen Ordner ([Doku](https://docs.velopack.io/integrating/uninstalling)), und der Installer ersetzt ihn laut Quelltext auch bei einem Update. Unsere Daten liegen in `%LocalAppData%\RunnersDesk`. Der Paketname wird deshalb ein anderer, z. B. `RunnersDesk.App` **[V]**. Ein automatischer Test vergleicht beide Namen, denn eine Verwechslung löscht die Daten eines Vereins.
 
 **Signatur:** Ohne sie warnt Windows vor dem Installer. Sie ist über SignPath vorgesehen (ADR 0012) und verlangt ein öffentliches Repository.
+
+**SignPath und Inno Setup**, geprüft am 25.12.2026:
+
+- Die [Bedingungen](https://signpath.org/terms.html) verlangen eine OSI-Lizenz „for all components“. Wörtlich genommen passt Inno Setup nicht, denn ein kleiner Teil davon steckt in jedem Installer.
+- In der Praxis signiert SignPath solche Installer. Von 14 geprüften Installern aus der [Projektliste](https://signpath.org/projects) sind alle 14 mit Inno Setup gebaut, und 13 tragen eine gültige Signatur der SignPath Foundation, darunter Tera Term, Ditto, Pinta und espanso **[getestet]**. Der 14. (HeidiSQL) hat ein eigenes Zertifikat. In 67 von 378 auswertbaren Projekten der Liste liegt ein Skript für Inno Setup.
+- Eine schriftliche Zusage ist das nicht. SignPath behält sich vor, die Regeln zu ändern. Gewissheit gibt erst die Annahme unseres Antrags **[O]**.
+- Auch die .NET-Laufzeit ist nicht vollständig quelloffen: `coreclr.dll` und `Microsoft.DiaSymReader.Native.amd64.dll` stehen unter der [.NET Library License](https://github.com/dotnet/core/blob/main/license-information-windows.md). Beide liegen heute schon in unserem Paket für Windows. PicView und Servy bringen laut ihren Bauskripten die Laufzeit ebenfalls mit und werden von SignPath signiert. Auch dafür gilt eine Ausnahme **[E]** (ADR 0012).
+
+**Was SignPath noch verlangt** und was daraus folgt:
+
+- Das Programm muss in der Form, die signiert werden soll, schon veröffentlicht sein. Der erste Installer erscheint also ohne Signatur, und Windows warnt davor.
+- Herausgeber in der Signatur ist die SignPath Foundation, nicht RunnersDesk.
+- Auf der Startseite des Projekts und bei den Downloads steht eine „Code signing policy“ mit den zuständigen Personen und einem Satz zum Datenschutz. Die Suche nach neuen Versionen gehört dort hinein.
+- Alle Beteiligten brauchen eine Anmeldung in zwei Schritten bei GitHub und SignPath, und jede Signatur wird von Hand freigegeben.
+- SignPath kann die Dateien in einem Installer von Inno Setup nicht selbst signieren, seine [Liste der Formate](https://docs.signpath.io/artifact-configuration/reference) nennt es nicht. Andere Projekte signieren deshalb zuerst die Programme und danach den fertigen Installer, bei jeder Version also mindestens zwei Freigaben. Das Programm zum Deinstallieren braucht laut [Doku](https://jrsoftware.org/ishelp/topic_setup_signeduninstaller.htm) einen eigenen Schritt, aber nur nach einem Wechsel der Version von Inno Setup oder der Gestaltung.
+
+**Kosten:** Inno Setup [bittet](https://jrsoftware.org/inno-setup/purchase) geschäftliche Nutzer um den Kauf einer Lizenz, verlangt sie aber nicht. Gemeint sind Einnahmen über 5000 USD im Jahr, auch aus Spenden.
 
 ### Hinweis und Update in der Oberfläche
 
@@ -192,6 +209,13 @@ Dafür braucht es eine Ausnahme von unserer Regel, nur Bestandteile mit OSI-Lize
 
 Das ZIP enthält dasselbe Programm. Die Daten bleiben im Ordner `data` daneben. Sie bekommt das Symbol, aber keine Verknüpfungen. Ob sie sich später auch über die Oberfläche aktualisieren kann, zeigt der Versuch mit Velopack **[O]**.
 
+### Linux und macOS
+
+- Ein Installer für Linux und macOS kommt später **[E]**, 25.12.2026. Bis dahin starten beide wie bisher, ohne Symbol.
+- Ein Symbol ist auf beiden möglich, geprüft am 25.12.2026 in der Doku, nicht ausprobiert. Windows Forms kann das nicht. [Avalonia](https://docs.avaloniaui.net/controls/navigation/trayicon) (MIT) zeigt eines auf Windows, in der Menüleiste von macOS und auf Linux.
+- Unter Linux hängt es von der Oberfläche ab: KDE zeigt solche Symbole von sich aus, Ubuntu mit einer mitgelieferten Erweiterung. Unter GNOME ohne diese Erweiterung, etwa bei Fedora, bleibt es unsichtbar. Dort muss „Beenden“ im Menü der Oberfläche reichen.
+- Vorschlag **[V]**: Windows bleibt bei der gebauten Lösung. Kommt der Installer für Linux und macOS, bekommen beide ein Symbol mit Avalonia. Dann entscheidet ein Versuch, ob Windows dieselbe Lösung übernimmt. Der Server im selben Prozess, die Sperrdatei und „Beenden“ in der Oberfläche sind nicht an Windows gebunden.
+
 ## Schritte
 
 1. **Start und Symbol:** gemeinsames Programm, Sperrdatei, Browser öffnen, Menü, Beenden, Meldungen, Firewall. Geht schon mit dem ZIP, ohne Installer. Gebaut am 25.12.2026.
@@ -212,8 +236,5 @@ Beantwortet am 25.12.2026: Der Installer liegt auf GitHub und aktualisiert eine 
 - **„Beenden“ auch in der Oberfläche:** ja **[E]**.
 - **Schritt 1 bauen:** ja **[E]**.
 - **Installation:** wahlweise für alle oder nur für einen; eine vorhandene wird erkannt und zum Update angeboten **[E]**.
-
-Offen, vor Schritt 2:
-
-1. **Ausnahme für die Lizenz von Inno Setup?** Empfehlung: ja, wenn SignPath sie akzeptiert.
-2. **Gemeinsame Daten bei „für alle“?** Empfehlung: ja, sonst hat jeder Windows-Benutzer einen eigenen, leeren Verein.
+- **Ausnahmen für die Lizenz von Inno Setup und für die beiden Dateien der .NET-Laufzeit:** ja **[E]** ([ADR 0012](../adrs/0012-lizenzen-und-code-signatur.md)).
+- **Gemeinsame Daten bei „für alle“:** ja, sonst hätte jeder Windows-Benutzer einen eigenen, leeren Verein **[E]**.

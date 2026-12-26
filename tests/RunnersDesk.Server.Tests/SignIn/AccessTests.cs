@@ -26,6 +26,8 @@ public sealed class AccessTests : IDisposable
         ["GET /t/{*path:nonfile}"] = "Open",
         ["GET {*path:nonfile}"] = "Open",
         // For devices, which show the key they got for joining.
+        // The Android app: the same file as on GitHub, for phones that have not joined yet.
+        ["GET /api/android-app"] = "Open",
         ["POST /api/clock"] = "Open",
         ["POST /api/timing/events"] = "Open",
         ["POST /api/timing/join"] = "Open",

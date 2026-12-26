@@ -90,7 +90,9 @@ internal static class BackupEndpoints
             if ((!path.StartsWithSegments("/api") && !path.StartsWithSegments("/health/ready"))
                 || path.StartsWithSegments(Prefix) || path.StartsWithSegments("/api/clock")
                 // Needs no database, but may wait minutes for somebody at the laptop.
-                || path.StartsWithSegments(NetworkAccessEndpoints.Path))
+                || path.StartsWithSegments(NetworkAccessEndpoints.Path)
+                // Needs none either, and a phone with a weak connection takes long to load it.
+                || path.StartsWithSegments(AndroidAppEndpoint.Path))
             {
                 await next(context).ConfigureAwait(false);
                 return;

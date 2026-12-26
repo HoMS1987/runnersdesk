@@ -6,13 +6,15 @@
  * Lifecycle (Spec 6.2, 6.5, 6.6): this component owns the event store, time base, sender and clock
  * sampler. It never shows a time as sent before the store says `confirmed`, and it never reloads the page.
  */
-import { computed, onMounted, onUnmounted, ref, shallowRef, useTemplateRef } from 'vue'
+import { computed, onMounted, onUnmounted, ref, shallowRef, useTemplateRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import AboutDialog from './AboutDialog.vue'
 import AppIcon from './AppIcon.vue'
 import { offsetSeconds } from './i18n'
 import JoinForm from './JoinForm.vue'
+import StartChoice from './StartChoice.vue'
 import { createAccess, readJoinCode, type Access, type AccessState } from './timing/access'
+import { createAndroidAppCheck, visit } from './timing/androidApp'
 import { buildAppLink, isAppMissing, listenForAppLinks, loadKey, loadOrder, readAppLink, removeOrder, saveKey, saveOrder, type JoinOrder } from './timing/appLink'
 import { createClockSampler, createTimeBase, monoNow, type ClockOffset, type ClockSampler, type TimeBase } from './timing/clock'
 import { openEventStore, type EventStatus, type EventStore, type HeldTaps, type NewEvent } from './timing/eventStore'
@@ -175,6 +177,8 @@ const screenLine = computed(() => {
 
 /** True once the stored times are known; before that nobody can say whether a time was already taken. */
 const listLoaded = ref(false)
+/** True once it is certain that this device holds no times. */
+const noTimes = computed(() => listLoaded.value && rows.value.length === 0 && waitingTaps.value === 0)
 /** True when this browser gets the home screen hint and the helper has not closed it. */
 const homeScreenOffer = ref(
   shouldOfferHomeScreen({
@@ -186,7 +190,7 @@ const homeScreenOffer = ref(
   }) && !isHomeScreenHintClosed(),
 )
 /** Only before the first time: the web app would not show times that were taken in this tab. */
-const showHomeScreenHint = computed(() => homeScreenOffer.value && listLoaded.value && rows.value.length === 0 && waitingTaps.value === 0)
+const showHomeScreenHint = computed(() => homeScreenOffer.value && noTimes.value)
 
 /** Closes the hint for good on this phone. */
 function closeHomeScreenHint(): void {
@@ -235,16 +239,31 @@ const shownAddress = computed(() => serverBase.value?.replace(/^https?:\/\//, ''
 /** Set on unmount so work that finishes later does not touch a closed store. */
 let disposed = false
 
-/** The code this page joined with. Kept only in memory, for the button that opens the Android app. */
-const usedCode = ref<string | null>(null)
+/** True where the app is an option at all: in a browser on Android. */
+const onAndroid = !nativeApp && detectDeviceKind(navigator) === 'Android'
+/** The code this tab joined with, for the button that opens the Android app. */
+const usedCode = ref(onAndroid ? visit.code : null)
 /** Id of this phone; null until the database is open. */
 const ownDeviceId = ref<string | null>(null)
 /** True after the button found no app on this phone. */
 const appMissing = ref(false)
+/** Whether the server has the Android app to install; null until it has answered. */
+const canInstallApp = ref<boolean | null>(null)
+/** Asks for it. */
+const appCheck = onAndroid ? createAndroidAppCheck((has) => (canInstallApp.value = has)) : undefined
+/** The choice between browser and app. */
+const choice = useTemplateRef('choice')
+/** The app would know nothing of times that wait here, and Android soon stops a page in the background. */
+const timesWait = computed(() => waitingTaps.value > 0 || !!held.value?.ask)
+// Then somebody is in the middle of taking times, for example after a reload without a connection.
+watch(timesWait, (wait) => wait && choice.value?.close())
+/** After the choice has closed, how long a tap on the big button does not count: it is the second of a double tap or was meant for the choice. */
+const CHOICE_PAUSE_MS = 500
+/** When the choice closed. */
+let choiceClosedAt = -Infinity
 /** Address of the button that opens the Android app, or null where it is of no use. */
 const appLink = computed(() => {
-  if (nativeApp || appMissing.value || !usedCode.value || !ownDeviceId.value || accessRefused.value) return null
-  if (detectDeviceKind(navigator) !== 'Android') return null
+  if (!onAndroid || !usedCode.value || !ownDeviceId.value || accessRefused.value) return null
   return buildAppLink(
     { server: window.location.origin, code: usedCode.value, sameDeviceAs: ownDeviceId.value },
     window.location.origin + window.location.pathname,
@@ -365,6 +384,11 @@ function onAccessChange(): void {
   const before = accessState.value
   accessState.value = access?.state ?? 'unknown'
   log.add('access.state', accessState.value)
+  // The form for the right code is on the page below the choice.
+  if (accessState.value === 'wrongCode') {
+    choice.value?.close()
+    rememberCode(null)
+  }
   // The code has done its job or never will. Removed, so that neither a bookmark nor a reload uses it again.
   if (accessState.value === 'ok' || accessState.value === 'wrongCode') {
     if (nativeApp) setOrder(null)
@@ -390,11 +414,35 @@ function clearHash(): void {
   history.replaceState(history.state, '', window.location.pathname + window.location.search)
 }
 
-/** Joins with the code from the address, if there is one. Also runs when the QR code opens the page that is already open. */
-function joinFromAddress(): void {
+/**
+ * Lets the helper choose between browser and app, if the QR code or the way back from a missing app has opened this page. Only at the
+ * start and not when the code comes into a page that is in use: somebody could be about to take a time.
+ */
+function offerChoice(): void {
+  const { hash } = window.location
+  if (onAndroid && !visit.timesTaken && (readJoinCode(hash) || isAppMissing(hash))) void choice.value?.open('choice')
+}
+
+/** Keeps the code for the button that opens the app, or forgets it. */
+function rememberCode(code: string | null): void {
+  usedCode.value = code
+  if (onAndroid) visit.code = code
+}
+
+/** The choice has closed, by the helper or by itself. */
+function onChoiceClosed(): void {
+  choiceClosedAt = monoNow()
+}
+
+/**
+ * Joins with the code from the address, if there is one. Also runs when the QR code opens the page that is already open.
+ * @param change Set if the address changed while the page was open. At the start offerChoice() has decided about the dialog.
+ */
+function joinFromAddress(change?: HashChangeEvent): void {
   if (isAppMissing(window.location.hash)) {
     appMissing.value = true
     clearHash()
+    if (change && canInstallApp.value && !timesWait.value) void choice.value?.open('install')
   }
   const code = readJoinCode(window.location.hash)
   if (code) joinInBrowser(code)
@@ -402,9 +450,10 @@ function joinFromAddress(): void {
 
 /** Joins with a code and remembers it for the button that opens the app. */
 function joinInBrowser(code: string): void {
-  usedCode.value = code
+  rememberCode(code)
   // The app may have been installed since.
   appMissing.value = false
+  appCheck?.ask()
   void leaveServer()
   access?.join(code)
 }
@@ -528,11 +577,15 @@ async function refresh(): Promise<void> {
  * server cannot delay or lose a tap (Spec 6.2).
  */
 async function tap(): Promise<void> {
+  // Once somebody has taken times, a real one must not get lost; one too many does less harm. The times on the device count as well,
+  // because scanning the code again opens a new tab. The tab knows of a time that is only now being stored.
+  if (monoNow() - choiceClosedAt < CHOICE_PAUSE_MS && noTimes.value && !visit.timesTaken) return
   // Everything that belongs to the moment of the tap comes first and without waiting. The time base is checked here as well:
   // after the phone slept, the finger can be faster than the event that reports the page as visible.
   const slept = timeBase.checkJump()
   const event = { id: newUuid(), type: 'Tap' as const, timeBase: timeBase.id, monoTs: monoNow(), wallTs: Date.now(), payload: null }
   unsaved.value = [...unsaved.value, event]
+  if (onAndroid) visit.noteTime()
   // The new time base has no measurement yet, and without one the time is less exact.
   if (slept) void sampler?.sampleNow()
   // A database can also hang without an error.
@@ -714,6 +767,9 @@ onMounted(async () => {
     )
   }
   window.addEventListener('beforeunload', onBeforeUnload)
+  // At once, so that it does not come up under a finger later.
+  offerChoice()
+  appCheck?.ask()
   await openStore()
 })
 
@@ -758,6 +814,7 @@ async function openStore(): Promise<void> {
 onUnmounted(() => {
   disposed = true
   stopLinks?.()
+  appCheck?.stop()
   screenLock?.stop()
   clearTimeout(flashTimer)
   clearTimeout(retryTimer)
@@ -837,18 +894,17 @@ onUnmounted(() => {
       @join="joinByHand"
     />
 
-    <!-- Browser on Android only: the QR code always opens the browser first. -->
-    <aside v-if="appLink" class="hint">
-      <!-- Android soon stops a page in the background, so its times should be on their way before the helper leaves it. The app
-           has a storage of its own and knows nothing of them. -->
-      <p v-if="waitingTaps > 0 || held?.ask">{{ t('openApp.waiting') }}</p>
+    <!-- Browser on Android only: the QR code always opens the browser first. For whoever has chosen the browser and changes their mind. -->
+    <aside v-if="appLink || appMissing" class="hint">
+      <p v-if="timesWait">{{ t('openApp.waiting') }}</p>
       <template v-else>
-        <p>{{ t('openApp.text') }}</p>
-        <a class="open-app" :href="appLink">{{ t('openApp.button') }}</a>
+        <p v-if="appMissing" role="status">{{ t('openApp.missing') }}</p>
+        <template v-else>
+          <p>{{ t('openApp.text') }}</p>
+          <a class="open-app" :href="appLink!">{{ t('openApp.button') }}</a>
+        </template>
+        <button v-if="canInstallApp" type="button" class="install-app" @click="choice?.open('install')">{{ t('choice.install') }}</button>
       </template>
-    </aside>
-    <aside v-else-if="appMissing" class="hint">
-      <p role="status">{{ t('openApp.missing') }}</p>
     </aside>
 
     <!-- Android app only. Below the button like the hint after it; times are stored with or without the permission. -->
@@ -895,6 +951,7 @@ onUnmounted(() => {
       <p v-if="logCopied" role="status">{{ t(`log.${logCopied}`) }}</p>
     </section>
 
+    <StartChoice v-if="onAndroid" ref="choice" :app-link="appLink" :can-install="canInstallApp === true" :app-missing="appMissing" @download="appMissing = false" @closed="onChoiceClosed" />
     <AboutDialog ref="about" :server-base="serverBase" />
   </main>
 </template>
@@ -970,7 +1027,9 @@ header p {
 }
 
 /* Room between two buttons, also when they wrap. */
-.held button {
+.held button,
+.open-app,
+.hint .install-app {
   margin: 0 0.5rem 0.5rem 0;
 }
 

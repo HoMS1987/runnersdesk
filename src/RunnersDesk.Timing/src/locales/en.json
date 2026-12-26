@@ -56,6 +56,20 @@
     "label": "Code from the laptop",
     "submit": "Connect"
   },
+  "choice": {
+    "title": "How do you want to take the times?",
+    "browser": "Start in the browser",
+    "browserNote": "Works right away, with nothing to install.",
+    "install": "Install the app",
+    "installNote": "The app starts without a connection as well and keeps the times for good. Useful for devices you use more often.",
+    "openNote": "If RunnersDesk is already installed on this device.",
+    "installTitle": "Install the app",
+    "download": "Download the app and open the file. The browser may warn you, because it does not come from the Play Store. Download it anyway.",
+    "downloadButton": "Download the app",
+    "allow": "Android asks once whether the browser may install apps. Allow it and tap \"Install\".",
+    "comeBack": "Then come back to this page and open the app from here. That connects it right away.",
+    "scanAgain": "Then scan the QR code again and choose \"Open in the app\"."
+  },
   "openApp": {
     "text": "Do you have the RunnersDesk app on this device? Then take the times there.",
     "button": "Open in the app",

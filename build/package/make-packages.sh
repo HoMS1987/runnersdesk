@@ -1,10 +1,13 @@
 #!/usr/bin/env bash
 # Builds the portable packages of the server for Windows and Linux into <out-dir> (ADR 0013, ADR 0034).
+# With <apk> they also hold the Android app, which the server hands out to phones (ADR 0018); without it, it offers none.
 # Run from the repository root after `npm ci` in both web apps. Each package holds the self-contained server under app/
 # (for Windows with the program that shows its symbol, ADR 0045),
 # a start script that keeps the data in data/ next to it, and the licence files the AGPL asks to pass on.
 set -euo pipefail
-out="${1:?usage: make-packages.sh <out-dir>}"
+out="${1:?usage: make-packages.sh <out-dir> [<apk>]}"
+apk="${2:-}"
+[ -z "$apk" ] || [ -f "$apk" ] || { echo "::error::There is no Android app at $apk." >&2; exit 1; }
 version="$(dotnet msbuild src/RunnersDesk.Server -getProperty:Version)"
 [ -n "$version" ] || { echo "::error::Could not read the version from Directory.Build.props." >&2; exit 1; }
 mkdir -p "$out"
@@ -17,6 +20,11 @@ for rid in win-x64 linux-x64; do
   dotnet publish src/RunnersDesk.Server -c Release -r "$rid" --self-contained true -o "$dir/app"
   # The program with the symbol near the clock goes into the same folder: it is the server, but gets no web pages by itself.
   [ "$rid" != win-x64 ] || dotnet publish src/RunnersDesk.Desktop -c Release -r "$rid" --self-contained true -o "$dir/app"
+  # Where the server looks for it, see AddTiming.
+  if [ -n "$apk" ]; then
+    mkdir "$dir/app/android"
+    cp "$apk" "$dir/app/android/RunnersDesk.apk"
+  fi
   # The web pages are part of the server; a package without them would start but show nothing.
   for f in wwwroot/index.html wwwroot/t/index.html wwwroot/t/sw.js; do
     [ -f "$dir/app/$f" ] || { echo "::error::$name lacks app/$f." >&2; exit 1; }

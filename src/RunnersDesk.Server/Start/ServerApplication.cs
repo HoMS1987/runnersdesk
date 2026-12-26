@@ -143,6 +143,7 @@ internal static class ServerApplication
         app.MapUsers();
         app.MapSignInRules();
         app.MapTiming();
+        app.MapAndroidApp(version);
         app.MapBackups(settings);
         app.MapQuit();
         app.MapNetworkAccess();

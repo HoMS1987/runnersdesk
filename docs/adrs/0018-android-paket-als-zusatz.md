@@ -76,8 +76,17 @@ verifiziert, `com.runnersdesk` ist mit dem Fingerabdruck des dauerhaften Schlüs
 hochgeladenem APK verlangte die Console nicht. Jedes mit diesem Schlüssel signierte APK gilt damit als App eines
 verifizierten Entwicklers.
 
+Auslieferung über den Server **[E]**, 2026-12-25: Der Server stellt das APK immer selbst bereit, auf dem Laptop genauso wie auf einem Server. Es gehört also in die Pakete, in den Installer und in das Container-Image. Für die Pakete und das Image ist das gebaut:
+
+- Die CI legt das signierte APK als `app/android/RunnersDesk.apk` hinein. Ohne Signaturschlüssel, etwa in einem Fork, ist es das Debug-APK. Ein Release bricht ab, wenn es nicht genau das signierte ist.
+- `GET /api/android-app` gibt die Datei an jeden heraus, denn ein Handy holt sie vor dem Beitreten. Unter `/t/` würde der Service Worker antworten. Einem Server ohne APK, etwa beim Entwickeln, fehlt die Schaltfläche „App installieren“.
+- Der QR-Code öffnet auf Android wie bisher die Zeitnahme, sie tritt sofort bei. Darüber liegt die Wahl „Im Browser starten“, „App installieren“ oder „In der App öffnen“ **[V]**. Sie erscheint nur beim Öffnen der Seite. Sie bleibt weg, wenn in diesem Tab schon Zeiten genommen wurden, und schließt sich, sobald sich herausstellt, dass Zeiten auf die Übertragung warten.
+- Nach der Installation führt der Weg über dieselbe Seite in die App, weil eine frisch installierte App weder Server noch Code kennt. Android schließt Seiten im Hintergrund oft. Der Code bleibt deshalb im Speicher des Tabs, bis der Tab geschlossen wird.
+
+Offen sind die Handtests APP-12 bis APP-15 ([Android-App](../handtests/android-app.md)): Download über HTTP, Warnungen des Browsers und Installation ohne Internet.
+
 Bildschirm wach halten ist in der App erledigt (seit 2026-12-21, Handtest bestanden): Er bleibt an, solange die App im
-Vordergrund ist. Kamera und Auslieferung über den Laptop sind weiter offen.
+Vordergrund ist. Die Kamera ist weiter offen.
 
 WLAN ohne Internet, 2026-12-22: Mit eingeschalteten mobilen Daten verlor die App den Laptop nach kurzer Zeit. Sie bindet
 sich deshalb an das WLAN, solange die IP-Adresse des Servers darin liegt. Auf dem Testhandy hält

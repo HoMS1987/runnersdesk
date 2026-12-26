@@ -25,6 +25,7 @@
 
   <ItemGroup>
     <InternalsVisibleTo Include="RunnersDesk.Server.Tests" />
+    <InternalsVisibleTo Include="RunnersDesk.EndToEnd.Tests" />
   </ItemGroup>
 
   <!-- Builds both interfaces before the server. The JavaScript SDK publishes their dist folders into wwwroot:

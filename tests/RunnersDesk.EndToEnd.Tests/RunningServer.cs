@@ -2,6 +2,8 @@ using System.Net;
 using System.Net.Sockets;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
+using Microsoft.Extensions.DependencyInjection;
 using RunnersDesk.Server.Timing;
 
 namespace RunnersDesk.EndToEnd.Tests;
@@ -16,6 +18,9 @@ namespace RunnersDesk.EndToEnd.Tests;
 /// </remarks>
 public sealed class RunningServer : IAsyncDisposable
 {
+    /// <summary>What the server hands out as the Android app.</summary>
+    public const string AndroidApp = "not a real app";
+
     private readonly ServerHost _host;
     private readonly string _webRoot;
     private bool _stopped;
@@ -151,6 +156,10 @@ public sealed class RunningServer : IAsyncDisposable
             // Program reads this setting for UseUrls; it has to match the port Kestrel was given.
             builder.UseSetting("server:port", port.ToString(System.Globalization.CultureInfo.InvariantCulture));
             builder.UseWebRoot(webRoot);
+            // In the web root only because that folder is temporary; the real one lies next to the program.
+            string app = Path.Combine(webRoot, "RunnersDesk.apk");
+            File.WriteAllText(app, AndroidApp);
+            builder.ConfigureTestServices(services => services.AddSingleton(new AndroidAppFile(app)));
         }
     }
 }

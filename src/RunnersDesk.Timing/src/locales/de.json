@@ -56,6 +56,20 @@
     "label": "Code vom Laptop",
     "submit": "Verbinden"
   },
+  "choice": {
+    "title": "Wie möchtest du die Zeiten nehmen?",
+    "browser": "Im Browser starten",
+    "browserNote": "Geht sofort, ohne etwas zu installieren.",
+    "install": "App installieren",
+    "installNote": "Die App startet auch ohne Verbindung und speichert die Zeiten dauerhaft. Gut für Geräte, die ihr öfter nehmt.",
+    "openNote": "Wenn RunnersDesk auf diesem Gerät schon installiert ist.",
+    "installTitle": "App installieren",
+    "download": "Lade die App und öffne die Datei. Der Browser kann davor warnen, weil sie nicht aus dem Play Store kommt. Lade sie dann trotzdem.",
+    "downloadButton": "App laden",
+    "allow": "Android fragt einmal, ob der Browser Apps installieren darf. Erlaube es und tippe auf „Installieren“.",
+    "comeBack": "Komm danach auf diese Seite zurück und öffne die App von hier. So ist sie gleich verbunden.",
+    "scanAgain": "Scanne danach den QR-Code noch einmal und wähle „In der App öffnen“."
+  },
   "openApp": {
     "text": "Hast du die App RunnersDesk auf diesem Gerät? Dann nimm die Zeiten dort.",
     "button": "In der App öffnen",
