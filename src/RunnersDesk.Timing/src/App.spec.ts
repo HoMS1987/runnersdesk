@@ -321,6 +321,26 @@ describe('App', () => {
     await vi.waitFor(() => expect(a.findAll('li')).toHaveLength(2))
   })
 
+  // A new tab knows nothing of the old one, but the times are on the phone.
+  it('counts a tap right after the choice when the code is scanned again during a race', async () => {
+    browser(android)
+    stubServer({ access: false, androidApp: true })
+    const dbName = uniqueName()
+    let a = await open(dbName)
+    await tapButton(a)
+    await vi.waitFor(() => expect(a.findAll('li')).toHaveLength(1))
+    a.unmount()
+    sessionStorage.clear()
+
+    history.replaceState(null, '', `/t/#c=${joinCode}`)
+    a = await open(dbName)
+    await vi.waitFor(() => expect(a.get('li').text()).toContain('übertragen'))
+    await choice(a)!.get('.in-browser').trigger('click')
+    await tapButton(a)
+
+    await vi.waitFor(() => expect(a.findAll('li')).toHaveLength(2))
+  })
+
   // An app that has just been installed knows neither the server nor the code, so the way leads back over this page.
   it('explains how to install the app and opens it from there', async () => {
     browser(android)
