@@ -31,6 +31,20 @@ public sealed partial class InstallerTests
         Assert.Contains(@"DefaultDirName={autopf}\{#AppName}", script, StringComparison.Ordinal);
     }
 
+    /// <summary>
+    /// Whoever keeps RunnersDesk running during an update must keep one that works: nothing brings deleted web pages back. The program
+    /// comes first, so that Windows refuses before any other file has changed.
+    /// </summary>
+    [Fact]
+    public void Update_WhileRunnersDeskRuns_ChangesNothing()
+    {
+        string script = File.ReadAllText(Path.Combine(Folder, "RunnersDesk.iss"));
+
+        Assert.Matches(@"(?m)^Type: filesandordirs; Name: ""\{app\}\\wwwroot""; Check: IsClosed\r?$", script);
+        Match firstFile = Regex.Match(script, @"(?m)^Source: ""([^""]+)""");
+        Assert.Equal(@"{#Package}\app\RunnersDesk.exe", firstFile.Groups[1].Value);
+    }
+
     /// <summary>A text that is missing in one language stops the installer only when somebody gets there.</summary>
     [Fact]
     public void Texts_AreThereInBothLanguages()

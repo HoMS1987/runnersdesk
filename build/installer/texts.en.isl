@@ -14,6 +14,7 @@ SelectTasksDesc=RunnersDesk is in the start menu in any case.
 SelectTasksLabel2=Do you want to start RunnersDesk from the desktop as well?
 FinishedHeadingLabel=RunnersDesk is set up
 FinishedLabel=From now on you find it in the start menu.
+ErrorCloseApplications=RunnersDesk could not be closed automatically. Quit it with the symbol near the clock before you go on.
 ConfirmUninstall=Do you want to remove %1 from this computer?%n%nThe data of your club stays.
 UninstalledAll=%1 is removed.%n%nThe data of your club is still there. If you set up RunnersDesk again in the same way, it will find it.%n%nIt is in the folder "RunnersDesk" under C:\ProgramData ("All users") or %%LocalAppData%% ("Only me").
 
@@ -28,4 +29,5 @@ ForMe=It is set up only for you.
 ForAll=It is set up for all users of this computer.
 OtherKind=RunnersDesk is already set up on this computer in the other way ("Only me" or "All users").%n%nTo change that, back up your data in RunnersDesk first. Then remove it in the settings of Windows, set it up again and restore the backup. It does not find the data by itself after the change.
 Older=A newer version is set up on this computer: %1.%n%nIf it has already changed the data, version %2 cannot start with it. Do you still want to go back to version %2?
-StillRunning=RunnersDesk is still running.%n%nQuit it with the symbol near the clock and try again.
+StillRunning=RunnersDesk is still running, maybe for another user who is signed in to this computer. Nothing changes until it is closed.%n%nQuit it with the symbol near the clock and try again.
+Linked=%1 is a link to another folder. For safety RunnersDesk is not set up there.%n%nAsk the person who looks after this computer for help.

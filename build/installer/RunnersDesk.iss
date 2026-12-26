@@ -10,7 +10,8 @@
 #ifndef Package
   #error Name the folder of the package with /DPackage=
 #endif
-; A trial installation next to a real one, never for a release: /DTrial=" Trial"
+; A trial installation next to a real one, never for a release: /DTrial=" Trial". Only the program is separate. The data is that
+; of the real one, and a newer version changes it: start the trial with --data <folder>.
 #ifndef Trial
   #define Trial ""
 #endif
@@ -70,7 +71,7 @@ Name: "desktopicon"; Description: "{cm:DesktopIcon}"
 
 [InstallDelete]
 ; The names of the web pages change with every version. Without this, the old ones would stay for ever.
-Type: filesandordirs; Name: "{app}\wwwroot"
+Type: filesandordirs; Name: "{app}\wwwroot"; Check: IsClosed
 
 [Dirs]
 ; Every user of the computer works with the same club. Without the permission, only the user who has created a file could change it.
@@ -78,8 +79,10 @@ Type: filesandordirs; Name: "{app}\wwwroot"
 Name: "{commonappdata}\RunnersDesk"; Permissions: users-modify; Flags: uninsneveruninstall; Check: IsAdminInstallMode
 
 [Files]
+; First, because Windows refuses to replace a running program: the installation stops then, before any other file has changed.
+Source: "{#Package}\app\RunnersDesk.exe"; DestDir: "{app}"; Flags: ignoreversion
 ; ignoreversion: going back to an older version must not leave newer files between the old ones.
-Source: "{#Package}\app\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
+Source: "{#Package}\app\*"; Excludes: "\RunnersDesk.exe"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 Source: "{#Package}\LICENSE"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#Package}\LICENSING.md"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#Package}\LICENSES\*"; DestDir: "{app}\LICENSES"; Flags: ignoreversion recursesubdirs
@@ -102,6 +105,10 @@ Filename: "{sys}\netsh.exe"; Parameters: "advfirewall firewall delete rule name=
 var
   { Version that is on the computer already, empty if there is none. }
   Installed: String;
+  { From here on the installer changes the computer. }
+  Installing: Boolean;
+  { Somebody would rather keep RunnersDesk running than install. }
+  Stopped: Boolean;
 
 { Splits 1.2.0-rc02 into 1.2.0 and rc02. }
 procedure SplitVersion(const Version: String; var Numbers: Int64; var Stage: String);
@@ -195,10 +202,56 @@ begin
   end;
 end;
 
-{ Unlike the installer, the uninstaller does not close programs by itself and would leave half of the files. }
-function InitializeUninstall: Boolean;
+{ Waits until somebody has quit RunnersDesk. False if they would rather keep it running. }
+function WaitUntilClosed: Boolean;
 begin
   Result := True;
   while Result and IsRunning do
     Result := SuppressibleMsgBox(CustomMessage('StillRunning'), mbError, MB_RETRYCANCEL, IDCANCEL) = IDRETRY;
+end;
+
+{ The folder everybody may change must not lead anywhere else: every user can create it beforehand, also as a link to a folder
+  only administrators may change. }
+function PrepareToInstall(var NeedsRestart: Boolean): String;
+var
+  Found: TFindRec;
+begin
+  Result := '';
+  if IsAdminInstallMode and FindFirst(ExpandConstant('{commonappdata}\RunnersDesk'), Found) then
+  begin
+    if Found.Attributes and $400 { FILE_ATTRIBUTE_REPARSE_POINT } <> 0 then
+      Result := FmtMessage(CustomMessage('Linked'), [ExpandConstant('{commonappdata}\RunnersDesk')]);
+    FindClose(Found);
+  end;
+end;
+
+procedure CurStepChanged(CurStep: TSetupStep);
+begin
+  Installing := CurStep = ssInstall;
+end;
+
+{ Asked right before the first change, after the installer has tried to close RunnersDesk. It can still run: somebody did not want
+  to close it, or it belongs to another user who is signed in. Inno Setup also asks earlier, when it looks for programs to close.
+  Without a window there is nobody to ask; then the first file stops the installation. }
+function IsClosed: Boolean;
+begin
+  Result := not Installing or WaitUntilClosed;
+  if not Result then
+  begin
+    Stopped := True;
+    WizardForm.Close;
+  end;
+end;
+
+procedure CancelButtonClick(CurPageID: Integer; var Cancel, Confirm: Boolean);
+begin
+  { They have just said so. }
+  if Stopped then
+    Confirm := False;
+end;
+
+{ Unlike the installer, the uninstaller does not close programs by itself and would leave half of the files. }
+function InitializeUninstall: Boolean;
+begin
+  Result := WaitUntilClosed;
 end;
