@@ -7,7 +7,7 @@ Stand: 25.12.2026, Entwurf. **[E]** = vom Eigentümer entschieden, **[V]** = Vor
 - Ein Klick auf das Symbol startet RunnersDesk und öffnet die Oberfläche im Browser. Läuft es schon, öffnet der Klick nur die Oberfläche **[E]** (A-120).
 - Ein Symbol neben der Uhr zeigt, dass RunnersDesk läuft. Darüber lässt es sich öffnen und beenden **[E]** (A-121).
 - Symbol und Server laufen auf Windows in einem gemeinsamen Programm ([ADR 0045](../adrs/0045-start-und-symbol-in-einem-prozess.md)). Das ist gebaut, ohne Installer.
-- Der Installer liegt bei jeder Version auf GitHub. Er richtet RunnersDesk für alle Benutzer oder nur für einen ein, erkennt eine vorhandene Installation und bringt sie auf den neuen Stand, ohne dass jemand Daten kopiert **[E]** (A-122). Der Versuch mit Inno Setup läuft (Abschnitt „Ergebnis des Versuchs“).
+- Der Installer liegt bei jeder Version auf GitHub. Er richtet RunnersDesk für alle Benutzer oder nur für einen ein, erkennt eine vorhandene Installation und bringt sie auf den neuen Stand, ohne dass jemand Daten kopiert **[E]** (A-122). Vorgeschlagen ist Inno Setup ([ADR 0046](../adrs/0046-installer-mit-inno-setup.md)), der Versuch dazu läuft noch (Abschnitt „Installer“).
 - Mit Internet zeigt die Oberfläche eine neue Version an und bietet das Update an. Auf einem Server zeigt sie nur den Hinweis **[E]** (A-123).
 - Die Firewall ist der heikelste Punkt: Fragt Windows jemanden ohne Administratorrechte, sperrt es die Handys aus, egal was die Person antwortet. Das Programm holt die Erlaubnis deshalb selbst ein, bevor Windows fragt **[V]**.
 - Gebaut wird in drei Schritten; der erste braucht keinen Installer (Abschnitt „Schritte“).
@@ -134,7 +134,7 @@ Der Installer liegt bei jeder Version auf der Release-Seite bei GitHub **[E]**. 
 - Ein Wechsel von „nur für mich“ zu „für alle“ oder zurück geht über Sichern, Deinstallieren, neu Installieren und Wiederherstellen, denn die Daten liegen je nach Art woanders. Der Installer legt nie eine zweite Installation neben die erste und nennt diesen Weg **[V]**.
 - Hat ein **anderer** Benutzer RunnersDesk nur für sich eingerichtet, kann der Installer das ohne Administrator nicht sehen **[Einschätzung]**.
 
-**Läuft RunnersDesk gerade,** fragt der Installer, bevor er es beendet **[V]**. Bestätigte Zeiten sind dann schon gespeichert, und die Handys behalten ihre Zeiten, bis der Server wieder da ist.
+**Läuft RunnersDesk gerade,** fragt der Installer, bevor er es beendet **[V]**. Bestätigte Zeiten sind dann schon gespeichert, und die Handys behalten ihre Zeiten, bis der Server wieder da ist. Möchte jemand es nicht beenden oder läuft es bei einem anderen angemeldeten Benutzer, bricht der Installer ab, bevor er etwas geändert hat.
 
 **Werkzeug [V]:**
 
@@ -149,7 +149,7 @@ Der Installer liegt bei jeder Version auf der Release-Seite bei GitHub **[E]**. 
 
 Empfehlung: Inno Setup **[V]**. Es erfüllt die Vorgaben zum Installieren und Erkennen von Haus aus. Das Update aus der Oberfläche lädt dann denselben Installer und startet ihn, das ist überschaubar **[Einschätzung]**.
 
-Dafür gilt eine Ausnahme von unserer Regel, nur Bestandteile mit OSI-Lizenz auszuliefern **[E]** ([ADR 0012](../adrs/0012-lizenzen-und-code-signatur.md)). Der [Lizenztext](https://jrsoftware.org/files/is/license.txt) erlaubt jede Nutzung, auch geschäftlich, und das Ändern und Weitergeben; anerkannt hat ihn die OSI nicht. SignPath signiert solche Installer trotzdem (nächster Absatz). Die Entscheidung für ein Werkzeug kommt nach dem Versuch in einen ADR.
+Dafür gilt eine Ausnahme von unserer Regel, nur Bestandteile mit OSI-Lizenz auszuliefern **[E]** ([ADR 0012](../adrs/0012-lizenzen-und-code-signatur.md)). Der [Lizenztext](https://jrsoftware.org/files/is/license.txt) erlaubt jede Nutzung, auch geschäftlich, und das Ändern und Weitergeben; anerkannt hat ihn die OSI nicht. SignPath signiert solche Installer trotzdem (nächster Absatz). Die Entscheidung steht als Vorschlag in [ADR 0046](../adrs/0046-installer-mit-inno-setup.md). Angenommen wird sie, wenn der Versuch auf dem Surface geklappt hat.
 
 **Wo die Daten liegen.** Heute hat jeder Windows-Benutzer eigene Daten in `%LocalAppData%\RunnersDesk`. Bei „für alle“ sähe ein zweiter Benutzer am selben Laptop deshalb einen leeren Verein. Bei „für alle“ sind die Daten deshalb gemeinsam **[E]**, 25.12.2026, und zwar in `%ProgramData%\RunnersDesk` **[V]**. Eine Deinstallation lässt sie in beiden Fällen stehen. Unter `%ProgramData%` darf ein zweiter Benutzer die Dateien des ersten nur lesen **[getestet]**, an den Rechten des Ordners abgelesen. Der Installer gibt deshalb allen Benutzern des Computers das Recht, dort zu ändern. Ob das reicht, zeigt der Versuch auf dem Surface **[O]**.
 
@@ -182,6 +182,7 @@ Das Programm erkennt die Art an einer Datei `shared-data`, die der Installer bei
 |---|---|
 | Neu einrichten | 7 Sekunden, ohne Administrator, mit Eintrag im Startmenü. Der Installer ist 52 MB groß |
 | Neue Version, während RunnersDesk läuft | findet die vorhandene Installation ohne Nachfrage nach der Art, fragt vor dem Beenden, der Server endet sauber, die Daten bleiben |
+| Neue Version, RunnersDesk soll weiterlaufen (26.12.2026) | bittet darum, es zu beenden. Nach „Abbrechen“ läuft die bisherige Version unverändert weiter, nach dem Beenden geht das Update weiter |
 | Ältere Version über eine neuere | warnt und geht nur mit ausdrücklicher Zustimmung weiter |
 | Entfernen, während RunnersDesk läuft | lehnt ab und nennt den Grund |
 | Entfernen | Programm, Verknüpfungen und Eintrag in Windows sind weg, die Daten bleiben |
@@ -236,7 +237,7 @@ Das ZIP enthält dasselbe Programm. Die Daten bleiben im Ordner `data` daneben. 
 ## Schritte
 
 1. **Start und Symbol:** gemeinsames Programm, Sperrdatei, Browser öffnen, Menü, Beenden, Meldungen, Firewall. Geht schon mit dem ZIP, ohne Installer. Gebaut am 25.12.2026.
-2. **Installer ausprobieren:** auf dem Surface, erst als Versuch, jeweils für alle und nur für einen: neu installieren, über eine ältere Version installieren, auch während RunnersDesk läuft, und deinstallieren. Danach ein ADR und der Bau in der CI. Auf einem Windows-PC am 25.12.2026 mit „Nur für mich“ ausprobiert.
+2. **Installer ausprobieren:** auf dem Surface, erst als Versuch, jeweils für alle und nur für einen: neu installieren, über eine ältere Version installieren, auch während RunnersDesk läuft, und deinstallieren. Der ADR dazu ist geschrieben, danach kommt der Bau in der CI. Auf einem Windows-PC am 25.12.2026 mit „Nur für mich“ ausprobiert.
 3. **Hinweis und Update in der Oberfläche:** sobald die Releases öffentlich sind.
 
 ## Tests
