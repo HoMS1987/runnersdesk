@@ -1,9 +1,12 @@
 ; Installer for Windows (docs/specs/2026-12-25-start-tray-installer-design.md). The same file installs and updates.
 ;
-;   ISCC /DVersion=1.2.0 /DPackage=<unpacked package for Windows> /O<out-dir> build\installer\RunnersDesk.iss
+;   build\installer\build.ps1 -Package <unpacked package for Windows> -Out <out-dir>
 ;
 ; <package> is the folder make-packages.sh puts into the ZIP, so both hold the same program.
 
+#if Ver < EncodeVer(6, 7, 0)
+  #error Inno Setup 6.7 or newer is needed.
+#endif
 #ifndef Version
   #error Name the version with /DVersion=
 #endif

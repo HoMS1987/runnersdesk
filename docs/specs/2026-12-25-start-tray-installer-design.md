@@ -151,7 +151,7 @@ Empfehlung: Inno Setup **[V]**. Es erfüllt die Vorgaben zum Installieren und Er
 
 Dafür gilt eine Ausnahme von unserer Regel, nur Bestandteile mit OSI-Lizenz auszuliefern **[E]** ([ADR 0012](../adrs/0012-lizenzen-und-code-signatur.md)). Der [Lizenztext](https://jrsoftware.org/files/is/license.txt) erlaubt jede Nutzung, auch geschäftlich, und das Ändern und Weitergeben; anerkannt hat ihn die OSI nicht. SignPath signiert solche Installer trotzdem (nächster Absatz). Die Entscheidung steht als Vorschlag in [ADR 0046](../adrs/0046-installer-mit-inno-setup.md). Angenommen wird sie, wenn der Versuch auf dem Surface geklappt hat.
 
-**Wo die Daten liegen.** Heute hat jeder Windows-Benutzer eigene Daten in `%LocalAppData%\RunnersDesk`. Bei „für alle“ sähe ein zweiter Benutzer am selben Laptop deshalb einen leeren Verein. Bei „für alle“ sind die Daten deshalb gemeinsam **[E]**, 25.12.2026, und zwar in `%ProgramData%\RunnersDesk` **[V]**. Eine Deinstallation lässt sie in beiden Fällen stehen. Unter `%ProgramData%` darf ein zweiter Benutzer die Dateien des ersten nur lesen **[getestet]**, an den Rechten des Ordners abgelesen. Der Installer gibt deshalb allen Benutzern des Computers das Recht, dort zu ändern. Ob das reicht, zeigt der Versuch auf dem Surface **[O]**.
+**Wo die Daten liegen.** Heute hat jeder Windows-Benutzer eigene Daten in `%LocalAppData%\RunnersDesk`. Bei „für alle“ sähe ein zweiter Benutzer am selben Laptop deshalb einen leeren Verein. Bei „für alle“ sind die Daten deshalb gemeinsam **[E]**, 25.12.2026, und zwar in `%ProgramData%\RunnersDesk` **[V]**. Eine Deinstallation lässt sie in beiden Fällen stehen. Unter `%ProgramData%` darf ein zweiter Benutzer die Dateien des ersten nur lesen **[getestet]**, an den Rechten des Ordners abgelesen. Der Installer gibt deshalb allen Benutzern des Computers das Recht, dort zu ändern. Ob das reicht, zeigt der Versuch auf dem Surface **[O]**. Damit können alle Benutzer die Dateien des Vereins auch ändern und löschen. Ob das passt, entscheidet, wer einrichtet **[E]**, 26.12.2026; der Installer sagt es bei der Auswahl.
 
 Das Programm erkennt die Art an einer Datei `shared-data`, die der Installer bei „für alle“ neben das Programm legt. Sie gilt für jeden Weg, es zu starten, nicht nur für die Verknüpfung.
 
@@ -189,7 +189,7 @@ Das Programm erkennt die Art an einer Datei `shared-data`, die der Installer bei
 
 - „Für alle Benutzer“ ist noch nicht ausprobiert, weil es einen Administrator braucht. Dazu gehören die Freigabe in der Firewall und ein zweiter Windows-Benutzer ([Handtests](../handtests/installer.md)).
 - Beim Update löscht der Installer die alten Webseiten, weil ihre Namen sich mit jeder Version ändern.
-- Die CI baut den Installer noch nicht. Inno Setup läuft nur auf Windows, unsere CI auf Linux. Auf den Windows-Rechnern von GitHub ist es vorinstalliert ([Liste](https://github.com/actions/runner-images/blob/main/images/windows/Windows2025-Readme.md)) **[V]**.
+- Der Bau in der CI ist geschrieben, lief dort aber noch nicht. Er nutzt einen Windows-Rechner von GitHub, auf dem Inno Setup vorinstalliert ist (6.7.1, [Liste](https://github.com/actions/runner-images/blob/main/images/windows/Windows2025-VS2026-Readme.md), abgerufen am 26.12.2026). Dort wird auch „Für alle Benutzer“ ausprobiert, ohne Fenster und mit nur einem Windows-Benutzer.
 - Velopack ist nicht ausprobiert. Es käme nur in Frage, wenn Inno Setup auf dem Surface scheitert **[V]**.
 
 ### Hinweis und Update in der Oberfläche
@@ -237,7 +237,7 @@ Das ZIP enthält dasselbe Programm. Die Daten bleiben im Ordner `data` daneben. 
 ## Schritte
 
 1. **Start und Symbol:** gemeinsames Programm, Sperrdatei, Browser öffnen, Menü, Beenden, Meldungen, Firewall. Geht schon mit dem ZIP, ohne Installer. Gebaut am 25.12.2026.
-2. **Installer ausprobieren:** auf dem Surface, erst als Versuch, jeweils für alle und nur für einen: neu installieren, über eine ältere Version installieren, auch während RunnersDesk läuft, und deinstallieren. Der ADR dazu ist geschrieben, danach kommt der Bau in der CI. Auf einem Windows-PC am 25.12.2026 mit „Nur für mich“ ausprobiert.
+2. **Installer ausprobieren:** auf dem Surface, erst als Versuch, jeweils für alle und nur für einen: neu installieren, über eine ältere Version installieren, auch während RunnersDesk läuft, und deinstallieren. Der ADR dazu und der Bau in der CI sind geschrieben. Auf einem Windows-PC am 25.12.2026 mit „Nur für mich“ ausprobiert.
 3. **Hinweis und Update in der Oberfläche:** sobald die Releases öffentlich sind.
 
 ## Tests

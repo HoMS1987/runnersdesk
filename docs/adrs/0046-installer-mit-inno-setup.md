@@ -38,12 +38,13 @@ Die Belege zu den Werkzeugen stehen im [Entwurf](../specs/2026-12-25-start-tray-
 
 ## Konsequenzen
 
-- Bei „für alle“ kann jeder Windows-Benutzer des Computers die Dateien des Vereins lesen, ändern und löschen, auch an RunnersDesk vorbei. Wer das nicht möchte, wählt „nur für mich“.
+- Bei „für alle“ kann jeder Windows-Benutzer des Computers die Dateien des Vereins lesen, ändern und löschen, auch an RunnersDesk vorbei. Das ist so gewollt: Wer einrichtet, entscheidet das für den Verein **[E]**, 26.12.2026. Der Installer sagt es deshalb bei der Auswahl. Wer es nicht möchte, wählt „nur für mich“.
 - Hat ein anderer Windows-Benutzer RunnersDesk nur für sich eingerichtet, sieht der Installer das nicht. Beide Installationen haben dann eigene Daten.
 - Nach „nur für mich“ bleibt die Freigabe in der Firewall beim Entfernen stehen, denn sie zu löschen braucht einen Administrator. Sie gilt nur für das entfernte Programm.
 - Das Update aus der Oberfläche (A-123) ist selbst zu bauen. Es kann denselben Installer laden und starten.
-- Inno Setup läuft nur auf Windows. Die CI braucht dafür einen eigenen Job auf einem Windows-Rechner, der mehr Minuten kostet als einer auf Linux.
-- Automatische Tests prüfen, ob Skript, Texte und Programm zusammenpassen. Das Einrichten selbst wird [von Hand](../handtests/installer.md) geprüft.
+- Inno Setup läuft nur auf Windows. Die CI hat dafür einen eigenen Job auf einem Windows-Rechner, dessen Minuten mehr kosten als die auf Linux. Er läuft deshalb nur vor einem Release oder wenn sich etwas ändert, von dem der Installer abhängt ([ADR 0034](0034-releases-aus-main-per-ci.md)).
+- Die CI nimmt die Version von Inno Setup, die auf dem Rechner von GitHub vorinstalliert ist. Das Skript verlangt mindestens 6.7.
+- Automatische Tests prüfen, ob Skript, Texte und Programm zusammenpassen. Derselbe Job richtet RunnersDesk ohne Fenster ein, für alle und für einen, aktualisiert es im laufenden Betrieb und entfernt es wieder. Was jemand am Bildschirm sieht und entscheidet, wird [von Hand](../handtests/installer.md) geprüft, ebenso ein zweiter Windows-Benutzer.
 - Installer für Linux und macOS brauchen ein anderes Werkzeug.
 
 Siehe auch: [Entwurf](../specs/2026-12-25-start-tray-installer-design.md)
