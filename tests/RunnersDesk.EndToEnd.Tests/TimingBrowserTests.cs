@@ -848,6 +848,34 @@ public sealed partial class TimingBrowserTests(BrowserFixture browser) : IClassF
         await Expect(laptop.Locator(".devices li")).ToHaveCountAsync(2);
     }
 
+    // The page knows only later that the server has the app. A finger on its way to "Im Browser starten" must not hit another button.
+    [Fact]
+    public async Task StartChoice_WhenTheServerAnswersLate_KeepsTheFirstButtonInPlace()
+    {
+        (RunningServer server, string _) = await StartServerAsync();
+        IBrowserContext context = await NewContextAsync(new()
+        {
+            UserAgent = "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Mobile Safari/537.36",
+            ViewportSize = new() { Width = 400, Height = 800 },
+        });
+        TaskCompletionSource answer = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        await context.RouteAsync("**/api/android-app", async route =>
+        {
+            await answer.Task;
+            await route.ContinueAsync();
+        });
+        IPage phone = await OpenPhoneAsync(context, server);
+        ILocator choice = phone.GetByRole(AriaRole.Dialog);
+        ILocator first = choice.GetByRole(AriaRole.Button, new() { Name = "Im Browser starten" });
+        LocatorBoundingBoxResult before = (await first.BoundingBoxAsync())!;
+        await Expect(choice.GetByRole(AriaRole.Button, new() { Name = "App installieren" })).ToHaveCountAsync(0);
+
+        answer.SetResult();
+
+        await Expect(choice.GetByRole(AriaRole.Button, new() { Name = "App installieren" })).ToBeVisibleAsync();
+        (await first.BoundingBoxAsync())!.Y.Should().Be(before.Y);
+    }
+
     // ADR 0040: the browser hands over to the Android app. The app is the same page, but served from http://localhost, so
     // this proves that a real browser lets it reach the server with its key. Only Android itself is missing here: the test
     // puts the order where the app keeps it instead of opening the link. Before that the helper gets the app from the server

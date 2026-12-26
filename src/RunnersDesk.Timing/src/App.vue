@@ -177,6 +177,8 @@ const screenLine = computed(() => {
 
 /** True once the stored times are known; before that nobody can say whether a time was already taken. */
 const listLoaded = ref(false)
+/** True once it is certain that this device holds no times. */
+const noTimes = computed(() => listLoaded.value && rows.value.length === 0 && waitingTaps.value === 0)
 /** True when this browser gets the home screen hint and the helper has not closed it. */
 const homeScreenOffer = ref(
   shouldOfferHomeScreen({
@@ -188,7 +190,7 @@ const homeScreenOffer = ref(
   }) && !isHomeScreenHintClosed(),
 )
 /** Only before the first time: the web app would not show times that were taken in this tab. */
-const showHomeScreenHint = computed(() => homeScreenOffer.value && listLoaded.value && rows.value.length === 0 && waitingTaps.value === 0)
+const showHomeScreenHint = computed(() => homeScreenOffer.value && noTimes.value)
 
 /** Closes the hint for good on this phone. */
 function closeHomeScreenHint(): void {
@@ -429,8 +431,7 @@ function rememberCode(code: string | null): void {
 
 /** The choice has closed, by the helper or by itself. */
 function onChoiceClosed(): void {
-  // Once somebody is taking times, a real one must not get lost; one too many does less harm.
-  if (!timesWait.value && !visit.timesTaken) choiceClosedAt = monoNow()
+  choiceClosedAt = monoNow()
 }
 
 /**
@@ -576,7 +577,9 @@ async function refresh(): Promise<void> {
  * server cannot delay or lose a tap (Spec 6.2).
  */
 async function tap(): Promise<void> {
-  if (monoNow() - choiceClosedAt < CHOICE_PAUSE_MS) return
+  // Once somebody has taken times, a real one must not get lost; one too many does less harm. The times on the device count as well,
+  // because scanning the code again opens a new tab. The tab knows of a time that is only now being stored.
+  if (monoNow() - choiceClosedAt < CHOICE_PAUSE_MS && noTimes.value && !visit.timesTaken) return
   // Everything that belongs to the moment of the tap comes first and without waiting. The time base is checked here as well:
   // after the phone slept, the finger can be faster than the event that reports the page as visible.
   const slept = timeBase.checkJump()

@@ -92,6 +92,8 @@ dialog {
   box-sizing: border-box;
   width: min(480px, calc(100vw - 2rem));
   max-height: calc(100dvh - 2rem);
+  /* From the top, so that the first button stays under the finger when further ones appear below it. */
+  margin: 1rem auto auto;
   padding: 1.5rem;
   border: 1px solid var(--line);
   border-radius: 14px;
