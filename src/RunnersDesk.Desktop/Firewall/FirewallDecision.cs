@@ -10,6 +10,9 @@ internal sealed record FirewallRule(string? Program, bool Allows, bool CoversTcp
 /// <summary>Decides whether the firewall lets devices reach a program.</summary>
 internal static class FirewallDecision
 {
+    /// <summary>Every kind of network, as bits: domain, private, public.</summary>
+    private const int AllProfiles = 1 | 2 | 4;
+
     /// <summary>Whether devices get through, so that Windows has no reason to ask.</summary>
     /// <param name="program">Path of the program.</param>
     /// <param name="guardedProfiles">The kinds of networks whose firewall is switched on, as bits. Not only those this computer is in: at the
@@ -28,6 +31,11 @@ internal static class FirewallDecision
         int covered = own.Where(r => r.Allows).Aggregate(0, (bits, r) => bits | r.Profiles);
         return (guardedProfiles & ~covered) == 0;
     }
+
+    /// <summary>Whether devices get through in every kind of network, even once a firewall is on that is switched off now.</summary>
+    /// <param name="program">Path of the program.</param>
+    /// <param name="rules">The rules that are switched on.</param>
+    public static bool LetsInEverywhere(string program, IEnumerable<FirewallRule> rules) => LetsIn(program, AllProfiles, rules);
 
     /// <summary>Whether a rule names exactly this program.</summary>
     /// <param name="rule">The rule.</param>

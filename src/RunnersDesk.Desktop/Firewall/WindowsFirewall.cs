@@ -39,16 +39,7 @@ internal static class WindowsFirewall
                 }
             }
 
-            List<FirewallRule> rules = [];
-            foreach (dynamic rule in policy.Rules)
-            {
-                if ((int)rule.Direction == DirectionIn && (bool)rule.Enabled)
-                {
-                    rules.Add(Read(rule));
-                }
-            }
-
-            return FirewallDecision.LetsIn(Program, guarded, rules);
+            return FirewallDecision.LetsIn(Program, guarded, ReadRules(policy));
         }
         catch (Exception e) when (e is System.Runtime.InteropServices.COMException or InvalidOperationException or UnauthorizedAccessException)
         {
@@ -92,8 +83,9 @@ internal static class WindowsFirewall
             }
         }
 
-        // The rule is there already and only another one was in its way.
-        if (LetsDevicesIn())
+        // The rule is there already and only another one was in its way. A firewall that is switched off is no reason to do without:
+        // when it is on again, there may be no administrator.
+        if (FirewallDecision.LetsInEverywhere(Program, ReadRules(policy)))
         {
             return;
         }
@@ -111,6 +103,22 @@ internal static class WindowsFirewall
         added.Profiles = AllProfiles;
         added.Enabled = true;
         policy.Rules.Add(added);
+    }
+
+    /// <summary>The rules for connections from outside that are switched on.</summary>
+    /// <param name="policy">The firewall.</param>
+    private static List<FirewallRule> ReadRules(dynamic policy)
+    {
+        List<FirewallRule> rules = [];
+        foreach (dynamic rule in policy.Rules)
+        {
+            if ((int)rule.Direction == DirectionIn && (bool)rule.Enabled)
+            {
+                rules.Add(Read(rule));
+            }
+        }
+
+        return rules;
     }
 
     private static FirewallRule Read(dynamic rule)
