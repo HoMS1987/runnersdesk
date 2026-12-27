@@ -6,7 +6,7 @@ apiVersion: v2
 appVersion: 0.1.0-alpha02
 dependencies:
   - name: common
-    version: 32.16.0
+    version: 32.21.1
     repository: oci://oci.trueforge.org/truecharts
     condition: ""
     alias: ""
