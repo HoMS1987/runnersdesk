@@ -11,5 +11,5 @@ Nur mit Testdaten. S-05 schaltet den Laptop hart aus. Dafür einen Laptop nehmen
 | S-03 | Zwei Sticks anstecken | Es gibt eine Auswahl, die Kopie liegt auf dem gewählten | offen |
 | S-04 **R** | Neuer Rechner: RunnersDesk starten, Stick anstecken, „Aus Datei …“ wählen, mit dem alten Passwort anmelden | Alle Zeiten und Benutzer sind da | offen |
 | S-05 | Laptop während des Wiederherstellens hart ausschalten, wieder starten | Entweder der alte oder der neue Stand ist vollständig da, das Programm startet | offen |
-| S-06 | Sichern, danach drei Zeiten am Handy tippen, die Sicherung wiederherstellen | Das Handy sendet die drei Zeiten noch einmal, keine ist doppelt | offen |
-| S-07 | Sichern, ein Handy trennen, wiederherstellen | Der Dialog hat vorher darauf hingewiesen, dass das Handy wieder Zugang hat, und so ist es | offen |
+| S-06 | Sichern, danach drei Zeiten am Handy tippen, die Sicherung wiederherstellen | Das Handy sendet die drei Zeiten noch einmal, keine ist doppelt | bestanden 29.12.2026, Surface Pro 7, 0.1.0-alpha07 (Teststand), Edge auf Android |
+| S-07 | Sichern, ein Handy trennen, wiederherstellen | Der Dialog hat vorher darauf hingewiesen, dass das Handy wieder Zugang hat, und so ist es | bestanden 29.12.2026, Surface Pro 7, 0.1.0-alpha07 (Teststand), Edge auf Android |

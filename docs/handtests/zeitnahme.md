@@ -17,9 +17,9 @@ Wie ein Ergebnis eingetragen wird, steht in der [Übersicht](README.md). **R** h
 | Z-03 | Code von Hand eintippen, mit und ohne Bindestrich | Handy ist verbunden | bestanden 24.12.2026, Honor Magic5 Pro und Surface über VPN, #57 |
 | Z-04 | Ein Handy am Laptop trennen, dort eine Zeit tippen, neu scannen | Die Zeit kommt nach, ein zweites Gerät bleibt die ganze Zeit verbunden | bestanden 24.12.2026, Honor Magic5 Pro und Surface über VPN, #57 |
 | Z-05 | iPhone: nach dem Scannen „Zum Home-Bildschirm“, von dort öffnen, Zeit tippen | Zeitnahme ist verbunden, ohne neu zu scannen | offen |
-| Z-06 | iPhone und Android: zehnmal so schnell wie möglich tippen | Zehn Zeiten in der Liste, die Seite vergrößert sich nicht | offen |
-| Z-07 | iPhone und Android: in der Liste nach oben und über den Anfang hinaus ziehen | Die Seite lädt nicht neu | offen |
-| Z-08 | Eine Zeit tippen und dabei auf den Knopf achten | Er leuchtet auf, Android vibriert kurz | offen |
+| Z-06 | iPhone und Android: zehnmal so schnell wie möglich tippen | Zehn Zeiten in der Liste, die Seite vergrößert sich nicht | Android bestanden 29.12.2026, Surface Pro 7, 0.1.0-alpha07 (Teststand), Edge auf Android. iPhone offen |
+| Z-07 | iPhone und Android: in der Liste nach oben und über den Anfang hinaus ziehen | Die Seite lädt nicht neu | Android bestanden 29.12.2026, Surface Pro 7, 0.1.0-alpha07 (Teststand), Edge auf Android. iPhone offen |
+| Z-08 | Eine Zeit tippen und dabei auf den Knopf achten | Er leuchtet auf, Android vibriert kurz | bestanden 29.12.2026, Surface Pro 7, 0.1.0-alpha07 (Teststand), Edge auf Android |
 | Z-09 | Gerät am Laptop umbenennen | Name und Nummer stimmen am Laptop und auf dem Handy | bestanden 24.12.2026, Honor Magic5 Pro und Surface, #58; danach noch Wortlaut geändert |
 
 ## Verbindung weg
@@ -44,8 +44,8 @@ Weitere Ergebnisse zu Hotspot, WLAN ohne Internet und HTTPS stehen in [https-im-
 | Nr. | Was tun | Was passieren muss | Zuletzt geprüft |
 |---|---|---|---|
 | Z-15 | Zwei Handys, gleichzeitig tippen | Beide Zeiten sind am Laptop höchstens 0,2 s auseinander | bestanden 21.12.2026, Android und iPhone, Durchstich: gleiche Zehntelsekunde |
-| Z-16 | Handy verbunden. Zeit tippen, Uhr des Laptops um 5 Minuten verstellen, eine Minute warten, wieder tippen. Dabei eine Stoppuhr mitlaufen lassen | Der Abstand der beiden Zeiten am Laptop stimmt mit der Stoppuhr überein. Die Uhrzeiten beider Zeiten sind verschoben | offen |
-| Z-17 | Wie Z-16, statt die Uhr zu verstellen das Programm beenden und neu starten | wie Z-16, ohne Verschiebung | offen |
+| Z-16 | Handy verbunden. Zeit tippen, Uhr des Laptops um 5 Minuten verstellen, eine Minute warten, wieder tippen. Dabei eine Stoppuhr mitlaufen lassen | Der Abstand der beiden Zeiten am Laptop stimmt mit der Stoppuhr überein. Die Uhrzeiten beider Zeiten sind verschoben | Abstand bestanden 29.12.2026, Surface Pro 7, 0.1.0-alpha07 (Teststand), Edge auf Android, 180,56 s auf beiden Uhren. Ob beide Uhrzeiten verschoben waren, ist offen |
+| Z-17 | Wie Z-16, statt die Uhr zu verstellen das Programm beenden und neu starten | wie Z-16, ohne Verschiebung | bestanden 29.12.2026, Surface Pro 7, 0.1.0-alpha07 (Teststand), Edge auf Android. Stoppuhr 60,83 s, gemessen 60,86 s |
 | Z-18 | Bildschirm eine Minute sperren, entsperren, tippen | Die Zeit stimmt mit der Uhr überein | bestanden 21.12.2026, Android (Edge) und iPhone (Safari), Durchstich |
 
 Danach die Uhr des Laptops wieder automatisch stellen lassen.
@@ -55,6 +55,6 @@ Danach die Uhr des Laptops wieder automatisch stellen lassen.
 | Nr. | Was tun | Was passieren muss | Zuletzt geprüft |
 |---|---|---|---|
 | Z-19 | Bildschirm über HTTPS zehn Minuten nicht berühren | Er bleibt an | bestanden 22.12.2026, Android (Edge), iPhone in Safari und als Web-App |
-| Z-20 | „Protokoll zur Fehlersuche“ öffnen, kopieren, teilen und zum Laptop schicken | Text ist vollständig, keine Zeit fehlt danach | offen |
-| Z-21 | Verwaltung am Handy öffnen | Schloss, Menü und Hilfe stehen oben rechts, nichts ist abgeschnitten | offen |
+| Z-20 | „Protokoll zur Fehlersuche“ öffnen, kopieren, teilen und zum Laptop schicken | Text ist vollständig, keine Zeit fehlt danach | bestanden 29.12.2026, Surface Pro 7, 0.1.0-alpha07 (Teststand), Edge auf Android |
+| Z-21 | Verwaltung am Handy öffnen | Schloss, Menü und Hilfe stehen oben rechts, nichts ist abgeschnitten | bestanden 29.12.2026, Surface Pro 7, 0.1.0-alpha07 (Teststand), Edge auf Android |
 | Z-22 | iPhone: „Über RunnersDesk“ öffnen und neben das Fenster tippen | Das Fenster schließt sich | offen |
