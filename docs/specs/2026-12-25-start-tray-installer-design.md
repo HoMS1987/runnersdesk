@@ -180,17 +180,17 @@ Das Programm erkennt die Art an einer Datei `shared-data`, die der Installer bei
 
 | Versuch | Ergebnis |
 |---|---|
-| Neu einrichten | 7 Sekunden, ohne Administrator, mit Eintrag im Startmenü. Der Installer ist 52 MB groß |
+| Neu einrichten | 7 Sekunden, ohne Administrator, mit Eintrag im Startmenü. Der Installer ist 60 MB groß (Stand 29.12.2026) |
 | Neue Version, während RunnersDesk läuft | findet die vorhandene Installation ohne Nachfrage nach der Art, fragt vor dem Beenden, der Server endet sauber, die Daten bleiben |
 | Neue Version, RunnersDesk soll weiterlaufen (26.12.2026) | bittet darum, es zu beenden. Nach „Abbrechen“ läuft die bisherige Version unverändert weiter, nach dem Beenden geht das Update weiter |
 | Ältere Version über eine neuere | warnt und geht nur mit ausdrücklicher Zustimmung weiter |
 | Entfernen, während RunnersDesk läuft | lehnt ab und nennt den Grund |
 | Entfernen | Programm, Verknüpfungen und Eintrag in Windows sind weg, die Daten bleiben |
 
-- „Für alle Benutzer“ ist noch nicht ausprobiert, weil es einen Administrator braucht. Dazu gehören die Freigabe in der Firewall und ein zweiter Windows-Benutzer ([Handtests](../handtests/installer.md)).
+- „Für alle Benutzer“ hat am 29.12.2026 auf dem Surface funktioniert, mit der Freigabe in der Firewall und einem zweiten Windows-Benutzer ([Handtests](../handtests/installer.md)). Offen ist der Download aus dem Internet.
 - Beim Update löscht der Installer die alten Webseiten, weil ihre Namen sich mit jeder Version ändern.
 - Der Bau in der CI ist geschrieben, lief dort aber noch nicht. Er nutzt einen Windows-Rechner von GitHub, auf dem Inno Setup vorinstalliert ist (6.7.1, [Liste](https://github.com/actions/runner-images/blob/main/images/windows/Windows2025-VS2026-Readme.md), abgerufen am 26.12.2026). Dort wird auch „Für alle Benutzer“ ausprobiert, ohne Fenster und mit nur einem Windows-Benutzer.
-- Velopack ist nicht ausprobiert. Es käme nur in Frage, wenn Inno Setup auf dem Surface scheitert **[V]**.
+- Velopack ist nicht ausprobiert, weil Inno Setup auf dem Surface alles Verlangte kann.
 
 ### Hinweis und Update in der Oberfläche
 

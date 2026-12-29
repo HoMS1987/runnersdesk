@@ -4,7 +4,7 @@ Datum: 2026-12-26
 
 ## Status
 
-Proposed. Gilt als angenommen, sobald „Für alle Benutzer“ auf dem Surface funktioniert hat ([Handtests](../handtests/installer.md)).
+Accepted. „Für alle Benutzer“ hat am 29.12.2026 auf dem Surface funktioniert ([Handtests](../handtests/installer.md)).
 
 ## Kontext
 
