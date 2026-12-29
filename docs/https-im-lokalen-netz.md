@@ -98,7 +98,7 @@ Versuch mit HTTPS einen neuen Namen. Alle Angaben **[getestet]**.
   sofort an, und gut 5 Minuten nach WLAN aus und an 2 von 2. Der Uhrabgleich lief dazwischen alle 10 Sekunden ohne
   größere Lücke.
 - **Android ohne mobile Daten:** HTTP geht, für HTTPS fehlt nur die Namensauflösung **[Einschätzung]**.
-- **Android fragt nach (29.12.2026):** Ein Realme X50 Pro mit Android 12 ohne SIM-Karte, dem der Router das Internet sperrte, fragte, ob es das WLAN ohne Internetzugang verwenden soll. Nach der Zustimmung kamen Zeiten aus App und Browser sofort an, über HTTP **[getestet]**. Beim ersten Mal verlangte es außerdem, das private DNS auszuschalten. Offen ist, was beim Ablehnen passiert und ob die Zeiten auch mit eingeschaltetem privatem DNS ankommen.
+- **Android fragt nach (29.12.2026):** Ein Realme X50 Pro mit Android 12 ohne SIM-Karte, dem der Router das Internet sperrte, fragte, ob es das WLAN ohne Internetzugang verwenden soll. Nach der Zustimmung kamen Zeiten aus App und Browser sofort an, über HTTP **[getestet]**. Das galt auch mit eingeschaltetem privatem DNS und festem Anbieter, das Handy war da schon gekoppelt **[getestet]**. Beim ersten Mal hatte Android verlangt, das private DNS auszuschalten. Offen ist, was beim Ablehnen passiert und ob auch das erste Koppeln mit privatem DNS geht.
 
 ### Hotspot und Router
 
