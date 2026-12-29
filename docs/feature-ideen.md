@@ -1,6 +1,6 @@
 # Feature-Ideen: was es so noch nicht gibt
 
-Stand: 23.12.2026. Die Ideen beruhen auf der [Marktanalyse](marktanalyse.md). „Gibt es noch nicht“
+Stand: 29.12.2026. Die Ideen beruhen auf der [Marktanalyse](marktanalyse.md). „Gibt es noch nicht“
 heißt: in den recherchierten Lösungen nicht gefunden. Ein Nachweis, dass es das nirgends gibt, ist
 das nicht, und ob Vereine dafür Bedarf haben, ist ungeprüft.
 
@@ -15,7 +15,7 @@ das nicht, und ob Vereine dafür Bedarf haben, ist ungeprüft.
 - Urkunden, Online-Anmeldung mit Bezahlung, Helferplanung und Chip-Zeitmessung decken andere Lösungen schon gut ab
   (Abschnitt C).
 - Für später notiert sind die Ankündigung von Läufern vor dem Ziel, Streckenposten, die Planung mit KI über MCP, direkt
-  angebundene Zeitmesssysteme, die Nachmeldung am eigenen Handy und eine geparkte Idee für Volleyballturniere (Abschnitte D bis I).
+  angebundene Zeitmesssysteme, die Nachmeldung am eigenen Handy, der Hotspot per Knopf und eine geparkte Idee für Volleyballturniere (Abschnitte D bis J).
 - Offen sind die Fragen an Vereine und Serien am Ende des Dokuments.
 
 ## Leitgedanke
@@ -181,6 +181,21 @@ Das entspricht dem Ablauf mit Zetteln, nur ohne Abtippen. Wer kein Handy dabeiha
 - **Noch zu klären:** Datenschutzhinweis im Formular, Meldung von Kindern durch die Eltern, Schutz vor Scherzmeldungen und wann nicht abgeholte Meldungen gelöscht werden.
 
 Verworfen ist ein Weg, bei dem das Handy des Läufers einen QR-Code zeigt und die Meldestelle ihn scannt. Er weicht nach Einschätzung des Eigentümers zu stark vom gewohnten Ablauf ab.
+
+### J. Spätere Idee: Hotspot des Laptops per Knopf starten
+
+Gedanke des Eigentümers, notiert am 29.12.2026, noch nicht beschlossen: Fehlen Router und WLAN am Ziel, startet ein Knopf in RunnersDesk den Hotspot des Laptops. Ein eigener kleiner Router bleibt die Empfehlung.
+
+| System | Per Knopf möglich? | Stand |
+|---|---|---|
+| **Windows** | ja | Auf einem Surface Pro 7 startete der Hotspot per Skript ohne Internet und ohne Administratorrechte (Test vom 23.12.2026). Er erlaubt 8 Geräte (abgefragt am 23.12.2026 auf einem PC). |
+| **Linux** | wahrscheinlich | Mit NetworkManager reicht [ein Befehl](https://docs.redhat.com/en/documentation/red_hat_enterprise_linux/9/html/configuring_and_managing_networking/proc_configuring-rhel-as-a-wpa2-or-wpa3-personal-access-point_configuring-and-managing-networking), wenn die WLAN-Karte es unterstützt. Welche Rechte nötig sind, ist je nach System verschieden. Nicht getestet. |
+| **macOS** | nicht zuverlässig | Laut einer Antwort im [Entwicklerforum von Apple](https://developer.apple.com/forums/thread/759297) gibt es keinen unterstützten Weg, und die Internetfreigabe braucht eine echte Internetverbindung. Nicht getestet. Dort bleibt der Router. |
+
+- **Reihenfolge (Vorschlag):** zuerst nur Windows, und frühestens, wenn der Hotspot in der Generalprobe mit mehreren Handys durchhält (G-01 in den [Handtests](handtests/generalprobe.md)).
+- **Überwachen:** Startet RunnersDesk den Hotspot selbst, achtet es auch darauf, dass er an bleibt. Das hat der Eigentümer schon entschieden ([Gesamtdesign](specs/2026-12-18-gesamtdesign-design.md)).
+- **Name des Netzes:** Windows nennt den Hotspot zum Beispiel „LAN-Verbindung* 2“, und so steht er auch in der Auswahl „Netzwerk“ beim QR-Code. Hat RunnersDesk ihn selbst gestartet, ließe er sich vermutlich verständlich benennen.
+- **Einzelheiten:** Welche Quelle Windows zum Start braucht und wie sich die Abschaltung nach 5 Minuten aussetzen lässt, steht in [https-im-lokalen-netz.md](https-im-lokalen-netz.md), Abschnitt „Hotspot und Router“.
 
 ## Mögliche Positionierung
 
