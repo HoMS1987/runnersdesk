@@ -34,7 +34,8 @@ Die Vereine sollen früh echte Beispiele sehen, und die Erzeugung soll fertig se
 
 ## Urkunde
 
-- **Hintergrund** (A-64): eine PDF oder ein Bild (PNG, JPEG), freiwillig. Bei einer PDF gilt die erste Seite und deren Größe, sonst A4 hoch oder quer. Ist die Datei beschädigt oder mit einem Passwort geschützt, meldet der Baustein das mit einem Grund.
+- **Hintergrund** (A-64): eine PDF oder ein Bild (PNG, JPEG), freiwillig. Bei einer PDF gilt die erste Seite und deren Größe, sonst die Größe aus der Vorlage. Ist die Datei beschädigt oder mit einem Passwort geschützt, meldet der Baustein das mit einem Grund.
+- **Größe:** Die Größe ist frei wählbar **[E]**, 30.12.2026. Die Vorlage nennt Breite und Höhe in Millimetern, voreingestellt ist A4 hoch **[V]**. So sind A5, Querformat oder eigene Maße ohne Umbau möglich. Die Felder gelten für die Größe der Vorlage und wandern nicht mit. Die fertigen Vorschläge gibt es vorerst nur für A4 hoch.
 - **Felder:** ein Text an einer Stelle, mit Größe, Schrift, Farbe und Ausrichtung. Im Text stehen Platzhalter, zum Beispiel `{place} Platz`. Ist der Text zu breit, wird er kleiner, bis er passt.
 - **Alles ist freiwillig [E]**, 30.12.2026. Eine Vorlage besteht nur aus den Feldern, die der Verein möchte. Eine Unterschrift ist ein Feld mit einer Linie darüber.
 - **Fehlt ein Wert,** etwa der Platz bei einem Lauf ohne Wertung (A-18) oder der Verein, entfällt das ganze Feld samt festem Text.

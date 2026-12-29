@@ -34,7 +34,7 @@ public static class CertificatePdf
     /// <param name="people">The values, in the order of the pages.</param>
     /// <param name="culture">The language of dates, times and places.</param>
     /// <returns>The PDF.</returns>
-    /// <exception cref="ArgumentException">Nobody gets a certificate, or the template has a placeholder that does not exist.</exception>
+    /// <exception cref="ArgumentException">Nobody gets a certificate, or the template has a placeholder that does not exist or a page without a size.</exception>
     /// <exception cref="UnusableBackgroundException">The background cannot be used.</exception>
     public static byte[] Create(CertificateTemplate template, byte[]? background, IReadOnlyList<CertificateValues> people, CultureInfo culture)
     {
@@ -44,6 +44,7 @@ public static class CertificatePdf
         if (people.Count == 0) throw new ArgumentException("Nobody gets a certificate.", nameof(people));
         string[] unknown = [.. template.Fields.SelectMany(field => CertificatePlaceholders.Unknown(field.Text))];
         if (unknown.Length > 0) throw new ArgumentException($"Unknown placeholders: {string.Join(", ", unknown)}.", nameof(template));
+        if (!(template.PageWidth > 0 && template.PageHeight > 0)) throw new ArgumentException("The page has no size.", nameof(template));
 
         return DocumentFonts.Create(() =>
         {
@@ -53,7 +54,7 @@ public static class CertificatePdf
             foreach (CertificateValues values in people)
             {
                 PdfPage page = document.AddPage();
-                (page.Width, page.Height) = SizeOf(image, template.Landscape);
+                (page.Width, page.Height) = SizeOf(image, template);
                 using XGraphics graphics = XGraphics.FromPdfPage(page);
                 if (image is not null) graphics.DrawImage(image, 0, 0, page.Width.Point, page.Height.Point);
                 foreach (CertificateField field in template.Fields) Draw(graphics, field, values, culture);
@@ -84,11 +85,10 @@ public static class CertificatePdf
         }
     }
 
-    private static (XUnitPt Width, XUnitPt Height) SizeOf(XImage? background, bool landscape)
+    private static (XUnitPt Width, XUnitPt Height) SizeOf(XImage? background, CertificateTemplate template)
     {
         if (background is XPdfForm form) return (XUnitPt.FromPoint(form.PointWidth), XUnitPt.FromPoint(form.PointHeight));
-        XUnitPt narrow = XUnitPt.FromMillimeter(210), wide = XUnitPt.FromMillimeter(297);
-        return landscape ? (wide, narrow) : (narrow, wide);
+        return (XUnitPt.FromMillimeter(template.PageWidth), XUnitPt.FromMillimeter(template.PageHeight));
     }
 
     private static void Draw(XGraphics graphics, CertificateField field, CertificateValues values, CultureInfo culture)

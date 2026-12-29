@@ -88,7 +88,7 @@ public sealed class CertificatePdfTests
     [Fact]
     public void Create_PdfAsBackground_GivesItsSizeToThePages()
     {
-        byte[] background = CertificatePdf.Create(new([], Landscape: true), null, [Anna, Anna], German);
+        byte[] background = CertificatePdf.Create(new([], 297, 210), null, [Anna, Anna], German);
 
         byte[] file = CertificatePdf.Create(Suggest(true), background, [Anna], German);
 
@@ -98,11 +98,13 @@ public sealed class CertificatePdfTests
     }
 
     [Theory]
-    [InlineData(false, 595, 842)]
-    [InlineData(true, 842, 595)]
-    public void Create_PictureAsBackground_FillsA4(bool landscape, int width, int height)
+    [InlineData(210, 297, 595, 842)]
+    [InlineData(297, 210, 842, 595)]
+    [InlineData(148, 210, 420, 595)]
+    [InlineData(100, 100, 283, 283)]
+    public void Create_PageOfAnySize_HasIt(double pageWidth, double pageHeight, int width, int height)
     {
-        byte[] file = CertificatePdf.Create(Suggest(true) with { Landscape = landscape }, TestImages.Png, [Anna], German);
+        byte[] file = CertificatePdf.Create(Suggest(true) with { PageWidth = pageWidth, PageHeight = pageHeight }, TestImages.Png, [Anna], German);
 
         PageOf(file).Should().Be((width, height));
         PdfText.Count(file, OpCodeName.Do).Should().Be(1);
@@ -147,15 +149,23 @@ public sealed class CertificatePdfTests
         FluentActions.Invoking(() => CertificatePdf.Create(new([new("{nmae}", 10, 10, 100, 12)]), null, [Anna], German))
             .Should().Throw<ArgumentException>().WithMessage("*nmae*");
 
+    [Theory]
+    [InlineData(0, 297)]
+    [InlineData(210, -1)]
+    [InlineData(double.NaN, 297)]
+    public void Create_PageWithoutSize_IsRefused(double width, double height) =>
+        FluentActions.Invoking(() => CertificatePdf.Create(Suggest(true) with { PageWidth = width, PageHeight = height }, null, [Anna], German))
+            .Should().Throw<ArgumentException>().WithMessage("*no size*");
+
     [Fact]
     public void Template_AsJson_ComesBackUnchanged()
     {
-        CertificateTemplate template = Suggest(true, withSignatures: true) with { Landscape = true };
+        CertificateTemplate template = Suggest(true, withSignatures: true) with { PageWidth = 148, PageHeight = 105 };
 
         CertificateTemplate back = JsonSerializer.Deserialize<CertificateTemplate>(JsonSerializer.Serialize(template))!;
 
         back.Fields.Should().Equal(template.Fields);
-        back.Landscape.Should().BeTrue();
+        (back.PageWidth, back.PageHeight).Should().Be((148, 105));
     }
 
     private static (int Width, int Height) PageOf(byte[] file)

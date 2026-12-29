@@ -45,9 +45,17 @@ public sealed record CertificateField(
 
 /// <summary>What a certificate looks like. Plain data, so a club can keep it as JSON (ADR 0011); the background is a file of its own.</summary>
 /// <param name="Fields">The texts.</param>
-/// <param name="Landscape">Whether the page lies on its side. A PDF as background brings its own size.</param>
-public sealed record CertificateTemplate(IReadOnlyList<CertificateField> Fields, bool Landscape = false)
+/// <param name="PageWidth">Width of the page in millimetres. The fields are placed for this size. A PDF as background brings its own.</param>
+/// <param name="PageHeight">Height of the page in millimetres.</param>
+public sealed record CertificateTemplate(
+    IReadOnlyList<CertificateField> Fields, double PageWidth = CertificateTemplate.A4Width, double PageHeight = CertificateTemplate.A4Height)
 {
+    /// <summary>Width of A4 upright in millimetres.</summary>
+    public const double A4Width = 210;
+
+    /// <summary>Height of A4 upright in millimetres.</summary>
+    public const double A4Height = 297;
+
     /// <summary>A template to start with, for A4 upright without a background.</summary>
     /// <param name="withPlace">With place, age class and time; otherwise a certificate for having taken part (A-124).</param>
     /// <param name="withSignatures">With two lines to sign on.</param>
