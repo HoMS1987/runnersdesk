@@ -21,7 +21,7 @@ Die Vereine sollen früh echte Beispiele sehen, und die Erzeugung soll fertig se
 - Keine Seite und keine Adresse im Programm, keine neuen Tabellen. Das kommt mit den Veranstaltungen.
 - Keine Berechnung: Plätze, Altersklassen und gerundete Zeiten kommen fertig herein ([ADR 0037](../adrs/0037-zeiten-runden-und-plaetze.md)).
 - Keine Start- und Teilnehmerlisten (A-16) und keine Kassenübersicht (A-32). Sie können dieselbe Vorlage später nutzen.
-- Keine eigene Hausschrift (A-108).
+- Keine eigene Hausschrift (A-108). Was dafür später gilt, steht unter „Schriften“.
 
 ## Ergebnisliste
 
@@ -45,6 +45,15 @@ Die Vereine sollen früh echte Beispiele sehen, und die Erzeugung soll fertig se
 ## Schriften
 
 Noto Sans für Text und Tabellen, Noto Serif für die Überschriften der Urkunde, beide unter der SIL Open Font License 1.1 **[V]**. Sie liegen dem Programm bei, denn ein Server hat oft keine Schriften. FreePDF braucht TrueType-Dateien; Archivo aus der Oberfläche liegt nur als Webschrift vor. Die Auswahl für Überschriften (A-67) kommt später.
+
+### Später: eigene Schrift des Vereins (A-108)
+
+Jetzt wird dafür nichts gebaut. Der Baustein holt alle Schriften an einer Stelle, und eine Vorlage kann später zusätzlich auf eine hochgeladene Schrift verweisen.
+
+- **Lizenz:** Der Verein ist für die Lizenz seiner Schrift verantwortlich **[E]**, 30.12.2026. Beim Hochladen bestätigt er, dass er sie einbetten darf. Der Hinweis dort nennt auch, dass die Schrift in jeder Sicherung steckt **[V]**. Ob auf einem gemeinsamen Server auch der Betreiber Pflichten hat, ist nicht geklärt **[O]**.
+- **Ablage:** Schrift, Vorlage, Hintergrund und Logo liegen in der Datenbank **[V]**. So sind sie in jeder Sicherung enthalten ([ADR 0041](../adrs/0041-sicherung-als-gepruefte-kopie.md)), und Urkunden entstehen nach dem Wiederherstellen wie vorher. Bei PostgreSQL sichert der Betreiber.
+- **Prüfung beim Hochladen [V]:** Die Datei ist eine lesbare Schrift (TTF oder OTF, keine Webschrift), ihre Kennzeichnung verbietet das Einbetten nicht, Umlaute und polnische Zeichen sind enthalten, und es gibt einen fetten Schnitt oder eine zweite Datei dafür.
+- **Mehrere Vereine auf einem Server:** Jeder Verein bekommt nur seine eigenen Schriften. FreePDF merkt sich Schriften für das ganze Programm unter ihrem Namen, deshalb muss der Name intern den Verein enthalten.
 
 ## Tests
 
