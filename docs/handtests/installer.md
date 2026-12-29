@@ -29,5 +29,5 @@ Gezählt sind die Klicks, die Browser und Windows zusätzlich zum Link und zum D
 | Edge | „… wird häufig nicht heruntergeladen“, danach „Stellen Sie sicher, dass Sie … vertrauen“. 4 Klicks: drei Punkte, „Beibehalten“, kleiner Pfeil neben „Löschen“, „Trotzdem beibehalten“ | keine Meldung |
 
 - **Schwierige Stellen:** In Edge ist nur „Löschen“ hervorgehoben, der Weg weiter steckt hinter dem kleinen Pfeil. Im blauen Fenster von Windows erscheint „Trotzdem ausführen“ erst nach „Weitere Informationen“. Beides gehört mit Bild in die Anleitung für die Vereine.
-- **Offen:** Edge kam nach Firefox an die Reihe, mit derselben Datei. Ob Windows nach einem Download mit Edge nie warnt oder sich nur die Freigabe gemerkt hatte, ist nicht geklärt.
+- **Je Browser eine Hürde:** Ein zweiter Download mit Firefox zeigte das blaue Fenster erneut, Windows merkt sich die Freigabe also nicht. Dass es nach Edge ausbleibt, liegt sehr wahrscheinlich an Edge, ist aber nur einmal beobachtet (Edge 159).
 - Chrome ist nicht geprüft.
