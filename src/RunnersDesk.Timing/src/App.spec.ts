@@ -850,9 +850,12 @@ describe('App', () => {
     stubServer({ offline: true })
     const a = await open()
     expect(a.text()).toContain('Offline-Start nicht verfügbar')
+    // Over plain HTTP the page cannot be opened again until the server is back.
+    expect(a.text()).toContain('nicht schließen oder neu laden')
     pwaState.offlineReady = true
     pwaState.needRefresh = true
     await flushPromises()
+    expect(a.text()).not.toContain('nicht schließen oder neu laden')
     expect(a.text()).toContain('Offline-Start bereit')
     expect(a.text()).toContain('Neue Version beim nächsten Öffnen')
   })

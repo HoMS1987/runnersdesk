@@ -12,7 +12,7 @@
     "clock": "Clock: {offset} s (round trip {roundTrip} ms)",
     "clockUnsynced": "Clock not synchronised",
     "offlineReady": "Ready to start offline",
-    "offlineUnavailable": "Cannot start offline",
+    "offlineUnavailable": "Cannot start offline: do not close or reload the page without a connection",
     "newVersion": "New version the next time you open this"
   },
   "about": {

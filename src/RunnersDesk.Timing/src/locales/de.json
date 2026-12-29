@@ -12,7 +12,7 @@
     "clock": "Uhr: {offset} s (Laufzeit {roundTrip} ms)",
     "clockUnsynced": "Uhr nicht abgeglichen",
     "offlineReady": "Offline-Start bereit",
-    "offlineUnavailable": "Offline-Start nicht verfügbar",
+    "offlineUnavailable": "Offline-Start nicht verfügbar: Seite ohne Verbindung nicht schließen oder neu laden",
     "newVersion": "Neue Version beim nächsten Öffnen"
   },
   "about": {
