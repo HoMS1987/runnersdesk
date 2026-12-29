@@ -1,3 +1,4 @@
+using System.Runtime.InteropServices;
 using Microsoft.Win32;
 using RunnersDesk.Desktop.Firewall;
 using RunnersDesk.Server.Start;
@@ -40,7 +41,7 @@ internal sealed class TrayApplication : ApplicationContext
         // Until the server answers there is nothing to open and nothing to end.
         _menu.Enabled = false;
         _symbol = new() { Icon = _picture, Text = Text.Get("Starting"), ContextMenuStrip = _menu, Visible = true };
-        _symbol.DoubleClick += (_, _) => Open();
+        _symbol.MouseClick += OnClick;
         _refresh.Tick += (_, _) => ShowState();
         SystemEvents.SessionEnded += OnSessionEnded;
         _ = RunAsync(args);
@@ -101,6 +102,24 @@ internal sealed class TrayApplication : ApplicationContext
 
         ExitThread();
     }
+
+    /// <summary>Opens the menu on a left click or a tap as well. Windows Forms itself only does it on a right click.</summary>
+    /// <remarks>Whoever uses RunnersDesk once a year tries the left button first, and a tablet has no right one.</remarks>
+    private void OnClick(object? sender, MouseEventArgs e)
+    {
+        if (e.Button == MouseButtons.Left)
+        {
+            // Without this the menu stays open when somebody clicks elsewhere
+            // (https://learn.microsoft.com/windows/win32/api/winuser/nf-winuser-trackpopupmenu#remarks).
+            SetForegroundWindow(_menu.Handle);
+            _menu.Show(Cursor.Position, ToolStripDropDownDirection.AboveLeft);
+        }
+    }
+
+    [DllImport("user32.dll")]
+    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool SetForegroundWindow(IntPtr window);
 
     private ToolStripItem AddItem(string text, Action action) => _menu.Items.Add(Text.Get(text), null, (_, _) => action());
 

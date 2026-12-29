@@ -62,11 +62,11 @@ Folge danach den Schritten. Am Ende kannst du RunnersDesk gleich starten. Späte
 2. **Verein anlegen:** Der Browser öffnet sich von selbst. Trage den Namen des Vereins, einen Benutzernamen und ein Passwort ein.
 3. **Notfallschlüssel drucken:** Weiß niemand mehr ein Passwort, kommt ihr nur damit an die Namen. Bewahre den Ausdruck bei den Vereinsunterlagen auf, nicht am Computer. Zur Kontrolle gibst du die letzten fünf Zeichen ein.
 
-RunnersDesk läuft weiter, auch wenn du den Browser schließt. Sein Symbol steht neben der Uhr, manchmal erst nach einem Klick auf den kleinen Pfeil dort. Klicke mit der **rechten Maustaste** darauf, dann erscheint ein Menü. Auf einem Tablet hältst du stattdessen den Finger darauf. Mit „RunnersDesk öffnen“ kommst du zurück, mit „Beenden“ beendest du es.
+RunnersDesk läuft weiter, auch wenn du den Browser schließt. Sein Symbol steht neben der Uhr, manchmal erst nach einem Klick auf den kleinen Pfeil dort. Klicke darauf oder tippe es an, dann erscheint ein Menü. Mit „RunnersDesk öffnen“ kommst du zurück, mit „Beenden“ beendest du es.
 
 ## 6. Eine neue Version einrichten
 
-1. Klicke mit der rechten Maustaste auf das Symbol neben der Uhr und dann auf „Jetzt sichern“. Damit öffnet sich zuerst nur die Seite mit den Sicherungen.
+1. Klicke auf das Symbol neben der Uhr und dann auf „Jetzt sichern“. Damit öffnet sich zuerst nur die Seite mit den Sicherungen.
 2. Klicke dort auf die Schaltfläche **Jetzt sichern** und warte auf „Gesichert und geprüft“. Stecke am besten auch einen USB-Stick an und klicke auf „Auf Stick kopieren“.
 3. Lade die neue Datei herunter und starte sie wie beim ersten Mal. Die Warnungen können wieder erscheinen.
 4. Läuft RunnersDesk noch, fragt der Installer, ob er es beenden soll, oder bittet dich, es selbst zu tun. Verbundene Handys behalten ihre Zeiten und senden sie, sobald RunnersDesk wieder läuft.
@@ -79,7 +79,7 @@ Nach der Art fragt der Installer nicht noch einmal. Alle Daten bleiben erhalten.
 
 ## 7. RunnersDesk entfernen
 
-1. Klicke mit der rechten Maustaste auf das Symbol neben der Uhr und dann auf „Beenden“.
+1. Klicke auf das Symbol neben der Uhr und dann auf „Beenden“.
 2. Öffne die Einstellungen von Windows und dort die Liste der installierten Apps.
 3. Wähle RunnersDesk und klicke auf „Deinstallieren“. Ist es für alle Benutzer eingerichtet, braucht Windows dafür einen Administrator.
 
