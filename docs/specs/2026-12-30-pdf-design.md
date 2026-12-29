@@ -54,5 +54,6 @@ Noto Sans für Text und Tabellen, Noto Serif für die Überschriften der Urkunde
 
 ## Offene Punkte
 
+- Die spätere Seite bietet gängige Formate zur Auswahl an, etwa A4 und A5, jeweils hoch und quer, dazu eigene Maße. Idee des Eigentümers vom 30.12.2026; welche Formate es werden, ist offen **[O]**.
 - Barrierefreie PDFs (Überschriften und Tabellen für Bildschirmleser) sind nicht geprüft **[O]**.
 - Wie Vereine heute ihre Urkunden gestalten, fragen wir mit den Beispielen ab **[O]**.
