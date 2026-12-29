@@ -27,6 +27,11 @@
     <None Include="..\..\src\RunnersDesk.Desktop\Firewall\WindowsFirewall.cs" Link="Desktop\Source\WindowsFirewall.txt" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
+  <!-- The texts of the PDFs, to compare both languages. -->
+  <ItemGroup>
+    <None Include="..\..\src\RunnersDesk.Server\Documents\Texts\*.resx" Link="Documents\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
   <ItemGroup>
     <Using Include="Xunit" />
     <Using Include="AwesomeAssertions" />

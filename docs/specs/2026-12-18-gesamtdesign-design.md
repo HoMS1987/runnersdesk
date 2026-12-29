@@ -427,7 +427,8 @@ Quellen: [tech-analyse.md](../tech-analyse.md), Abschnitt 3.3.
 ### 6.7 Urkunden und Ergebnislisten
 
 - **Urkunden:** Hintergrund als PDF oder Bild hochladen, Felder per Drag & Drop platzieren,
-  Speicherung als JSON, Erzeugung mit PDFsharp **[E]**.
+  Speicherung als JSON, Erzeugung mit PDFsharp **[E]**. Jedes Feld ist freiwillig, auch Platz und Unterschriften;
+  so entstehen auch Teilnahmeurkunden (A-124) **[E]**. Einzelheiten: [Entwurf zu den PDFs](2026-12-30-pdf-design.md).
 - **Ergebnislisten:** feste, gut gestaltete Vorlagen (Logo, Kopf, Spaltenauswahl), Namensanzeige
   voll, gekürzt oder nur Startnummer **[V]**. Technik: MigraDoc **[V]**, Typst als spätere Option.
 - Listenarten laut Lastenheft: pro Distanz, gesamt gemischt, gesamt M/W, AK gemischt, AK M/W.

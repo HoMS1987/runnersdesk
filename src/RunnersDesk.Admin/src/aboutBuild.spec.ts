@@ -2,7 +2,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { androidLibraries, createLibraryList, npmPackage, passwordList, readVersion, serverLibraries, sourceRef, sourceUrl } from '../../../build/web/about.mts'
+import { androidLibraries, createLibraryList, documentFonts, npmPackage, passwordList, readVersion, serverLibraries, sourceRef, sourceUrl } from '../../../build/web/about.mts'
 
 /** What a target of project.assets.json says about a package that brings an assembly. */
 const delivered = (dependencies: Record<string, string> = {}) => ({ type: 'package', dependencies, runtime: { 'lib/net10.0/a.dll': {} } })
@@ -66,6 +66,10 @@ describe('about build step', () => {
     expect(npmPackage(join(folder, 'zxcvbn')).texts[0]).toBe('Copyright (c) 2012-2016 Dan Wheeler and Dropbox, Inc.\nCopyright (c) 2021 @zxcvbn-ts')
     expect(npmPackage(join(folder, 'other')).texts[0]).toBe('Copyright (c) Somebody')
     expect(passwordList()).toMatchObject({ license: 'MIT', texts: ['Copyright (c) 2018 Daniel Miessler', expect.stringContaining('Permission is hereby granted')] })
+  })
+
+  it('names the fonts of the PDFs with their licence', () => {
+    expect(documentFonts()).toMatchObject({ license: 'OFL-1.1', texts: [expect.stringMatching(/^Copyright 2022 The Noto Project Authors[^]*SIL OPEN FONT LICENSE/)] })
   })
 
   it('lists the packages delivered with the server, with their own texts or the standard ones', () => {

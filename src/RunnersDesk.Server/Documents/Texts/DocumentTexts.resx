@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms</value></resheader>
+  <data name="ColumnPlace" xml:space="preserve"><value>Place</value></data>
+  <data name="ColumnNumber" xml:space="preserve"><value>No.</value></data>
+  <data name="ColumnName" xml:space="preserve"><value>Name</value></data>
+  <data name="ColumnYear" xml:space="preserve"><value>Born</value></data>
+  <data name="ColumnClub" xml:space="preserve"><value>Club</value></data>
+  <data name="ColumnAgeClass" xml:space="preserve"><value>Class</value></data>
+  <data name="ColumnAgeClassPlace" xml:space="preserve"><value>Pl. class</value></data>
+  <data name="ColumnTime" xml:space="preserve"><value>Time</value></data>
+  <data name="ListOverall" xml:space="preserve"><value>Overall results</value></data>
+  <data name="ListOverallByGender" xml:space="preserve"><value>Overall results by gender</value></data>
+  <data name="ListAgeClasses" xml:space="preserve"><value>Results by age class</value></data>
+  <data name="GenderFemale" xml:space="preserve"><value>Women</value></data>
+  <data name="GenderMale" xml:space="preserve"><value>Men</value></data>
+  <data name="GenderNonBinary" xml:space="preserve"><value>Non-binary</value></data>
+  <data name="WithoutPlace" xml:space="preserve"><value>Without a place</value></data>
+  <data name="StatusDidNotStart" xml:space="preserve"><value>did not start</value></data>
+  <data name="StatusDidNotFinish" xml:space="preserve"><value>did not finish</value></data>
+  <data name="StatusDisqualified" xml:space="preserve"><value>disqualified</value></data>
+  <data name="Footer" xml:space="preserve"><value>{0} · As of {1}, {2} · made with RunnersDesk</value></data>
+  <data name="PageOf" xml:space="preserve"><value>Page {0} of {1}</value></data>
+  <data name="DayFormat" xml:space="preserve"><value>d MMMM yyyy</value></data>
+  <data name="PlaceFormat" xml:space="preserve"><value>{0}</value></data>
+  <data name="CertificateHeading" xml:space="preserve"><value>CERTIFICATE</value></data>
+  <data name="CertificatePlace" xml:space="preserve"><value>Place {place}</value></data>
+  <data name="CertificateAgeClass" xml:space="preserve"><value>Age class {ageClass}</value></data>
+  <data name="CertificateRaceTime" xml:space="preserve"><value>{race} in {time}</value></data>
+  <data name="CertificateTookPart" xml:space="preserve"><value>took part successfully</value></data>
+  <data name="SignatureChair" xml:space="preserve"><value>Chair</value></data>
+  <data name="SignatureRaceDirector" xml:space="preserve"><value>Race director</value></data>
+</root>
