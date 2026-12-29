@@ -33,6 +33,8 @@ Weitere Ergebnisse zu Hotspot, WLAN ohne Internet und HTTPS stehen in [https-im-
 
 ## Zwei Laptops oder zwei Vereine
 
+Mit der Android-App. Im Browser kommt die Frage nur, wenn beide Laptops nacheinander dieselbe Adresse haben, denn er speichert die Zeiten je Adresse getrennt.
+
 | Nr. | Was tun | Was passieren muss | Zuletzt geprüft |
 |---|---|---|---|
 | Z-12 | Mit Laptop A verbinden, WLAN aus, zwei Zeiten tippen, WLAN an und den Code von Laptop B scannen | Das Handy fragt, ob die zwei Zeiten hierher gehören. B bekommt sie nicht von selbst | offen |
