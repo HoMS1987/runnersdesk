@@ -4,7 +4,7 @@ Datum: 2026-12-18
 
 ## Status
 
-Accepted
+Accepted, ergänzt durch ADR 0047 (FreePDF, die Fortführung unter MIT)
 
 ## Kontext
 

@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms</value></resheader>
+  <data name="ColumnPlace" xml:space="preserve"><value>Platz</value></data>
+  <data name="ColumnNumber" xml:space="preserve"><value>Nr.</value></data>
+  <data name="ColumnName" xml:space="preserve"><value>Name</value></data>
+  <data name="ColumnYear" xml:space="preserve"><value>Jg.</value></data>
+  <data name="ColumnClub" xml:space="preserve"><value>Verein</value></data>
+  <data name="ColumnAgeClass" xml:space="preserve"><value>AK</value></data>
+  <data name="ColumnAgeClassPlace" xml:space="preserve"><value>Platz AK</value></data>
+  <data name="ColumnTime" xml:space="preserve"><value>Zeit</value></data>
+  <data name="ListOverall" xml:space="preserve"><value>Gesamtwertung</value></data>
+  <data name="ListOverallByGender" xml:space="preserve"><value>Gesamtwertung nach Geschlecht</value></data>
+  <data name="ListAgeClasses" xml:space="preserve"><value>Altersklassenwertung</value></data>
+  <data name="GenderFemale" xml:space="preserve"><value>Frauen</value></data>
+  <data name="GenderMale" xml:space="preserve"><value>Männer</value></data>
+  <data name="GenderNonBinary" xml:space="preserve"><value>Divers</value></data>
+  <data name="WithoutPlace" xml:space="preserve"><value>Ohne Platz</value></data>
+  <data name="StatusDidNotStart" xml:space="preserve"><value>nicht angetreten</value></data>
+  <data name="StatusDidNotFinish" xml:space="preserve"><value>aufgegeben</value></data>
+  <data name="StatusDisqualified" xml:space="preserve"><value>disqualifiziert</value></data>
+  <data name="Footer" xml:space="preserve"><value>{0} · Stand {1}, {2} Uhr · erstellt mit RunnersDesk</value></data>
+  <data name="PageOf" xml:space="preserve"><value>Seite {0} von {1}</value></data>
+  <data name="DayFormat" xml:space="preserve"><value>dd.MM.yyyy</value></data>
+  <data name="PlaceFormat" xml:space="preserve"><value>{0}.</value></data>
+  <data name="CertificateHeading" xml:space="preserve"><value>URKUNDE</value></data>
+  <data name="CertificatePlace" xml:space="preserve"><value>{place} Platz</value></data>
+  <data name="CertificateAgeClass" xml:space="preserve"><value>Altersklasse {ageClass}</value></data>
+  <data name="CertificateRaceTime" xml:space="preserve"><value>{race} in {time}</value></data>
+  <data name="CertificateTookPart" xml:space="preserve"><value>hat erfolgreich teilgenommen</value></data>
+  <data name="SignatureChair" xml:space="preserve"><value>Vorsitz</value></data>
+  <data name="SignatureRaceDirector" xml:space="preserve"><value>Laufleitung</value></data>
+</root>

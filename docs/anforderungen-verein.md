@@ -6,7 +6,7 @@
 # RunnersDesk – Software für Laufveranstaltungen: Anforderungen
 
 Entwurf zur Abstimmung mit interessierten Vereinen
-Stand: 25.12.2026
+Stand: 30.12.2026
 
 ## Auf einen Blick
 
@@ -160,6 +160,7 @@ Am Ende stehen Fragen an den Verein. Die Antworten fließen direkt in die nächs
 | A-63 | Beim Erstellen einer Liste kann gewählt werden, ob Namen voll, gekürzt oder gar nicht (nur Startnummer) erscheinen. | 1 |
 | A-64 | Der Verein gestaltet eine Urkundenvorlage selbst: Er lädt einen Hintergrund hoch (z. B. aus Word oder Canva als PDF oder Bild) und platziert darauf Felder wie Name, Platz, Altersklasse und Zeit. | 1 |
 | A-65 | Urkunden werden automatisch für alle Teilnehmenden oder z. B. nur für die Altersklassensieger erstellt und gedruckt. Sie stehen kurz nach dem Zieleinlauf bereit, rechtzeitig zur Siegerehrung. | 1 |
+| A-124 | Jedes Feld auf der Urkunde ist freiwillig, auch Platz, Zeit und die Zeilen für Unterschriften. So lassen sich auch reine Teilnahmeurkunden drucken, z. B. für den Bambinilauf. | 1 |
 | A-66 | Ergebnisse vergangener Veranstaltungen bleiben gespeichert und können später wieder aufgerufen werden. | 1 |
 | A-67 | Das Erscheinungsbild ist an den Verein anpassbar: Vereinsfarben und Vereinslogo erscheinen in der Oberfläche, auf Ergebnis- und Startlisten, in der Live-Anzeige und als Vorschlag für Urkunden. Haupt- und Zweitfarbe lassen sich genau einstellen oder aus dem Logo übernehmen. Für Überschriften steht eine Auswahl an Schriften bereit. Die Software achtet darauf, dass Texte trotzdem gut lesbar bleiben. | 1 |
 | A-108 | Ein Verein kann seine eigene Hausschrift hochladen, wenn er sie in PDFs verwenden darf. | Später |

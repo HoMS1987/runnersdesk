@@ -143,6 +143,14 @@ export const passwordList = (): Library => ({
   texts: standardTexts('SecLists', 'MIT', 'Copyright (c) 2018 Daniel Miessler'),
 })
 
+/** The fonts of the PDFs. They lie in the server as files without a package, so nothing else would find them either. */
+export const documentFonts = (): Library => ({
+  name: 'Noto Sans, Noto Serif',
+  version: '2.015',
+  license: 'OFL-1.1',
+  texts: [readText(join(repository, 'src', 'RunnersDesk.Server', 'Documents', 'Fonts', 'OFL.txt'))],
+})
+
 /**
  * Describes an npm package from its folder.
  * @param folder The folder of the package in node_modules.

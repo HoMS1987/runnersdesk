@@ -1,0 +1,68 @@
+# Ergebnislisten und Urkunden als PDF
+
+Stand: 30.12.2026. **[E]** = vom Eigentümer entschieden, **[V]** = Vorschlag, **[O]** = offen. Technik und Lizenz regeln [ADR 0011](../adrs/0011-pdf-mit-pdfsharp-und-migradoc.md) und [ADR 0047](../adrs/0047-freepdf-statt-pdfsharp.md).
+
+## Auf einen Blick
+
+- Der Server kann aus fertigen Ergebnissen eine Ergebnisliste und Urkunden als PDF erzeugen; im Programm gibt es dafür noch keine Seite.
+- Der Eigentümer hat Aussehen von Liste und Urkunde am 30.12.2026 anhand von Beispielen bestätigt **[E]**.
+- Jedes Feld auf der Urkunde ist freiwillig, auch Platz, Zeit und Unterschriften **[E]**. So entsteht auch eine reine Teilnahmeurkunde.
+- Fehlt für ein Feld ein Wert, entfällt das ganze Feld; auf keiner Urkunde steht ein leerer „Platz“.
+- Namen erscheinen voll, gekürzt oder gar nicht. Ohne Namen fehlen auch Jahrgang und Verein, weil beides zusammen jemanden verraten kann **[V]**.
+- Umlaute und polnische Zeichen stimmen, die Schriften liegen dem Programm bei.
+- Offen sind die Seite im Programm, das Platzieren der Felder mit der Maus und das Speichern der Vorlagen.
+
+## Ziel
+
+Die Vereine sollen früh echte Beispiele sehen, und die Erzeugung soll fertig sein, bevor Veranstaltungen und Läuferdatei kommen (A-60 bis A-65, A-69, A-97). Der Baustein bekommt fertige Werte und liefert eine PDF. Er kennt weder Datenbank noch Anmeldung.
+
+## Nicht-Ziele
+
+- Keine Seite und keine Adresse im Programm, keine neuen Tabellen. Das kommt mit den Veranstaltungen.
+- Keine Berechnung: Plätze, Altersklassen und gerundete Zeiten kommen fertig herein ([ADR 0037](../adrs/0037-zeiten-runden-und-plaetze.md)).
+- Keine Start- und Teilnehmerlisten (A-16) und keine Kassenübersicht (A-32). Sie können dieselbe Vorlage später nutzen.
+- Keine eigene Hausschrift (A-108). Was dafür später gilt, steht unter „Schriften“.
+
+## Ergebnisliste
+
+- **Kopf** auf jeder Seite: Logo, Veranstaltung, Art der Liste, Wettbewerb, Ort und Datum. **Fuß:** Verein, Stand, Seitenzahl.
+- **Arten** (A-61): Gesamtwertung gemischt und nach Geschlecht, Altersklassen gemischt und nach Geschlecht. Gruppen haben eine Überschrift, die nie allein am Seitenende steht.
+- **Spalten** (A-62): Platz, Startnummer, Name, Jahrgang, Verein, Altersklasse, Platz in der Altersklasse, Zeit. Der Verein wählt aus. Name und Verein teilen sich den freien Platz.
+- **Ohne Wertung** stehen am Ende: aufgegeben, nicht angetreten, disqualifiziert (A-57).
+- **Namen** (A-63, A-69): voll („Anna Muster“), gekürzt („Anna M.“) **[V]** oder nur Startnummer. Einzelne Personen lassen sich ausblenden, etwa Kinder und Jugendliche. Bei ihnen bleiben Platz und Zeit stehen.
+- **Farbe** (A-67): Die Vereinsfarbe färbt Überschriften und Tabellenkopf. Ist sie zu hell für Text auf Weiß, nimmt das Programm Dunkelgrau. Die Schrift auf der Vereinsfarbe ist weiß oder dunkel, je nachdem, was besser lesbar ist.
+
+## Urkunde
+
+- **Hintergrund** (A-64): eine PDF oder ein Bild (PNG, JPEG), freiwillig. Bei einer PDF gilt die erste Seite und deren Größe, sonst die Größe aus der Vorlage. Ist die Datei beschädigt oder mit einem Passwort geschützt, meldet der Baustein das mit einem Grund.
+- **Größe:** Die Größe ist frei wählbar **[E]**, 30.12.2026. Die Vorlage nennt Breite und Höhe in Millimetern, voreingestellt ist A4 hoch **[V]**. So sind A5, Querformat oder eigene Maße ohne Umbau möglich. Die Felder gelten für die Größe der Vorlage und wandern nicht mit. Die fertigen Vorschläge gibt es vorerst nur für A4 hoch.
+- **Felder:** ein Text an einer Stelle, mit Größe, Schrift, Farbe und Ausrichtung. Im Text stehen Platzhalter, zum Beispiel `{place} Platz`. Ist der Text zu breit, wird er kleiner, bis er passt.
+- **Alles ist freiwillig [E]**, 30.12.2026. Eine Vorlage besteht nur aus den Feldern, die der Verein möchte. Eine Unterschrift ist ein Feld mit einer Linie darüber.
+- **Fehlt ein Wert,** etwa der Platz bei einem Lauf ohne Wertung (A-18) oder der Verein, entfällt das ganze Feld samt festem Text.
+- **Vorschläge:** Es gibt zwei fertige Vorlagen, eine mit Platz und Zeit und eine Teilnahmeurkunde (A-124), jeweils mit oder ohne Unterschriften.
+- **Viele auf einmal** (A-65): eine PDF mit einer Seite je Person.
+
+## Schriften
+
+Noto Sans für Text und Tabellen, Noto Serif für die Überschriften der Urkunde, beide unter der SIL Open Font License 1.1 **[V]**. Sie liegen dem Programm bei, denn ein Server hat oft keine Schriften. FreePDF braucht TrueType-Dateien; Archivo aus der Oberfläche liegt nur als Webschrift vor. Die Auswahl für Überschriften (A-67) kommt später.
+
+### Später: eigene Schrift des Vereins (A-108)
+
+Jetzt wird dafür nichts gebaut. Der Baustein holt alle Schriften an einer Stelle, und eine Vorlage kann später zusätzlich auf eine hochgeladene Schrift verweisen.
+
+- **Lizenz:** Der Verein ist für die Lizenz seiner Schrift verantwortlich **[E]**, 30.12.2026. Beim Hochladen bestätigt er, dass er sie einbetten darf. Der Hinweis dort nennt auch, dass die Schrift in jeder Sicherung steckt **[V]**. Ob auf einem gemeinsamen Server auch der Betreiber Pflichten hat, ist nicht geklärt **[O]**.
+- **Ablage:** Schrift, Vorlage, Hintergrund und Logo liegen in der Datenbank **[V]**. So sind sie in jeder Sicherung enthalten ([ADR 0041](../adrs/0041-sicherung-als-gepruefte-kopie.md)), und Urkunden entstehen nach dem Wiederherstellen wie vorher. Bei PostgreSQL sichert der Betreiber.
+- **Prüfung beim Hochladen [V]:** Die Datei ist eine lesbare Schrift (TTF oder OTF, keine Webschrift), ihre Kennzeichnung verbietet das Einbetten nicht, Umlaute und polnische Zeichen sind enthalten, und es gibt einen fetten Schnitt oder eine zweite Datei dafür.
+- **Mehrere Vereine auf einem Server:** Jeder Verein bekommt nur seine eigenen Schriften. FreePDF merkt sich Schriften für das ganze Programm unter ihrem Namen, deshalb muss der Name intern den Verein enthalten.
+
+## Tests
+
+- Der Text wird aus der fertigen PDF zurückgelesen, mit Umlauten und polnischen Zeichen.
+- Je Regel ein Test: fehlende Werte, ausgeblendete Personen, Farben mit wenig Kontrast, lange Namen, beschädigte und geschützte Dateien.
+- Mehrere PDFs gleichzeitig: In der Dokumentation von PDFsharp und FreePDF haben wir dazu nichts gefunden. Der Server erzeugt sie deshalb nacheinander.
+
+## Offene Punkte
+
+- Die spätere Seite bietet gängige Formate zur Auswahl an, etwa A4 und A5, jeweils hoch und quer, dazu eigene Maße. Idee des Eigentümers vom 30.12.2026; welche Formate es werden, ist offen **[O]**.
+- Barrierefreie PDFs (Überschriften und Tabellen für Bildschirmleser) sind nicht geprüft **[O]**.
+- Wie Vereine heute ihre Urkunden gestalten, fragen wir mit den Beispielen ab **[O]**.
