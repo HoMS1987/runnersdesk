@@ -9,7 +9,7 @@ Stand: 29.12.2026
 - Als geprüft gilt nur, was mit Datum und Gerät belegt ist. Alles andere steht auf „offen“.
 - Ändert sich etwas an der geprüften Stelle, wird die Zeile wieder „offen“.
 - Vor einem Release werden die mit **R** markierten Zeilen neu geprüft.
-- Am 29.12.2026 ist fast alles auf einem Surface, einem zweiten PC, zwei Android-Handys und einem iPhone geprüft. Nicht bestanden sind zwei Punkte auf dem iPhone (Z-07, Z-22). Offen sind vor allem die Generalprobe, das Update einer schon verbundenen App und Strom weg (S-05).
+- Am 29.12.2026 ist fast alles auf einem Surface, einem zweiten PC, zwei Android-Handys und einem iPhone geprüft. Drei dabei gefundene Fehler der Zeitnahme sind behoben und auf iPhone und Android im Browser nachgeprüft. Offen sind vor allem die Generalprobe, das Update einer schon verbundenen App, verrutschte Tipps in der App (Z-23) und Strom weg (S-05).
 
 ## Listen
 
