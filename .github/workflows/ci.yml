@@ -9,6 +9,8 @@ on:
   pull_request:
     branches: [dev, main]
     paths: *checked
+  # Button "Run workflow" for a full run by hand (ADR 0034). It reuses no earlier run, gets no signing key and never releases.
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -47,7 +49,8 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           REPOSITORY_ID: ${{ github.repository_id }}
-          HAS_KEY: ${{ secrets.ANDROID_KEYSTORE_BASE64 != '' }}
+          # As in the sign job. So a release never reuses a run by hand, whose packages hold only a debug APK.
+          HAS_KEY: ${{ github.event_name != 'workflow_dispatch' && secrets.ANDROID_KEYSTORE_BASE64 != '' }}
         run: |
           # With the signing key a run gives another APK than without, so it counts as well.
           fingerprint="$({ git ls-tree -r HEAD | awk -F'\t' '$2 !~ /^(docs|website)\//'; echo "key=$HAS_KEY"; } | sha256sum | cut -c1-40)"
@@ -60,6 +63,8 @@ jobs:
           # Prints the run that left a marker with this name. Only runs of this repository count: a pull request from a
           # fork runs its own workflow file and could upload a marker with forged packages.
           marked_by() {
+            # Whoever starts a run by hand wants everything checked again.
+            [ "$GITHUB_EVENT_NAME" != workflow_dispatch ] || return 0
             gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=$1&per_page=100" > found.json
             jq -r --argjson repo "$REPOSITORY_ID" \
               '[.artifacts[] | select(.expired == false and .workflow_run.head_repository_id == $repo)][0].workflow_run.id // empty' found.json
@@ -236,6 +241,7 @@ jobs:
     # Signs the APK with the permanent key when the secrets ANDROID_KEYSTORE_BASE64 and ANDROID_KEYSTORE_PASSWORD exist, so
     # a new APK installs over an older one; otherwise there is only a debug APK for hand tests. Runs nothing from the
     # repository or from packages: whoever got this key could publish an app that replaces ours on every phone.
+    # A run started by hand gets no key, because nothing of it is meant for a release.
     needs: [reuse, android]
     if: needs.reuse.outputs.run-id == ''
     runs-on: ubuntu-latest
@@ -247,8 +253,8 @@ jobs:
 
       - name: Sign
         env:
-          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
-          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEYSTORE_BASE64: ${{ github.event_name != 'workflow_dispatch' && secrets.ANDROID_KEYSTORE_BASE64 || '' }}
+          KEYSTORE_PASSWORD: ${{ github.event_name != 'workflow_dispatch' && secrets.ANDROID_KEYSTORE_PASSWORD || '' }}
         run: |
           mkdir apk
           if [ -z "$KEYSTORE_BASE64" ]; then
@@ -453,6 +459,7 @@ jobs:
   release:
     # A push whose version has no tag yet becomes a GitHub release with that tag (ADR 0034). Final versions only from
     # main, pre-releases (alpha, beta, rc) from main or dev. Tags have no leading v (ADR 0023).
+    # Never from a run started by hand: only a push gets here.
     # Runs after this run's checks passed or, when the reuse job found an earlier run, with that run's files.
     if: >-
       !cancelled() && !failure() && (needs.verified.result == 'success' || needs.reuse.outputs.run-id != '')
