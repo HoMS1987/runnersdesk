@@ -6,9 +6,9 @@ Gilt für den Installer für Windows. Gebraucht werden zwei Installer mit versch
 
 | Nr. | Was tun | Was passieren muss | Zuletzt geprüft |
 |---|---|---|---|
-| In-01 **R** | Installer starten, „Nur für mich“ wählen, am Ende RunnersDesk starten | Kein Administrator nötig. Symbol neben der Uhr, Browser öffnet sich, Eintrag im Startmenü | offen |
+| In-01 **R** | Installer starten, „Nur für mich“ wählen, am Ende RunnersDesk starten | Kein Administrator nötig. Symbol neben der Uhr, Browser öffnet sich, Eintrag im Startmenü | bestanden 29.12.2026, Surface Pro 7 und Android (App und Edge), 0.1.0-alpha02. In Edge kamen beim ersten Versuch gut zwei Minuten lang keine Zeiten an, erst nach dem Neuladen alle; beim zweiten Versuch trat das nicht auf, Ursache unbekannt |
 | In-02 | Den Installer aus dem Internet laden und starten | Aufschreiben, was Windows und der Browser melden, und wie viele Klicks es braucht | offen |
-| In-03 **R** | Nach In-01 mit verbundenem Handy den neueren Installer starten | Er nennt beide Versionen, fragt nicht nach der Art und fragt vor dem Beenden. Danach sind Verein und Zeiten da, das Handy verbindet sich wieder | offen |
+| In-03 **R** | Nach In-01 mit verbundenem Handy den neueren Installer starten | Er nennt beide Versionen, fragt nicht nach der Art und fragt vor dem Beenden. Danach sind Verein und Zeiten da, das Handy verbindet sich wieder | bestanden 29.12.2026, Surface Pro 7 und Android-App, 0.1.0-alpha02 auf 0.1.0-alpha03 (Teststand). Vier Zeiten während des Updates kamen genau einmal an. Mit dem Browser des Handys noch offen |
 | In-04 **R** | Entfernen, dann „Für alle Benutzer“ wählen und dem Administrator zustimmen | RunnersDesk startet, ohne selbst nach der Freigabe zu fragen. Ein Handy erreicht die Seite über den QR-Code | offen |
 | In-05 **R** | Nach In-04 einen Verein anlegen, RunnersDesk beenden, als zweiter Windows-Benutzer anmelden und starten | Derselbe Verein erscheint. Ein neuer Benutzer lässt sich anlegen, auch der erste sieht ihn danach | offen |
 | In-06 | Nach In-05 nicht beenden, zum ersten Windows-Benutzer wechseln und RunnersDesk starten | Nur die Oberfläche öffnet sich, der Verein ist da | offen |
