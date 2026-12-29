@@ -16,9 +16,9 @@ Wie ein Ergebnis eingetragen wird, steht in der [Übersicht](README.md). **R** h
 | Z-02 **R** | iPhone: dasselbe | wie Z-01 | bestanden 29.12.2026, iPhone 13 mit iOS 27.2.1, 0.1.0-alpha07 (Teststand) |
 | Z-03 | Code von Hand eintippen, mit und ohne Bindestrich | Handy ist verbunden | bestanden 24.12.2026, Honor Magic5 Pro und Surface über VPN, #57 |
 | Z-04 | Ein Handy am Laptop trennen, dort eine Zeit tippen, neu scannen | Die Zeit kommt nach, ein zweites Gerät bleibt die ganze Zeit verbunden | bestanden 24.12.2026, Honor Magic5 Pro und Surface über VPN, #57 |
-| Z-05 | iPhone: nach dem Scannen „Zum Home-Bildschirm“, von dort öffnen, Zeit tippen | Zeitnahme ist verbunden, ohne neu zu scannen | offen |
+| Z-05 | iPhone: nach dem Scannen „Zum Home-Bildschirm“, von dort öffnen, Zeit tippen | Zeitnahme ist verbunden, ohne neu zu scannen | bestanden 29.12.2026, iPhone 13 mit iOS 27.2.1, 0.1.0-alpha07 (Teststand) |
 | Z-06 | iPhone und Android: zehnmal so schnell wie möglich tippen | Zehn Zeiten in der Liste, die Seite vergrößert sich nicht | Android bestanden 29.12.2026, Surface Pro 7, 0.1.0-alpha07 (Teststand), Edge auf Android. iPhone bestanden 29.12.2026, iPhone 13 mit iOS 27.2.1, 0.1.0-alpha07 (Teststand) |
-| Z-07 | iPhone und Android: in der Liste nach oben und über den Anfang hinaus ziehen | Die Seite lädt nicht neu | Android bestanden 29.12.2026, Surface Pro 7, 0.1.0-alpha07 (Teststand), Edge auf Android. **iPhone nicht bestanden** 29.12.2026, iPhone 13 mit iOS 27.2.1, 0.1.0-alpha07 (Teststand): Die Seite lädt neu. Keine Zeit ging verloren |
+| Z-07 | iPhone und Android: in der Liste nach oben und über den Anfang hinaus ziehen | Die Seite lädt nicht neu | Android bestanden 29.12.2026, Surface Pro 7, 0.1.0-alpha07 (Teststand), Edge auf Android. **iPhone nicht bestanden** 29.12.2026, iPhone 13 mit iOS 27.2.1, 0.1.0-alpha07 (Teststand): Die Seite lädt neu. Keine Zeit ging verloren. Vom Home-Bildschirm aus lädt sie nicht neu |
 | Z-08 | Eine Zeit tippen und dabei auf den Knopf achten | Er leuchtet auf, Android vibriert kurz | bestanden 29.12.2026, Surface Pro 7, 0.1.0-alpha07 (Teststand), Edge auf Android |
 | Z-09 | Gerät am Laptop umbenennen | Name und Nummer stimmen am Laptop und auf dem Handy | bestanden 24.12.2026, Honor Magic5 Pro und Surface, #58; danach noch Wortlaut geändert |
 
@@ -57,4 +57,4 @@ Danach die Uhr des Laptops wieder automatisch stellen lassen.
 | Z-19 | Bildschirm über HTTPS zehn Minuten nicht berühren | Er bleibt an | bestanden 22.12.2026, Android (Edge), iPhone in Safari und als Web-App |
 | Z-20 | „Protokoll zur Fehlersuche“ öffnen, kopieren, teilen und zum Laptop schicken | Text ist vollständig, keine Zeit fehlt danach | bestanden 29.12.2026, Surface Pro 7, 0.1.0-alpha07 (Teststand), Edge auf Android |
 | Z-21 | Verwaltung am Handy öffnen | Schloss, Menü und Hilfe stehen oben rechts, nichts ist abgeschnitten | bestanden 29.12.2026, Surface Pro 7, 0.1.0-alpha07 (Teststand), Edge auf Android |
-| Z-22 | iPhone: „Über RunnersDesk“ öffnen und neben das Fenster tippen | Das Fenster schließt sich | offen |
+| Z-22 | iPhone: „Über RunnersDesk“ öffnen und neben das Fenster tippen | Das Fenster schließt sich | **nicht bestanden** 29.12.2026, iPhone 13 mit iOS 27.2.1, 0.1.0-alpha07 (Teststand): Das Fenster bleibt offen. Safari kennt das Schließen daneben erst ab 27.3 |
