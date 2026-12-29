@@ -53,7 +53,7 @@ Eine beschädigte Datenbank bleibt wie heute: Das Programm startet und zeigt die
 
 ```
 ┌──────────────────────────────┐
-│ RunnersDesk öffnen           │  fett
+│ RunnersDesk öffnen           │  fett, auch per Doppelklick
 │ Gerät verbinden              │  öffnet die Seite mit dem QR-Code
 │ Jetzt sichern                │
 │ ──────────────────────────── │
@@ -62,7 +62,6 @@ Eine beschädigte Datenbank bleibt wie heute: Das Programm startet und zeigt die
 ```
 
 - „Gerät verbinden“ und „Jetzt sichern“ öffnen die passende Seite. Dort gelten Anmeldung und Sperre wie sonst **[V]**. Das Menü selbst führt nichts davon aus, damit es keinen Weg an der Sperre vorbei gibt.
-- Das Menü erscheint bei Links- und Rechtsklick und beim Antippen **[E]**, 29.12.2026. Wer RunnersDesk einmal im Jahr benutzt, versucht es zuerst mit links. Einen eigenen Doppelklick gibt es dafür nicht mehr.
 - Fährt die Maus über das Symbol, steht dort „RunnersDesk läuft, 3 Geräte verbunden“.
 - Windows versteckt neue Symbole oft hinter dem Pfeil neben der Uhr. Deshalb steht „Beenden“ zusätzlich im Menü der Oberfläche, nur direkt am Laptop und nicht gesperrt **[E]**.
 
