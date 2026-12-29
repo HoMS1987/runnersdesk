@@ -13,12 +13,12 @@ Wie ein Ergebnis eingetragen wird, steht in der [Übersicht](README.md). **R** h
 | Nr. | Was tun | Was passieren muss | Zuletzt geprüft |
 |---|---|---|---|
 | Z-01 **R** | Android: QR-Code am Laptop mit der Kamera scannen, Zeit tippen | Zeitnahme öffnet sich, Zeit steht am Laptop | bestanden 24.12.2026, Honor Magic5 Pro über VPN, #57 |
-| Z-02 **R** | iPhone: dasselbe | wie Z-01 | offen |
+| Z-02 **R** | iPhone: dasselbe | wie Z-01 | bestanden 29.12.2026, iPhone 13 mit iOS 27.2.1, 0.1.0-alpha07 (Teststand) |
 | Z-03 | Code von Hand eintippen, mit und ohne Bindestrich | Handy ist verbunden | bestanden 24.12.2026, Honor Magic5 Pro und Surface über VPN, #57 |
 | Z-04 | Ein Handy am Laptop trennen, dort eine Zeit tippen, neu scannen | Die Zeit kommt nach, ein zweites Gerät bleibt die ganze Zeit verbunden | bestanden 24.12.2026, Honor Magic5 Pro und Surface über VPN, #57 |
 | Z-05 | iPhone: nach dem Scannen „Zum Home-Bildschirm“, von dort öffnen, Zeit tippen | Zeitnahme ist verbunden, ohne neu zu scannen | offen |
-| Z-06 | iPhone und Android: zehnmal so schnell wie möglich tippen | Zehn Zeiten in der Liste, die Seite vergrößert sich nicht | Android bestanden 29.12.2026, Surface Pro 7, 0.1.0-alpha07 (Teststand), Edge auf Android. iPhone offen |
-| Z-07 | iPhone und Android: in der Liste nach oben und über den Anfang hinaus ziehen | Die Seite lädt nicht neu | Android bestanden 29.12.2026, Surface Pro 7, 0.1.0-alpha07 (Teststand), Edge auf Android. iPhone offen |
+| Z-06 | iPhone und Android: zehnmal so schnell wie möglich tippen | Zehn Zeiten in der Liste, die Seite vergrößert sich nicht | Android bestanden 29.12.2026, Surface Pro 7, 0.1.0-alpha07 (Teststand), Edge auf Android. iPhone bestanden 29.12.2026, iPhone 13 mit iOS 27.2.1, 0.1.0-alpha07 (Teststand) |
+| Z-07 | iPhone und Android: in der Liste nach oben und über den Anfang hinaus ziehen | Die Seite lädt nicht neu | Android bestanden 29.12.2026, Surface Pro 7, 0.1.0-alpha07 (Teststand), Edge auf Android. **iPhone nicht bestanden** 29.12.2026, iPhone 13 mit iOS 27.2.1, 0.1.0-alpha07 (Teststand): Die Seite lädt neu. Keine Zeit ging verloren |
 | Z-08 | Eine Zeit tippen und dabei auf den Knopf achten | Er leuchtet auf, Android vibriert kurz | bestanden 29.12.2026, Surface Pro 7, 0.1.0-alpha07 (Teststand), Edge auf Android |
 | Z-09 | Gerät am Laptop umbenennen | Name und Nummer stimmen am Laptop und auf dem Handy | bestanden 24.12.2026, Honor Magic5 Pro und Surface, #58; danach noch Wortlaut geändert |
 
