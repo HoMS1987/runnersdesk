@@ -22,4 +22,11 @@
     <Company>RunnersDesk</Company>
     <Product>RunnersDesk</Product>
   </PropertyGroup>
+  <!-- The packages for one operating system start on slow laptops, often right after Windows itself. Compiled ahead, less
+       of their code has to be translated then (ADR 0002). The password calculation hardly gains from that: without
+       the second setting its loops run unoptimised the first time, and the first sign-in after a start took two to three times as long. -->
+  <PropertyGroup Condition="'$(RuntimeIdentifier)' != ''">
+    <PublishReadyToRun>true</PublishReadyToRun>
+    <TieredCompilationQuickJitForLoops>false</TieredCompilationQuickJitForLoops>
+  </PropertyGroup>
 </Project>

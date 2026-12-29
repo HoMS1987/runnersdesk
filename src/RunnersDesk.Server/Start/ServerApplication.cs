@@ -152,9 +152,9 @@ internal static class ServerApplication
         // Both fallbacks can match a /t/ URL; routing prefers the more specific /t/ template, not the mapping order.
         // "nonfile" keeps real assets from being answered with index.html.
         app.UseDefaultFiles();
-        app.UseStaticFiles();
-        app.MapFallbackToFile("/t/{*path:nonfile}", "t/index.html").AllowOpen();
-        app.MapFallbackToFile("index.html").AllowOpen();
+        app.UseStaticFiles(PageFiles.Options);
+        app.MapFallbackToFile("/t/{*path:nonfile}", "t/index.html", PageFiles.Options).AllowOpen();
+        app.MapFallbackToFile("index.html", PageFiles.Options).AllowOpen();
 
         return app;
     }

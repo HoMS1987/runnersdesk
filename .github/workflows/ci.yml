@@ -37,6 +37,8 @@ jobs:
       fingerprint: ${{ steps.find.outputs.fingerprint }}
       chart-fingerprint: ${{ steps.find.outputs.chart-fingerprint }}
       chart-checked: ${{ steps.find.outputs.chart-checked }}
+      installer-fingerprint: ${{ steps.find.outputs.installer-fingerprint }}
+      installer-checked: ${{ steps.find.outputs.installer-checked }}
     steps:
       - uses: actions/checkout@v7
 
@@ -78,6 +80,17 @@ jobs:
           if [ -n "$chart_run" ]; then
             echo "::notice::Run $chart_run already installed this chart into a test cluster."
             echo "chart-checked=true" >> "$GITHUB_OUTPUT"
+          fi
+
+          # A minute on Windows costs more than one on Linux. So the installer is only built when something it depends on
+          # changes, and before every release (see the installer job).
+          installer="$(git ls-tree -r HEAD -- build/installer build/package assets/brand src/RunnersDesk.Desktop \
+            src/RunnersDesk.Server/Settings/DataDirectory.cs .github/workflows/ci.yml | sha256sum | cut -c1-40)"
+          echo "installer-fingerprint=$installer" >> "$GITHUB_OUTPUT"
+          installer_run="$(marked_by "installer-$installer")"
+          if [ -n "$installer_run" ]; then
+            echo "::notice::Run $installer_run already tried this installer."
+            echo "installer-checked=true" >> "$GITHUB_OUTPUT"
           fi
 
   build:
@@ -273,6 +286,8 @@ jobs:
     needs: [reuse, sign]
     if: needs.reuse.outputs.run-id == ''
     runs-on: ubuntu-latest
+    outputs:
+      unreleased: ${{ steps.source.outputs.unreleased }}
     steps:
       - uses: actions/checkout@v7
 
@@ -299,10 +314,13 @@ jobs:
           done
 
       - name: Name the source of this build
+        id: source
         # A step of its own, so that a failure stops the job instead of leaving the variable out.
         run: |
           bash build/release/source-ref.sh > "$RUNNER_TEMP/source-ref.txt"
           cat "$RUNNER_TEMP/source-ref.txt" >> "$GITHUB_ENV"
+          # It names something only if this run can become a release.
+          if [ -s "$RUNNER_TEMP/source-ref.txt" ]; then echo "unreleased=true" >> "$GITHUB_OUTPUT"; fi
 
       - uses: actions/download-artifact@v8
         with:
@@ -364,11 +382,63 @@ jobs:
           if-no-files-found: error
           retention-days: 3
 
+  installer:
+    # Installer for Windows, made of the same package as the ZIP (ADR 0046). Inno Setup runs on Windows only and is part of
+    # this runner. A release needs the installer; otherwise the job runs only when something changed that it depends on.
+    needs: [reuse, package]
+    if: needs.package.outputs.unreleased == 'true' || needs.reuse.outputs.installer-checked != 'true'
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: runnersdesk-packages
+          path: dist
+
+      - name: Build the installer
+        run: |
+          # The one of Windows, because the tar of Git cannot read a ZIP.
+          & "$env:SystemRoot\System32\tar.exe" -xf (Get-Item dist/RunnersDesk-*-win-x64.zip).FullName -C $env:RUNNER_TEMP
+          if ($LASTEXITCODE) { throw 'The package could not be unpacked.' }
+          $package = (Get-Item "$env:RUNNER_TEMP/RunnersDesk-*-win-x64").FullName
+          $setup = build/installer/build.ps1 -Package $package -Out installer
+          "PACKAGE=$package", "SETUP=$($setup.FullName)" >> $env:GITHUB_ENV
+
+      - name: Install, update and remove it for all users
+        run: build/installer/test-installer.ps1 -Setup $env:SETUP -Package $env:PACKAGE -For Everyone
+
+      - name: Install, update and remove it for one user
+        run: |
+          # The data of the installation for all users is still there, on purpose. This one must not find it.
+          build/installer/test-installer.ps1 -Setup $env:SETUP -Package $env:PACKAGE -For Me
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: runnersdesk-installer
+          path: installer/
+          if-no-files-found: error
+          # It is compressed already.
+          compression-level: 0
+          retention-days: 3
+
+      - name: Mark the installer as tried
+        uses: actions/upload-artifact@v7
+        with:
+          name: installer-${{ needs.reuse.outputs.installer-fingerprint }}
+          path: build/installer/shared-data
+          # Afterwards it is tried again, because Windows and Inno Setup on the runner change over time.
+          retention-days: 14
+
   verified:
-    # Marks the fingerprint as checked once build, android, sign and package all passed; later runs with the same files
-    # reuse this run (see the reuse job).
-    needs: [reuse, build, sign, package]
-    if: needs.reuse.outputs.run-id == ''
+    # Marks the fingerprint as checked once build, android, sign, package and, if it was needed, installer all passed; later
+    # runs with the same files reuse this run (see the reuse job). Without a condition of its own GitHub would skip this job
+    # whenever the installer was not needed.
+    needs: [reuse, build, sign, package, installer]
+    if: >-
+      !cancelled() && needs.build.result == 'success' && needs.sign.result == 'success' && needs.package.result == 'success'
+      && (needs.installer.result == 'success' || needs.installer.result == 'skipped')
     runs-on: ubuntu-latest
     steps:
       - run: echo "${{ needs.reuse.outputs.fingerprint }} $GITHUB_SHA" > verified.txt
@@ -385,7 +455,8 @@ jobs:
     # main, pre-releases (alpha, beta, rc) from main or dev. Tags have no leading v (ADR 0023).
     # Runs after this run's checks passed or, when the reuse job found an earlier run, with that run's files.
     if: >-
-      !cancelled() && !failure() && github.event_name == 'push'
+      !cancelled() && !failure() && (needs.verified.result == 'success' || needs.reuse.outputs.run-id != '')
+      && github.event_name == 'push'
       && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/dev')
     needs: [reuse, verified]
     # One after the other: two at once would both find no tag, and the image could come from one and the tag from the other.
@@ -444,6 +515,12 @@ jobs:
           path: container
 
       - uses: actions/download-artifact@v8
+        if: steps.check.outputs.release == 'true' && env.REUSED_RUN == ''
+        with:
+          name: runnersdesk-installer
+          path: dist
+
+      - uses: actions/download-artifact@v8
         if: steps.check.outputs.release == 'true' && env.REUSED_RUN != ''
         with:
           name: runnersdesk-packages
@@ -467,12 +544,20 @@ jobs:
           run-id: ${{ env.REUSED_RUN }}
           github-token: ${{ github.token }}
 
+      - uses: actions/download-artifact@v8
+        if: steps.check.outputs.release == 'true' && env.REUSED_RUN != ''
+        with:
+          name: runnersdesk-installer
+          path: dist
+          run-id: ${{ env.REUSED_RUN }}
+          github-token: ${{ github.token }}
+
       - name: Check that the release is complete
         # Before anything is published, because an image that people have pulled cannot be taken back.
         if: steps.check.outputs.release == 'true'
         run: |
           # The packages must belong to this version, also when they come from an earlier run.
-          for f in "RunnersDesk-$VERSION-win-x64.zip" "RunnersDesk-$VERSION-linux-x64.tar.gz"; do
+          for f in "RunnersDesk-$VERSION-win-x64.zip" "RunnersDesk-$VERSION-linux-x64.tar.gz" "RunnersDesk-$VERSION-setup.exe"; do
             test -f "dist/$f" || { echo "::error::dist/$f is missing."; ls -l dist; exit 1; }
           done
           # Only the APK signed with the permanent key is released, never a debug build.
@@ -555,4 +640,4 @@ jobs:
           test "$(jq -r .tagName release.json)" = "$VERSION"
           expected=false; case "$VERSION" in *-*) expected=true ;; esac
           test "$(jq -r .isPrerelease release.json)" = "$expected" || { echo "::error::Pre-release flag is not $expected."; exit 1; }
-          test "$(jq '.assets | length' release.json)" -eq 3 || { echo "::error::Expected 3 files in the release."; exit 1; }
+          test "$(jq '.assets | length' release.json)" -eq 4 || { echo "::error::Expected 4 files in the release."; exit 1; }

@@ -235,9 +235,15 @@ git push origin origin/dev:main
 
 Git rejects the push if it is not a fast-forward. A run that finds an earlier successful run for exactly the same files
 (everything outside `docs/` and `website/`) skips build, tests and packaging and releases that run's files. CI tags the commit with the plain version (for example `0.1.0-alpha01`, no leading `v`) and creates
-a GitHub release with the portable server packages for Windows and Linux and the signed APK (ADR 0034). Every pull request already builds the packages (artifact
+a GitHub release with the portable server packages for Windows and Linux, the installer for Windows and the signed APK (ADR 0034). Every pull request already builds the packages (artifact
 `runnersdesk-packages`), so a broken package shows up before the release. To build them locally, run
 `bash build/package/make-packages.sh <out-dir> [<apk>]` after `npm ci` in both web apps.
+
+The installer (ADR 0046) is made of the unpacked package for Windows, on Windows with
+[Inno Setup](https://jrsoftware.org/isinfo.php) 6.7 or newer: `build/installer/build.ps1 -Package <folder> -Out <out-dir>`.
+CI builds it only when something it depends on has changed and before a release (artifact `runnersdesk-installer`). It also
+installs, updates and removes it with `build/installer/test-installer.ps1`. On your own computer, build with `-Trial` for
+that, so that a real installation stays as it is.
 
 ## Dependency updates
 

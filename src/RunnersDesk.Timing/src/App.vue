@@ -294,7 +294,6 @@ function currentConnection(): boolean | null {
 
 /** Last values written to the log, so only changes add a line. */
 let loggedConnection: boolean | null = null
-let loggedError: string | null = null
 let loggedOffset: number | null = null
 let loggedTimeBase = timeBase.id
 /** Smallest change of the clock difference worth a line; normal measurements differ by a few ms. */
@@ -325,10 +324,6 @@ function noteNetwork(): void {
     loggedConnection = now
     log.add(now ? 'connection.ok' : 'connection.lost')
   }
-  // The reason tells a server that is out of reach from one that answers with an error.
-  const error = sender?.lastError ?? null
-  if (error !== loggedError && error !== null) log.add('upload.failed', errorForLog(error))
-  loggedError = error
   const last = sampler?.last
   if (last && (loggedOffset === null || Math.abs(last.offsetMs - loggedOffset) >= OFFSET_CHANGE_MS)) {
     loggedOffset = last.offsetMs
@@ -343,6 +338,14 @@ function noteBatch({ storedTaps, rejected, label, sentAgain, renumbered }: Batch
   if (sentAgain > 0) log.add('upload.again', `${sentAgain} events, the server restored a backup`)
   if (storedTaps.length > 0) log.add('upload.done', storedTaps.map((seq) => `#${seq}`).join(' '))
   for (const r of rejected) log.add('upload.rejected', `${r.type} #${r.seq}: ${r.reason}`)
+}
+
+/**
+ * Notes every failed upload. The log counts equal ones in one line, so it shows whether the phone kept trying.
+ * The reason tells a server that is out of reach from one that answers with an error.
+ */
+function noteFailure(reason: string): void {
+  log.add('upload.failed', errorForLog(reason))
 }
 
 /** Called by outbox and clock sampler after every attempt. */
@@ -689,7 +692,7 @@ function startNetwork(): void {
   const appKey = nativeApp ? { current: loadKey(baseUrl), save: (key: string) => keep(() => saveKey(baseUrl, key)) } : undefined
   access = createAccess({ deviceId, kind: detectDeviceKind(navigator), baseUrl, onChange: onAccessChange, onLabel, appKey })
   const { fetch } = access
-  sender = createSender({ store, baseUrl, fetch, onChange: onNetworkChange, onBatch: noteBatch })
+  sender = createSender({ store, baseUrl, fetch, onChange: onNetworkChange, onBatch: noteBatch, onFailure: noteFailure })
   sampler = createClockSampler({ store, timeBase, sender, baseUrl, fetch, onChange: onNetworkChange })
   // The log goes last: only while the server answers and no time is waiting. Clock measurements do not count: one is made every
   // few seconds, and whether it is just on its way when the log asks would be luck.

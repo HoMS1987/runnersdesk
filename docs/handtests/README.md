@@ -9,13 +9,14 @@ Stand: 25.12.2026
 - Als geprüft gilt nur, was mit Datum und Gerät belegt ist. Alles andere steht auf „offen“.
 - Ändert sich etwas an der geprüften Stelle, wird die Zeile wieder „offen“.
 - Vor einem Release werden die mit **R** markierten Zeilen neu geprüft.
-- Offen sind vor allem Start und Symbol mit der Freigabe der Firewall, die Sicherung mit Stick und zweitem Rechner, die Anmeldung mit echten Geräten, die Uhr des Laptops und die Generalprobe.
+- Offen sind vor allem Start und Symbol mit der Freigabe der Firewall, der Installer für alle Benutzer, die Sicherung mit Stick und zweitem Rechner, die Anmeldung mit echten Geräten, die Uhr des Laptops und die Generalprobe.
 
 ## Listen
 
 | Liste | Inhalt |
 |---|---|
 | [Start und Symbol](start.md) | Starten, Freigabe der Firewall, Beenden, Herunterfahren |
+| [Installer](installer.md) | Einrichten für einen und für alle, Update, entfernen |
 | [Zeitnahme mit Handys](zeitnahme.md) | Verbinden, tippen, Verbindung weg, Uhr, zwei Laptops |
 | [Android-App](android-app.md) | Installation, Speicher, WLAN |
 | [Sicherung](sicherung.md) | USB-Stick, wiederherstellen, Strom weg |

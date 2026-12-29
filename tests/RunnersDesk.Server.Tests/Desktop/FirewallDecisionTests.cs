@@ -63,4 +63,18 @@ public sealed class FirewallDecisionTests
 
     [Fact]
     public void LetsIn_FirewallSwitchedOff_IsTrue() => FirewallDecision.LetsIn(Program, 0, []).Should().BeTrue();
+
+    /// <summary>A firewall that is switched off today may be on at the finish line, when no administrator is there.</summary>
+    [Fact]
+    public void LetsInEverywhere_WithoutRules_IsFalse() => FirewallDecision.LetsInEverywhere(Program, []).Should().BeFalse();
+
+    [Theory]
+    [InlineData(Domain | Private)]
+    [InlineData(Domain | Public)]
+    [InlineData(Private | Public)]
+    public void LetsInEverywhere_OneKindOfNetworkMissing_IsFalse(int profiles) =>
+        FirewallDecision.LetsInEverywhere(Program, [Allow with { Profiles = profiles }]).Should().BeFalse();
+
+    [Fact]
+    public void LetsInEverywhere_WithOurRule_IsTrue() => FirewallDecision.LetsInEverywhere(Program, [Allow]).Should().BeTrue();
 }

@@ -30,6 +30,7 @@ Alle Dateien liegen in [`assets/brand/`](../assets/brand/). Die SVG-Dateien sind
 | `mark-on-light.svg` | Zeichen ohne Grundfläche für helle Hintergründe, Urkunden und Ausdrucke |
 | `mark-mono.svg` | einfarbig, übernimmt eingebettet die Textfarbe |
 | `favicon.svg`, `favicon.ico` | Browser-Tab, mit dickeren Linien für sehr kleine Größen |
+| `installer-light.png`, `installer-dark.png` | Bild links im Installer für Windows, das Icon mit 340 von 534 Pixeln Breite auf durchsichtigem Grund |
 | `social-preview.png` | Vorschaubild für Links, 1280 × 640 |
 
 Die Android-App nutzt ein adaptives Icon: dunkelblauer Grund (`#14206B`), darauf das Zeichen aus `mark-on-dark.svg`

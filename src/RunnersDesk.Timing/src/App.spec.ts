@@ -633,6 +633,16 @@ describe('App', () => {
     expect(codes).toEqual(['connection.lost', 'connection.ok'])
   })
 
+  // Without the count, nobody can tell from the log whether the phone kept trying or gave up.
+  it('counts every failed upload in the log', async () => {
+    stubServer({ offline: true, clock: true })
+    const a = await open()
+    await tapButton(a)
+    await vi.waitFor(async () => expect(await logOf(a)).toContain('upload.failed Failed to fetch'))
+    window.dispatchEvent(new Event('online'))
+    await vi.waitFor(async () => expect(await logOf(a)).toMatch(/upload\.failed Failed to fetch \(\d+x until /))
+  })
+
   it('logs why the server refused a time', async () => {
     stubServer({ upload: (ids) => json({ stored: [], rejected: ids.map((id) => ({ id, reason: 'conflict' })) }) })
     const a = await open()

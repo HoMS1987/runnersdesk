@@ -74,6 +74,8 @@ export function createAccess({ deviceId, kind, baseUrl = '', onChange, onLabel, 
   let request: AbortController | undefined
   /** Counts codes, so that the answer to a replaced code changes nothing. */
   let generation = 0
+  /** Counts successful joins. Each one ends the key before, also in the browser, where the page cannot see it. */
+  let joins = 0
   let key = appKey?.current ?? null
 
   function set(next: AccessState): void {
@@ -115,6 +117,7 @@ export function createAccess({ deviceId, kind, baseUrl = '', onChange, onLabel, 
         appKey.save(newKey)
       }
       if (label) onLabel?.(label)
+      joins++
       set('ok')
     }
     else if (status === 403) set('wrongCode')
@@ -139,13 +142,13 @@ export function createAccess({ deviceId, kind, baseUrl = '', onChange, onLabel, 
     },
     async fetch(input, init) {
       const headers = new Headers(init?.headers)
-      const usedKey = key
-      if (usedKey) headers.set('Authorization', `Bearer ${usedKey}`)
+      const joinsBefore = joins
+      if (key) headers.set('Authorization', `Bearer ${key}`)
       const response = await globalThis.fetch(input, { ...init, headers })
       // While a code is waiting or was refused, that message matters more than a request that failed for the same reason.
       if (response.status === 401) {
         // A late answer to the key before says nothing about the new one.
-        if ((state === 'unknown' || state === 'ok') && usedKey === key) set('missing')
+        if ((state === 'unknown' || state === 'ok') && joinsBefore === joins) set('missing')
       } else if (response.ok && state !== 'joining') {
         set('ok')
       }

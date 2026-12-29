@@ -23,6 +23,9 @@ public sealed class DataDirectoryLock : IDisposable
     /// <summary>How long to wait between two attempts to take the directory.</summary>
     private static readonly TimeSpan Pause = TimeSpan.FromMilliseconds(200);
 
+    /// <summary>How long to wait for a virus scanner or a backup that looks into the file with the port.</summary>
+    private static readonly TimeSpan PortFilePatience = TimeSpan.FromSeconds(1);
+
     private readonly FileStream _file;
     private bool _isDisposed;
 
@@ -52,8 +55,44 @@ public sealed class DataDirectoryLock : IDisposable
         }
 
         // Left behind by a program that crashed; until this one listens nobody may be sent to the old port.
-        File.Delete(Path.Combine(directory, PortFile));
+        try
+        {
+            ChangePortFile(() => File.Delete(Path.Combine(directory, PortFile)));
+        }
+        catch
+        {
+            // Otherwise the directory would stay taken although nobody uses it.
+            file.Dispose();
+            throw;
+        }
+
         return new(directory, file);
+    }
+
+    /// <summary>
+    /// Changes the file with the port, and waits a moment if another program has it open. After that it goes on without the change:
+    /// the file only helps a second start, and the first one must not fail because of it.
+    /// </summary>
+    private static void ChangePortFile(Action change)
+    {
+        long start = Stopwatch.GetTimestamp();
+        while (true)
+        {
+            try
+            {
+                change();
+                return;
+            }
+            catch (IOException e) when (HeldByAnother.Contains(e.HResult))
+            {
+                if (Stopwatch.GetElapsedTime(start) >= PortFilePatience)
+                {
+                    return;
+                }
+
+                Thread.Sleep(TimeSpan.FromMilliseconds(50));
+            }
+        }
     }
 
     /// <summary>Waits for a RunnersDesk that is just closing. If it is just starting instead, there is nothing to wait for.</summary>
@@ -98,7 +137,7 @@ public sealed class DataDirectoryLock : IDisposable
     /// <summary>Tells others where this program listens.</summary>
     /// <param name="port">The port.</param>
     public void Announce(int port) =>
-        File.WriteAllText(Path.Combine(Directory, PortFile), port.ToString(CultureInfo.InvariantCulture));
+        ChangePortFile(() => File.WriteAllText(Path.Combine(Directory, PortFile), port.ToString(CultureInfo.InvariantCulture)));
 
     /// <summary>Tells others that this program does not answer any more, although it still uses the data directory.</summary>
     public void Withdraw()

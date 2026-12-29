@@ -7,11 +7,11 @@ Stand: 25.12.2026, Entwurf. **[E]** = vom Eigentümer entschieden, **[V]** = Vor
 - Ein Klick auf das Symbol startet RunnersDesk und öffnet die Oberfläche im Browser. Läuft es schon, öffnet der Klick nur die Oberfläche **[E]** (A-120).
 - Ein Symbol neben der Uhr zeigt, dass RunnersDesk läuft. Darüber lässt es sich öffnen und beenden **[E]** (A-121).
 - Symbol und Server laufen auf Windows in einem gemeinsamen Programm ([ADR 0045](../adrs/0045-start-und-symbol-in-einem-prozess.md)). Das ist gebaut, ohne Installer.
-- Der Installer liegt bei jeder Version auf GitHub. Er richtet RunnersDesk für alle Benutzer oder nur für einen ein, erkennt eine vorhandene Installation und bringt sie auf den neuen Stand, ohne dass jemand Daten kopiert **[E]** (A-122). Ausprobiert werden Inno Setup und Velopack **[V]**.
+- Der Installer liegt bei jeder Version auf GitHub. Er richtet RunnersDesk für alle Benutzer oder nur für einen ein, erkennt eine vorhandene Installation und bringt sie auf den neuen Stand, ohne dass jemand Daten kopiert **[E]** (A-122). Vorgeschlagen ist Inno Setup ([ADR 0046](../adrs/0046-installer-mit-inno-setup.md)), der Versuch dazu läuft noch (Abschnitt „Installer“).
 - Mit Internet zeigt die Oberfläche eine neue Version an und bietet das Update an. Auf einem Server zeigt sie nur den Hinweis **[E]** (A-123).
 - Die Firewall ist der heikelste Punkt: Fragt Windows jemanden ohne Administratorrechte, sperrt es die Handys aus, egal was die Person antwortet. Das Programm holt die Erlaubnis deshalb selbst ein, bevor Windows fragt **[V]**.
 - Gebaut wird in drei Schritten; der erste braucht keinen Installer (Abschnitt „Schritte“).
-- Schritt 1 ist freigegeben und gebaut. Was nur mit echten Geräten geht, steht in den [Handtests](../handtests/start.md). Die Fragen zum Installer sind beantwortet, gebaut wird er erst nach Freigabe (Abschnitt „Fragen“).
+- Schritt 1 ist freigegeben und gebaut. Was nur mit echten Geräten geht, steht in den [Handtests](../handtests/start.md). Schritt 2, der Installer, ist seit dem 25.12.2026 freigegeben. Der Teil für einen Benutzer ist ausprobiert, der Teil für alle kommt auf dem Surface dran.
 
 ## Ausgangslage
 
@@ -131,10 +131,10 @@ Der Installer liegt bei jeder Version auf der Release-Seite bei GitHub **[E]**. 
 
 - „Für alle“ braucht einen Administrator. Dabei legt der Installer gleich die Freigabe in der Firewall an, und das Programm muss später nicht danach fragen **[V]**.
 - „Nur für mich“ geht ohne Administrator. Die Freigabe holt dann das Programm beim ersten Start ein.
-- Ein Wechsel von „nur für mich“ zu „für alle“ oder zurück geht über Deinstallieren und neu Installieren. Der Installer legt nie eine zweite Installation neben die erste **[V]**.
+- Ein Wechsel von „nur für mich“ zu „für alle“ oder zurück geht über Sichern, Deinstallieren, neu Installieren und Wiederherstellen, denn die Daten liegen je nach Art woanders. Der Installer legt nie eine zweite Installation neben die erste und nennt diesen Weg **[V]**.
 - Hat ein **anderer** Benutzer RunnersDesk nur für sich eingerichtet, kann der Installer das ohne Administrator nicht sehen **[Einschätzung]**.
 
-**Läuft RunnersDesk gerade,** fragt der Installer, bevor er es beendet **[V]**. Bestätigte Zeiten sind dann schon gespeichert, und die Handys behalten ihre Zeiten, bis der Server wieder da ist.
+**Läuft RunnersDesk gerade,** fragt der Installer, bevor er es beendet **[V]**. Bestätigte Zeiten sind dann schon gespeichert, und die Handys behalten ihre Zeiten, bis der Server wieder da ist. Möchte jemand es nicht beenden oder läuft es bei einem anderen angemeldeten Benutzer, bricht der Installer ab, bevor er etwas geändert hat.
 
 **Werkzeug [V]:**
 
@@ -149,9 +149,11 @@ Der Installer liegt bei jeder Version auf der Release-Seite bei GitHub **[E]**. 
 
 Empfehlung: Inno Setup **[V]**. Es erfüllt die Vorgaben zum Installieren und Erkennen von Haus aus. Das Update aus der Oberfläche lädt dann denselben Installer und startet ihn, das ist überschaubar **[Einschätzung]**.
 
-Dafür gilt eine Ausnahme von unserer Regel, nur Bestandteile mit OSI-Lizenz auszuliefern **[E]** ([ADR 0012](../adrs/0012-lizenzen-und-code-signatur.md)). Der [Lizenztext](https://jrsoftware.org/files/is/license.txt) erlaubt jede Nutzung, auch geschäftlich, und das Ändern und Weitergeben; anerkannt hat ihn die OSI nicht. SignPath signiert solche Installer trotzdem (nächster Absatz). Die Entscheidung für ein Werkzeug kommt nach dem Versuch in einen ADR.
+Dafür gilt eine Ausnahme von unserer Regel, nur Bestandteile mit OSI-Lizenz auszuliefern **[E]** ([ADR 0012](../adrs/0012-lizenzen-und-code-signatur.md)). Der [Lizenztext](https://jrsoftware.org/files/is/license.txt) erlaubt jede Nutzung, auch geschäftlich, und das Ändern und Weitergeben; anerkannt hat ihn die OSI nicht. SignPath signiert solche Installer trotzdem (nächster Absatz). Die Entscheidung steht als Vorschlag in [ADR 0046](../adrs/0046-installer-mit-inno-setup.md). Angenommen wird sie, wenn der Versuch auf dem Surface geklappt hat.
 
-**Wo die Daten liegen.** Heute hat jeder Windows-Benutzer eigene Daten in `%LocalAppData%\RunnersDesk`. Bei „für alle“ sähe ein zweiter Benutzer am selben Laptop deshalb einen leeren Verein. Bei „für alle“ sind die Daten deshalb gemeinsam **[E]**, 25.12.2026, und zwar in `%ProgramData%\RunnersDesk` **[V]**. Eine Deinstallation lässt sie in beiden Fällen stehen. Der Versuch prüft, ob ein zweiter Windows-Benutzer mit den Dateien des ersten weiterarbeiten kann oder ob der Installer dafür Rechte am Ordner setzen muss **[O]**.
+**Wo die Daten liegen.** Heute hat jeder Windows-Benutzer eigene Daten in `%LocalAppData%\RunnersDesk`. Bei „für alle“ sähe ein zweiter Benutzer am selben Laptop deshalb einen leeren Verein. Bei „für alle“ sind die Daten deshalb gemeinsam **[E]**, 25.12.2026, und zwar in `%ProgramData%\RunnersDesk` **[V]**. Eine Deinstallation lässt sie in beiden Fällen stehen. Unter `%ProgramData%` darf ein zweiter Benutzer die Dateien des ersten nur lesen **[getestet]**, an den Rechten des Ordners abgelesen. Der Installer gibt deshalb allen Benutzern des Computers das Recht, dort zu ändern. Ob das reicht, zeigt der Versuch auf dem Surface **[O]**. Damit können alle Benutzer die Dateien des Vereins auch ändern und löschen. Ob das passt, entscheidet, wer einrichtet **[E]**, 26.12.2026; der Installer sagt es bei der Auswahl.
+
+Das Programm erkennt die Art an einer Datei `shared-data`, die der Installer bei „für alle“ neben das Programm legt. Sie gilt für jeden Weg, es zu starten, nicht nur für die Verknüpfung.
 
 **Falls es Velopack wird:** Es installiert nach `%LocalAppData%\<Paketname>`. Beim Deinstallieren entfernt es den ganzen Ordner ([Doku](https://docs.velopack.io/integrating/uninstalling)), und der Installer ersetzt ihn laut Quelltext auch bei einem Update. Unsere Daten liegen in `%LocalAppData%\RunnersDesk`. Der Paketname wird deshalb ein anderer, z. B. `RunnersDesk.App` **[V]**. Ein automatischer Test vergleicht beide Namen, denn eine Verwechslung löscht die Daten eines Vereins.
 
@@ -173,6 +175,22 @@ Dafür gilt eine Ausnahme von unserer Regel, nur Bestandteile mit OSI-Lizenz aus
 - SignPath kann die Dateien in einem Installer von Inno Setup nicht selbst signieren, seine [Liste der Formate](https://docs.signpath.io/artifact-configuration/reference) nennt es nicht. Andere Projekte signieren deshalb zuerst die Programme und danach den fertigen Installer, bei jeder Version also mindestens zwei Freigaben. Das Programm zum Deinstallieren braucht laut [Doku](https://jrsoftware.org/ishelp/topic_setup_signeduninstaller.htm) einen eigenen Schritt, aber nur nach einem Wechsel der Version von Inno Setup oder der Gestaltung.
 
 **Kosten:** Inno Setup [bittet](https://jrsoftware.org/inno-setup/purchase) geschäftliche Nutzer um den Kauf einer Lizenz, verlangt sie aber nicht. Gemeint sind Einnahmen über 5000 USD im Jahr, auch aus Spenden.
+
+**Ergebnis des Versuchs** mit Inno Setup 6.7.3 am 25.12.2026 auf Windows 11, nur mit „Nur für mich“ **[getestet]**:
+
+| Versuch | Ergebnis |
+|---|---|
+| Neu einrichten | 7 Sekunden, ohne Administrator, mit Eintrag im Startmenü. Der Installer ist 60 MB groß (Stand 29.12.2026) |
+| Neue Version, während RunnersDesk läuft | findet die vorhandene Installation ohne Nachfrage nach der Art, fragt vor dem Beenden, der Server endet sauber, die Daten bleiben |
+| Neue Version, RunnersDesk soll weiterlaufen (26.12.2026) | bittet darum, es zu beenden. Nach „Abbrechen“ läuft die bisherige Version unverändert weiter, nach dem Beenden geht das Update weiter |
+| Ältere Version über eine neuere | warnt und geht nur mit ausdrücklicher Zustimmung weiter |
+| Entfernen, während RunnersDesk läuft | lehnt ab und nennt den Grund |
+| Entfernen | Programm, Verknüpfungen und Eintrag in Windows sind weg, die Daten bleiben |
+
+- „Für alle Benutzer“ hat am 29.12.2026 auf dem Surface funktioniert, mit der Freigabe in der Firewall und einem zweiten Windows-Benutzer ([Handtests](../handtests/installer.md)). Offen ist der Download aus dem Internet.
+- Beim Update löscht der Installer die alten Webseiten, weil ihre Namen sich mit jeder Version ändern.
+- Der Bau in der CI ist geschrieben, lief dort aber noch nicht. Er nutzt einen Windows-Rechner von GitHub, auf dem Inno Setup vorinstalliert ist (6.7.1, [Liste](https://github.com/actions/runner-images/blob/main/images/windows/Windows2025-VS2026-Readme.md), abgerufen am 26.12.2026). Dort wird auch „Für alle Benutzer“ ausprobiert, ohne Fenster und mit nur einem Windows-Benutzer.
+- Velopack ist nicht ausprobiert, weil Inno Setup auf dem Surface alles Verlangte kann.
 
 ### Hinweis und Update in der Oberfläche
 
@@ -219,14 +237,14 @@ Das ZIP enthält dasselbe Programm. Die Daten bleiben im Ordner `data` daneben. 
 ## Schritte
 
 1. **Start und Symbol:** gemeinsames Programm, Sperrdatei, Browser öffnen, Menü, Beenden, Meldungen, Firewall. Geht schon mit dem ZIP, ohne Installer. Gebaut am 25.12.2026.
-2. **Installer ausprobieren:** auf dem Surface, erst als Wegwerfversuch, jeweils für alle und nur für einen: neu installieren, über eine ältere Version installieren, auch während RunnersDesk läuft, und deinstallieren. Danach ein ADR.
+2. **Installer ausprobieren:** auf dem Surface, erst als Versuch, jeweils für alle und nur für einen: neu installieren, über eine ältere Version installieren, auch während RunnersDesk läuft, und deinstallieren. Der ADR dazu und der Bau in der CI sind geschrieben. Auf einem Windows-PC am 25.12.2026 mit „Nur für mich“ ausprobiert.
 3. **Hinweis und Update in der Oberfläche:** sobald die Releases öffentlich sind.
 
 ## Tests
 
-**Automatisch:** zweiter Start mit denselben und mit anderen Daten, belegter Port, Sperrdatei nach einem Absturz, Beenden während eine Zeit ankommt, Paketname ungleich Datenordner, Webseiten im Paket vorhanden, Vergleich der Versionen, Hinweis ohne Internet und bei einer Antwort mit Fehler, kein Update auf dem Server, Texte auf Deutsch und Englisch.
+**Automatisch:** zweiter Start mit denselben und mit anderen Daten, belegter Port, Sperrdatei nach einem Absturz, Beenden während eine Zeit ankommt, Paketname ungleich Datenordner, Webseiten im Paket vorhanden, Ordner und Texte des Installers passend zum Programm, Vergleich der Versionen, Hinweis ohne Internet und bei einer Antwort mit Fehler, kein Update auf dem Server, Texte auf Deutsch und Englisch.
 
-**Von Hand:** Schritt 1 in der [Liste „Start und Symbol“](../handtests/start.md). Mit Schritt 2 und 3 kommen dazu: Installer über eine ältere Version, für alle und nur für einen, einmal beendet und einmal laufend; Update über die Oberfläche; Deinstallation lässt die Daten stehen.
+**Von Hand:** Schritt 1 in der [Liste „Start und Symbol“](../handtests/start.md), Schritt 2 in der [Liste „Installer“](../handtests/installer.md). Mit Schritt 3 kommt das Update über die Oberfläche dazu.
 
 ## Fragen
 
@@ -237,4 +255,5 @@ Beantwortet am 25.12.2026: Der Installer liegt auf GitHub und aktualisiert eine 
 - **Schritt 1 bauen:** ja **[E]**.
 - **Installation:** wahlweise für alle oder nur für einen; eine vorhandene wird erkannt und zum Update angeboten **[E]**.
 - **Ausnahmen für die Lizenz von Inno Setup und für die beiden Dateien der .NET-Laufzeit:** ja **[E]** ([ADR 0012](../adrs/0012-lizenzen-und-code-signatur.md)).
+- **Schritt 2 anfangen:** ja **[E]**.
 - **Gemeinsame Daten bei „für alle“:** ja, sonst hätte jeder Windows-Benutzer einen eigenen, leeren Verein **[E]**.
