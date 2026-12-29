@@ -897,6 +897,19 @@ describe('App', () => {
     expect(a.text()).toContain('Neue Version beim nächsten Öffnen')
   })
 
+  // There the page is ready a moment later. A long text that then gets short would move the button under a finger.
+  it('keeps the offline line short where the page will be able to start offline', async () => {
+    Object.defineProperty(navigator, 'serviceWorker', { value: {}, configurable: true })
+    try {
+      stubServer({ offline: true })
+      const a = await open()
+      expect(a.text()).toContain('Offline-Start noch nicht bereit')
+      expect(a.text()).not.toContain('nicht schließen oder neu laden')
+    } finally {
+      Reflect.deleteProperty(navigator, 'serviceWorker')
+    }
+  })
+
   it('stops talking to the server after unmount', async () => {
     const fetchStub = stubServer({ offline: true })
     const a = await open()

@@ -4,7 +4,7 @@
  */
 
 /**
- * Version of the protocol this phone speaks. Raised, together with `TimingProtocol.Version` on the server, only when the other
+ * Version of the protocol this phone speaks. Raised, together with `TimingProtocol.Protocol` on the server, only when the other
  * side would misunderstand the messages; a new optional field is no reason.
  */
 export const PROTOCOL_VERSION = 1

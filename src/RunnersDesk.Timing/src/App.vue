@@ -166,6 +166,15 @@ const connectionLine = computed(() => {
   return connected.value === true ? t('header.connected') : t('header.disconnected')
 })
 
+/**
+ * Whether the page starts without the server. Without a service worker, over plain HTTP, it never will, so the helper has to keep
+ * it open. With one it only takes a moment, and a long text that gets short then would move the button.
+ */
+const offlineLine = computed(() => {
+  if (pwaState.offlineReady) return t('header.offlineReady')
+  return 'serviceWorker' in navigator ? t('header.offlineLater') : t('header.offlineUnavailable')
+})
+
 /** Set when the backup file could not be read or written; the times themselves are in IndexedDB. */
 const backupProblem = ref<'' | 'write' | 'read'>('')
 
@@ -874,7 +883,7 @@ onUnmounted(() => {
       <p>{{ clockLine }}</p>
       <p>{{ screenLine }}</p>
       <p>{{ nativeApp ? t('storage.app') : persistent ? t('storage.persistent') : t('storage.temporary') }}</p>
-      <p>{{ pwaState.offlineReady ? t('header.offlineReady') : t('header.offlineUnavailable') }}</p>
+      <p>{{ offlineLine }}</p>
       <p v-if="pwaState.needRefresh">{{ t('header.newVersion') }}</p>
     </header>
 
