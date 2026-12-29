@@ -453,6 +453,31 @@ describe('sender', () => {
     expect(await store.counts()).toEqual({ saved: 0, confirmed: 1, rejected: 0 })
   })
 
+  it('reports every failed attempt with its reason, and goes on when the listener throws', async () => {
+    await store.record(tap())
+    const answers = [new TypeError('offline'), new TypeError('offline'), json({}, 500), null]
+    const fetchStub = vi.fn(async (_u: unknown, init?: RequestInit) => {
+      const answer = answers.shift()
+      if (answer instanceof Error) throw answer
+      const body = JSON.parse(init!.body as string) as UploadRequest
+      return answer ?? json({ stored: body.events.map((e) => e.id), rejected: [] })
+    })
+    const reasons: string[] = []
+    const onFailure = (reason: string) => {
+      reasons.push(reason)
+      throw new Error('log failed')
+    }
+    sender = createSender({ store, fetch: fetchStub as unknown as typeof fetch, onFailure })
+    sender.trigger()
+    await settle()
+    for (const wait of [1, 2, 4]) {
+      await vi.advanceTimersByTimeAsync(wait * 1000)
+      await settle()
+    }
+    expect(reasons).toEqual(['offline', 'offline', 'The server answered with HTTP 500.'])
+    expect((await store.counts()).confirmed).toBe(1)
+  })
+
   // Finding 1: a failing store read after the request is a failure with a scheduled retry.
   it('schedules a retry when counts() fails after a request', async () => {
     await store.record(tap())

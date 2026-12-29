@@ -31,6 +31,8 @@ export interface SenderOptions {
   onChange?: () => void
   /** Called after the server answered a batch, with what became of it. For the log on the phone. */
   onBatch?: (result: BatchResult) => void
+  /** Called after every failed attempt with its reason, also when it is the same as before. For the log on the phone. */
+  onFailure?: (reason: string) => void
   /** Server address in the Android app; omitted in the browser, where calls stay relative to the page. */
   baseUrl?: string
 }
@@ -248,6 +250,11 @@ export function createSender(options: SenderOptions): Sender {
           connected = false
           connectedAt = Date.now()
           notify()
+          try {
+            options.onFailure?.(lastError)
+          } catch {
+            // Intentionally ignored: a failing listener must not keep the retry below from being armed.
+          }
           schedule(BACKOFF_MS[Math.min(failures - 1, BACKOFF_MS.length - 1)])
           return
         }
