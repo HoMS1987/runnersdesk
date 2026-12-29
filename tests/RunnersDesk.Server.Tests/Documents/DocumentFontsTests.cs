@@ -19,7 +19,7 @@ public sealed class DocumentFontsTests
             most = Math.Max(most, now);
             Interlocked.Decrement(ref inside);
             return [];
-        }));
+        }, parallel: false));
 
         most.Should().Be(1);
     }

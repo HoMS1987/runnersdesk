@@ -33,10 +33,11 @@ public static class CertificatePdf
     /// <param name="background">A PDF, of which the first page counts, or a PNG or JPEG that fills the page; null for white paper.</param>
     /// <param name="people">The values, in the order of the pages.</param>
     /// <param name="culture">The language of dates, times and places.</param>
+    /// <param name="parallel">Experimental: does not wait until other PDFs are finished, see <see cref="PdfDocuments.ParallelKey"/>.</param>
     /// <returns>The PDF.</returns>
     /// <exception cref="ArgumentException">Nobody gets a certificate, or the template has a placeholder that does not exist or a page without a size.</exception>
     /// <exception cref="UnusableBackgroundException">The background cannot be used.</exception>
-    public static byte[] Create(CertificateTemplate template, byte[]? background, IReadOnlyList<CertificateValues> people, CultureInfo culture)
+    public static byte[] Create(CertificateTemplate template, byte[]? background, IReadOnlyList<CertificateValues> people, CultureInfo culture, bool parallel = false)
     {
         ArgumentNullException.ThrowIfNull(template);
         ArgumentNullException.ThrowIfNull(people);
@@ -62,7 +63,7 @@ public static class CertificatePdf
             using MemoryStream file = new();
             document.Save(file, closeStream: false);
             return file.ToArray();
-        });
+        }, parallel);
     }
 
     /// <summary>Opens the background once for all pages, so that the file holds it only once.</summary>

@@ -123,6 +123,18 @@ dotnet ef migrations add <Name> --context RunnersDeskDbContext -o Migrations/Sql
 dotnet ef migrations add <Name> --context PostgresDbContext -o Migrations/Postgres
 ```
 
+### Experimental settings
+
+These settings are off by default, may change or disappear in any version, and are not shown in the interface. They apply without a restart:
+
+```toml
+[experimental]
+# Creates several PDFs at the same moment instead of one after the other. For servers with many clubs.
+# The PDF library does not promise that this is safe, so look at the certificates before you print them.
+# No page creates PDFs yet, so the setting has no effect so far.
+parallel_pdf = true
+```
+
 ### Laptop or server
 
 At the first start the page asks for the name of the club, a user name and a password. By default RunnersDesk takes itself for a program on a laptop: whoever sits at that computer always sees the times, and passwords need 8 characters. On a server that nobody sits at, or behind a reverse proxy on the same computer, set the mode in `runnersdesk.toml`. Then no computer is known without a sign-in, and passwords need 15 characters. The container image does that by itself (ADR 0043).

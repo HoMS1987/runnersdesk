@@ -20,9 +20,10 @@ public static class ResultListPdf
     /// <param name="list">What to show.</param>
     /// <param name="club">Whose list it is.</param>
     /// <param name="culture">The language of the list.</param>
+    /// <param name="parallel">Experimental: does not wait until other PDFs are finished, see <see cref="PdfDocuments.ParallelKey"/>.</param>
     /// <returns>The PDF.</returns>
     /// <exception cref="ArgumentException">There is no column to show, or one is there twice.</exception>
-    public static byte[] Create(ResultList list, ClubDesign club, CultureInfo culture)
+    public static byte[] Create(ResultList list, ClubDesign club, CultureInfo culture, bool parallel = false)
     {
         ArgumentNullException.ThrowIfNull(list);
         ArgumentNullException.ThrowIfNull(club);
@@ -52,7 +53,7 @@ public static class ResultListPdf
             using MemoryStream file = new();
             renderer.PdfDocument.Save(file, closeStream: false);
             return file.ToArray();
-        });
+        }, parallel);
     }
 
     private static Section AddPage(Document document)
