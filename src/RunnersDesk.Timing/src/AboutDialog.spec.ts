@@ -121,6 +121,33 @@ describe('AboutDialog', () => {
   })
 
   // The browser tells that a dialog was closed only some time later. Who has opened it again by then must keep what they read.
+  // Safari knows `closedby` only from 27.3 on, and jsdom does not know it either.
+  it.each([
+    { where: 'left of it', x: 5, y: 200, stays: false },
+    { where: 'below it', x: 100, y: 450, stays: false },
+    { where: 'on its edge', x: 25, y: 200, stays: true },
+  ])('has $where tapped: stays open is $stays', async ({ x, y, stays }) => {
+    stubFiles({})
+    const element = (await open()).get('dialog').element as HTMLDialogElement
+    vi.spyOn(element, 'getBoundingClientRect').mockReturnValue(new DOMRect(20, 100, 300, 300))
+
+    element.dispatchEvent(new MouseEvent('click', { bubbles: true, clientX: x, clientY: y }))
+
+    expect(element.open).toBe(stays)
+  })
+
+  // Marking text of the licence and letting go next to the dialog ends in a click as well; such browsers tell the difference.
+  it('leaves a tap next to it to a browser that knows closedby', async () => {
+    stubFiles({})
+    const element = (await open()).get('dialog').element as HTMLDialogElement
+    Object.defineProperty(element, 'closedBy', { value: 'any' })
+    vi.spyOn(element, 'getBoundingClientRect').mockReturnValue(new DOMRect(20, 100, 300, 300))
+
+    element.dispatchEvent(new MouseEvent('click', { bubbles: true, clientX: 5, clientY: 200 }))
+
+    expect(element.open).toBe(true)
+  })
+
   it('stays in the licence if the last closing is told only after the dialog was opened again', async () => {
     stubFiles({ 'license.txt': 'Preamble' })
     const wrapper = await open()
