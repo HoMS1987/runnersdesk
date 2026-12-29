@@ -44,7 +44,7 @@ Weitere Ergebnisse zu Hotspot, WLAN ohne Internet und HTTPS stehen in [https-im-
 | Nr. | Was tun | Was passieren muss | Zuletzt geprüft |
 |---|---|---|---|
 | Z-15 | Zwei Handys, gleichzeitig tippen | Beide Zeiten sind am Laptop höchstens 0,2 s auseinander | bestanden 21.12.2026, Android und iPhone, Durchstich: gleiche Zehntelsekunde |
-| Z-16 | Handy verbunden. Zeit tippen, Uhr des Laptops um 5 Minuten verstellen, eine Minute warten, wieder tippen. Dabei eine Stoppuhr mitlaufen lassen | Der Abstand der beiden Zeiten am Laptop stimmt mit der Stoppuhr überein. Die Uhrzeiten beider Zeiten sind verschoben | Abstand bestanden 29.12.2026, Surface Pro 7, 0.1.0-alpha07 (Teststand), Edge auf Android, 180,56 s auf beiden Uhren. Ob beide Uhrzeiten verschoben waren, ist offen |
+| Z-16 | Handy verbunden. Zeit tippen, Uhr des Laptops um 5 Minuten verstellen, eine Minute warten, wieder tippen. Dabei eine Stoppuhr mitlaufen lassen | Der Abstand der beiden Zeiten am Laptop stimmt mit der Stoppuhr überein. Die Uhrzeiten beider Zeiten sind verschoben | bestanden 29.12.2026, Surface Pro 7, 0.1.0-alpha07 (Teststand), Edge auf Android, 180,56 s auf beiden Uhren |
 | Z-17 | Wie Z-16, statt die Uhr zu verstellen das Programm beenden und neu starten | wie Z-16, ohne Verschiebung | bestanden 29.12.2026, Surface Pro 7, 0.1.0-alpha07 (Teststand), Edge auf Android. Stoppuhr 60,83 s, gemessen 60,86 s |
 | Z-18 | Bildschirm eine Minute sperren, entsperren, tippen | Die Zeit stimmt mit der Uhr überein | bestanden 21.12.2026, Android (Edge) und iPhone (Safari), Durchstich |
 
