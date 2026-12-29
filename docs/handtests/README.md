@@ -1,6 +1,6 @@
 # Tests von Hand
 
-Stand: 25.12.2026
+Stand: 29.12.2026
 
 ## Auf einen Blick
 
@@ -9,7 +9,7 @@ Stand: 25.12.2026
 - Als geprüft gilt nur, was mit Datum und Gerät belegt ist. Alles andere steht auf „offen“.
 - Ändert sich etwas an der geprüften Stelle, wird die Zeile wieder „offen“.
 - Vor einem Release werden die mit **R** markierten Zeilen neu geprüft.
-- Offen sind vor allem Start und Symbol mit der Freigabe der Firewall, der Installer für alle Benutzer, die Sicherung mit Stick und zweitem Rechner, die Anmeldung mit echten Geräten, die Uhr des Laptops und die Generalprobe.
+- Installer sowie Start und Symbol sind am 29.12.2026 auf einem Surface geprüft. Offen sind vor allem die Sicherung mit Stick und zweitem Rechner, die Anmeldung mit echten Geräten, die Uhr des Laptops und die Generalprobe.
 
 ## Listen
 
