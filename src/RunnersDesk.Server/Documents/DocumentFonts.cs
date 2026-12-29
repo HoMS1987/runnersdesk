@@ -16,7 +16,7 @@ internal sealed class DocumentFonts : IFontResolver
     internal const string Serif = "Noto Serif";
 
     /// <summary>
-    /// One PDF at a time. PDFsharp keeps its fonts in memory shared by everyone and does not say whether that is safe from several
+    /// One PDF at a time by default. PDFsharp keeps its fonts in memory shared by everyone and does not say whether that is safe from several
     /// threads. A PDF takes a fraction of a second, so waiting costs next to nothing.
     /// </summary>
     private static readonly Lock OneAtATime = new();
@@ -33,11 +33,16 @@ internal sealed class DocumentFonts : IFontResolver
     {
     }
 
-    /// <summary>Creates a PDF with the fonts set up and nobody else at it.</summary>
+    /// <summary>Creates a PDF with the fonts set up.</summary>
     /// <param name="create">Draws and saves the PDF.</param>
+    /// <param name="parallel">
+    /// Experimental: does not wait for others. A test with 2,640 PDFs from 16 to 20 threads found no difference, but the library
+    /// promises nothing, and a rare error could put wrong letters on a certificate.
+    /// </param>
     /// <returns>The file.</returns>
-    internal static byte[] Create(Func<byte[]> create)
+    internal static byte[] Create(Func<byte[]> create, bool parallel)
     {
+        if (parallel) return create();
         lock (OneAtATime)
         {
             return create();

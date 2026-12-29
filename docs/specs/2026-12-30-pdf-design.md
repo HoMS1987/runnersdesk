@@ -59,7 +59,7 @@ Jetzt wird dafür nichts gebaut. Der Baustein holt alle Schriften an einer Stell
 
 - Der Text wird aus der fertigen PDF zurückgelesen, mit Umlauten und polnischen Zeichen.
 - Je Regel ein Test: fehlende Werte, ausgeblendete Personen, Farben mit wenig Kontrast, lange Namen, beschädigte und geschützte Dateien.
-- Mehrere PDFs gleichzeitig: In der Dokumentation von PDFsharp und FreePDF haben wir dazu nichts gefunden. Der Server erzeugt sie deshalb nacheinander.
+- Mehrere PDFs gleichzeitig: In der Dokumentation von PDFsharp und FreePDF haben wir dazu nichts gefunden. Der Server erzeugt sie deshalb nacheinander. Ein Versuch am 30.12.2026 mit 2.640 PDFs aus 16 bis 20 gleichzeitigen Anfragen ergab keine Abweichung und gut das doppelte Tempo. Deshalb gibt es einen experimentellen Schalter, ab Werk aus **[E]**, 30.12.2026: `parallel_pdf` im Abschnitt `[experimental]` der `runnersdesk.toml`. In der Oberfläche steht er nicht **[V]**.
 
 ## Offene Punkte
 

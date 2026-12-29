@@ -1,6 +1,7 @@
 using System.Reflection;
 using RunnersDesk.Server.Backup;
 using RunnersDesk.Server.Data;
+using RunnersDesk.Server.Documents;
 using RunnersDesk.Server.Logging;
 using RunnersDesk.Server.Settings;
 using RunnersDesk.Server.SignIn;
@@ -78,6 +79,7 @@ internal static class ServerApplication
         builder.AddDatabase(dataDirectory);
         builder.AddSignIn();
         builder.AddTiming();
+        builder.Services.AddSingleton<PdfDocuments>();
         builder.AddBackups(dataDirectory);
         builder.Services.AddHealthChecks().AddCheck<DatabaseHealthCheck>("database");
 
