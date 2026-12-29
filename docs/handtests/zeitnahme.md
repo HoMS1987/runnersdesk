@@ -37,9 +37,9 @@ Mit der Android-App. Im Browser kommt die Frage nur, wenn beide Laptops nacheina
 
 | Nr. | Was tun | Was passieren muss | Zuletzt geprüft |
 |---|---|---|---|
-| Z-12 | Mit Laptop A verbinden, WLAN aus, zwei Zeiten tippen, WLAN an und den Code von Laptop B scannen | Das Handy fragt, ob die zwei Zeiten hierher gehören. B bekommt sie nicht von selbst | offen |
-| Z-13 | Bei der Frage weiter tippen | Neue Zeiten gehen sofort an B | offen |
-| Z-14 | „Nein“ antworten, wieder den Code von A scannen | Die zwei Zeiten kommen bei A an, bei B stehen sie nicht | offen |
+| Z-12 | Mit Laptop A verbinden, WLAN aus, zwei Zeiten tippen, WLAN an und den Code von Laptop B scannen | Das Handy fragt, ob die zwei Zeiten hierher gehören. B bekommt sie nicht von selbst | bestanden 29.12.2026, Android-App (#92) auf Honor Magic5 Pro, Surface Pro 7 und Windows-PC, 0.1.0-alpha07 (Teststand) |
+| Z-13 | Bei der Frage weiter tippen | Neue Zeiten gehen sofort an B | bestanden 29.12.2026, Android-App (#92) auf Honor Magic5 Pro, Surface Pro 7 und Windows-PC, 0.1.0-alpha07 (Teststand) |
+| Z-14 | „Nein“ antworten, wieder den Code von A scannen | Die zwei Zeiten kommen bei A an, bei B stehen sie nicht | bestanden 29.12.2026, Android-App (#92) auf Honor Magic5 Pro, Surface Pro 7 und Windows-PC, 0.1.0-alpha07 (Teststand) |
 
 ## Uhr
 
