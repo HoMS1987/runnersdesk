@@ -76,18 +76,27 @@ describe('access', () => {
   })
 
   // Scanning again while connected ends the old key, and a request may still be on its way with it.
-  it('takes a late refusal of the old key not for a missing access', async () => {
+  it.each([
+    ['app', { current: 'old', save: () => {} }],
+    // The browser keeps its key in a cookie, which the page cannot see.
+    ['browser', undefined],
+  ])('takes a late refusal of the old key not for a missing access (%s)', async (_where, appKey) => {
     let answerOld: (r: Response) => void = () => {}
     vi.stubGlobal('fetch', vi.fn((url: string) => url.endsWith('/join')
       ? Promise.resolve(new Response(JSON.stringify({ key: 'new' })))
       : new Promise<Response>((resolve) => (answerOld = resolve))))
-    const access = createAccess({ deviceId: 'app', kind: 'Android', appKey: { current: 'old', save: () => {} } })
+    const access = createAccess({ deviceId: 'app', kind: 'Android', appKey })
     const late = access.fetch('/api/clock')
     access.join(code)
     await vi.advanceTimersByTimeAsync(0)
     answerOld(status(401))
     await late
     expect(access.state).toBe('ok')
+    // One that began with the new access counts.
+    const refused = access.fetch('/api/clock')
+    answerOld(status(401))
+    await refused
+    expect(access.state).toBe('missing')
   })
 
   // Without the key the app would believe that it is connected while the server refuses all its times.
