@@ -848,6 +848,41 @@ public sealed partial class TimingBrowserTests(BrowserFixture browser) : IClassF
         await Expect(laptop.Locator(".devices li")).ToHaveCountAsync(2);
     }
 
+    // ADR 0018: the laptop has another version than the page. The hint must not move the button under a finger, and no time gets lost.
+    [Fact]
+    public async Task OtherProtocolVersion_ExplainsBelowTheButton_AndLosesNothing()
+    {
+        (RunningServer server, string _) = await StartServerAsync();
+        IPage page = await OpenPhoneAsync(await NewContextAsync(new() { ViewportSize = new() { Width = 360, Height = 740 } }), server);
+        // The lines about the screen and the offline start above the button settle first; they have nothing to do with this.
+        await Expect(page.GetByText(MeasuredClock())).ToBeVisibleAsync();
+        await Expect(page.GetByText("Offline-Start bereit")).ToBeVisibleAsync();
+        await TapButton(page).ClickAsync();
+        await Expect(Entries(page, "übertragen")).ToHaveCountAsync(1);
+        await Expect(page.GetByText("Tippen, damit der Bildschirm an bleibt")).ToHaveCountAsync(0);
+        LocatorBoundingBoxResult before = (await TapButton(page).BoundingBoxAsync())!;
+        // What a server with the next version would get from this page.
+        await page.RouteAsync("**/api/timing/events", route => route.FulfillAsync(new()
+        {
+            Status = 409,
+            ContentType = "application/json",
+            Body = """{"protocol":2}""",
+        }));
+
+        await TapButton(page).ClickAsync();
+
+        await Expect(page.Locator(".outdated")).ToBeVisibleAsync();
+        (await TapButton(page).BoundingBoxAsync())!.Y.Should().Be(before.Y);
+        await TapButton(page).ClickAsync();
+        await Expect(Entries(page, "gespeichert")).ToHaveCountAsync(2);
+
+        await page.UnrouteAsync("**/api/timing/events");
+
+        await Expect(Entries(page, "übertragen")).ToHaveCountAsync(3, new() { Timeout = 20_000 });
+        await Expect(page.Locator(".outdated")).ToHaveCountAsync(0);
+        await TimingApi.WaitForTapsAsync(server, 3);
+    }
+
     // The page knows only later that the server has the app. A finger on its way to "Im Browser starten" must not hit another button.
     [Fact]
     public async Task StartChoice_WhenTheServerAnswersLate_KeepsTheFirstButtonInPlace()

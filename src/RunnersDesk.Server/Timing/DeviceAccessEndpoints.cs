@@ -15,7 +15,9 @@ namespace RunnersDesk.Server.Timing;
 /// Set by the Android app when a browser on the same phone opened it: the device id of that browser. Both then go by one
 /// number and name, so the laptop shows the phone once.
 /// </param>
-public sealed record JoinRequest(string? Code, Guid? DeviceId, bool KeyInBody, string? Kind, Guid? SameDeviceAs = null);
+/// <param name="Protocol">See <see cref="TimingProtocol"/>.</param>
+public sealed record JoinRequest(
+    string? Code, Guid? DeviceId, bool KeyInBody, string? Kind, Guid? SameDeviceAs = null, int Protocol = TimingProtocol.WhenMissing);
 
 /// <summary>What a device is called, so that it can show the same as the laptop.</summary>
 /// <param name="Number">Its number.</param>
@@ -29,7 +31,8 @@ public sealed record RenameRequest(string? Name);
 /// <summary>Answer of POST /api/timing/join.</summary>
 /// <param name="Key">The key for the Android app; null in a browser, where scripts must not see it.</param>
 /// <param name="Device">What the device is called.</param>
-public sealed record JoinResponse(string? Key, DeviceLabel Device);
+/// <param name="Protocol">See <see cref="TimingProtocol"/>.</param>
+public sealed record JoinResponse(string? Key, DeviceLabel Device, int Protocol = TimingProtocol.Protocol);
 
 /// <summary>Answer of GET /api/timing/join-code: what the laptop needs to show the QR code.</summary>
 /// <param name="Code">The current code.</param>
@@ -76,6 +79,12 @@ internal static class DeviceAccessEndpoints
             ILogger<TimingHub> logger,
             CancellationToken ct) =>
         {
+            // Not 403, which would make the device forget the code.
+            if (TimingProtocol.Refuse(request.Protocol) is { } refusal)
+            {
+                return refusal;
+            }
+
             if (request.DeviceId is not { } deviceId || deviceId == Guid.Empty)
             {
                 return Results.BadRequest();

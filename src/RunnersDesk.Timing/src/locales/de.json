@@ -6,12 +6,14 @@
     "connected": "Verbunden",
     "disconnected": "Keine Verbindung",
     "noAccess": "Kein Zugang, bitte den QR-Code am Laptop scannen",
+    "otherVersion": "Version passt nicht",
     "open": "{count} offen",
     "kept": "{count} Zeit wartet auf einen anderen Laptop | {count} Zeiten warten auf einen anderen Laptop",
     "rejected": "{count} Zeit vom Server abgelehnt | {count} Zeiten vom Server abgelehnt",
     "clock": "Uhr: {offset} s (Laufzeit {roundTrip} ms)",
     "clockUnsynced": "Uhr nicht abgeglichen",
     "offlineReady": "Offline-Start bereit",
+    "offlineLater": "Offline-Start noch nicht bereit",
     "offlineUnavailable": "Offline-Start nicht verfügbar: Seite ohne Verbindung nicht schließen oder neu laden",
     "newVersion": "Neue Version beim nächsten Öffnen"
   },
@@ -91,6 +93,15 @@
     "confirmed": "übertragen",
     "rejected": "abgelehnt",
     "held": "wartet auf einen anderen Laptop"
+  },
+  "protocol": {
+    "appTitle": "Diese App ist älter als RunnersDesk am Laptop.",
+    "app": "Scanne den QR-Code am Laptop mit der Kamera und wähle „App installieren“.",
+    "serverTitle": "RunnersDesk am Laptop ist älter als diese App.",
+    "server": "Aktualisiere RunnersDesk am Laptop.",
+    "pageTitle": "RunnersDesk am Laptop hat jetzt eine andere Version als diese Seite.",
+    "page": "Lade sie neu, solange der Laptop läuft und das Gerät im selben WLAN ist. Hilft das nicht, schließe sie und scanne den QR-Code am Laptop noch einmal.",
+    "goOn": "Du kannst weiter Zeiten nehmen. Sie bleiben auf dem Gerät und werden gesendet, sobald die Versionen passen."
   },
   "localAccess": {
     "askTitle": "Eine Erlaubnis fehlt noch:",

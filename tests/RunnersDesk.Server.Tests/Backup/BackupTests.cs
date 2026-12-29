@@ -386,6 +386,41 @@ public sealed class BackupTests : IDisposable, IAsyncLifetime
         (await OverviewAsync()).Backups.Should().ContainSingle("a damaged database is no backup");
     }
 
+    // The newest times are only in the write-ahead log, and the exchange fails after the log has been moved.
+    [Fact]
+    public async Task Restore_UnreadableAndCannotBeMoved_LeavesEverythingInItsPlace()
+    {
+        await UploadAsync(1);
+        await PostAsync("");
+        string name = (await OverviewAsync()).Backups.Single().Name;
+        string[] files = [DatabaseFile, DatabaseFile + "-wal"];
+        using (SqliteConnection viewer = new($"Data Source={DatabaseFile};Pooling=False"))
+        {
+            await viewer.OpenAsync(Token);
+            using SqliteCommand command = viewer.CreateCommand();
+            command.CommandText = "PRAGMA wal_autocheckpoint=0; SELECT COUNT(*) FROM TimingEvents";
+            await command.ExecuteScalarAsync(Token);
+            await UploadAsync(2);
+            foreach (string file in files)
+            {
+                File.Copy(file, Path.Combine(_stick, Path.GetFileName(file)));
+            }
+        }
+
+        // As after a power cut: the log was never written into the database.
+        foreach (string file in files)
+        {
+            File.Copy(Path.Combine(_stick, Path.GetFileName(file)), file, overwrite: true);
+        }
+
+        await using (FailingDisk.Simulate(DatabaseFile, from: 4096, mayBeMoved: false))
+        {
+            (await PostAsync("/restore", new { name })).StatusCode.Should().Be(HttpStatusCode.InternalServerError);
+        }
+
+        (await SeqsAsync()).Should().BeEquivalentTo([1, 2]);
+    }
+
     // A program such as a viewer has the database open: its write-ahead log would end up in the restored one.
     [Fact]
     public async Task Restore_DatabaseOpenElsewhere_IsRefusedAndChangesNothing()

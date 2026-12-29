@@ -9,6 +9,7 @@ using Microsoft.Extensions.DependencyInjection;
 using RunnersDesk.Server.Backup;
 using RunnersDesk.Server.Data;
 using RunnersDesk.Server.SignIn;
+using RunnersDesk.Server.Tests.Backup;
 using RunnersDesk.Server.Tests.Timing;
 
 namespace RunnersDesk.Server.Tests.SignIn;
@@ -339,6 +340,49 @@ public sealed class AccessTests : IDisposable
         restored.StatusCode.Should().Be(HttpStatusCode.NoContent);
         (await visitor.GetStateAsync()).Should().Be("Locked");
         await visitor.SignInAsync();
+    }
+
+    // A failing disk. Copying the file would fail as well, so it has to be kept without reading it.
+    [Fact]
+    public async Task UnreadableDisk_AfterARestart_LeadsToTheBackupsAndKeepsTheFile()
+    {
+        using HttpClient laptop = await _factory.CreateClient().SetUpClubAsync();
+        using HttpResponseMessage made = await laptop.PostAsync(new Uri("/api/backups", UriKind.Relative), null, Token);
+        string name = (await laptop.GetFromJsonAsync<BackupOverview>("/api/backups", Token))!.Backups[0].Name;
+        _factory.StopServer();
+        string database = Path.Combine(_factory.DataDirectory, "runnersdesk.db");
+        byte[] before = await File.ReadAllBytesAsync(database, Token);
+        await using ServerFactory restarted = new(_factory.DataDirectory);
+        FileStream disk = FailingDisk.Simulate(database, from: 4096);
+        using HttpClient visitor = restarted.CreateClient();
+        (await visitor.GetStateAsync()).Should().Be("Damaged");
+        using HttpResponseMessage restored = await visitor.PostAsJsonAsync("/api/backups/restore", new { name }, Token);
+        await disk.DisposeAsync();
+
+        restored.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        (await visitor.GetStateAsync()).Should().Be("Locked");
+        await visitor.SignInAsync();
+        string kept = Directory.GetFiles(Path.Combine(_factory.DataDirectory, "backups"), "damaged-*.db").Should().ContainSingle().Which;
+        (await File.ReadAllBytesAsync(kept, Token)).Should().Equal(before);
+    }
+
+    // A USB stick or a network drive that was gone for a moment.
+    [Fact]
+    public async Task ReadErrorThatPasses_LeavesTheDataAlone()
+    {
+        using HttpClient laptop = await _factory.CreateClient().SetUpClubAsync();
+        using HttpClient visitor = _factory.CreateClient();
+        string database = Path.Combine(_factory.DataDirectory, "runnersdesk.db");
+        SqliteFiles.Checkpoint(database);
+
+        await using (FailingDisk.Simulate(database, from: 4096))
+        {
+            (await visitor.GetStateAsync()).Should().Be("Damaged");
+        }
+
+        (await visitor.GetStateAsync()).Should().Be("Locked");
+        await visitor.SignInAsync();
+        Directory.GetFiles(_factory.DataDirectory, "damaged-*", SearchOption.AllDirectories).Should().BeEmpty();
     }
 
     // On a server nobody could use the page for restoring, and the platform has to see that something is wrong.

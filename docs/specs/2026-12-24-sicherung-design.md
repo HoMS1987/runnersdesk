@@ -88,6 +88,8 @@ Die Seite „Sicherungen“ steht in den Einstellungen im Bereich „Sicherung�
 | Datei beschädigt oder keine Sicherung | Das Programm lehnt sie vor dem Tausch ab, der aktuelle Stand bleibt |
 | Sicherung stammt von einer neueren Version | Ablehnung mit Hinweis, zuerst RunnersDesk zu aktualisieren |
 | Aktuelle Datenbank ist beschädigt | Statt einer Sicherung wird die Datei zur Seite gelegt und nicht gelöscht |
+| Festplatte kann die Datenbank nicht mehr lesen | Wie eine beschädigte Datenbank, ergänzt am 29.12.2026. Lässt sich die Datei nicht kopieren, bekommt sie nur einen anderen Namen. Fehler beim Schreiben oder Sperren zählen nicht dazu |
+| Lesefehler, der vorübergeht, etwa auf einem Netzlaufwerk | Das Programm ändert von selbst nichts. Die Seite rät, RunnersDesk zuerst neu zu starten |
 | Wiederherstellen mitten im Lauf | Erlaubt, mit deutlicher Rückfrage; die Handys nehmen weiter Zeiten und senden danach alles |
 | Stick wird zu früh abgezogen | Die Kopie bleibt unfertig und zählt nicht als Kopie |
 
