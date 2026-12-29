@@ -559,6 +559,53 @@ public sealed partial class TimingBrowserTests(BrowserFixture browser) : IClassF
         (await page.EvaluateAsync<string>("() => getComputedStyle(document.getElementById('app')).overscrollBehaviorY")).Should().Be("contain");
     }
 
+    // Hand test of 2026-12-29: of 20 taps whose finger slipped a little, an iPhone and an Android phone lost nearly all.
+    [Fact]
+    public async Task Tap_WithASlippingFinger_IsStoredOnce()
+    {
+        (RunningServer server, string _) = await StartServerAsync();
+        IBrowserContext context = await NewContextAsync(new()
+        {
+            ViewportSize = new() { Width = 360, Height = 740 }, HasTouch = true, IsMobile = true,
+        });
+        IPage page = await OpenPhoneAsync(context, server);
+        LocatorBoundingBoxResult button = (await TapButton(page).BoundingBoxAsync())!;
+        double x = button.X + (button.Width / 2);
+        double y = button.Y + (button.Height / 3);
+        ICDPSession touch = await context.NewCDPSessionAsync(page);
+
+        const int taps = 5;
+        for (int i = 0; i < taps; i++)
+        {
+            await SendTouchAsync(touch, "touchStart", (x, y));
+            await SendTouchAsync(touch, "touchMove", (x, y + 15));
+            await SendTouchAsync(touch, "touchMove", (x, y + 30));
+            await SendTouchAsync(touch, "touchEnd");
+        }
+
+        // A finger that stays where it is ends in a click as well, which must not count a second time.
+        await SendTouchAsync(touch, "touchStart", (x, y));
+        await SendTouchAsync(touch, "touchEnd");
+
+        // From the button on, nothing scrolls: a finger that wanders far would otherwise move the button away.
+        await SendTouchAsync(touch, "touchStart", (x, y));
+        await SendTouchAsync(touch, "touchMove", (x, y - 50));
+        await SendTouchAsync(touch, "touchMove", (x, y - 100));
+        await SendTouchAsync(touch, "touchEnd");
+        (await page.EvaluateAsync<double>("() => document.getElementById('app').scrollTop")).Should().Be(0);
+
+        await Expect(Entries(page, "übertragen")).ToHaveCountAsync(taps + 2);
+        (await TimingApi.WaitForTapsAsync(server, taps + 2)).Taps.Should().HaveCount(taps + 2);
+    }
+
+    /// <summary>Moves a finger the way the screen of a phone reports it; Playwright itself only has whole taps.</summary>
+    private static async Task SendTouchAsync(ICDPSession session, string type, params (double X, double Y)[] fingers) =>
+        await session.SendAsync("Input.dispatchTouchEvent", new()
+        {
+            ["type"] = type,
+            ["touchPoints"] = fingers.Select(f => new { x = f.X, y = f.Y }).ToArray(),
+        });
+
     // Case 5: two phones record side by side; their times stay separate and complete.
     [Fact]
     public async Task TwoPhones_AreStoredSeparately()

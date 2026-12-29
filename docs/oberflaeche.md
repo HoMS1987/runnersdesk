@@ -205,6 +205,7 @@ Tablet. Sie zeigt keine Namen, nur Startnummern und Zeiten.
   nicht getestet **[O]**.
 - Über HTTPS lässt sich die Zeitnahme als Web-App installieren („Zeitnahme“ auf dem Startbildschirm). Das ist
   freiwillig, der QR-Code genügt **[V]**.
+- Die Zeit entsteht, sobald der Finger den großen Knopf berührt, nicht erst beim Loslassen **[E]**, 29.12.2026. So geht kein Tipp verloren, wenn der Finger verrutscht. Wer auf dem Knopf zu scrollen beginnt, nimmt dafür eine Zeit zu viel; die Seite bewegt sich dabei nicht.
 - In Safari auf iPhone und iPad schlägt ein Hinweis unter dem Knopf vor, die Seite auf den Home-Bildschirm zu legen
   **[E]**. Nur dort speichert das iPhone die Zeiten dauerhaft, und nur mit eigenem Speicher: Zeiten aus Safari sind in
   der Web-App nicht zu sehen (Handtest 22.12.2026). Der Hinweis erscheint deshalb nur vor der ersten Zeit, nur über
