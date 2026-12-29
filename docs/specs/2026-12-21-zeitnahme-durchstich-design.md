@@ -229,7 +229,8 @@ Ein Ereignis ist unveränderlich. Felder (Teilmenge von tech-analyse 3.5) **[V]*
 - **Update ohne Neuladen:** Eine neue Version wartet, bis die Seite das nächste Mal von selbst geöffnet wird. Die App
   lädt sich nie selbst neu. Die Seite zeigt nur „Neue Version beim nächsten Öffnen“.
 - **Ohne Service Worker** (einfaches HTTP, ergänzt am 29.12.2026): Der Browser fragt bei jedem Öffnen nach der aktuellen Seite.
-  Solange der Server nicht läuft, lässt sie sich deshalb nicht neu öffnen; eine offene Seite arbeitet weiter.
+  Solange der Server nicht läuft, lässt sie sich deshalb nicht neu öffnen; eine offene Seite arbeitet weiter. Die Seite sagt deshalb, dass man sie ohne
+  Verbindung nicht schließen oder neu laden soll.
 - Im Vite-Entwicklungsserver ist der Service Worker aus; geprüft wird er gegen den gebauten Stand.
 
 ### 6.7 Tests
