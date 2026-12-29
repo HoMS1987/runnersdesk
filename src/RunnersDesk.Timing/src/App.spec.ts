@@ -106,6 +106,73 @@ describe('App', () => {
     await a.get('button.tap').trigger('click')
   }
 
+  // Phones report no click if the finger slips a little (hand test of 2026-12-29), so the time is taken when it comes down.
+  it('takes the time when the finger comes down, and once if a click follows', async () => {
+    stubServer()
+    const a = await open()
+    const button = a.get('button.tap')
+
+    await button.trigger('pointerdown', { button: 0 })
+    await vi.waitFor(() => expect(a.text()).toContain('#1'))
+    await button.trigger('pointerup', { button: 0 })
+    await button.trigger('click', { detail: 1 })
+    await button.trigger('pointerdown', { button: 0 })
+    await vi.waitFor(() => expect(a.text()).toContain('#2'))
+
+    expect(a.text()).not.toContain('#3')
+  })
+
+  it('takes one time for a long press, whose click comes late', async () => {
+    stubServer()
+    const a = await open()
+    const button = a.get('button.tap')
+    const now = vi.spyOn(performance, 'now')
+    const start = performance.now()
+
+    await button.trigger('pointerdown', { button: 0 })
+    await vi.waitFor(() => expect(a.text()).toContain('#1'))
+    now.mockReturnValue(start + 5000)
+    await button.trigger('pointerup', { button: 0 })
+    await button.trigger('click', { detail: 1 })
+    now.mockRestore()
+    await button.trigger('click', { detail: 0 })
+
+    await vi.waitFor(() => expect(a.text()).toContain('#2'))
+    expect(a.text()).not.toContain('#3')
+  })
+
+  it('takes the time with the keyboard as well, right after a finger too', async () => {
+    stubServer()
+    const a = await open()
+    const button = a.get('button.tap')
+
+    await button.trigger('pointerdown', { button: 0 })
+    await button.trigger('click', { detail: 0 })
+
+    await vi.waitFor(() => expect(a.text()).toContain('#2'))
+  })
+
+  // A screen reader can report a click like that of a finger, but without one before it.
+  it('takes the time from a click no finger came before', async () => {
+    stubServer()
+    const a = await open()
+
+    await a.get('button.tap').trigger('click', { detail: 1 })
+
+    await vi.waitFor(() => expect(a.text()).toContain('#1'))
+  })
+
+  it('takes no time with the right button of a mouse', async () => {
+    stubServer()
+    const a = await open()
+
+    await a.get('button.tap').trigger('pointerdown', { button: 2 })
+    await a.get('button.tap').trigger('pointerdown', { button: 0 })
+
+    await vi.waitFor(() => expect(a.text()).toContain('#1'))
+    expect(a.text()).not.toContain('#2')
+  })
+
   // Spec 6.8: the list shows the stored status only; "übertragen" appears after the server stored it.
   it('lists a tap as gespeichert and then übertragen after the server confirmed', async () => {
     stubServer()

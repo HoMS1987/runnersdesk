@@ -597,6 +597,36 @@ async function refresh(): Promise<void> {
   }
 }
 
+/** How long after a finger or mouse button on the big button a click still belongs to it. */
+const CLICK_AFTER_PRESS_MS = 1000
+/** When a finger or mouse button was last put on the big button or lifted from it. */
+let lastPointerAt = -Infinity
+
+/**
+ * Takes the time at the moment the finger comes down. A phone reports no click if the finger slips a little before it is
+ * lifted, so that time would be lost; besides, the runner crosses the line when the helper presses, not when they let go.
+ * @param event The finger, pen or mouse button. Only the main button of a mouse counts.
+ */
+function onPress(event: PointerEvent): void {
+  if (event.button !== 0) return
+  lastPointerAt = monoNow()
+  void tap()
+}
+
+/** Remembers when the finger was lifted, because after a long press the click comes only then. */
+function onRelease(): void {
+  lastPointerAt = monoNow()
+}
+
+/**
+ * Takes the time for whoever uses the keyboard or a screen reader. A click after a finger has its time already.
+ * @param event The click; `detail` is 0 if it comes from the keyboard.
+ */
+function onClick(event: MouseEvent): void {
+  if (event.detail > 0 && monoNow() - lastPointerAt < CLICK_AFTER_PRESS_MS) return
+  void tap()
+}
+
 /**
  * Records a time. Storing comes first and the network is never awaited, so a slow or missing
  * server cannot delay or lose a tap (Spec 6.2).
@@ -902,7 +932,17 @@ onUnmounted(() => {
     </p>
 
     <!-- Never disabled: fast repeated taps must all be stored. -->
-    <button type="button" class="tap" :class="{ saved: savedFlash }" @click="tap">{{ t('tap.button') }}</button>
+    <button
+      type="button"
+      class="tap"
+      :class="{ saved: savedFlash }"
+      @pointerdown="onPress"
+      @pointerup="onRelease"
+      @pointercancel="onRelease"
+      @click="onClick"
+    >
+      {{ t('tap.button') }}
+    </button>
     <!-- With the times, so that the helper can write them down if it lasts. -->
     <p v-if="tapError" role="alert" class="unsaved">
       {{ t('tap.failed', { times: unsaved.map((e) => d(e.wallTs, 'clock')).join(', ') }, unsaved.length) }}
@@ -1039,8 +1079,12 @@ header p {
   min-height: 8rem;
   margin: 1rem 0;
   font-size: 2.5rem;
-  /* Two fast taps are two times, never a zoom. */
-  touch-action: manipulation;
+  /* Two fast taps are two times, never a zoom. A slipping finger does not scroll the button away under the next one. */
+  touch-action: none;
+  /* A finger that rests on the button marks no text and opens no menu. */
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
 }
 
 /* Short flash after a time is stored; also visible where the phone cannot vibrate (iPhone browser). */

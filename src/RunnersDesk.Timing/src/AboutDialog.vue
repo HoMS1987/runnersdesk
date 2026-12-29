@@ -66,6 +66,17 @@ function open(): void {
 defineExpose({ open })
 
 /**
+ * Closes the dialog after a click next to it, for browsers that do not know `closedby` (Safari before 27.3).
+ * @param event The click. One on the backdrop has the dialog as its target, one on the edge of the dialog as well.
+ */
+function onClick(event: MouseEvent): void {
+  const element = dialog.value
+  if (!element || event.target !== element || 'closedBy' in (element as object)) return
+  const { left, right, top, bottom } = element.getBoundingClientRect()
+  if (event.clientX < left || event.clientX > right || event.clientY < top || event.clientY > bottom) element.close()
+}
+
+/**
  * Loads a file that was built with the app.
  * @param name Name of the file.
  */
@@ -125,8 +136,8 @@ const paragraphs = (text: string): string[] => text.split(/\n\s*\n/).filter((par
 </script>
 
 <template>
-  <!-- closedby: one tap next to the dialog closes it as well, where the browser knows it. -->
-  <dialog ref="dialog" class="about" :class="{ reading: view !== 'about' }" closedby="any" :aria-label="t('about.title')">
+  <!-- closedby: one tap next to the dialog closes it as well; onClick does it where the browser does not know that. -->
+  <dialog ref="dialog" class="about" :class="{ reading: view !== 'about' }" closedby="any" :aria-label="t('about.title')" @click="onClick">
     <template v-if="view === 'about'">
       <div class="name">
         <BrandMark class="mark" />
