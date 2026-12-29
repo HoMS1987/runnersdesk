@@ -156,6 +156,7 @@ Ein Ereignis ist unveränderlich. Felder (Teilmenge von tech-analyse 3.5) **[V]*
   aber auf dem Handy. Die Seite zeigt deutlich „x Zeiten vom Laptop abgelehnt“. Abgelehnte zählen nicht als offen
   **[V, Entscheidung des Umsetzenden]**.
 - **Anderer Verein oder Laptop:** Jede Zeit merkt sich, für welchen Server sie war; die Kennung steht in jeder Antwort ([ADR 0041](../adrs/0041-sicherung-als-gepruefte-kopie.md)). Verbindet sich das Handy mit einem anderen, bleiben offene Zeiten von vorher liegen, und das Handy fragt, ob sie zu diesem Lauf gehören **[E]**, 25.12.2026. Bei „Ja“ gehen sie hierher, etwa wenn ein Ersatz-Laptop übernommen hat. Bei „Nein“ werden sie übertragen, sobald das Handy wieder beim anderen ist. Gefragt wird je Tag, damit alte Zeiten eines anderen Laufs nicht mit heutigen vermischt werden, die vor dem Scannen entstanden sind **[E]**, 25.12.2026. Neue Zeiten warten nicht auf die Antwort. Nach einem „Nein“ steht oben, wie viele Zeiten auf einen anderen Laptop warten. Ob es ein anderer Server ist, erfährt das Handy nach jedem Verbinden zuerst durch eine leere Sendung.
+- **Andere Protokollversion**, ergänzt am 29.12.2026: Beitreten und Sendungen nennen die Protokollversion des Handys, die Antworten die des Servers ([ADR 0018](../adrs/0018-android-paket-als-zusatz.md)). Bevor das Handy eine Antwort auswertet, vergleicht es beide. Passen sie nicht, ändert sich an den Zeiten nichts: Sie bleiben `saved` und gehen hinaus, sobald die Versionen passen. Unter dem Knopf steht, welche Seite ein Update braucht.
 - **Persistenter Speicher:** Im sicheren Kontext ruft die App `navigator.storage.persist()` auf, damit der Browser die
   Daten nicht von selbst löscht. Das Ergebnis wird angezeigt.
 - **Bestätigte Ereignisse bleiben auf dem Handy**, bis eine spätere Funktion sie aufräumt. Das Handy ist damit eine
@@ -173,6 +174,7 @@ Ein Ereignis ist unveränderlich. Felder (Teilmenge von tech-analyse 3.5) **[V]*
   - `Id` vorhanden mit anderem Inhalt, oder `(DeviceId, Seq)` mit anderer `Id` → ablehnen, ins Protokoll schreiben,
     in der Antwort als abgelehnt melden. Das darf im Betrieb nicht vorkommen.
   - Ist nur die Nummer vergeben, nennt die Antwort die nächste freie (`nextSeq`), ergänzt am 25.12.2026. Das passiert, wenn der Speicher des Handys auf einen älteren Stand zurückfällt. Das Handy gibt der Zeit und allen späteren, die noch offen sind, dann neue Nummern und sendet sie erneut. Spätere Tipps derselben Sendung nimmt der Server so lange nicht an, denn die Nummer sagt, welcher von zwei Tipps der erste war. Das gilt nur für Handys, die in der Sendung `renumbers: true` mitschicken. Ältere Fassungen geben jede abgelehnte Zeit auf, deshalb speichert der Server bei ihnen alles, dessen Nummer frei ist.
+  - Nennt die Sendung eine andere Protokollversion (`protocol`, ohne Angabe 1), antwortet der Server mit 409 und seiner Version und speichert nichts, ergänzt am 29.12.2026.
   - Die Antwort kommt erst, nachdem die Transaktion festgeschrieben ist.
   - Antwort: `{ stored: [ids], rejected: [{ id, reason, nextSeq }] }`.
 - **`GET /api/timing/events`** liefert alle Ereignisse für die Live-Liste.
@@ -305,4 +307,4 @@ Das Ergebnis kommt mit Datum in tech-analyse 3.5.
   Build-Ausgabe zeigen).
 - SQLite-Einstellungen (WAL, `synchronous`), solange die Antwort erst nach dem dauerhaften Festschreiben kommt.
 - Genaue Wartezeiten und Batch-Größe, solange die Ziele erfüllt sind.
-- Ob eine Protokollversion schon jetzt in der Anfrage steht (ADR 0018 sieht sie ab Stufe 1 vor).
+- Ob eine Protokollversion schon jetzt in der Anfrage steht (ADR 0018 sieht sie ab Stufe 1 vor). Seit dem 29.12.2026 steht sie darin (6.2, 6.3).

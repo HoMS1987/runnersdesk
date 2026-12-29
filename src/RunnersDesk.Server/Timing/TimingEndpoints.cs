@@ -24,7 +24,8 @@ public enum Precision
 /// <summary>Body of POST /api/timing/events.</summary>
 /// <param name="Events">The events to store; null is treated like an empty list.</param>
 /// <param name="Renumbers">Whether the phone gives events new numbers when the server names a free one; older apps do not.</param>
-public sealed record UploadRequest(List<TimingEventDto>? Events, bool Renumbers = false);
+/// <param name="Protocol">See <see cref="TimingProtocol"/>.</param>
+public sealed record UploadRequest(List<TimingEventDto>? Events, bool Renumbers = false, int Protocol = TimingProtocol.WhenMissing);
 
 /// <summary>Which database the server uses; a phone sends everything again when <paramref name="Restore"/> changes.</summary>
 /// <param name="Id">See <see cref="Installation.ServerId"/>.</param>
@@ -140,7 +141,7 @@ public static class TimingEndpoints
         ArgumentNullException.ThrowIfNull(app);
         app.MapDeviceAccess();
 
-        // Spec 6.3. Always answers 200 with the per-event outcome; a rejected event is not an HTTP error,
+        // Spec 6.3. Answers 200 with the per-event outcome, or 409 to another version of the protocol; a rejected event is not an HTTP error,
         // so the phone can drop the stored ones and look at the rest.
         app.MapPost("/api/timing/events", async (
             UploadRequest request,
@@ -152,6 +153,11 @@ public static class TimingEndpoints
             ILogger<TimingHub> logger,
             CancellationToken ct) =>
         {
+            if (TimingProtocol.Refuse(request.Protocol) is { } refusal)
+            {
+                return refusal;
+            }
+
             UploadResult result = await store.AppendAsync(request.Events ?? [], request.Renumbers, ct).ConfigureAwait(false);
             Device? device = null;
             if (request.Events?.FirstOrDefault()?.DeviceId is { } sender && Guid.TryParse(sender, out Guid deviceId)
@@ -178,14 +184,15 @@ public static class TimingEndpoints
             }
 
             // The phone sends a clock measurement every few seconds, so a new name reaches it without a request of its own.
-            return new
+            return Results.Ok(new
             {
+                TimingProtocol.Protocol,
                 result.Stored,
                 result.Rejected,
                 Device = device is null ? null : new DeviceLabel(device.Number, device.Name),
                 // Tells the phone when the database was restored and may lack times it has already confirmed (ADR 0041).
                 Server = await db.Installations.Select(i => new ServerState(i.ServerId, i.RestoreId)).SingleAsync(ct).ConfigureAwait(false),
-            };
+            });
         }).RequireCors(AppCorsPolicy).RequireDeviceAccess().WithMetadata(new RequestSizeLimitAttribute(MaxUploadBytes));
 
         // Spec 6.4: the live list reads everything on each call and converts it to server time on the fly,

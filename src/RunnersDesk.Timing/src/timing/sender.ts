@@ -1,6 +1,7 @@
 import type { EventType, ServerState, UploadRequest, UploadResponse } from './contract'
 import type { EventStore } from './eventStore'
 import { readDeviceLabel, type DeviceLabel } from './deviceLabel'
+import { createProtocolCheck, PROTOCOL_VERSION, type ProtocolCheck } from './protocol'
 import { apiUrl } from './serverAddress'
 
 /** Largest number of events in one upload request (Spec 6.2). */
@@ -35,7 +36,12 @@ export interface SenderOptions {
   onFailure?: (reason: string) => void
   /** Server address in the Android app; omitted in the browser, where calls stay relative to the page. */
   baseUrl?: string
+  /** Gets the version of the server from every answer. While it differs, the events stay as they are and are sent again. */
+  protocol?: ProtocolCheck
 }
+
+/** The server answered, but speaks another version of the protocol. */
+class OtherProtocolError extends Error {}
 
 /** What became of one uploaded batch. */
 export interface BatchResult {
@@ -65,7 +71,7 @@ export interface Sender {
   stop(): void
   /** Message of the last failed attempt; null before the first attempt and after a success. */
   readonly lastError: string | null
-  /** null before the first attempt, true after a success, false after a failure. */
+  /** null before the first attempt, true after a success or if only the versions differ, false after a failure. */
   readonly connected: boolean | null
   /**
    * Wall time (ms) at which {@link Sender.connected} was last set by an attempt; null before the first one.
@@ -84,7 +90,7 @@ export interface Sender {
  * Nothing is deleted or changed locally unless the server answered with a valid response.
  */
 export function createSender(options: SenderOptions): Sender {
-  const { store, onChange } = options
+  const { store, onChange, protocol = createProtocolCheck() } = options
   // Resolved at call time rather than here, so a test that replaces globalThis.fetch later still works.
   const doFetch: typeof fetch = options.fetch ?? ((...args) => globalThis.fetch(...args))
 
@@ -171,11 +177,15 @@ export function createSender(options: SenderOptions): Sender {
           const response = await doFetch(apiUrl(options.baseUrl ?? '', UPLOAD_URL), {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ events, renumbers: true } satisfies UploadRequest),
+            body: JSON.stringify({ events, renumbers: true, protocol: PROTOCOL_VERSION } satisfies UploadRequest),
             signal: controller.signal,
           })
+          if (!response.ok && response.status !== 409) throw new Error(`The server answered with HTTP ${response.status}.`)
+          const body: unknown = await response.json()
+          // First, because a server of another version may have refused events for good that it only did not understand.
+          if (!protocol.note(body)) throw new OtherProtocolError('The server speaks another version of the protocol.')
           if (!response.ok) throw new Error(`The server answered with HTTP ${response.status}.`)
-          return parseResponse(await response.json())
+          return parseResponse(body)
         })(),
         aborted,
       ])
@@ -247,7 +257,8 @@ export function createSender(options: SenderOptions): Sender {
           if (stopped) return
           failures++
           lastError = error instanceof Error ? error.message : String(error)
-          connected = false
+          // It is in reach, and the clock sampler says so as well; otherwise the state would go back and forth.
+          connected = error instanceof OtherProtocolError
           connectedAt = Date.now()
           notify()
           try {

@@ -134,6 +134,43 @@ describe('App', () => {
     }
   })
 
+  // ADR 0018: the laptop was updated while the page was open. Below the button, which must not move under a finger.
+  it('says how to go on when the page does not fit the server, and keeps taking times', async () => {
+    let version = 2
+    stubServer({ upload: (ids) => (version === 2 ? json({ protocol: 2 }, 409) : json({ stored: ids, rejected: [], protocol: 1 })) })
+    const a = await open()
+    await tapButton(a)
+    await vi.waitFor(() => expect(a.find('.outdated').exists()).toBe(true))
+
+    expect(a.get('.outdated').text()).toContain('Lade sie neu')
+    expect(a.get('.outdated').text()).toContain('Du kannst weiter Zeiten nehmen')
+    expect(a.get('.connection').text()).toBe('Version passt nicht · 1 offen')
+    const parts = a.findAll('button.tap, .outdated').map((e) => e.classes()[0])
+    expect(parts).toEqual(['tap', 'hint'])
+    await tapButton(a)
+    await vi.waitFor(() => expect(a.findAll('li').map((li) => li.text().split(' ').at(-1))).toEqual(['gespeichert', 'gespeichert']))
+
+    version = 1
+    window.dispatchEvent(new Event('online'))
+    await vi.waitFor(() => expect(a.findAll('li').map((li) => li.text().split(' ').at(-1))).toEqual(['übertragen', 'übertragen']))
+    expect(a.find('.outdated').exists()).toBe(false)
+    expect(a.get('.connection').text()).toBe('Verbunden · 0 offen')
+  })
+
+  // Loading the page again would lose a time that is not even stored.
+  it('does not ask to load the page again while a time is not stored', async () => {
+    stubServer({ upload: () => json({ protocol: 2 }, 409) })
+    const a = await open()
+    await tapButton(a)
+    await vi.waitFor(() => expect(a.find('.outdated').exists()).toBe(true))
+    vi.spyOn(IDBDatabase.prototype, 'transaction').mockImplementation(() => {
+      throw new DOMException('full', 'QuotaExceededError')
+    })
+    await tapButton(a)
+    await vi.waitFor(() => expect(a.find('.unsaved').exists()).toBe(true))
+    expect(a.find('.outdated').exists()).toBe(false)
+  })
+
   // Anti-goal: never claim "übertragen" before the server stored it.
   it('shows gespeichert and 1 offen while the server is unreachable', async () => {
     stubServer({ offline: true })
@@ -1596,6 +1633,21 @@ describe('App in the Android app', () => {
     expect(a.text()).not.toContain('dauerhaft')
     expect(persist).not.toHaveBeenCalled()
     Reflect.deleteProperty(navigator, 'storage')
+  })
+
+  // The app is not served by the laptop, so either side can be the older one.
+  it.each([
+    [2, 'Scanne den QR-Code am Laptop', 'Aktualisiere RunnersDesk'],
+    [0, 'Aktualisiere RunnersDesk', 'Scanne den QR-Code am Laptop'],
+  ])('says whether app or laptop needs the update when the server speaks version %i', async (version, right, wrong) => {
+    localStorage.setItem('runnersdesk.server', 'http://192.168.1.20:5080')
+    stubServer({ upload: () => json({ protocol: version }, 409) })
+    const a = await open()
+    await a.get('button.tap').trigger('click')
+    await vi.waitFor(() => expect(a.find('.outdated').exists()).toBe(true))
+    expect(a.get('.outdated').text()).toContain(right)
+    expect(a.get('.outdated').text()).not.toContain(wrong)
+    expect(a.get('.outdated').text()).toContain('Du kannst weiter Zeiten nehmen')
   })
 
   // The app keeps the screen on natively (MainActivity), so it neither asks the WebView nor warns.

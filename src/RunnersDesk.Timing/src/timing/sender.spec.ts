@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { TimingEventDto, UploadRequest, UploadResponse } from './contract'
 import { openEventStore, type EventStore } from './eventStore'
+import { createProtocolCheck } from './protocol'
 import { createSender, type Sender } from './sender'
 
 /** Each test opens its own database, so tests never see each other's data. */
@@ -570,6 +571,35 @@ describe('sender', () => {
     await vi.advanceTimersByTimeAsync(60_000)
     expect(fetchStub).toHaveBeenCalledTimes(1)
     expect((await store.counts()).saved).toBe(1)
+  })
+
+  // Hard requirement of ADR 0018: no time may be lost because the laptop has been updated and the phone has not, or the other way
+  // round. A server from before this check answers 200 and refuses what it does not understand.
+  it.each([
+    ['newer server refuses the upload', 1, 409, { protocol: 2 }, 'phoneOlder'],
+    ['older server refuses the upload', 2, 409, { protocol: 1 }, 'serverOlder'],
+    ['older server misunderstands the events', 2, 200, undefined, 'serverOlder'],
+  ])('%s: the times stay and go out once the versions fit', async (_case, own, status, body, expected) => {
+    const { id } = await store.record(tap())
+    const protocol = createProtocolCheck(undefined, own)
+    let fits = false
+    const fetchStub = vi.fn(async (_url: unknown, _init?: RequestInit) => fits
+      ? json({ stored: [id], rejected: [], protocol: own })
+      : json(body ?? { stored: [], rejected: [{ id, reason: 'invalid' }] }, status))
+    sender = createSender({ store, protocol, fetch: fetchStub as unknown as typeof fetch })
+    sender.trigger()
+    await settle()
+
+    expect(JSON.parse(fetchStub.mock.calls[0][1]!.body as string)).toHaveProperty('protocol', 1)
+    expect(protocol.state).toBe(expected)
+    expect((await store.list()).map((e) => e.status)).toEqual(['saved'])
+    expect(sender.connected).toBe(true)
+
+    fits = true
+    await vi.advanceTimersByTimeAsync(1000)
+    await settle()
+    expect((await store.list()).map((e) => e.status)).toEqual(['confirmed'])
+    expect(protocol.state).toBe('ok')
   })
 
   // Round 2: stop() while pending() is awaited must prevent the request completely.

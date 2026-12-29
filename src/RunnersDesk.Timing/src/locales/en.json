@@ -6,6 +6,7 @@
     "connected": "Connected",
     "disconnected": "No connection",
     "noAccess": "No access, please scan the QR code on the laptop",
+    "otherVersion": "Versions do not match",
     "open": "{count} waiting",
     "kept": "{count} time is waiting for another laptop | {count} times are waiting for another laptop",
     "rejected": "{count} time refused by the server | {count} times refused by the server",
@@ -91,6 +92,15 @@
     "confirmed": "sent",
     "rejected": "refused",
     "held": "waiting for another laptop"
+  },
+  "protocol": {
+    "appTitle": "This app is older than RunnersDesk on the laptop.",
+    "app": "Scan the QR code on the laptop with the camera and choose “Install the app”.",
+    "serverTitle": "RunnersDesk on the laptop is older than this app.",
+    "server": "Update RunnersDesk on the laptop.",
+    "pageTitle": "RunnersDesk on the laptop now has another version than this page.",
+    "page": "Load the page again while the laptop is running and the device is in the same Wi-Fi. If that does not help, close it and scan the QR code on the laptop again.",
+    "goOn": "You can go on taking times. They stay on the device and are sent as soon as the versions match."
   },
   "localAccess": {
     "askTitle": "One permission is missing:",

@@ -4,6 +4,7 @@
  * The page of the Android app does not come from the server and has no such cookie, so there the key goes with every request.
  */
 import { readDeviceLabel, type DeviceKind, type DeviceLabel } from './deviceLabel'
+import { createProtocolCheck, PROTOCOL_VERSION, type ProtocolCheck } from './protocol'
 import { apiUrl } from './serverAddress'
 
 /** Path for joining. */
@@ -29,7 +30,8 @@ export function readJoinCode(hash: string): string | null {
  * State of the access.
  *
  * - `unknown`: nothing heard from the server yet.
- * - `joining`: a code waits for an answer; without a connection it is sent again until there is one.
+ * - `joining`: a code waits for an answer; without a connection, or while the server speaks another version of the protocol,
+ *   it is sent again until it is taken.
  * - `wrongCode`: the server refused the code.
  * - `missing`: the server refused the phone, because it never joined or was disconnected.
  * - `ok`: the server took a request of this phone.
@@ -50,6 +52,8 @@ export interface AccessOptions {
   onLabel?: (label: DeviceLabel) => void
   /** Only in the Android app: the key kept there, and where a new one is kept. Omitted in the browser. */
   appKey?: { current: string | null; save: (key: string) => void }
+  /** Gets the version of the server when joining, and is told when the server is out of reach. */
+  protocol?: ProtocolCheck
 }
 
 /** Joins the server and watches whether it still accepts the phone. */
@@ -68,7 +72,7 @@ export interface Access {
 }
 
 /** Creates the access for one server. */
-export function createAccess({ deviceId, kind, baseUrl = '', onChange, onLabel, appKey }: AccessOptions): Access {
+export function createAccess({ deviceId, kind, baseUrl = '', onChange, onLabel, appKey, protocol = createProtocolCheck() }: AccessOptions): Access {
   let state: AccessState = 'unknown'
   let timer: ReturnType<typeof setTimeout> | undefined
   let request: AbortController | undefined
@@ -90,16 +94,18 @@ export function createAccess({ deviceId, kind, baseUrl = '', onChange, onLabel, 
     let status = 0
     let label: DeviceLabel | null = null
     let newKey: string | null = null
+    /** Body of an answer that tells the version; undefined without one. */
+    let answer: { key?: string | null; device?: unknown } | null | undefined
     try {
       const response = await globalThis.fetch(apiUrl(baseUrl, JOIN_URL), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ code, deviceId, keyInBody: appKey !== undefined, kind, sameDeviceAs }),
+        body: JSON.stringify({ code, deviceId, keyInBody: appKey !== undefined, kind, sameDeviceAs, protocol: PROTOCOL_VERSION }),
         signal: controller.signal,
       })
       status = response.status
+      if (response.ok || status === 409) answer = (await response.json().catch(() => null)) as typeof answer
       if (response.ok) {
-        const answer = (await response.json().catch(() => null)) as { key?: string | null; device?: unknown } | null
         label = readDeviceLabel(answer?.device)
         newKey = answer?.key ?? null
         // The connection broke in the middle of the answer: without the key the app has no access, so it asks again.
@@ -111,6 +117,8 @@ export function createAccess({ deviceId, kind, baseUrl = '', onChange, onLabel, 
       clearTimeout(timeout)
     }
     if (current !== generation) return
+    if (answer !== undefined) protocol.note(answer)
+    else if (status === 0) protocol.lost()
     if (status >= 200 && status < 300) {
       if (appKey && newKey) {
         key = newKey
@@ -144,7 +152,13 @@ export function createAccess({ deviceId, kind, baseUrl = '', onChange, onLabel, 
       const headers = new Headers(init?.headers)
       const joinsBefore = joins
       if (key) headers.set('Authorization', `Bearer ${key}`)
-      const response = await globalThis.fetch(input, { ...init, headers })
+      let response: Response
+      try {
+        response = await globalThis.fetch(input, { ...init, headers })
+      } catch (error) {
+        protocol.lost()
+        throw error
+      }
       // While a code is waiting or was refused, that message matters more than a request that failed for the same reason.
       if (response.status === 401) {
         // A late answer to the key before says nothing about the new one.

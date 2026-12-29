@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createAccess, readJoinCode } from './access'
+import { createProtocolCheck } from './protocol'
 
 const code = 'K7QF2M9XPT'
 const status = (value: number) => new Response(null, { status: value })
@@ -49,7 +50,7 @@ describe('access', () => {
     expect(onChange).toHaveBeenCalledTimes(2)
     expect(fetch).toHaveBeenCalledTimes(1)
     expect(fetch.mock.calls[0][0]).toBe('http://192.0.2.10:5080/api/timing/join')
-    expect(JSON.parse(fetch.mock.calls[0][1]!.body as string)).toEqual({ code, deviceId: 'phone', keyInBody: false, kind: 'Android' })
+    expect(JSON.parse(fetch.mock.calls[0][1]!.body as string)).toEqual({ code, deviceId: 'phone', keyInBody: false, kind: 'Android', protocol: 1 })
   })
 
   it('keeps the key in the app and sends it with every request, also after the next start', async () => {
@@ -64,7 +65,7 @@ describe('access', () => {
     access.join(code, 'browser-id')
     await vi.advanceTimersByTimeAsync(0)
     expect(JSON.parse(fetch.mock.calls[1][1]!.body as string))
-      .toEqual({ code, deviceId: 'app', keyInBody: true, kind: 'Android', sameDeviceAs: 'browser-id' })
+      .toEqual({ code, deviceId: 'app', keyInBody: true, kind: 'Android', sameDeviceAs: 'browser-id', protocol: 1 })
     expect(saved).toEqual(['secret'])
     await access.fetch('/api/clock', { method: 'POST', headers: { 'Content-Type': 'application/json' } })
     expect(authorization(2)).toBe('Bearer secret')
@@ -160,6 +161,33 @@ describe('access', () => {
     answerFirst(status(403))
     await vi.advanceTimersByTimeAsync(0)
     expect(access.state).toBe('ok')
+  })
+
+  // The code must survive the update of the laptop, so that nobody has to scan again.
+  it('keeps the code while the server speaks another version, and joins once it fits', async () => {
+    let version = 2
+    vi.stubGlobal('fetch', vi.fn(async () =>
+      new Response(JSON.stringify({ protocol: version }), { status: version === 1 ? 200 : 409 })))
+    const protocol = createProtocolCheck()
+    const access = createAccess({ deviceId: 'phone', kind: 'Android', protocol })
+    access.join(code)
+    await vi.advanceTimersByTimeAsync(0)
+    expect([access.state, protocol.state]).toEqual(['joining', 'phoneOlder'])
+    version = 1
+    await vi.advanceTimersByTimeAsync(5000)
+    expect([access.state, protocol.state]).toEqual(['ok', 'ok'])
+  })
+
+  it.each(['request', 'join'])('forgets the version of the server once a %s does not reach it', async (kind) => {
+    stubFetch(new TypeError('Failed to fetch'))
+    const protocol = createProtocolCheck()
+    protocol.note({ protocol: 2 })
+    const access = createAccess({ deviceId: 'phone', kind: 'Android', protocol })
+    if (kind === 'join') access.join(code)
+    else await access.fetch('/api/clock').catch(() => {})
+    await vi.advanceTimersByTimeAsync(0)
+    expect(protocol.state).toBe('ok')
+    access.stop()
   })
 
   it('stops trying after stop', async () => {

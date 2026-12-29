@@ -69,6 +69,8 @@ export interface UploadRequest {
   events: TimingEventDto[]
   /** This phone gives events new numbers when the server names a free one, so the server may hold back later events meanwhile. */
   renumbers: true
+  /** {@link PROTOCOL_VERSION} of this phone. A server that speaks another one answers 409 with its own and stores nothing. */
+  protocol: number
 }
 
 /** Answer of `POST /api/timing/events`. */
@@ -82,6 +84,8 @@ export interface UploadResponse {
   rejected: { id: string; reason: string; nextSeq?: number | null }[]
   /** What the laptop calls this phone (DeviceLabel); checked by readDeviceLabel, because a missing one is no failure. */
   device?: unknown
+  /** Version of the protocol the server speaks; read by ProtocolCheck, because servers before it send none. */
+  protocol?: number
   /** Which database the server uses (ServerState); checked by readServerState, because a missing one is no failure. */
   server?: unknown
 }

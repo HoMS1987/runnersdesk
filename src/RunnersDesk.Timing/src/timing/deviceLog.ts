@@ -19,6 +19,7 @@ export type LogCode =
   | 'upload.failed'
   | 'upload.rejected'
   | 'upload.again'
+  | 'protocol.state'
   | 'upload.renumbered'
   | 'upload.held'
   | 'upload.takenOver'

@@ -27,6 +27,7 @@ import { createNetworkBinding, type NetworkBinding } from './timing/networkBindi
 import { createDeviceLog, describeError, type DeviceLog } from './timing/deviceLog'
 import { createLogSender, type LogSender } from './timing/logSender'
 import { clearDeviceLabel, detectDeviceKind, loadDeviceLabel, saveDeviceLabel, type DeviceLabel } from './timing/deviceLabel'
+import { createProtocolCheck, type ProtocolCheck, type ProtocolState } from './timing/protocol'
 import { createSender, type BatchResult, type Sender } from './timing/sender'
 import { isNativeApp, loadServerAddress, saveServerAddress } from './timing/serverAddress'
 import { createScreenWakeLock, type WakeLockState } from './timing/wakeLock'
@@ -123,6 +124,8 @@ let sender: Sender | undefined
 let sampler: ClockSampler | undefined
 let logSender: LogSender | undefined
 let access: Access | undefined
+/** Compares the versions of phone and server; one for each server. */
+let protocol: ProtocolCheck | undefined
 /** Ends listening for links that open the app. */
 let stopLinks: (() => void) | undefined
 
@@ -144,14 +147,24 @@ function onLabel(label: DeviceLabel | null): void {
 
 /** True once the server said that it does not know this phone or the code. */
 const accessRefused = computed(() => accessState.value === 'missing' || accessState.value === 'wrongCode')
+/** True inside the Android app; there the page does not come from the server (ADR 0018). */
+const nativeApp = isNativeApp()
+
+/** Whether phone and server speak the same version of the protocol. */
+const protocolState = ref<ProtocolState>('ok')
+/** Which text says what to do about different versions; null without any. */
+const outdated = computed(() => {
+  if (protocolState.value === 'ok') return null
+  if (nativeApp) return protocolState.value === 'phoneOlder' ? 'app' : 'server'
+  // The page comes from the server, so loading it again always helps. But that would lose times that are not even stored.
+  return tapError.value ? null : 'page'
+})
 /** First part of the status line. */
 const connectionLine = computed(() => {
   if (accessRefused.value) return t('header.noAccess')
+  if (protocolState.value !== 'ok') return t('header.otherVersion')
   return connected.value === true ? t('header.connected') : t('header.disconnected')
 })
-
-/** True inside the Android app; there the page does not come from the server (ADR 0018). */
-const nativeApp = isNativeApp()
 
 /** Set when the backup file could not be read or written; the times themselves are in IndexedDB. */
 const backupProblem = ref<'' | 'write' | 'read'>('')
@@ -689,10 +702,18 @@ function startNetwork(): void {
   const { deviceId } = store
   ownDeviceId.value = deviceId
   accessState.value = 'unknown'
+  protocolState.value = 'ok'
+  const check = createProtocolCheck(() => {
+    // A late answer of the server before says nothing about this one.
+    if (protocol !== check) return
+    protocolState.value = check.state
+    log.add('protocol.state', check.state)
+  })
+  protocol = check
   const appKey = nativeApp ? { current: loadKey(baseUrl), save: (key: string) => keep(() => saveKey(baseUrl, key)) } : undefined
-  access = createAccess({ deviceId, kind: detectDeviceKind(navigator), baseUrl, onChange: onAccessChange, onLabel, appKey })
+  access = createAccess({ deviceId, kind: detectDeviceKind(navigator), baseUrl, onChange: onAccessChange, onLabel, appKey, protocol })
   const { fetch } = access
-  sender = createSender({ store, baseUrl, fetch, onChange: onNetworkChange, onBatch: noteBatch, onFailure: noteFailure })
+  sender = createSender({ store, baseUrl, fetch, protocol, onChange: onNetworkChange, onBatch: noteBatch, onFailure: noteFailure })
   sampler = createClockSampler({ store, timeBase, sender, baseUrl, fetch, onChange: onNetworkChange })
   // The log goes last: only while the server answers and no time is waiting. Clock measurements do not count: one is made every
   // few seconds, and whether it is just on its way when the log asks would be luck.
@@ -886,6 +907,14 @@ onUnmounted(() => {
       <button type="button" class="send-held" @click="decideHeld(true)">{{ t('held.send') }}</button>
       <button type="button" class="keep-held" @click="decideHeld(false)">{{ t('held.keep') }}</button>
       <p class="afterwards">{{ t('held.afterwards') }}</p>
+    </aside>
+
+    <!-- After the question, so that its buttons stay in their place as well. Times are taken and stored all the same. -->
+    <aside v-if="outdated" class="hint outdated" role="status">
+      <p>
+        <strong>{{ t(`protocol.${outdated}Title`) }}</strong> {{ t(`protocol.${outdated}`) }}
+      </p>
+      <p>{{ t('protocol.goOn') }}</p>
     </aside>
 
     <!-- Below the button, so that a phone losing its access in the middle of a race does not move the button. -->

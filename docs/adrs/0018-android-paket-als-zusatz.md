@@ -99,4 +99,11 @@ und fragt nur, wenn das Handy Android 17 oder neuer hat, der Server im lokalen N
 Alternative, sich als App für Android 16 auszugeben, käme ohne Nachfrage aus, verschiebt das Problem aber nur. Der Test
 auf einem Handy mit Android 17 steht aus.
 
+Protokollversion, umgesetzt am 29.12.2026: Handy und Server tragen je eine ganze Zahl, zurzeit 1. Das Handy nennt sie beim Beitreten und in jeder Sendung, der Server in jeder Antwort darauf.
+
+- Passen die Zahlen nicht, antwortet der Server mit 409 und seiner Zahl und speichert nichts. Das Handy nimmt weiter Zeiten, behält sie und den Code vom Beitreten und versucht es weiter, bis die Versionen passen.
+- Unter dem großen Knopf steht dann, was zu tun ist: in der App entweder die neue App über den QR-Code holen oder RunnersDesk am Laptop aktualisieren, im Browser die Seite neu laden. Ist der Server nicht erreichbar, verschwindet der Hinweis, denn dann ließe sich die Seite nicht neu laden.
+- Wer keine Zahl nennt, gilt als Version 1. Das sind alle Apps, Seiten und Server von vor dieser Änderung.
+- Die Zahl steigt nur, wenn die andere Seite etwas falsch verstehen würde, nicht mit jeder Version und nicht bei einem neuen Feld, das fehlen darf.
+
 Siehe auch: [Gesamtdesign](../specs/2026-12-18-gesamtdesign-design.md)
