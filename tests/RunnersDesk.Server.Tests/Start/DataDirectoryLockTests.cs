@@ -131,4 +131,58 @@ public sealed class DataDirectoryLockTests : IDisposable
 
         DataDirectoryLock.FindPort(_directory).Should().BeNull();
     }
+
+    /// <summary>A virus scanner or a backup looks into a file right after it was written, for example during an update.</summary>
+    [Fact]
+    public async Task TryTake_WhileTheOldPortIsReadForAMoment_ForgetsIt()
+    {
+        Task reader = ReadPortFileAsync(TimeSpan.FromMilliseconds(300));
+
+        using DataDirectoryLock? taken = DataDirectoryLock.TryTake(_directory);
+
+        taken.Should().NotBeNull();
+        DataDirectoryLock.FindPort(_directory).Should().BeNull();
+        await reader;
+    }
+
+    /// <summary>The port only helps a second start; the first one must not fail because of it.</summary>
+    [Fact]
+    public async Task TryTake_WhileTheOldPortStaysInUse_WorksAnyway()
+    {
+        Task reader = ReadPortFileAsync(TimeSpan.FromSeconds(3));
+
+        using (DataDirectoryLock? taken = DataDirectoryLock.TryTake(_directory))
+        {
+            taken.Should().NotBeNull();
+        }
+
+        await reader;
+    }
+
+    [Fact]
+    public async Task Announce_WhileTheFileIsReadForAMoment_TellsThePort()
+    {
+        using DataDirectoryLock taken = DataDirectoryLock.TryTake(_directory)!;
+        Task reader = ReadPortFileAsync(TimeSpan.FromMilliseconds(300));
+
+        taken.Announce(5124);
+
+        DataDirectoryLock.FindPort(_directory).Should().Be(5124);
+        await reader;
+    }
+
+    /// <summary>Has the file with the port open from now on, for a while.</summary>
+    private Task ReadPortFileAsync(TimeSpan duration)
+    {
+        string path = Path.Combine(_directory, "runnersdesk.port");
+        File.WriteAllText(path, "5123");
+        FileStream reader = new(path, FileMode.Open, FileAccess.Read, FileShare.Read);
+        return Task.Run(async () =>
+        {
+            await using (reader)
+            {
+                await Task.Delay(duration);
+            }
+        });
+    }
 }
