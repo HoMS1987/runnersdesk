@@ -471,7 +471,7 @@
     "newKey": "The key you used is no longer valid afterwards. In the next step you print a new one."
   },
   "damaged": {
-    "lead": "RunnersDesk can no longer read its data, for example after a power cut. Restore a backup, preferably the newest one.",
+    "lead": "RunnersDesk can no longer read its data, for example after a power cut. First start RunnersDesk again. If this page comes back, restore a backup, preferably the newest one.",
     "phones": "Devices send times taken after that again by themselves. The damaged data are kept.",
     "choose": "Restore state from",
     "elsewhere": "This only works directly at the computer RunnersDesk runs on. On a server its operator does it.",

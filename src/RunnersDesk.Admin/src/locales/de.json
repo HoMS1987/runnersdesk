@@ -471,7 +471,7 @@
     "newKey": "Der benutzte Schlüssel gilt danach nicht mehr. Im nächsten Schritt druckst du einen neuen."
   },
   "damaged": {
-    "lead": "RunnersDesk kann seine Daten nicht mehr lesen, zum Beispiel nach einem Stromausfall. Stelle eine Sicherung wieder her, am besten die neueste.",
+    "lead": "RunnersDesk kann seine Daten nicht mehr lesen, zum Beispiel nach einem Stromausfall. Starte RunnersDesk zuerst einmal neu. Kommt diese Seite wieder, stelle eine Sicherung wieder her, am besten die neueste.",
     "phones": "Zeiten, die danach genommen wurden, senden die Geräte von selbst noch einmal. Die beschädigten Daten werden aufgehoben.",
     "choose": "Stand wiederherstellen von",
     "elsewhere": "Das geht nur direkt an dem Computer, auf dem RunnersDesk läuft. Auf einem Server macht es der Betreiber.",

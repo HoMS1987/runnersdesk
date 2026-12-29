@@ -39,10 +39,23 @@ internal static class SqliteFiles
     private const int Corrupt = 11;
     private const int NotADatabase = 26;
 
-    /// <summary>Whether an error means that the file is damaged, and not only busy or out of reach.</summary>
+    // SQLITE_IOERR and its extended codes that say that the data could not be read: SQLITE_IOERR_READ, _SHORT_READ, _DATA and
+    // _CORRUPTFS. The others are about writing, locking or files next to the database, which says nothing about what is in it.
+    // The plain code counts as well: SQLite loses the details of an error while it reads the list of tables, usually the first
+    // thing it does. Only VACUUM loses them for writing too, see Snapshot.
+    private const int InputOutput = 10;
+    private const int ReadFailed = 266;
+    private const int ReadTooShort = 522;
+    private const int WrongChecksum = 8202;
+    private const int DamagedFileSystem = 8458;
+
+    /// <summary>Whether an error means that the file is damaged or its disk cannot read it, and not only busy or out of reach.</summary>
+    /// <remarks>A read error can also pass, for example on a network drive. So this may only lead to an offer to restore a backup,
+    /// never to a change by itself, and whoever replaces the file has to keep it.</remarks>
     /// <param name="error">The error.</param>
     public static bool IsDamage(Exception error) =>
-        error is DatabaseDamagedException or SqliteException { SqliteErrorCode: Corrupt or NotADatabase };
+        error is DatabaseDamagedException or SqliteException { SqliteErrorCode: Corrupt or NotADatabase }
+            or SqliteException { SqliteExtendedErrorCode: InputOutput or ReadFailed or ReadTooShort or WrongChecksum or DamagedFileSystem };
 
     /// <summary>
     /// Whether an error while reading rows means that they are lost: the file is damaged, a table is missing because an update
@@ -73,7 +86,8 @@ internal static class SqliteFiles
                 command.ExecuteNonQuery();
             }
         }
-        catch (SqliteException e) when (IsDamage(e))
+        // With the plain code it can also be the copy that could not be written, and then the database is fine.
+        catch (SqliteException e) when (IsDamage(e) && (e.SqliteExtendedErrorCode != InputOutput || !IsSound(database)))
         {
             throw new DatabaseDamagedException("The database is damaged.", e);
         }

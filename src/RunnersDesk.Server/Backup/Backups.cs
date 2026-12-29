@@ -413,34 +413,76 @@ internal sealed class Backups(
                     // Another program has the database open. Its log would end up in the new database.
                     return RestoreResult.Busy;
                 }
+
+                File.Move(staged, databaseFile, overwrite: true);
             }
             catch (DatabaseDamagedException e)
             {
-                KeepDamaged(e);
+                ReplaceDamaged(staged, e);
             }
 
-            File.Move(staged, databaseFile, overwrite: true);
             damage.Found = false;
             onReplaced();
             return RestoreResult.Done;
         }).ConfigureAwait(false);
     }
 
-    // Copied and not moved: without a database file, a power cut now would lead to an empty one at the next start.
-    private void KeepDamaged(DatabaseDamagedException reason)
+    /// <summary>Puts a prepared backup in the place of a damaged database, which is kept in the folder with the backups.</summary>
+    private void ReplaceDamaged(string staged, DatabaseDamagedException reason)
     {
         string kept = Path.Combine(_folder, $"damaged-{BackupFile.NameFor(time.GetLocalNow())}"[..^".gz".Length]);
-        File.Copy(databaseFile, kept, overwrite: true);
-        foreach (string side in SqliteFiles.SideFiles(databaseFile).Where(File.Exists))
+        string[] sides = [.. SqliteFiles.SideFiles(databaseFile).Where(File.Exists)];
+        try
         {
-            File.Copy(side, kept + side[databaseFile.Length..], overwrite: true);
+            // Copied and not moved: without a database file, a power cut now would lead to an empty one at the next start.
+            foreach (string file in sides.Prepend(databaseFile))
+            {
+                File.Copy(file, KeptName(file), overwrite: true);
+            }
+        }
+        catch (IOException)
+        {
+            // The disk cannot read the file or has no room for a copy. Giving it another name needs neither.
+            RenameDamaged(staged, kept, sides);
+            BackupLog.KeptDamaged(logger, kept, reason);
+            return;
         }
 
         BackupLog.KeptDamaged(logger, kept, reason);
-        foreach (string side in SqliteFiles.SideFiles(databaseFile))
+        foreach (string side in sides)
         {
             File.Delete(side);
         }
+
+        File.Move(staged, databaseFile, overwrite: true);
+
+        string KeptName(string file) => kept + file[databaseFile.Length..];
+    }
+
+    /// <summary>Like <see cref="ReplaceDamaged"/>, but without reading the damaged database.</summary>
+    private void RenameDamaged(string staged, string kept, string[] sides)
+    {
+        try
+        {
+            foreach (string side in sides)
+            {
+                File.Move(side, KeptName(side), overwrite: true);
+            }
+
+            File.Replace(staged, databaseFile, kept, ignoreMetadataErrors: true);
+        }
+        catch
+        {
+            // The database may be fine and only out of reach for a moment, so it gets back everything that belongs to it.
+            foreach (string file in sides.Prepend(databaseFile).Where(f => !File.Exists(f) && File.Exists(KeptName(f))))
+            {
+                File.Move(KeptName(file), file);
+            }
+
+            throw;
+        }
+
+        string KeptName(string file) => kept + file[databaseFile.Length..];
     }
 
     private byte[] ContentHash(BackupFile backup) => ContentHash(Path.Combine(_folder, backup.Name));
