@@ -534,6 +534,31 @@ public sealed partial class TimingBrowserTests(BrowserFixture browser) : IClassF
         await Expect(admin.Locator(".locked")).ToBeVisibleAsync();
     }
 
+    // Safari loads a page anew that is pulled down, whatever the page says about it (WebKit bug 275947). Only when a part of the page
+    // scrolls and not the page itself, it does not; the hand test Z-07 proves that, because no other browser does the same.
+    [Theory]
+    [InlineData(0, 1400)]
+    [InlineData(30, 740)]
+    public async Task PhonePage_ScrollsInsideAndNeverAsAWhole(int times, int height)
+    {
+        (RunningServer server, string _) = await StartServerAsync();
+        IPage page = await OpenPhoneAsync(await NewContextAsync(new() { ViewportSize = new() { Width = 360, Height = height } }), server);
+        for (int i = 0; i < times; i++)
+        {
+            await TapButton(page).ClickAsync();
+        }
+
+        await Expect(Entries(page, "übertragen")).ToHaveCountAsync(times);
+        await page.Mouse.MoveAsync(180, 500);
+        await page.Mouse.WheelAsync(0, 4000);
+
+        // Also with an empty list there has to be something to scroll, or the pull goes on to the page.
+        await page.WaitForFunctionAsync("() => document.getElementById('app').scrollTop > 0");
+        (await page.EvaluateAsync<double>("() => { window.scrollTo(0, 4000); return window.scrollY }")).Should().Be(0);
+        await Expect(page.GetByRole(AriaRole.Button, new() { Name = "Protokoll zur Fehlersuche" })).ToBeInViewportAsync();
+        (await page.EvaluateAsync<string>("() => getComputedStyle(document.getElementById('app')).overscrollBehaviorY")).Should().Be("contain");
+    }
+
     // Case 5: two phones record side by side; their times stay separate and complete.
     [Fact]
     public async Task TwoPhones_AreStoredSeparately()

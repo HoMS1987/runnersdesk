@@ -21,11 +21,31 @@
   --shadow: 0 12px 32px light-dark(rgb(18 21 28 / 22%), rgb(0 0 0 / 60%));
 }
 
-/* Pulling down must not load the page again in the middle of a race. */
-html {
+/*
+ * Pulling down must not load the page again in the middle of a race. Safari on the iPhone does so in spite of overscroll-behavior on
+ * the page (WebKit bug 275947), but not when only a part of the page scrolls. So the page stands still and #app scrolls.
+ */
+html,
+body {
+  height: 100%;
+  overflow: hidden;
   overscroll-behavior-y: contain;
 }
 
 body {
   margin: 0;
+}
+
+#app {
+  height: 100%;
+  /* The part of the screen that the bars of the browser leave free right now. */
+  height: 100dvh;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+}
+
+/* One pixel more than fits: without anything to scroll, the pull would go on to the page. */
+#app > main {
+  box-sizing: border-box;
+  min-height: calc(100% + 1px);
 }
