@@ -6,7 +6,7 @@ RunnersDesk is free software. Different parts of the repository are under differ
 | What | Licence |
 |---|---|
 | Source code and everything else not listed below: `src/`, `tests/`, `build/`, `.github/`, project and configuration files, `website/*.js` and `website/*.css` | GNU Affero General Public License, version 3 or later, **with the app store permission below** ([LICENSE](LICENSE)) |
-| Documents and texts: all Markdown files (`*.md`) except the licence files, and the pages `website/*.html` | Creative Commons Attribution-ShareAlike 4.0 International ([LICENSES/CC-BY-SA-4.0.txt](LICENSES/CC-BY-SA-4.0.txt)) |
+| Documents and texts: all Markdown files (`*.md`) except the licence files, the drawings `docs/bilder/*.svg`, and the pages `website/*.html` | Creative Commons Attribution-ShareAlike 4.0 International ([LICENSES/CC-BY-SA-4.0.txt](LICENSES/CC-BY-SA-4.0.txt)) |
 | The name "RunnersDesk", the logo and the icons: `assets/brand/`, every `favicon.*`, `website/social-preview.png`, `src/RunnersDesk.Timing/public/*.png`, and in `src/RunnersDesk.Timing/android/app/src/main/res/` every `ic_launcher*` and `splash.png` | Not licensed, see "Name and logo" |
 | Dependencies, and the texts of their licences in `build/web/license-texts/` | Their own licences |
 | The lists of common passwords: `src/RunnersDesk.Admin/src/common-passwords.txt` and `src/RunnersDesk.Server/SignIn/common-passwords.txt.gz` | MIT, from [SecLists](https://github.com/danielmiessler/SecLists), Copyright (c) 2018 Daniel Miessler |

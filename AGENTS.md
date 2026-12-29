@@ -30,6 +30,7 @@ German and English (A-95) and belong in translation files, so other code returns
 | `docs/https-im-lokalen-netz.md` | Research: secure context for phones in the local network, the owner's QR-code-only requirement |
 | `docs/datenschutz.md` | Data protection: legal basis, retention periods |
 | `docs/erscheinungsbild.md` | Icon files and colours for light and dark design |
+| `docs/anleitung-installation.md` | Guide for volunteers: download, warnings of Edge and Windows, set up, update, remove. Its pictures in `docs/bilder/` are own drawings, because Microsoft allows screenshots only unaltered and uncropped |
 | `docs/handtests/` | Checklists of what only people with real devices can test, with the last result |
 | `docs/oberflaeche.md` | User interface: structure, behaviour, screen sizes, wording |
 | `website/` | Placeholder page for runnersdesk.com. Everything on `dev` goes live (ADR 0022, 0032) |
