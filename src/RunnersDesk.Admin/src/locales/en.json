@@ -199,6 +199,19 @@
       "Closed": "The event has been closed in the meantime. This change is not saved.",
       "NameTaken": "This event already has a race with that name. Please choose another one.",
       "HasEntries": "There are registrations for this race by now, so it cannot be removed."
+    },
+    "delete": {
+      "open": "Delete event",
+      "notPossible": "This event cannot be deleted because there is already {count} registration. | This event cannot be deleted because there are already {count} registrations.",
+      "title": "Delete “{name}”?",
+      "effect": "The event and its races will be gone and cannot be brought back.",
+      "confirm": "Delete",
+      "done": "“{name}” has been deleted.",
+      "failed": "The event could not be deleted. Please try again.",
+      "refused": {
+        "Closed": "The event has been closed in the meantime, so it cannot be deleted.",
+        "HasEntries": "There are registrations for this event now, so it cannot be deleted."
+      }
     }
   },
   "when": {

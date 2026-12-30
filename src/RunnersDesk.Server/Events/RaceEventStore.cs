@@ -137,6 +137,25 @@ internal sealed class RaceEventStore(RunnersDeskDbContext db, EntryStore entries
         return null;
     }
 
+    /// <summary>Deletes an event nobody is registered for, with its races.</summary>
+    /// <param name="id">The event.</param>
+    /// <param name="cancellationToken">Stops the work.</param>
+    /// <returns>Null if it worked.</returns>
+    public async Task<EventProblem?> DeleteAsync(Guid id, CancellationToken cancellationToken)
+    {
+        // The conditions are part of the command, as in RemoveRaceAsync: the races and their entries go along with the event.
+        int deleted = await db.RaceEvents.Where(e => e.Id == id && e.State != RaceEventState.Closed && !db.Entries.Any(x => x.EventId == id))
+            .ExecuteDeleteAsync(cancellationToken).ConfigureAwait(false);
+        if (deleted > 0) return null;
+        RaceEventState? state = await db.RaceEvents.Where(e => e.Id == id).Select(e => (RaceEventState?)e.State).SingleOrDefaultAsync(cancellationToken).ConfigureAwait(false);
+        return state switch
+        {
+            null => EventProblem.Unknown,
+            RaceEventState.Closed => EventProblem.Closed,
+            _ => EventProblem.HasEntries,
+        };
+    }
+
     /// <summary>Adds a race after the others.</summary>
     /// <param name="eventId">The event.</param>
     /// <param name="details">The race.</param>

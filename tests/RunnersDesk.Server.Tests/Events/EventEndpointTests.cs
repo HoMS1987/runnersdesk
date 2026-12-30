@@ -221,6 +221,51 @@ public abstract class EventEndpointTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Event_IsDeletedWithItsRacesAndNothingElse()
+    {
+        Guid other = await CreateAsync("Osterlauf", "2027-03-28", null);
+        await SendAsync("POST", $"/api/events/{other}/races", Race10);
+        await RegisterAsync(other, 1987);
+        Guid id = await CreateAsync("Herbstlauf", "2027-10-09", null);
+        await SendAsync("POST", $"/api/events/{id}/races", Race10);
+
+        (await SendAsync("DELETE", $"/api/events/{id}")).Status.Should().Be(HttpStatusCode.NoContent);
+
+        (await ListAsync()).Select(e => e.Id).Should().Equal(other);
+        await InDatabaseAsync(async (db, _) => (await db.Races.Select(r => r.EventId).Distinct().ToListAsync(Token)).Should().Equal(other));
+        (await SendAsync("DELETE", $"/api/events/{id}")).Status.Should().Be(HttpStatusCode.NotFound);
+    }
+
+    // Registrations of deleted people count as well: their times belong to the result list.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Event_WithRegistrations_IsNotDeleted(bool forgotten)
+    {
+        Guid id = await CreateAsync("Herbstlauf", "2027-10-09", null);
+        await RegisterAsync(id, 1987, forget: forgotten);
+
+        (await SendAsync("DELETE", $"/api/events/{id}")).Should().Be((HttpStatusCode.Conflict, """{"reason":"HasEntries"}"""));
+
+        (await GetAsync(id)).Races.Should().ContainSingle().Which.Entries.Should().Be(1);
+    }
+
+    [Fact]
+    public async Task Event_Closed_IsNotDeleted()
+    {
+        Guid id = await CreateAsync("Herbstlauf", "2027-10-09", null);
+        await InDatabaseAsync(async (db, _) =>
+        {
+            (await db.RaceEvents.SingleAsync(e => e.Id == id, Token)).State = RaceEventState.Closed;
+            await db.SaveChangesAsync(Token);
+        });
+
+        (await SendAsync("DELETE", $"/api/events/{id}")).Should().Be((HttpStatusCode.Conflict, """{"reason":"Closed"}"""));
+
+        (await ListAsync()).Should().ContainSingle();
+    }
+
+    [Fact]
     public async Task Race_IsRemovedOnlyWithoutRegistrations()
     {
         Guid id = await CreateAsync("Herbstlauf", "2027-10-09", null);

@@ -37,6 +37,7 @@ Stand: 30.12.2026, im Bau. **[E]** = vom Eigentümer entschieden, **[V]** = Vors
 - **Gleiche Zeit [E]:** Die Seite fragt, wer zuerst im Ziel war oder ob sich beide den Platz teilen.
 - **Abschließen [E]:** Die Seite nennt alles, was danach fest ist, und zählt die offenen Fälle auf.
 - **Meldung eintippen [E]:** Pflicht sind nur Wettbewerb und Name. Vorschläge bekannter Läufer gibt es nur mit deren Zustimmung (A-34). „Speichern und nächste“ behält den Wettbewerb. Doppelte Personen und vergebene Nummern meldet die Seite vor dem Speichern. Startgeld und „bezahlt“ kommen später (A-31, A-32).
+- **Veranstaltung löschen [E]:** Das geht mit einer Rückfrage, nur durch die Vereinsverwaltung und nur ohne Meldungen. Eine abgeschlossene Veranstaltung muss man vorher wieder öffnen **[V]**.
 - **Fehlendes Recht [E]:** Statt „Weiter“ steht dort zum Beispiel „Das macht die Auswertung“.
 
 ## Veranstaltungen und Vorbereiten
@@ -51,7 +52,7 @@ Beim Bauen festgelegt, alles **[V]**:
 - **Teilnehmer in der Liste:** Wer zwei Strecken läuft, zählt einmal.
 - **Ablauf links:** In einer Veranstaltung zeigt die Navigation nur deren Seiten, der Name oben führt zurück zu allen. Bis es die Übersicht der Veranstaltung gibt, bleibt außerhalb die bisherige „Übersicht“ mit ihren Hinweisen zu Geräten und Sicherungen.
 
-Noch nicht auf der Seite, obwohl die Datenbank es kennt oder eine Anforderung es verlangt: Zielschluss (A-12), Läufe auf der Bahn und andere Rundung (A-110), eigene Altersklassen für einen Wettbewerb (A-25), Vorjahr als Vorlage (A-10) und eine Veranstaltung löschen.
+Noch nicht auf der Seite, obwohl die Datenbank es kennt oder eine Anforderung es verlangt: Zielschluss (A-12), Läufe auf der Bahn und andere Rundung (A-110), eigene Altersklassen für einen Wettbewerb (A-25) und das Vorjahr als Vorlage (A-10).
 
 ## Beim Weiterbauen beachten
 

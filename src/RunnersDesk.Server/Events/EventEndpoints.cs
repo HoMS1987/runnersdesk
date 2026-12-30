@@ -89,6 +89,9 @@ internal static class EventEndpoints
             return Answer(await events.ChangeAsync(id, new(Text(request.Name), request.Day, Text(request.Location), classes), ct).ConfigureAwait(false));
         }).AllowSignedIn(Right.ManageEvents);
 
+        app.MapDelete(Prefix + "/{id:guid}", async (Guid id, RaceEventStore events, CancellationToken ct) =>
+            Answer(await events.DeleteAsync(id, ct).ConfigureAwait(false))).AllowSignedIn(Right.ManageEvents);
+
         app.MapPost(Prefix + "/{id:guid}/races", async (Guid id, RaceRequest request, RaceEventStore events, CancellationToken ct) =>
             Read(request) is { } race ? Answer(await events.AddRaceAsync(id, race, ct).ConfigureAwait(false)) : Results.BadRequest()).AllowSignedIn(Right.ManageEvents);
 

@@ -51,6 +51,15 @@ public sealed partial class TimingBrowserTests
         await Expect(race).ToContainTextAsync("10:00");
         await page.Locator("header a.event").ClickAsync();
         await Expect(page.GetByRole(AriaRole.Row).Filter(new() { HasText = "Herbstlauf 2027" })).ToContainTextAsync("Mo., 09.10.2028");
+
+        await page.GetByRole(AriaRole.Link, new() { Name = "Herbstlauf 2027" }).ClickAsync();
+        await page.GetByRole(AriaRole.Button, new() { Name = "Veranstaltung löschen" }).ClickAsync();
+        // Enter by habit must not delete anything.
+        await Expect(page.GetByRole(AriaRole.Button, new() { Name = "Abbrechen" })).ToBeFocusedAsync();
+        (await FindBarriersAsync(page, "delete")).Should().BeEmpty();
+        await page.GetByRole(AriaRole.Button, new() { Name = "Löschen", Exact = true }).ClickAsync();
+        await Expect(page.Locator(".notice[role=status]")).ToContainTextAsync("„Herbstlauf 2027“ ist gelöscht.");
+        await Expect(page.GetByText("Es gibt noch keine Veranstaltung.")).ToBeVisibleAsync();
     }
 
     /// <summary>Creates an event with two races, whose long names must not make a page wider.</summary>
