@@ -15,6 +15,8 @@
       <IncludeAssets>runtime; build; native; contentfiles; analyzers</IncludeAssets>
     </PackageReference>
     <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" />
+    <!-- Lists of runners and times from Excel files (ADR 0048) -->
+    <PackageReference Include="ExcelDataReader" />
     <!-- Result lists and certificates: the MIT continuation of PDFsharp and MigraDoc (ADR 0011, 0047) -->
     <PackageReference Include="io7.FreePDF.Layout" />
     <PackageReference Include="Serilog.Extensions.Logging" />
