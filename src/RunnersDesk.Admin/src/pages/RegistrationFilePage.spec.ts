@@ -309,6 +309,15 @@ describe('RegistrationFilePage', () => {
     expect(sent).toEqual([])
   })
 
+  // A browser reports a choice only if the value of the field changes.
+  it('empties the field, so that the same file can be chosen again after a correction', async () => {
+    const { page } = await open()
+    const cleared = vi.fn()
+    Object.defineProperty(page.get('input[type="file"]').element, 'value', { set: cleared, get: () => 'herbst.csv', configurable: true })
+    await choose(page)
+    expect(cleared).toHaveBeenCalledWith('')
+  })
+
   it('stays on the page if somebody else changed something meanwhile', async () => {
     const { page, router } = await open()
     await choose(page)

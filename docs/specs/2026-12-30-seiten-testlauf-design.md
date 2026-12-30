@@ -85,6 +85,7 @@ Beim Bauen festgelegt, alles **[V]**:
 - **Nicht übernommene Zeilen:** Sie lassen sich in der Meldeliste ansehen, bis die Seite neu geladen wird. Gespeichert werden sie nicht.
 - **Gesperrter Computer:** Datei und Auswahl bleiben im Arbeitsspeicher. Wer danach wieder auf „Datei einlesen“ geht, macht dort weiter. Meldet sich jemand anderes an, ist die Datei vergessen.
 - **Grenzen:** Namen, Vereine und Orte haben höchstens 200 Zeichen, Startnummern höchstens sechs Ziffern, wie beim Eintippen. Die Vorschau listet höchstens 1.000 Zeilen auf.
+- **Dauer:** Bei 1.500 erfundenen Meldungen brauchte die Vorschau auf dem Entwicklungsrechner rund 1 Sekunde, das Übernehmen mit SQLite knapp 3 (gemessen am 30.12.2026).
 
 Noch nicht auf der Seite: die Zuordnung der Spalten für das nächste Mal merken, und eine Zeile direkt in der Vorschau verbessern.
 
