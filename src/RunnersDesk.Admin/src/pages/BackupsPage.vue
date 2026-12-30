@@ -66,14 +66,15 @@ watch(problemText, (text) => text?.scrollIntoView({ block: 'center' }))
 async function run(what: 'backup' | 'copy' | 'restore', send: () => Promise<Response>, done: string): Promise<void> {
   busy.value = what
   message.value = problem.value = notice.value = ''
+  let worked = false
   try {
     const response = await send()
     if (response.status === 409) problem.value = `refused.${((await response.json()) as { reason: string }).reason}`
     else if (!response.ok) throw new Error(`HTTP ${response.status}`)
     else {
+      worked = true
       // Restoring ends the session and with it this page, so its message lives outside.
       if (what === 'restore') notice.value = done
-      else message.value = done
       // A copy is less than a backup; the message is enough for it.
       if (what !== 'copy') runMark()
     }
@@ -81,6 +82,9 @@ async function run(what: 'backup' | 'copy' | 'restore', send: () => Promise<Resp
     problem.value = `failed.${what}`
   }
   await reload()
+  // Only now, because until then the first row is still the backup before. Whoever downloads it right after the message would
+  // take the old one along.
+  if (worked && what !== 'restore') message.value = done
   busy.value = ''
 }
 
