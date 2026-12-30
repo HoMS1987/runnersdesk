@@ -106,6 +106,27 @@ describe('BackupsPage', () => {
     expect(page.get('[role="status"]').text()).toBe('')
   })
 
+  // Whoever clicks the first row right after the message must get the backup it speaks of, not the one before.
+  it('says that a backup was made only once the list shows it', async () => {
+    const page = await open()
+    let answer = () => {}
+    reply = () => {
+      state.value.backups = [{ ...today, name: 'new', createdAt: now }, today, yesterday]
+      // The next request is the list after the backup; it takes as long as the test wants.
+      vi.mocked(fetch).mockImplementationOnce(() => new Promise((resolve) => (answer = () => resolve(json(state.value)))))
+      return new Response(null, { status: 204 })
+    }
+
+    await click(page, 'Jetzt sichern')
+    expect(page.findAll('tbody tr')).toHaveLength(2)
+    expect(page.get('[role="status"]').text()).toBe('')
+
+    answer()
+    await flushPromises()
+    expect(page.findAll('tbody tr')).toHaveLength(3)
+    expect(page.get('[role="status"]').text()).toBe('Gesichert und geprüft.')
+  })
+
   it('lets the mark run in once a backup or a restore has worked, and only then', async () => {
     state.value.drives = [stick]
     const page = await open()
