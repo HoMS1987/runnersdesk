@@ -1,6 +1,6 @@
 # Feature-Ideen: was es so noch nicht gibt
 
-Stand: 29.12.2026. Die Ideen beruhen auf der [Marktanalyse](marktanalyse.md). „Gibt es noch nicht“
+Stand: 30.12.2026. Die Ideen beruhen auf der [Marktanalyse](marktanalyse.md). „Gibt es noch nicht“
 heißt: in den recherchierten Lösungen nicht gefunden. Ein Nachweis, dass es das nirgends gibt, ist
 das nicht, und ob Vereine dafür Bedarf haben, ist ungeprüft.
 
@@ -15,7 +15,7 @@ das nicht, und ob Vereine dafür Bedarf haben, ist ungeprüft.
 - Urkunden, Online-Anmeldung mit Bezahlung, Helferplanung und Chip-Zeitmessung decken andere Lösungen schon gut ab
   (Abschnitt C).
 - Für später notiert sind die Ankündigung von Läufern vor dem Ziel, Streckenposten, die Planung mit KI über MCP, direkt
-  angebundene Zeitmesssysteme, die Nachmeldung am eigenen Handy, der Hotspot per Knopf und eine geparkte Idee für Volleyballturniere (Abschnitte D bis J).
+  angebundene Zeitmesssysteme, die Nachmeldung am eigenen Handy, der Hotspot per Knopf, das Protokoll in der Oberfläche und eine geparkte Idee für Volleyballturniere (Abschnitte D bis K).
 - Offen sind die Fragen an Vereine und Serien am Ende des Dokuments.
 
 ## Leitgedanke
@@ -196,6 +196,13 @@ Gedanke des Eigentümers, notiert am 29.12.2026, noch nicht beschlossen: Fehlen 
 - **Überwachen:** Startet RunnersDesk den Hotspot selbst, achtet es auch darauf, dass er an bleibt. Das hat der Eigentümer schon entschieden ([Gesamtdesign](specs/2026-12-18-gesamtdesign-design.md)).
 - **Name des Netzes:** Windows nennt den Hotspot zum Beispiel „LAN-Verbindung* 2“, und so steht er auch in der Auswahl „Netzwerk“ beim QR-Code. Hat RunnersDesk ihn selbst gestartet, ließe er sich vermutlich verständlich benennen.
 - **Einzelheiten:** Welche Quelle Windows zum Start braucht und wie sich die Abschaltung nach 5 Minuten aussetzen lässt, steht in [https-im-lokalen-netz.md](https-im-lokalen-netz.md), Abschnitt „Hotspot und Router“.
+
+### K. Spätere Idee: Protokoll in der Oberfläche ansehen
+
+Gedanke des Eigentümers, notiert am 30.12.2026, noch nicht beschlossen: Die Vereinsverwaltung, und nur sie, sieht das Protokoll des Programms direkt in der Oberfläche. Heute steht es nur in Dateien, auf einem Server in der Ausgabe des Containers.
+
+- **Nutzen:** Man sieht zum Beispiel, ob jemand Passwörter durchprobiert, und kann bei einem Fehler nachschauen, ohne Dateien zu suchen.
+- **Offen:** wie weit zurück, welche Einträge für Ehrenamtliche verständlich sind, und was mit mehreren Vereinen auf einem Server geschieht. Das Protokoll gilt für den ganzen Server, ein Verein dürfte Einträge der anderen nicht sehen.
 
 ## Mögliche Positionierung
 

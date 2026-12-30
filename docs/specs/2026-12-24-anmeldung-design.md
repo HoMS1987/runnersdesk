@@ -1,6 +1,6 @@
 # Anmeldung
 
-Stand: 25.12.2026. **[E]** = vom Eigentümer entschieden, **[V]** = Vorschlag, **[O]** = offen. Die Verschlüsselung dahinter regelt [ADR 0036](../adrs/0036-verfahren-der-verschluesselung.md), Cookies und Rechte [ADR 0043](../adrs/0043-anmeldung-mit-cookies-und-rechten.md).
+Stand: 30.12.2026. **[E]** = vom Eigentümer entschieden, **[V]** = Vorschlag, **[O]** = offen. Die Verschlüsselung dahinter regelt [ADR 0036](../adrs/0036-verfahren-der-verschluesselung.md), Cookies und Rechte [ADR 0043](../adrs/0043-anmeldung-mit-cookies-und-rechten.md).
 
 ## Auf einen Blick
 
@@ -187,11 +187,11 @@ So machen es andere: [Nextcloud](https://hub.docker.com/_/nextcloud) und [Paperl
 
 Sie gilt am Laptop und auf dem Server für jedes Passwort, den Notfallschlüssel und das Einrichtungspasswort. Handys und die Zeitnahme berührt sie nie. Begründung und Alternativen stehen in [ADR 0049](../adrs/0049-server-nur-ueber-https-mit-bremse.md).
 
-- **Zehn Fehlversuche sind frei, danach geht jede Minute einer [V].** Die Meldung bittet, eine Minute zu warten. Ein Tippfehler im Notfallschlüssel zählt nicht, weil der Schlüssel ihn selbst verrät.
+- **Zehn Fehlversuche sind frei, danach geht jede Minute einer [E]**, 30.12.2026. Die Meldung bittet, eine Minute zu warten. Ein Tippfehler im Notfallschlüssel zählt nicht, weil der Schlüssel ihn selbst verrät.
 - **Niemand wird ausgesperrt [V]:** Wer angemeldet ist oder an einem bekannten Browser sitzt, zählt als Person für sich. Wer von außen rät, hält sie nicht auf.
-- **Alle Fremden zusammen [V]** haben 60 Fehlversuche, danach alle zwei Sekunden einen. Während eines Angriffs von vielen Adressen aus kann es deshalb dauern, bis sich jemand an einem neuen Computer anmelden kann.
+- **Alle Fremden zusammen [E]** haben 60 Fehlversuche, danach alle zwei Sekunden einen. Während eines Angriffs von vielen Adressen aus kann es deshalb dauern, bis sich jemand an einem neuen Computer anmelden kann.
 - **Direkt am Laptop** bremst nichts, denn wer davorsitzt, hätte ohnehin Zugriff auf die Dateien **[V]**.
-- **Offen [O]:** Soll die Vereinsverwaltung sehen, dass jemand rät? Bisher steht es nur im Protokoll des Servers.
+- **Dass jemand rät, steht vorerst nur im Protokoll des Servers [E]**, 30.12.2026. Später könnte die Vereinsverwaltung das Protokoll in der Oberfläche ansehen ([Feature-Ideen](../feature-ideen.md), Abschnitt K).
 
 ## Grenzen
 
