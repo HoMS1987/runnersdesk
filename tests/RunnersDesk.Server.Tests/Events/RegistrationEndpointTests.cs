@@ -106,6 +106,8 @@ public abstract class RegistrationEndpointTests(PostgresServer? postgres) : Club
         (await ChangeAsync(id, kim, new { raceId = small, firstName = "Kim", lastName = "Beispiel", number = 7 })).Should().Be((HttpStatusCode.Conflict, """{"reason":"NumberTaken"}"""));
 
         (await ListAsync(id)).Select(r => (r.LastName, r.Number)).Should().BeEquivalentTo([("Muster", (int?)7), ("Probe", 8)]);
+        // The own number is no obstacle for another change.
+        (await ChangeAsync(id, kim, new { raceId = small, firstName = "Kim", lastName = "Beispiel", number = 8 })).Status.Should().Be(HttpStatusCode.NoContent);
         (await AddAsync(other, new { raceId = otherRace, firstName = "Ole", lastName = "Test", number = 7 })).Status.Should().Be(HttpStatusCode.NoContent);
     }
 

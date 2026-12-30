@@ -97,6 +97,13 @@ describe('RegistrationsPage', () => {
     expect(page.get('.found').text()).toBe(`${expected.length} von 4`)
   })
 
+  it.each(['strass', 'Straß'])('finds "ß" as "%s"', async (text) => {
+    list = [person({ lastName: 'Straßen' }), person({ id: 'b', lastName: 'Strand' })]
+    const page = await open()
+    await page.get('#search').setValue(text)
+    expect(names(page)).toEqual(['Straßen, Anna'])
+  })
+
   it('shows one race alone and together with the search', async () => {
     const page = await open()
     expect(page.get('.found').text()).toBe('')
