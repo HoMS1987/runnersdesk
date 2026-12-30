@@ -31,6 +31,10 @@
     "close": "Close",
     "failed": "The text could not be loaded. Please try again."
   },
+  "menu": {
+    "title": "Menu",
+    "close": "Close menu"
+  },
   "backup": {
     "write": "Backup file not written",
     "read": "Backup file not readable"
@@ -80,6 +84,7 @@
   },
   "tap": {
     "button": "Time",
+    "saved": "Time {time} saved",
     "failed": "{count} time not saved yet: {times}. The device keeps trying. Please do not close the page, and write the time down. | {count} times not saved yet: {times}. The device keeps trying. Please do not close the page, and write the times down."
   },
   "held": {
@@ -121,7 +126,7 @@
     "copied": "Copied",
     "copyFailed": "Copying does not work here. Please tap the text, select all and copy it.",
     "share": "Share",
-    "close": "Close log"
+    "close": "Close"
   },
   "homeScreen": {
     "title": "Best put this on the home screen now:",

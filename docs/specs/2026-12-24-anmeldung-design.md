@@ -215,7 +215,7 @@ Sie gilt am Laptop und auf dem Server für jedes Passwort, den Notfallschlüssel
 
 1. **Einrichten, Anmelden, Sperren:** Schloss und Menü in der Kopfzeile, alle Adressen geschützt, Notfallschlüssel, Laptop oder Server. Danach kann niemand Fremdes mehr an die Sicherungen.
 2. **Benutzer:** einladen, Aufgaben mit Erklärung, Schalter für neue Handys, Passwort ändern, vergessenes Passwort und Notfallschlüssel einlösen, eigene Regeln für Passwörter.
-3. **Server:** Einrichtungspasswort, Anmelden nur über HTTPS, Bremse gegen Durchprobieren, Einstellungen in Image und Chart. Dieser Schritt muss fertig sein, bevor ein Server aus dem Internet erreichbar ist. Umgesetzt am 30.12.2026. Image und Chart sind noch nicht mit Docker geprüft **[O]**, das macht erst der nächste volle Lauf der CI.
+3. **Server:** Einrichtungspasswort, Anmelden nur über HTTPS, Bremse gegen Durchprobieren, Einstellungen in Image und Chart. Dieser Schritt muss fertig sein, bevor ein Server aus dem Internet erreichbar ist. Umgesetzt am 30.12.2026. Image (amd64) und Chart sind am 30.12.2026 auf dem Entwicklungsrechner mit Docker und kind geprüft. Offen sind das Image für ARM und ein echter Reverse Proxy mit Zertifikat **[O]**.
 
 Jeder Schritt ist ein eigener PR, Schritt 2 sind zwei: zuerst Benutzer und Passwörter, dann der Schalter und die Passwortregeln. Bis Schritt 3 veröffentlicht ist, bleibt RunnersDesk im vertrauten Netz, auch auf dem Cluster.
 

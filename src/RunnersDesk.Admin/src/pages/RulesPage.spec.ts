@@ -20,7 +20,7 @@ async function open(answer: object = rules, reply: () => Response = () => new Re
     saved.push(JSON.parse(init.body as string))
     return reply()
   }))
-  const page = mount(RulesPage, { global: { provide: { [sessionKey as symbol]: { session: ref(null), failed: ref(false), notice: ref(''), newPassword: ref(null), reload, can: () => true } } } })
+  const page = mount(RulesPage, { attachTo: document.body, global: { provide: { [sessionKey as symbol]: { session: ref(null), failed: ref(false), notice: ref(''), newPassword: ref(null), reload, can: () => true } } } })
   await flushPromises()
   return page
 }
@@ -66,6 +66,17 @@ describe('RulesPage', () => {
     expect(saved).toEqual([{ minimumLength: 20, requiredCharacters: ['Special', 'Digit'], maximumAgeDays: 90, lockedMayConnect: true }])
     expect(page.get('[role="status"]').text()).toBe('Gespeichert. Gilt ab jetzt.')
     expect(reload).toHaveBeenCalledOnce()
+  })
+
+  it('puts the cursor into the wrong field', async () => {
+    const page = await open()
+    await field(page, 'age').setValue('bald')
+
+    await save(page)
+
+    expect(saved).toEqual([])
+    expect(document.activeElement).toBe(field(page, 'age').element)
+    page.unmount()
   })
 
   it('says that a code somebody has seen goes on working when connecting is switched off', async () => {

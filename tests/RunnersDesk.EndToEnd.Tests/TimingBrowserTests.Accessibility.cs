@@ -1,0 +1,143 @@
+using Microsoft.Playwright;
+using static Microsoft.Playwright.Assertions;
+
+namespace RunnersDesk.EndToEnd.Tests;
+
+/// <content>
+/// Measures every page against WCAG 2.2 level AA (A-119) with axe-core: contrast, names for screen readers, size of what is pressed.
+/// A program finds only a part of all barriers; what people have to try is in <c>docs/handtests/bedienung.md</c>.
+/// </content>
+public sealed partial class TimingBrowserTests
+{
+    /// <summary>The wide size is the laptop of the design; the narrow one is the same window magnified four times (WCAG 1.4.10).</summary>
+    private static readonly PageViewportSizeResult[] MeasuredSizes = [new() { Width = 1280, Height = 620 }, new() { Width = 320, Height = 640 }];
+
+    // Proves that the measuring works at all; without it, a script that does not run would look like pages without faults.
+    [Fact]
+    public async Task Barriers_OnAPageWithFaults_AreFound()
+    {
+        IPage page = await (await NewContextAsync()).NewPageAsync();
+        await page.SetContentAsync("<main><h1>Test</h1><p style='color: #bbb; background: #fff'>zu blass</p><button></button><div style='width: 2000px'>breit</div></main>");
+
+        (await FindBarriersAsync(page, "faults")).Should().Contain(b => b.Contains("color-contrast")).And.Contain(b => b.Contains("button-name")).And.Contain(b => b.Contains("sideways"));
+    }
+
+    [Fact]
+    public async Task LaptopPages_HaveNoBarriers()
+    {
+        (RunningServer server, string _) = await StartServerAsync();
+        List<string> barriers = [];
+        IPage stranger = await (await NewContextAsync()).NewPageAsync();
+        await stranger.GotoAsync(server.BaseAddress.ToString());
+        await Expect(stranger.Locator("#club")).ToBeVisibleAsync();
+        barriers.AddRange(await FindBarriersAsync(stranger, "setup"));
+        // With a device and a time, because their row and the table are the widest things on the page.
+        IPage phone = await OpenPhoneAsync(await NewContextAsync(), server);
+        await TapButton(phone).ClickAsync();
+        await TimingApi.WaitForTapsAsync(server, 1);
+
+        IPage page = await OpenLaptopAsync(server);
+        foreach ((string path, string sign) in new[]
+        {
+            ("", "main h2"), ("timing", "tbody tr"), ("settings/users", ".rows button"), ("settings/users/rules", "form"), ("settings/backup", "main h2"),
+            ("settings/backup/retention", "form"), ("settings/backup/recovery-key", "main button"), ("forgot", "form"), ("invite", "h1"),
+        })
+        {
+            await page.GotoAsync(new Uri(server.BaseAddress, path).ToString());
+            await Expect(page.Locator(sign).First).ToBeVisibleAsync();
+            barriers.AddRange(await FindBarriersAsync(page, path));
+        }
+
+        await page.GotoAsync(server.BaseAddress.ToString());
+        await page.GetByRole(AriaRole.Button, new() { Name = "Menü" }).ClickAsync();
+        barriers.AddRange(await FindBarriersAsync(page, "menu"));
+        await page.GetByRole(AriaRole.Button, new() { Name = "Hilfe zu dieser Seite" }).ClickAsync();
+        barriers.AddRange(await FindBarriersAsync(page, "help"));
+
+        // As one text, because the message for a list names only its first item.
+        string.Join("\n", barriers).Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task PhonePage_HasNoBarriers()
+    {
+        (RunningServer server, string _) = await StartServerAsync();
+        IPage page = await (await NewContextAsync()).NewPageAsync();
+        await page.GotoAsync(new Uri(server.BaseAddress, "t/").ToString());
+        await Expect(page.Locator("#join-code")).ToBeVisibleAsync();
+        List<string> barriers = await FindBarriersAsync(page, "without access");
+        page = await OpenPhoneAsync(await NewContextAsync(), server);
+        await TapButton(page).ClickAsync();
+        await Expect(Entries(page, "übertragen")).ToHaveCountAsync(1);
+        barriers.AddRange(await FindBarriersAsync(page, "with a time"));
+        await page.Locator("button.open-menu").ClickAsync();
+        barriers.AddRange(await FindBarriersAsync(page, "menu"));
+        await page.Locator("button.open-log").ClickAsync();
+        await Expect(page.Locator(".log textarea")).ToBeVisibleAsync();
+        barriers.AddRange(await FindBarriersAsync(page, "log"));
+
+        // As one text, because the message for a list names only its first item.
+        string.Join("\n", barriers).Should().BeEmpty();
+    }
+
+    // Everything on the way of a time works with the keyboard, which is also how switches and voice control press things.
+    [Fact]
+    public async Task PhonePage_WithTheKeyboard_TakesTimesAndGivesTheFocusBack()
+    {
+        (RunningServer server, string _) = await StartServerAsync();
+        IPage page = await OpenPhoneAsync(await NewContextAsync(), server);
+
+        await page.Keyboard.PressAsync("Tab");
+        await Expect(page.Locator("button.open-menu")).ToBeFocusedAsync();
+        await page.Keyboard.PressAsync("Tab");
+        await Expect(TapButton(page)).ToBeFocusedAsync();
+        await page.Keyboard.PressAsync("Enter");
+        await page.Keyboard.PressAsync("Space");
+        await Expect(Entries(page, "übertragen")).ToHaveCountAsync(2);
+
+        await page.Keyboard.PressAsync("Shift+Tab");
+        await page.Keyboard.PressAsync("Enter");
+        await page.Keyboard.PressAsync("Enter");
+        await Expect(page.Locator(".log textarea")).ToBeVisibleAsync();
+        await page.Keyboard.PressAsync("Escape");
+        await Expect(page.Locator("button.open-menu")).ToBeFocusedAsync();
+    }
+
+    /// <summary>Measures the page as it is now, wide and narrow, in the light and the dark design.</summary>
+    /// <param name="page">The page. Its size and design are different afterwards.</param>
+    /// <param name="name">What the page is called in the result.</param>
+    /// <returns>One line for each fault; empty if there is none.</returns>
+    private static async Task<List<string>> FindBarriersAsync(IPage page, string name)
+    {
+        List<string> barriers = [];
+        string axe = await File.ReadAllTextAsync(
+            Path.Combine(RunningServer.FindRepositoryRoot(), "src", "RunnersDesk.Admin", "node_modules", "axe-core", "axe.min.js"), TestContext.Current.CancellationToken);
+        await page.EvaluateAsync(axe);
+        foreach (PageViewportSizeResult size in MeasuredSizes)
+        {
+            await page.SetViewportSizeAsync(size.Width, size.Height);
+            foreach (ColorScheme design in new[] { ColorScheme.Light, ColorScheme.Dark })
+            {
+                // A colour in the middle of an animation says nothing.
+                await page.EmulateMediaAsync(new() { ColorScheme = design, ReducedMotion = ReducedMotion.Reduce });
+                string where = $"{name}, {size.Width} px, {design}";
+                // One line for each element: the rule, the element and what is wrong with it.
+                string[] faults = await page.EvaluateAsync<string[]>(
+                    """
+                    async () => {
+                      const result = await axe.run(document, { runOnly: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice'] })
+                      return result.violations.flatMap((rule) => rule.nodes.map((node) => `${rule.id} at ${node.target.join(' ')}: ${node.failureSummary}`))
+                    }
+                    """);
+                barriers.AddRange(faults.Select(fault => $"{where}: {fault}"));
+                int tooWide = await page.EvaluateAsync<int>("() => document.documentElement.scrollWidth - innerWidth");
+                if (tooWide > 0)
+                {
+                    barriers.Add($"{where}: scrolls sideways by {tooWide} px");
+                }
+            }
+        }
+
+        return barriers;
+    }
+}

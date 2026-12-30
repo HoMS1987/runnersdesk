@@ -1,6 +1,6 @@
 # Tests von Hand
 
-Stand: 29.12.2026
+Stand: 30.12.2026
 
 ## Auf einen Blick
 
@@ -9,7 +9,7 @@ Stand: 29.12.2026
 - Als geprüft gilt nur, was mit Datum und Gerät belegt ist. Alles andere steht auf „offen“.
 - Ändert sich etwas an der geprüften Stelle, wird die Zeile wieder „offen“.
 - Vor einem Release werden die mit **R** markierten Zeilen neu geprüft.
-- Am 29.12.2026 ist fast alles auf einem Surface, einem zweiten PC, zwei Android-Handys und einem iPhone geprüft. Drei dabei gefundene Fehler der Zeitnahme sind behoben und auf iPhone und Android nachgeprüft. Offen sind vor allem die Generalprobe und Strom weg (S-05). Vor einem Release wird das Update der App (APP-01, APP-13) mit der richtig signierten App wiederholt.
+- Am 29.12.2026 ist fast alles auf einem Surface, einem zweiten PC, zwei Android-Handys und einem iPhone geprüft. Drei dabei gefundene Fehler der Zeitnahme sind behoben und auf iPhone und Android nachgeprüft. Offen sind vor allem die Generalprobe, Strom weg (S-05) und die Bedienung mit Hilfsmitteln. Vor einem Release wird das Update der App (APP-01, APP-13) mit der richtig signierten App wiederholt.
 
 ## Listen
 
@@ -21,6 +21,7 @@ Stand: 29.12.2026
 | [Android-App](android-app.md) | Installation, Speicher, WLAN |
 | [Sicherung](sicherung.md) | USB-Stick, wiederherstellen, Strom weg |
 | [Anmeldung und Benutzer](anmeldung.md) | Einrichten, zweiter Computer, Einladung, Druck |
+| [Bedienung ohne Maus und mit Hilfsmitteln](bedienung.md) | Tastatur, Vorlesen, Vergrößern, Kontrastmodus |
 | [Generalprobe](generalprobe.md) | Ein nachgestellter Lauf mit allem zusammen |
 
 ## So wird ein Ergebnis eingetragen

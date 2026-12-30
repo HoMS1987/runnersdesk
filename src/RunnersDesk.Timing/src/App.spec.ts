@@ -703,7 +703,7 @@ describe('App', () => {
   /** Opens the log on the page and returns its text. */
   async function logOf(a: VueWrapper): Promise<string> {
     await a.get('button.open-log').trigger('click')
-    await vi.waitFor(() => expect(a.find('.log textarea').exists()).toBe(true))
+    await vi.waitFor(() => expect(a.get('dialog.log').attributes('open')).toBeDefined())
     const text = (a.get('.log textarea').element as HTMLTextAreaElement).value
     await a.get('button.close-log').trigger('click')
     return text
@@ -811,7 +811,7 @@ describe('App', () => {
     stubServer()
     const a = await open()
     await a.get('button.open-log').trigger('click')
-    await vi.waitFor(() => expect(a.find('button.copy-log').exists()).toBe(true))
+    await vi.waitFor(() => expect(a.get('dialog.log').attributes('open')).toBeDefined())
     await a.get('button.copy-log').trigger('click')
     await vi.waitFor(() => expect(a.get('.log [role="status"]').text()).toContain('Kopieren geht hier nicht'))
     const writeText = vi.fn(() => Promise.resolve())
@@ -849,17 +849,42 @@ describe('App', () => {
     const behaviour: Behaviour = { offline: true }
     stubServer(behaviour)
     const a = await open()
-    expect(a.get('dialog').attributes('open')).toBeUndefined()
+    expect(a.get('dialog.about').attributes('open')).toBeUndefined()
     await tapButton(a)
     await vi.waitFor(() => expect(a.get('li').text()).toContain('gespeichert'))
 
-    await a.get('header button[aria-label="Über RunnersDesk"]').trigger('click')
-    expect(a.get('dialog').attributes('open')).toBeDefined()
+    await a.get('header button[aria-label="Menü"]').trigger('click')
+    expect(a.get('dialog.menu').attributes('open')).toBeDefined()
+    await a.get('button.open-about').trigger('click')
+    // One dialog at a time, or closing the second one would leave the first in the way of the button for the times.
+    expect(a.get('dialog.menu').attributes('open')).toBeUndefined()
+    expect(a.get('dialog.about').attributes('open')).toBeDefined()
     behaviour.offline = false
     window.dispatchEvent(new Event('online'))
 
     await vi.waitFor(() => expect(a.get('li').text()).toContain('übertragen'))
-    expect(a.get('dialog').attributes('open')).toBeDefined()
+    expect(a.get('dialog.about').attributes('open')).toBeDefined()
+  })
+
+  // Somebody who does not see the button light up has no other way to know that the time counted (A-119).
+  it('tells screen readers about each stored time', async () => {
+    stubServer()
+    const a = await open()
+    const status = a.get('main > .hidden[role="status"]')
+    expect(status.text()).toBe('')
+    await tapButton(a)
+    await vi.waitFor(() => expect(status.text()).toMatch(/^Zeit \d\d:\d\d:\d\d,\d gespeichert$/))
+  })
+
+  it('says nothing about a time that could not be stored', async () => {
+    stubServer({ offline: true })
+    vi.spyOn(indexedDB, 'open').mockImplementation(() => {
+      throw new Error('storage blocked')
+    })
+    const a = await open()
+    await tapButton(a)
+    await vi.waitFor(() => expect(a.find('.unsaved').exists()).toBe(true))
+    expect(a.get('main > .hidden[role="status"]').text()).toBe('')
   })
 
   // The backlog counts times the runner tapped; internal clock samples must not inflate it.

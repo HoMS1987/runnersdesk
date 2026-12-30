@@ -74,4 +74,19 @@ const hasTaps = computed(() => (overview.value?.taps.length ?? 0) > 0)
 table {
   width: 100%;
 }
+/* Very narrow, or magnified four times (WCAG 1.4.10): the five columns still fit without scrolling sideways. */
+@media (max-width: 420px) {
+  table {
+    font-size: 0.8125rem;
+  }
+  th,
+  td {
+    padding-right: 0.375rem;
+  }
+  th {
+    font-size: inherit;
+    hyphens: auto;
+    overflow-wrap: anywhere;
+  }
+}
 </style>

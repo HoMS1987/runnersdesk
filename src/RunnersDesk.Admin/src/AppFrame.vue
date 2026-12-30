@@ -176,6 +176,9 @@ watch(
 </script>
 
 <template>
+  <!-- The first stop of the Tab key: past header and navigation, which are the same on every page. A button, because a link to
+       "#…" would go through the router. -->
+  <button type="button" class="skip" @click="main?.focus()">{{ t('frame.skip') }}</button>
   <header>
     <RouterLink to="/" class="logo" :aria-label="t('frame.toOverview')" @click="runMark">
       <BrandMark :key="markRuns" />
@@ -230,7 +233,7 @@ watch(
   </div>
 
   <!-- What is needed rarely; the header keeps what counts on race day. -->
-  <div id="menu" ref="menu" popover>
+  <div id="menu" ref="menu" popover role="dialog" :aria-label="t('frame.menu')">
     <div v-if="session?.user" class="who">
       <strong>{{ session.user }}</strong>
       <span class="muted">{{ session.tasks.map((task) => (te(`tasks.${task}`) ? t(`tasks.${task}`) : task)).join(', ') }}</span>
@@ -258,6 +261,16 @@ watch(
 </template>
 
 <style scoped>
+/* Outside the window until somebody reaches it with the keyboard. */
+.skip {
+  position: fixed;
+  z-index: 2;
+  top: 0.25rem;
+  left: 0.5rem;
+}
+.skip:not(:focus) {
+  transform: translateY(-200%);
+}
 header {
   grid-area: header;
   display: flex;

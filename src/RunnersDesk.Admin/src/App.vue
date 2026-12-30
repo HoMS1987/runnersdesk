@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /** Decides what this browser gets to see: setting up the club, signing in, restoring a damaged database, or the interface with its frame. */
-import { computed, watch } from 'vue'
+import { computed, nextTick, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
 import AppFrame from './AppFrame.vue'
@@ -42,6 +42,20 @@ watch(
     if (page) document.title = t('pageTitle', { page: t(`pages.${page}.title`) })
   },
   { immediate: true },
+)
+
+// One step of setting up or signing in replaces the other without a new document, and the button that was pressed goes with the
+// old one. Without the focus on the new page, the keyboard would start from nowhere and a screen reader would say nothing.
+watch(
+  () => session.value && (entry.value ?? 'frame'),
+  async (_, before) => {
+    // The first page is left alone: there the browser starts at the top anyway.
+    if (!before) return
+    await nextTick()
+    // Most pages put the cursor into their first field.
+    if (!document.activeElement || document.activeElement === document.body) document.querySelector<HTMLElement>('main')?.focus()
+  },
+  { flush: 'post' },
 )
 </script>
 

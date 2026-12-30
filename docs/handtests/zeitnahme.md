@@ -58,6 +58,6 @@ Danach die Uhr des Laptops wieder automatisch stellen lassen.
 | Nr. | Was tun | Was passieren muss | Zuletzt geprüft |
 |---|---|---|---|
 | Z-19 | Bildschirm über HTTPS zehn Minuten nicht berühren | Er bleibt an | bestanden 22.12.2026, Android (Edge), iPhone in Safari und als Web-App |
-| Z-20 | „Protokoll zur Fehlersuche“ öffnen, kopieren, teilen und zum Laptop schicken | Text ist vollständig, keine Zeit fehlt danach | bestanden 29.12.2026, Surface Pro 7, 0.1.0-alpha07 (Teststand), Edge auf Android |
+| Z-20 | Im Menü ☰ „Protokoll zur Fehlersuche“ öffnen, kopieren, teilen und schließen | Text ist vollständig, keine Zeit fehlt danach | offen, seit 30.12.2026 im Menü. Vorher bestanden 29.12.2026, Surface Pro 7, 0.1.0-alpha07 (Teststand), Edge auf Android |
 | Z-21 | Verwaltung am Handy öffnen | Schloss, Menü und Hilfe stehen oben rechts, nichts ist abgeschnitten | bestanden 29.12.2026, Surface Pro 7, 0.1.0-alpha07 (Teststand), Edge auf Android |
-| Z-22 | iPhone: „Über RunnersDesk“ öffnen und neben das Fenster tippen | Das Fenster schließt sich | bestanden 29.12.2026, iPhone 13 mit iOS 27.2.1 (Safari) und Honor Magic5 Pro (Browser), Windows-PC, 0.1.0-alpha08 (Teststand). Mit 0.1.0-alpha07 blieb es auf dem iPhone offen |
+| Z-22 | iPhone: im Menü ☰ „Über RunnersDesk“ öffnen und neben das Fenster tippen, dasselbe mit dem Menü | Beide schließen sich, und es kommt keine Zeit dazu | offen, seit 30.12.2026 im Menü. Vorher bestanden 29.12.2026, iPhone 13 mit iOS 27.2.1 (Safari) und Honor Magic5 Pro (Browser), Windows-PC, 0.1.0-alpha08 (Teststand). Mit 0.1.0-alpha07 blieb es auf dem iPhone offen |

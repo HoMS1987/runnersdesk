@@ -1,6 +1,6 @@
 # Oberfläche
 
-Stand: 24.12.2026. Anforderungen an Aufbau und Verhalten der Verwaltungsoberfläche und der Zeitnahme am Handy und Tablet. Farben, Icon und Animation stehen in
+Stand: 30.12.2026. Anforderungen an Aufbau und Verhalten der Verwaltungsoberfläche und der Zeitnahme am Handy und Tablet. Farben, Icon und Animation stehen in
 [erscheinungsbild.md](erscheinungsbild.md). Kennzeichnung: **[E]** vom Eigentümer entschieden oder bestätigt,
 **[V]** Vorschlag, **[O]** offen.
 
@@ -91,8 +91,7 @@ Auf dem Notebook klappen Details unter der angeklickten Zeile auf, statt die Lis
   „© 2026 The RunnersDesk authors“ wie in `LICENSING.md`; „Freie Software unter der Lizenz AGPL-3.0-or-later. Ohne
   jede Gewährleistung, siehe Lizenz.“; der Hinweis, dass Name und Logo nicht unter der Lizenz stehen; Knöpfe
   „Quellcode ansehen“ (Seite zur Version), „Lizenztext“ (mitgeliefert, auch offline) und „Verwendete Bibliotheken“
-  (Liste mit Lizenzen, beim Bauen erzeugt). Er öffnet sich in der Zeitnahme über „ⓘ“ in der Kopfzeile, in der
-  Verwaltung über das Menü ☰, und nie von selbst **[V]**. Skizze im Artifact „RunnersDesk Oberfläche Skizzen“.
+  (Liste mit Lizenzen, beim Bauen erzeugt). Er öffnet sich überall über das Menü ☰ und nie von selbst **[V]**. Skizze im Artifact „RunnersDesk Oberfläche Skizzen“.
 - Einzelheiten zum Dialog „Über RunnersDesk“ **[V]**, 24.12.2026:
   - Lizenztext und Bibliotheken öffnen sich im selben Dialog, mit „Zurück“. „Schließen“ ist in jeder Ansicht zu sehen, ein Tipp genügt.
   - In der Zeitnahme läuft das Senden weiter, während der Dialog offen ist. Die Version des Servers fehlt einfach, wenn er nicht erreichbar ist.
@@ -105,7 +104,13 @@ Vorschläge **[V]**:
 
 - Änderungen werden sofort gespeichert und lassen sich rückgängig machen. Nachgefragt wird nur, wenn etwas endgültig ist.
 - Fehlermeldungen sagen, was zu tun ist.
-- Barrierefrei von Anfang an, Maßstab [WCAG 2.2](https://www.w3.org/TR/WCAG22/) Stufe AA **[E]**, 23.12.2026 (A-119): ausreichender Kontrast, alles mit der Tastatur erreichbar, Beschriftungen für Bildschirmleser.
+- Barrierefrei von Anfang an, Maßstab [WCAG 2.2](https://www.w3.org/TR/WCAG22/) Stufe AA **[E]**, 23.12.2026 (A-119): ausreichender Kontrast, alles mit der Tastatur erreichbar, Beschriftungen für Bildschirmleser. Einzelheiten **[V]**, 30.12.2026:
+  - Der erste Druck auf Tab bietet in der Verwaltung „Zum Inhalt“ an und überspringt damit Kopfzeile und Navigation.
+  - Der Fokus geht nie verloren: Nach dem Schließen eines Dialogs oder Felds steht er wieder auf dem Knopf, der es geöffnet hat, nach einem Seitenwechsel auf der neuen Seite, nach einer falschen Eingabe im falschen Feld.
+  - Knöpfe, die sich in einer Liste wiederholen, nennen Bildschirmlesern auch den Eintrag, zum Beispiel „Umbenennen: Gerät 1“.
+  - Die Zeitnahme sagt Bildschirmlesern jede gespeicherte Zeit an.
+  - Auch bei 400 % Vergrößerung muss niemand seitlich scrollen, und der Kontrastmodus von Windows wird unterstützt.
+  - Browsertests messen jede Seite mit axe-core in hellem und dunklem Design. Was sie nicht sehen, steht in den [Handtests zur Bedienung](handtests/bedienung.md).
 - Für draußen: große Tasten, starker Kontrast, Schnelleingabe am Laptop komplett per Tastatur.
 
 ## Einstellungen
@@ -183,6 +188,7 @@ Tablet. Sie zeigt keine Namen, nur Startnummern und Zeiten.
 - Warnung schon beim Eintippen: Nummer nicht vergeben (A-56) oder schon im Ziel **[V]**.
 - Eigenes, großes Zahlenfeld statt der Handy-Tastatur, Hochformat, mit einer Hand bedienbar, starker Kontrast für die
   Sonne **[V]**.
+- Selten Gebrauchtes steht im Menü ☰ oben rechts, wie in der Verwaltung: „Protokoll zur Fehlersuche“ und „Über RunnersDesk“ **[V]**, 30.12.2026. Beides liegt als Fenster über der Seite, Zeiten werden währenddessen weiter gesendet.
 - Statuszeile: verbunden oder nicht, Zahl der noch nicht übertragenen Zeiten, Uhr abgeglichen **[V]**.
 - Unter der Kopfzeile läuft die gelaufene Zeit jedes gestarteten Wettbewerbs, nur zur Information **[E]**. Ist das Gerät
   auf einen Wettbewerb beschränkt, steht dort nur dessen Zeit, größer **[V]**. Wettbewerbe, deren Läufer alle im Ziel

@@ -1,6 +1,7 @@
 {
   "pageTitle": "{page} – RunnersDesk",
   "frame": {
+    "skip": "Skip to content",
     "navigation": "Main areas",
     "toOverview": "RunnersDesk, to the overview",
     "devices": "No device connected | {count} device connected | {count} devices connected",
@@ -256,6 +257,7 @@
       "Linux": "Linux"
     },
     "rename": "Rename",
+    "renameOne": "Rename: {device}",
     "nameLabel": "Name of the device",
     "nameExample": "for example Finish left",
     "nameHint": "Best a place or a task, for example “Finish left” or “Turning point”. Leave it empty to show the number again.",
@@ -267,6 +269,7 @@
     "minutesAgo": "last {count} min ago",
     "hoursAgo": "last {count} h ago",
     "disconnect": "Disconnect",
+    "disconnectOne": "Disconnect: {device}",
     "confirm": "Disconnect {device}? The times stay saved. New times only arrive after the device scans the QR code again.",
     "disconnectFailed": "The device could not be disconnected. Please try again."
   },
