@@ -24,7 +24,7 @@ Vom Eigentümer entschieden am 2026-12-23:
 Vorschläge zur Umsetzung:
 
 - Zur Auswahl stehen „Aufrunden (Regel)“, „Kaufmännisch runden“ und „Nachkommastellen weglassen“. Ob ein Wettbewerb auf der Bahn stattfindet, wird je Wettbewerb angegeben; voreingestellt ist die Straße.
-- Die Veranstaltung merkt sich die gewählte Rundung. Eine spätere Änderung verändert frühere Ergebnisse nicht.
+- Jeder Wettbewerb merkt sich die gewählte Rundung, denn eine Veranstaltung kann Straße und Bahn haben. Eine spätere Änderung verändert frühere Ergebnisse nicht.
 - Gespeichert werden immer die genauen Zeiten in ganzen Millisekunden. Gerundet wird einmal, an der fertigen Laufzeit.
 - Beim Stundenlauf wird die Strecke auf ganze Meter abgerundet (TR18.3).
 

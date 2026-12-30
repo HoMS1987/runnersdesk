@@ -29,19 +29,21 @@ Jede Tabelle gehört einem Verein (`IClubOwned`, [ADR 0010](../adrs/0010-verein-
 | Bereich | Im Code | Angaben |
 |---|---|---|
 | Verein oder Laufgruppe | `Team`, `TeamSpelling` | Name, dazu alle bekannten Schreibweisen, auch die übliche (A-09). Jede gibt es im Verein nur einmal, darauf achtet die Datenbank |
-| Läufer | `Runner` | **geheim:** Vorname, Nachname, Geburtsdatum, Wohnort, Anschrift, E-Mail, Telefon. **Lesbar:** Jahrgang, Geschlecht, Nationalität, Team, „ohne Namen führen“ (A-69), Datum der Zustimmung (A-34) |
+| Läufer | `Runner` | **geheim:** Vorname, Nachname, Geburtsdatum, Wohnort, Anschrift, E-Mail, Telefon, Nationalität. **Lesbar:** Jahrgang, Geschlecht, Team, „ohne Namen führen“ (A-69), Datum der Zustimmung (A-34) |
 | Veranstaltung | `RaceEvent` | Name, Tag, Ort, Kopie des Altersklassen-Standards, Zustand (geplant, läuft, abgeschlossen) |
 | Wettbewerb | `Race` | Name, Reihenfolge, Strecke, Straße oder Bahn, Rundung, geplanter Start, Zielschluss, ohne Wertung (A-18), eigene Altersklassen, z. B. fürs Walking (A-25) |
-| Meldung | `RaceEntry` | Läufer, Wettbewerb, Startnummer, Status (A-57) mit Grund, ohne Wertung, Kopie von Jahrgang, Geschlecht, Team und Altersklasse, genaue Zeit, Entscheidung des Vereins bei gleicher Zeit (A-111) |
+| Meldung | `RaceEntry` | **geheim:** Grund für den Status, z. B. bei einer Disqualifikation. **Lesbar:** Läufer, Wettbewerb, Startnummer, Status (A-57), ohne Wertung, Kopie von Jahrgang, Geschlecht, Team und Altersklasse, genaue Zeit, Entscheidung des Vereins bei gleicher Zeit (A-111) |
+| Gelöschte Läufer | `DeletedRunner` | nur die frühere Kennung und der Zeitpunkt, damit eine alte Sicherung die Person nicht zurückbringt (ADR 0019) |
 
 ## Regeln
 
+- **Vereine bleiben getrennt:** Jede Verknüpfung enthält den Verein. Die Datenbank selbst lehnt es ab, wenn ein Läufer zum Team eines anderen Vereins gehören soll.
 - **Pflicht** sind beim Läufer nur Vor- und Nachname. Fehlt Jahrgang oder Geschlecht, wird die Meldung gespeichert, bekommt aber keine Altersklasse. Eine unvollständige Voranmeldung geht so nicht verloren **[V]**.
-- **Startnummer:** eindeutig je Veranstaltung über alle Wettbewerbe, leer ist erlaubt. Wer zwei Strecken läuft, hat zwei Meldungen und zwei Nummern **[V]**.
+- **Startnummer:** eindeutig je Veranstaltung über alle Wettbewerbe, leer ist erlaubt. Wer zwei Strecken läuft, hat zwei Meldungen und zwei Nummern **[V]**. In einem Wettbewerb gibt es jede Person nur einmal; auch darauf achtet die Datenbank.
 - **Altersklasse:** Sie wird beim Speichern berechnet und neu berechnet, wenn sich Jahrgang, Geschlecht, Tag oder Standard ändert. Nach dem Abschluss bleibt sie fest.
 - **Plätze** werden nicht gespeichert, sondern aus Zeit und Status berechnet. So können sie nie von den Zeiten abweichen.
 - **Zeit:** ganze Millisekunden, ungerundet ([ADR 0037](../adrs/0037-zeiten-runden-und-plaetze.md)).
-- **Läufer löschen** ([ADR 0019](../adrs/0019-einfaches-loeschkonzept.md)): Der Läufer verschwindet. In seinen Meldungen werden Jahrgang und Team geleert; Startnummer, Zeit und Altersklasse bleiben (A-87).
+- **Läufer löschen** ([ADR 0019](../adrs/0019-einfaches-loeschkonzept.md)): Der Läufer verschwindet. In seinen Meldungen werden Jahrgang, Team und der Grund für den Status geleert; Startnummer, Zeit und Altersklasse bleiben (A-87).
 - **Team löschen** geht nur, wenn niemand mehr dazugehört. Doppelte werden zusammengeführt, die alte Schreibweise führt weiter zum richtigen Team.
 - **Veranstaltung löschen** löscht ihre Wettbewerbe und Meldungen, aber keine Läufer.
 - **Suche nach Namen:** Die Namen werden dafür im Speicher entschlüsselt, denn die Datenbank kann verschlüsselte Namen nicht durchsuchen (ADR 0009). Ein Test misst das mit 5.000 erfundenen Läufern: rund 0,2 Sekunden auf dem Entwicklungsrechner.
@@ -57,11 +59,12 @@ Jede Tabelle gehört einem Verein (`IClubOwned`, [ADR 0010](../adrs/0010-verein-
 ### Beim Bauen festgelegt **[V]**
 
 - **Gleiche Datei noch einmal:** Wer schon im Wettbewerb steht, wird gemeldet und bleibt, wie er ist. Neue kommen dazu. Dafür erkennt die Software Personen derselben Veranstaltung auch ohne Zustimmung, denn ohne deren Daten gäbe es die Veranstaltung nicht.
-- **Bekannte Läufer:** Verein und Wohnort aus der Datei gelten als neuer. Geschlecht und Geburtsdatum werden nur ergänzt, denn eine Abweichung ist dort eher ein Tippfehler. Gibt es zwei Bekannte mit gleichem Namen und Jahrgang, wird keiner von beiden genommen.
+- **Bekannte Läufer:** Verein und Wohnort aus der Datei gelten als neuer. Geschlecht und Geburtsdatum werden nur ergänzt, denn eine Abweichung ist dort eher ein Tippfehler. Gibt es zwei Bekannte mit gleichem Namen und Jahrgang, wird keiner von beiden genommen. Ergebnisse früherer Veranstaltungen bleiben dabei unverändert, auch wenn niemand sie abgeschlossen hat.
+- **Anderes Geburtsdatum:** Gleicher Name und Jahrgang, aber verschiedene Geburtsdaten sind verschiedene Personen. Fehlt ein Jahrgang oder unterscheidet sich nur das Geburtsdatum, kommt eine Meldung „vielleicht doppelt“.
 - **Doppelte Startnummer in den Meldungen:** Die Meldung wird ohne Nummer gespeichert, damit niemand verloren geht.
 - **Unbekannter Wettbewerb:** Die Zeile wird nicht übernommen, denn ein geratener Wettbewerb ergäbe falsche Plätze.
 - **Alles oder nichts:** Eine Datei wird in einem Zug gespeichert. 1.000 Zeilen brauchten im Test auf dem Entwicklungsrechner knapp eine Sekunde.
-- **Mehrere Zeiten zu einer Nummer:** Keine davon wird übernommen. Eine schon gespeicherte Zeit wird nie durch eine andere ersetzt.
+- **Mehrere Zeiten zu einer Nummer:** Keine davon wird übernommen. Eine schon gespeicherte Zeit ersetzt nur, wer das ausdrücklich verlangt, z. B. nach einer falschen Startzeit.
 - **Uhrzeiten statt Laufzeiten (TriaZeit):** Dafür braucht es den tatsächlichen Start je Wettbewerb. Der geplante Start wird nie verwendet.
 - **Niemand verschwindet:** Wer keine Altersklasse oder kein Geschlecht hat, steht in der Liste danach unter „Ohne Platz“. Wer weder Zeit noch Grund hat, fehlt auf der Liste und wird dem Verein getrennt genannt.
 - **Urkunden** bekommen alle mit gültigem Ergebnis, in einem Wettbewerb ohne Wertung alle, die da waren. Auf der eigenen Urkunde steht der Name auch, wenn er in Listen fehlt.
@@ -84,7 +87,21 @@ Jede Tabelle gehört einem Verein (`IClubOwned`, [ADR 0010](../adrs/0010-verein-
 - Ein Test sucht nach dem Speichern in der Datenbankdatei nach den erfundenen Namen, Orten und Adressen und darf nichts finden. Zur Kontrolle muss er den lesbaren Teamnamen finden.
 - Eine erfundene Datei läuft einmal durch alle Schritte bis zum PDF.
 
+## Review
+
+Am 30.12.2026 hat ein unabhängiger Prüfer (eine KI ohne Vorwissen aus dem Bau) Entwurf und Code gegen die Anforderungen gelesen. Keine Anforderung, auch nicht aus Stufe 2, wird vom Modell verhindert; Cup, Staffeln, Stundenlauf, Gebühren und mehrtägige Veranstaltungen brauchen nur zusätzliche Spalten oder Tabellen. Was er fand, ist eingearbeitet oder steht im nächsten Abschnitt.
+
 ## Für später
+
+Vor der ersten Seite, die Läufer ändert oder löscht:
+
+- **Zwei Computer ändern denselben Läufer:** Heute gewinnt, wer zuletzt speichert. Eine Versionsnummer je Zeile verhindert das.
+- **Zwei Computer lesen gleichzeitig dieselbe Datei ein:** Ohne Startnummern stünden alle doppelt da. Das Einlesen braucht eine Sperre je Veranstaltung.
+- **Sicherung einspielen:** Die gemerkten Löschungen müssen danach noch einmal angewendet werden (ADR 0019). Gespeichert werden sie schon.
+- **Reste in der Datei:** SQLite lässt den verschlüsselten Wert eines gelöschten Läufers in freien Stellen der Datei stehen (gemessen). Lesen kann ihn nur, wer den Vereinsschlüssel hat. Die Einstellung `secure_delete` überschreibt ihn.
+- **Startnummern tauschen (A-37):** geht nur in zwei Schritten innerhalb eines Vorgangs, weil die Datenbank jede Nummer sofort prüft.
+
+Außerdem:
 
 - Die Erinnerung an die Sicherung erscheint heute erst, wenn ein Gerät verbunden war. Sobald eine Seite Läufer speichert, muss sie auch deshalb erscheinen.
 - Eine Vorschau vor dem Übernehmen zeigt die gemeldeten Probleme. Sie kommt mit der Seite.

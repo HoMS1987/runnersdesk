@@ -89,6 +89,101 @@ public sealed class EntryImportTests(PostgresServer postgres)
         (await north.Runners.ListAsync(Token)).Should().Equal(new StoredRunner(anna, before));
     }
 
+    // The second row of the same new person has what the first one lacks. Nothing of it may disappear.
+    [Theory]
+    [InlineData(DatabaseSetup.Sqlite)]
+    [InlineData(DatabaseSetup.Postgres)]
+    public async Task Import_NewPersonTwiceInFile_KeepsValuesOfBothRows(string type)
+    {
+        using RunnersDatabase database = await RunnersDatabase.CreateAsync(type, postgres);
+        ImportedRunner sparse = new(2, "Anna", "Muster", null, 1987, null, null, "10 km", 1, []);
+        ImportedRunner full = new(3, "Anna", "Muster", Gender.Female, 1987, new DateOnly(1987, 3, 4), "SV Beispiel", "5 km", 2, [], "Musterdorf");
+        Guid id;
+        await using (ClubData north = database.Open(database.North))
+        {
+            (id, _, _) = await north.AddEventAsync();
+            await north.Import.ImportAsync(id, [sparse, full, Row(4, "Kim", "Probe", race: "5 km")], null, Token);
+        }
+
+        await using ClubData again = database.Open(database.North);
+        Guid team = (await again.Db.Teams.SingleAsync(Token)).Id;
+        StoredRunner anna = (await again.Runners.ListAsync(Token)).Single(r => r.Details.FirstName == "Anna");
+        anna.Details.Should().Be(new RunnerDetails("Anna", "Muster", Gender.Female, 1987, new DateOnly(1987, 3, 4), team, "Musterdorf"));
+        (await again.Db.Entries.Where(e => e.RunnerId == anna.Id).ToListAsync(Token)).Should().HaveCount(2).And.OnlyContain(e => e.TeamId == team && e.AgeClass == "W40");
+    }
+
+    // The same for somebody who was stored before.
+    [Fact]
+    public async Task Import_KnownPersonTwiceInFile_BringsBothEntriesUpToDate()
+    {
+        using RunnersDatabase database = await RunnersDatabase.CreateAsync(DatabaseSetup.Sqlite, postgres);
+        await using ClubData north = database.Open(database.North);
+        await north.Runners.AddAsync(new RunnerDetails("Anna", "Muster", Gender.Female, 1987, AgreedOn: Agreed), Token);
+        (Guid id, _, _) = await north.AddEventAsync();
+
+        await north.Import.ImportAsync(id, [Row(2, "Anna", "Muster", race: "10 km"), Row(3, "Anna", "Muster", club: "SV Neu", race: "5 km")], null, Token);
+
+        Guid team = (await north.Db.Teams.SingleAsync(Token)).Id;
+        (await north.Db.Entries.AsNoTracking().Select(e => e.TeamId).ToListAsync(Token)).Should().Equal(team, team);
+    }
+
+    // Two people can share name and year. Different birthdays prove it.
+    [Fact]
+    public async Task Import_OtherBirthday_IsAnotherPerson()
+    {
+        using RunnersDatabase database = await RunnersDatabase.CreateAsync(DatabaseSetup.Sqlite, postgres);
+        await using ClubData north = database.Open(database.North);
+        RunnerDetails stored = new("Anna", "Muster", Gender.Female, 1987, new DateOnly(1987, 1, 1), Town: "Altdorf", AgreedOn: Agreed);
+        Guid known = await north.Runners.AddAsync(stored, Token);
+        (Guid id, Guid race, _) = await north.AddEventAsync();
+        ImportedRunner Born(int line, int day) => new(line, "Anna", "Muster", Gender.Female, 1987, new DateOnly(1987, 1, day), null, null, line, [], $"Ort{day}");
+
+        IReadOnlyList<ImportedEntry> results = await north.Import.ImportAsync(id, [Born(2, 2), Born(3, 3), Born(4, 1), Born(5, 2)], race, Token);
+
+        results.Select(r => r.EntryId is not null).Should().Equal(true, true, true, false);
+        // It can also be a typing mistake, so the club gets to know.
+        results.Select(r => r.Problems.SingleOrDefault()?.Kind).Should().Equal(null, RowProblemKind.PossibleDuplicate, null, RowProblemKind.Duplicate);
+        (await north.Runners.ListAsync(Token)).Select(r => (r.Id == known, r.Details.Town)).Should().BeEquivalentTo([(true, "Ort1"), (false, "Ort2"), (false, "Ort3")]);
+    }
+
+    // The first export had no year. The software cannot know whether it is the same person, but it can say so.
+    [Fact]
+    public async Task Import_YearMissingBefore_ReportsAPossibleDuplicate()
+    {
+        using RunnersDatabase database = await RunnersDatabase.CreateAsync(DatabaseSetup.Sqlite, postgres);
+        await using ClubData north = database.Open(database.North);
+        (Guid id, Guid race, _) = await north.AddEventAsync();
+        await north.Import.ImportAsync(id, [Row(2, "Anna", "Muster", null), Row(3, "Kim", "Probe", 1980)], race, Token);
+
+        IReadOnlyList<ImportedEntry> results = await north.Import.ImportAsync(id, [Row(2, "Anna", "Muster", 1987), Row(3, "Kim", "Probe", 1990)], race, Token);
+
+        results.Select(r => r.EntryId is not null).Should().Equal(true, true);
+        results.SelectMany(r => r.Problems).Should().Equal(new RowProblem(ImportField.Birth, RowProblemKind.PossibleDuplicate, "Anna Muster"));
+    }
+
+    [Fact]
+    public void ToString_OfRowsAndProblems_NamesNobody() =>
+        $"{Row(2, "Anna", "Muster")} {new RowProblem(ImportField.LastName, RowProblemKind.Duplicate, "Anna Muster")}".Should().NotContainAny("Anna", "Muster");
+
+    // Last year's event was never closed. A new club must not change its results.
+    [Fact]
+    public async Task Import_NewClub_LeavesEarlierOpenEventsAlone()
+    {
+        using RunnersDatabase database = await RunnersDatabase.CreateAsync(DatabaseSetup.Sqlite, postgres);
+        await using ClubData north = database.Open(database.North);
+        Guid old = (await north.Teams.FindOrAddAsync("SV Alt", Token))!.Value;
+        Guid anna = await north.Runners.AddAsync(new RunnerDetails("Anna", "Muster", Gender.Female, 1987, TeamId: old, AgreedOn: Agreed), Token);
+        (Guid before, Guid raceBefore, _) = await north.AddEventAsync();
+        (await north.Db.RaceEvents.SingleAsync(e => e.Id == before, Token)).Day = RunnersDatabase.RaceDay.AddYears(-1);
+        await north.Entries.AddAsync(raceBefore, anna, 1, Token);
+        (Guid now, Guid raceNow, _) = await north.AddEventAsync();
+
+        await north.Import.ImportAsync(now, [Row(2, "Anna", "Muster", club: "SV Neu")], raceNow, Token);
+
+        (await north.Db.Entries.SingleAsync(e => e.RaceId == raceBefore, Token)).TeamId.Should().Be(old);
+        (await north.Db.Entries.SingleAsync(e => e.RaceId == raceNow, Token)).TeamId.Should().NotBe(old).And.NotBeNull();
+    }
+
     [Fact]
     public async Task Import_TwoKnownWithSameNameAndYear_ConfusesNobody()
     {

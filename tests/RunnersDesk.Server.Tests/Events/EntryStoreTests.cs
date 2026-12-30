@@ -135,6 +135,47 @@ public sealed class EntryStoreTests(PostgresServer postgres)
         await save.Should().ThrowAsync<DbUpdateException>();
     }
 
+    // A double click, or two desks at the same time: one person on two places would move everybody behind.
+    [Theory]
+    [InlineData(DatabaseSetup.Sqlite)]
+    [InlineData(DatabaseSetup.Postgres)]
+    public async Task Add_SameRunnerTwiceInRace_IsRefusedByTheDatabase(string type)
+    {
+        using RunnersDatabase database = await RunnersDatabase.CreateAsync(type, postgres);
+        await using ClubData north = database.Open(database.North);
+        Guid anna = await north.Runners.AddAsync(new RunnerDetails("Anna", "Muster"), Token), kim = await north.Runners.AddAsync(new RunnerDetails("Kim", "Probe"), Token);
+        (_, Guid big, Guid small) = await north.AddEventAsync();
+        await north.Entries.AddAsync(big, anna, 1, Token);
+        await north.Entries.AddAsync(small, anna, 2, Token);
+        await north.Entries.AddAsync(big, kim, 3, Token);
+        // Several deleted people in one race are fine.
+        await north.Runners.DeleteAsync(anna, Token);
+        await north.Runners.DeleteAsync(kim, Token);
+        Guid ole = await north.Runners.AddAsync(new RunnerDetails("Ole", "Test"), Token);
+        await north.Entries.AddAsync(big, ole, 4, Token);
+
+        Func<Task> twice = () => north.Entries.AddAsync(big, ole, 5, Token);
+
+        await twice.Should().ThrowAsync<DbUpdateException>();
+    }
+
+    // PostgreSQL enforces lengths, SQLite does not. Without a check the move from laptop to server would fail much later.
+    [Theory]
+    [InlineData(DatabaseSetup.Sqlite)]
+    [InlineData(DatabaseSetup.Postgres)]
+    public async Task Save_TooLongText_IsRefusedOnBothDatabases(string type)
+    {
+        using RunnersDatabase database = await RunnersDatabase.CreateAsync(type, postgres);
+        await using ClubData north = database.Open(database.North);
+        north.Db.RaceEvents.Add(new RaceEvent { Name = new string('x', RaceEvent.TextMaxLength), AgeClasses = DlvAgeClasses.Standard });
+        await north.Db.SaveChangesAsync(Token);
+        north.Db.RaceEvents.Add(new RaceEvent { Name = new string('x', RaceEvent.TextMaxLength + 1), AgeClasses = DlvAgeClasses.Standard });
+
+        Func<Task> save = () => north.Db.SaveChangesAsync(Token);
+
+        await save.Should().ThrowAsync<InvalidOperationException>().WithMessage("RaceEvent.Name is longer than 200*");
+    }
+
     [Fact]
     public async Task Add_ClosedEventOrForeignRunner_AddsNothing()
     {

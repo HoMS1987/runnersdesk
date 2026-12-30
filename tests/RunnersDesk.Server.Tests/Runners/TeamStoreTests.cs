@@ -84,6 +84,22 @@ public sealed class TeamStoreTests(PostgresServer postgres)
         (await south.Db.Teams.CountAsync(Token)).Should().Be(1);
     }
 
+    // Otherwise the other club could no longer delete its own team and would not know why.
+    [Theory]
+    [InlineData(DatabaseSetup.Sqlite)]
+    [InlineData(DatabaseSetup.Postgres)]
+    public async Task Save_TeamOfOtherClub_IsRefusedByTheDatabase(string type)
+    {
+        using RunnersDatabase database = await RunnersDatabase.CreateAsync(type, postgres);
+        await using ClubData north = database.Open(database.North), south = database.Open(database.South);
+        Guid foreign = (await south.Teams.FindOrAddAsync("SV Süd", Token))!.Value;
+
+        Func<Task> add = () => north.Runners.AddAsync(new RunnerDetails("Anna", "Muster", TeamId: foreign), Token);
+
+        await add.Should().ThrowAsync<DbUpdateException>();
+        (await south.Teams.DeleteAsync(foreign, Token)).Should().BeTrue();
+    }
+
     [Theory]
     [InlineData(DatabaseSetup.Sqlite)]
     [InlineData(DatabaseSetup.Postgres)]

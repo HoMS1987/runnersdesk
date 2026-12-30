@@ -51,6 +51,8 @@ internal sealed class EntryImport(RunnersDeskDbContext db, RunnerStore runners, 
         // The spellings of all teams, extended by those of the file.
         Dictionary<string, Guid> spellings = await db.TeamSpellings.AsNoTracking().ToDictionaryAsync(s => s.Key, s => s.TeamId, cancellationToken).ConfigureAwait(false);
 
+        // The new entries of each runner, because a later row can still add something to the person.
+        Dictionary<Guid, List<(RaceEntry Entry, Race Race)>> added = [];
         List<ImportedEntry> results = new(rows.Count);
         foreach (ImportedRunner row in rows)
         {
@@ -60,18 +62,21 @@ internal sealed class EntryImport(RunnersDeskDbContext db, RunnerStore runners, 
             if (row.IsUsable && FindRace(row.Race, raceId, races, problems) is { } race)
             {
                 StoredRunner? known = people.Find(row);
+                if (known is null && people.HasUnclear(row)) problems.Add(new RowProblem(ImportField.Birth, RowProblemKind.PossibleDuplicate, $"{row.FirstName} {row.LastName}"));
                 if (known is not null && present.TryGetValue((race.Id, known.Id), out int? line))
                 {
                     problems.Add(new RowProblem(ImportField.LastName, RowProblemKind.Duplicate, $"{row.FirstName} {row.LastName}", line));
                 }
                 else
                 {
-                    StoredRunner runner = await PrepareRunnerAsync(row, known, FindTeam(row, spellings, problems), cancellationToken).ConfigureAwait(false);
+                    StoredRunner runner = await PrepareRunnerAsync(row, known, FindTeam(row, spellings, problems), raceEvent.Day, cancellationToken).ConfigureAwait(false);
                     people.Remember(runner);
                     present.Add((race.Id, runner.Id), row.Line);
                     RaceEntry entry = new() { Id = Guid.CreateVersion7(), EventId = eventId, RaceId = race.Id, RunnerId = runner.Id, Number = FreeNumber(row, numbers, problems) };
-                    entry.CopyFrom(runner.Details, raceEvent, race);
                     db.Entries.Add(entry);
+                    if (!added.TryGetValue(runner.Id, out List<(RaceEntry Entry, Race Race)>? own)) added[runner.Id] = own = [];
+                    own.Add((entry, race));
+                    foreach ((RaceEntry ownEntry, Race ownRace) in own) ownEntry.CopyFrom(runner.Details, raceEvent, ownRace);
                     entryId = entry.Id;
                 }
             }
@@ -128,7 +133,7 @@ internal sealed class EntryImport(RunnersDeskDbContext db, RunnerStore runners, 
     }
 
     /// <summary>Prepares a new runner, or brings a known one up to date.</summary>
-    private async Task<StoredRunner> PrepareRunnerAsync(ImportedRunner row, StoredRunner? known, Guid? team, CancellationToken cancellationToken)
+    private async Task<StoredRunner> PrepareRunnerAsync(ImportedRunner row, StoredRunner? known, Guid? team, DateOnly day, CancellationToken cancellationToken)
     {
         if (known is null)
         {
@@ -142,18 +147,25 @@ internal sealed class EntryImport(RunnersDeskDbContext db, RunnerStore runners, 
         {
             TeamId = team ?? old.TeamId, Town = row.Town ?? old.Town, Gender = old.Gender ?? row.Gender, BirthDate = old.BirthDate ?? row.BirthDate,
         };
-        if (updated != old) await runners.PrepareUpdateAsync(known.Id, updated, cancellationToken).ConfigureAwait(false);
+        if (updated != old && !await runners.PrepareUpdateAsync(known.Id, updated, day, cancellationToken).ConfigureAwait(false))
+        {
+            // Deleted on another computer since the start of the import. Better nothing than an entry without a person.
+            throw new InvalidOperationException("A runner disappeared during the import.");
+        }
+
         return new StoredRunner(known.Id, updated);
     }
 
-    /// <summary>Recognises people by name and year of birth, whatever the case, accents and hyphens.</summary>
+    /// <summary>
+    /// Recognises people by name and year of birth, whatever the case, accents and hyphens. Different birthdays always mean different people.
+    /// </summary>
     private sealed class People
     {
         /// <summary>Those in this event. Recognising them needs no consent, because the event cannot do without their data anyway.</summary>
-        private readonly Dictionary<(string First, string Last, int? Year), StoredRunner> _here = [];
+        private readonly Dictionary<(string First, string Last), List<StoredRunner>> _here = [];
 
-        /// <summary>Those who agreed to being recognised in later events; null if two have the same name and year, so that nobody is confused.</summary>
-        private readonly Dictionary<(string First, string Last, int? Year), StoredRunner?> _agreed = [];
+        /// <summary>Those who agreed to being recognised in later events.</summary>
+        private readonly Dictionary<(string First, string Last), List<StoredRunner>> _agreed = [];
 
         internal People(IReadOnlyList<StoredRunner> stored, HashSet<Guid> inEvent)
         {
@@ -161,20 +173,35 @@ internal sealed class EntryImport(RunnersDeskDbContext db, RunnerStore runners, 
             {
                 if (inEvent.Contains(runner.Id)) Remember(runner);
                 // The name alone is not enough to take somebody for the same person as years ago.
-                if (runner.Details is { AgreedOn: not null, BirthYear: not null } && !_agreed.TryAdd(KeyOf(runner.Details), runner)) _agreed[KeyOf(runner.Details)] = null;
+                if (runner.Details is { AgreedOn: not null, BirthYear: not null }) Add(_agreed, runner);
             }
         }
 
-        /// <summary>Adds somebody who is in the event from now on.</summary>
-        internal void Remember(StoredRunner runner) => _here[KeyOf(runner.Details)] = runner;
+        /// <summary>Adds somebody who is in the event from now on, or replaces what was known about them.</summary>
+        internal void Remember(StoredRunner runner) => Add(_here, runner);
 
-        internal StoredRunner? Find(ImportedRunner row)
+        /// <summary>The runner a row means; null for a new one.</summary>
+        internal StoredRunner? Find(ImportedRunner row) =>
+            Matches(_here, row).FirstOrDefault()
+            // Two with the same name and year: nobody can say which one is meant.
+            ?? (Matches(_agreed, row) is [StoredRunner only] ? only : null);
+
+        /// <summary>Whether somebody in the event could still be the person of a row <see cref="Find"/> does not know: a year is missing, or only the birthday differs.</summary>
+        internal bool HasUnclear(ImportedRunner row) =>
+            _here.GetValueOrDefault(KeyOf(row.FirstName!, row.LastName!)) is { } same && same.Exists(r => r.Details.BirthYear is null || row.BirthYear is null || r.Details.BirthYear == row.BirthYear);
+
+        private static List<StoredRunner> Matches(Dictionary<(string First, string Last), List<StoredRunner>> people, ImportedRunner row) =>
+            people.GetValueOrDefault(KeyOf(row.FirstName!, row.LastName!))?.FindAll(r => r.Details.BirthYear == row.BirthYear
+                && (r.Details.BirthDate is null || row.BirthDate is null || r.Details.BirthDate == row.BirthDate)) ?? [];
+
+        private static void Add(Dictionary<(string First, string Last), List<StoredRunner>> people, StoredRunner runner)
         {
-            (string, string, int?) key = (ColumnMapping.Simplify(row.FirstName!), ColumnMapping.Simplify(row.LastName!), row.BirthYear);
-            return _here.GetValueOrDefault(key) ?? _agreed.GetValueOrDefault(key);
+            (string, string) key = KeyOf(runner.Details.FirstName, runner.Details.LastName);
+            if (!people.TryGetValue(key, out List<StoredRunner>? same)) people[key] = same = [];
+            same.RemoveAll(r => r.Id == runner.Id);
+            same.Add(runner);
         }
 
-        private static (string First, string Last, int? Year) KeyOf(RunnerDetails details) =>
-            (ColumnMapping.Simplify(details.FirstName), ColumnMapping.Simplify(details.LastName), details.BirthYear);
+        private static (string First, string Last) KeyOf(string first, string last) => (ColumnMapping.Simplify(first), ColumnMapping.Simplify(last));
     }
 }

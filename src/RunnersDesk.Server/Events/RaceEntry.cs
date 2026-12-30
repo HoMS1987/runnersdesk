@@ -10,7 +10,7 @@ namespace RunnersDesk.Server.Events;
 /// </summary>
 public sealed class RaceEntry : IClubOwned
 {
-    /// <summary>Longest reason the database accepts.</summary>
+    /// <summary>Longest reason that is accepted.</summary>
     public const int ReasonMaxLength = 500;
 
     /// <inheritdoc />
@@ -34,8 +34,8 @@ public sealed class RaceEntry : IClubOwned
     /// <summary>Whether the runner started, gave up or was disqualified (A-57).</summary>
     public RunnerStatus Status { get; set; }
 
-    /// <summary>Why somebody was disqualified, for example.</summary>
-    public string? StatusReason { get; set; }
+    /// <summary>Why somebody was disqualified, for example. Encrypted, because people write names or something about health there.</summary>
+    public byte[]? StatusReason { get; set; }
 
     /// <summary>Whether this runner gets no place (A-18).</summary>
     public bool WithoutScoring { get; set; }
@@ -74,5 +74,5 @@ public sealed class RaceEntry : IClubOwned
     }
 
     /// <summary>Removes what points to the person. Start number, time, gender and age class stay, so that the places stay right (ADR 0019).</summary>
-    internal void Forget() => (RunnerId, BirthYear, TeamId) = (null, null, null);
+    internal void Forget() => (RunnerId, BirthYear, TeamId, StatusReason) = (null, null, null, null);
 }

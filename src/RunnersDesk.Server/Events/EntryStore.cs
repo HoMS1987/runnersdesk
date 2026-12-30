@@ -1,13 +1,16 @@
 using Microsoft.EntityFrameworkCore;
 using RunnersDesk.Server.Data;
+using RunnersDesk.Server.Encryption;
 using RunnersDesk.Server.Runners;
+using RunnersDesk.Server.Scoring;
 
 namespace RunnersDesk.Server.Events;
 
 /// <summary>Enters runners into races and keeps their age classes right.</summary>
 /// <param name="db">The database.</param>
 /// <param name="runners">The runners of the same club.</param>
-internal sealed class EntryStore(RunnersDeskDbContext db, RunnerStore runners)
+/// <param name="cipher">Encrypts with the key of the current club.</param>
+internal sealed class EntryStore(RunnersDeskDbContext db, RunnerStore runners, ClubCipher cipher)
 {
     /// <summary>Enters a runner. The same person may be in several races of an event, with a start number for each.</summary>
     /// <param name="raceId">The race.</param>
@@ -17,7 +20,7 @@ internal sealed class EntryStore(RunnersDeskDbContext db, RunnerStore runners)
     /// <returns>Id of the entry; null if race or runner does not exist.</returns>
     /// <exception cref="ArgumentOutOfRangeException">The start number is not positive.</exception>
     /// <exception cref="InvalidOperationException">The event is closed.</exception>
-    /// <exception cref="DbUpdateException">Somebody in the event has the start number already.</exception>
+    /// <exception cref="DbUpdateException">Somebody in the event has the start number already, or the runner is in the race already.</exception>
     public async Task<Guid?> AddAsync(Guid raceId, Guid runnerId, int? number, CancellationToken cancellationToken)
     {
         if (number is { } n) ArgumentOutOfRangeException.ThrowIfNegativeOrZero(n, nameof(number));
@@ -33,6 +36,30 @@ internal sealed class EntryStore(RunnersDeskDbContext db, RunnerStore runners)
         await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
         return entry.Id;
     }
+
+    /// <summary>Notes that somebody did not start, gave up or was disqualified, or takes that back (A-57).</summary>
+    /// <param name="entryId">The entry.</param>
+    /// <param name="status">The new status.</param>
+    /// <param name="reason">Why; null without a reason. Replaces the one before.</param>
+    /// <param name="cancellationToken">Stops the work.</param>
+    /// <returns>False if there is no such entry.</returns>
+    /// <exception cref="ArgumentException">The reason is longer than <see cref="RaceEntry.ReasonMaxLength"/>.</exception>
+    public async Task<bool> SetStatusAsync(Guid entryId, RunnerStatus status, string? reason, CancellationToken cancellationToken)
+    {
+        string? text = string.IsNullOrWhiteSpace(reason) ? null : reason.Trim();
+        // The database cannot check the length of an encrypted text.
+        if (text?.Length > RaceEntry.ReasonMaxLength) throw new ArgumentException("The reason is too long.", nameof(reason));
+        if (await db.Entries.SingleOrDefaultAsync(e => e.Id == entryId, cancellationToken).ConfigureAwait(false) is not { } entry) return false;
+        entry.Status = status;
+        entry.StatusReason = cipher.Encrypt(nameof(RunnersDeskDbContext.Entries), nameof(RaceEntry.StatusReason), entryId, text);
+        await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        return true;
+    }
+
+    /// <summary>The reason for the status in plain text; null without one.</summary>
+    /// <param name="entry">The entry as stored.</param>
+    public string? ReasonOf(RaceEntry entry) =>
+        cipher.Decrypt(nameof(RunnersDeskDbContext.Entries), nameof(RaceEntry.StatusReason), entry.Id, entry.StatusReason);
 
     /// <summary>Works out all entries of an event again, after its day or age classes have changed. A closed event stays as it is.</summary>
     /// <param name="eventId">The event.</param>

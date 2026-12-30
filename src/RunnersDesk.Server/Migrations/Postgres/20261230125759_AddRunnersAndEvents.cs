@@ -12,6 +12,25 @@ namespace RunnersDesk.Server.Migrations.Postgres
         protected override void Up(MigrationBuilder migrationBuilder)
         {
             migrationBuilder.CreateTable(
+                name: "DeletedRunners",
+                columns: table => new
+                {
+                    Id = table.Column<Guid>(type: "uuid", nullable: false),
+                    ClubId = table.Column<Guid>(type: "uuid", nullable: false),
+                    DeletedAt = table.Column<long>(type: "bigint", nullable: false)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_DeletedRunners", x => x.Id);
+                    table.ForeignKey(
+                        name: "FK_DeletedRunners_Clubs_ClubId",
+                        column: x => x.ClubId,
+                        principalTable: "Clubs",
+                        principalColumn: "Id",
+                        onDelete: ReferentialAction.Restrict);
+                });
+
+            migrationBuilder.CreateTable(
                 name: "RaceEvents",
                 columns: table => new
                 {
@@ -26,6 +45,7 @@ namespace RunnersDesk.Server.Migrations.Postgres
                 constraints: table =>
                 {
                     table.PrimaryKey("PK_RaceEvents", x => x.Id);
+                    table.UniqueConstraint("AK_RaceEvents_ClubId_Id", x => new { x.ClubId, x.Id });
                     table.ForeignKey(
                         name: "FK_RaceEvents_Clubs_ClubId",
                         column: x => x.ClubId,
@@ -45,6 +65,7 @@ namespace RunnersDesk.Server.Migrations.Postgres
                 constraints: table =>
                 {
                     table.PrimaryKey("PK_Teams", x => x.Id);
+                    table.UniqueConstraint("AK_Teams_ClubId_Id", x => new { x.ClubId, x.Id });
                     table.ForeignKey(
                         name: "FK_Teams_Clubs_ClubId",
                         column: x => x.ClubId,
@@ -74,7 +95,7 @@ namespace RunnersDesk.Server.Migrations.Postgres
                 constraints: table =>
                 {
                     table.PrimaryKey("PK_Races", x => x.Id);
-                    table.UniqueConstraint("AK_Races_Id_EventId", x => new { x.Id, x.EventId });
+                    table.UniqueConstraint("AK_Races_ClubId_EventId_Id", x => new { x.ClubId, x.EventId, x.Id });
                     table.ForeignKey(
                         name: "FK_Races_Clubs_ClubId",
                         column: x => x.ClubId,
@@ -82,10 +103,10 @@ namespace RunnersDesk.Server.Migrations.Postgres
                         principalColumn: "Id",
                         onDelete: ReferentialAction.Restrict);
                     table.ForeignKey(
-                        name: "FK_Races_RaceEvents_EventId",
-                        column: x => x.EventId,
+                        name: "FK_Races_RaceEvents_ClubId_EventId",
+                        columns: x => new { x.ClubId, x.EventId },
                         principalTable: "RaceEvents",
-                        principalColumn: "Id",
+                        principalColumns: new[] { "ClubId", "Id" },
                         onDelete: ReferentialAction.Cascade);
                 });
 
@@ -104,7 +125,7 @@ namespace RunnersDesk.Server.Migrations.Postgres
                     Phone = table.Column<byte[]>(type: "bytea", nullable: true),
                     BirthYear = table.Column<int>(type: "integer", nullable: true),
                     Gender = table.Column<string>(type: "text", nullable: true),
-                    Nationality = table.Column<string>(type: "text", nullable: true),
+                    Nationality = table.Column<byte[]>(type: "bytea", nullable: true),
                     TeamId = table.Column<Guid>(type: "uuid", nullable: true),
                     HideName = table.Column<bool>(type: "boolean", nullable: false),
                     AgreedOn = table.Column<DateOnly>(type: "date", nullable: true)
@@ -112,6 +133,7 @@ namespace RunnersDesk.Server.Migrations.Postgres
                 constraints: table =>
                 {
                     table.PrimaryKey("PK_Runners", x => x.Id);
+                    table.UniqueConstraint("AK_Runners_ClubId_Id", x => new { x.ClubId, x.Id });
                     table.ForeignKey(
                         name: "FK_Runners_Clubs_ClubId",
                         column: x => x.ClubId,
@@ -119,10 +141,10 @@ namespace RunnersDesk.Server.Migrations.Postgres
                         principalColumn: "Id",
                         onDelete: ReferentialAction.Restrict);
                     table.ForeignKey(
-                        name: "FK_Runners_Teams_TeamId",
-                        column: x => x.TeamId,
+                        name: "FK_Runners_Teams_ClubId_TeamId",
+                        columns: x => new { x.ClubId, x.TeamId },
                         principalTable: "Teams",
-                        principalColumn: "Id",
+                        principalColumns: new[] { "ClubId", "Id" },
                         onDelete: ReferentialAction.Restrict);
                 });
 
@@ -146,10 +168,10 @@ namespace RunnersDesk.Server.Migrations.Postgres
                         principalColumn: "Id",
                         onDelete: ReferentialAction.Restrict);
                     table.ForeignKey(
-                        name: "FK_TeamSpellings_Teams_TeamId",
-                        column: x => x.TeamId,
+                        name: "FK_TeamSpellings_Teams_ClubId_TeamId",
+                        columns: x => new { x.ClubId, x.TeamId },
                         principalTable: "Teams",
-                        principalColumn: "Id",
+                        principalColumns: new[] { "ClubId", "Id" },
                         onDelete: ReferentialAction.Cascade);
                 });
 
@@ -164,7 +186,7 @@ namespace RunnersDesk.Server.Migrations.Postgres
                     RunnerId = table.Column<Guid>(type: "uuid", nullable: true),
                     Number = table.Column<int>(type: "integer", nullable: true),
                     Status = table.Column<string>(type: "text", nullable: false),
-                    StatusReason = table.Column<string>(type: "character varying(500)", maxLength: 500, nullable: true),
+                    StatusReason = table.Column<byte[]>(type: "bytea", nullable: true),
                     WithoutScoring = table.Column<bool>(type: "boolean", nullable: false),
                     Gender = table.Column<string>(type: "text", nullable: true),
                     BirthYear = table.Column<int>(type: "integer", nullable: true),
@@ -184,29 +206,44 @@ namespace RunnersDesk.Server.Migrations.Postgres
                         principalColumn: "Id",
                         onDelete: ReferentialAction.Restrict);
                     table.ForeignKey(
-                        name: "FK_Entries_Races_RaceId_EventId",
-                        columns: x => new { x.RaceId, x.EventId },
+                        name: "FK_Entries_Races_ClubId_EventId_RaceId",
+                        columns: x => new { x.ClubId, x.EventId, x.RaceId },
                         principalTable: "Races",
-                        principalColumns: new[] { "Id", "EventId" },
+                        principalColumns: new[] { "ClubId", "EventId", "Id" },
                         onDelete: ReferentialAction.Cascade);
                     table.ForeignKey(
-                        name: "FK_Entries_Runners_RunnerId",
-                        column: x => x.RunnerId,
+                        name: "FK_Entries_Runners_ClubId_RunnerId",
+                        columns: x => new { x.ClubId, x.RunnerId },
                         principalTable: "Runners",
-                        principalColumn: "Id",
+                        principalColumns: new[] { "ClubId", "Id" },
                         onDelete: ReferentialAction.Restrict);
                     table.ForeignKey(
-                        name: "FK_Entries_Teams_TeamId",
-                        column: x => x.TeamId,
+                        name: "FK_Entries_Teams_ClubId_TeamId",
+                        columns: x => new { x.ClubId, x.TeamId },
                         principalTable: "Teams",
-                        principalColumn: "Id",
+                        principalColumns: new[] { "ClubId", "Id" },
                         onDelete: ReferentialAction.Restrict);
                 });
 
             migrationBuilder.CreateIndex(
-                name: "IX_Entries_ClubId",
-                table: "Entries",
+                name: "IX_DeletedRunners_ClubId",
+                table: "DeletedRunners",
                 column: "ClubId");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_Entries_ClubId_EventId_RaceId",
+                table: "Entries",
+                columns: new[] { "ClubId", "EventId", "RaceId" });
+
+            migrationBuilder.CreateIndex(
+                name: "IX_Entries_ClubId_RunnerId",
+                table: "Entries",
+                columns: new[] { "ClubId", "RunnerId" });
+
+            migrationBuilder.CreateIndex(
+                name: "IX_Entries_ClubId_TeamId",
+                table: "Entries",
+                columns: new[] { "ClubId", "TeamId" });
 
             migrationBuilder.CreateIndex(
                 name: "IX_Entries_EventId_Number",
@@ -215,49 +252,15 @@ namespace RunnersDesk.Server.Migrations.Postgres
                 unique: true);
 
             migrationBuilder.CreateIndex(
-                name: "IX_Entries_RaceId_EventId",
+                name: "IX_Entries_RaceId_RunnerId",
                 table: "Entries",
-                columns: new[] { "RaceId", "EventId" });
+                columns: new[] { "RaceId", "RunnerId" },
+                unique: true);
 
             migrationBuilder.CreateIndex(
-                name: "IX_Entries_RunnerId",
-                table: "Entries",
-                column: "RunnerId");
-
-            migrationBuilder.CreateIndex(
-                name: "IX_Entries_TeamId",
-                table: "Entries",
-                column: "TeamId");
-
-            migrationBuilder.CreateIndex(
-                name: "IX_RaceEvents_ClubId",
-                table: "RaceEvents",
-                column: "ClubId");
-
-            migrationBuilder.CreateIndex(
-                name: "IX_Races_ClubId",
-                table: "Races",
-                column: "ClubId");
-
-            migrationBuilder.CreateIndex(
-                name: "IX_Races_EventId",
-                table: "Races",
-                column: "EventId");
-
-            migrationBuilder.CreateIndex(
-                name: "IX_Runners_ClubId",
+                name: "IX_Runners_ClubId_TeamId",
                 table: "Runners",
-                column: "ClubId");
-
-            migrationBuilder.CreateIndex(
-                name: "IX_Runners_TeamId",
-                table: "Runners",
-                column: "TeamId");
-
-            migrationBuilder.CreateIndex(
-                name: "IX_Teams_ClubId",
-                table: "Teams",
-                column: "ClubId");
+                columns: new[] { "ClubId", "TeamId" });
 
             migrationBuilder.CreateIndex(
                 name: "IX_TeamSpellings_ClubId_Key",
@@ -266,14 +269,17 @@ namespace RunnersDesk.Server.Migrations.Postgres
                 unique: true);
 
             migrationBuilder.CreateIndex(
-                name: "IX_TeamSpellings_TeamId",
+                name: "IX_TeamSpellings_ClubId_TeamId",
                 table: "TeamSpellings",
-                column: "TeamId");
+                columns: new[] { "ClubId", "TeamId" });
         }
 
         /// <inheritdoc />
         protected override void Down(MigrationBuilder migrationBuilder)
         {
+            migrationBuilder.DropTable(
+                name: "DeletedRunners");
+
             migrationBuilder.DropTable(
                 name: "Entries");
 

@@ -16,6 +16,7 @@ ganze Datenbank verschlüsseln, Felder in der Anwendung verschlüsseln, Ende-zu-
 
 - Name, vollständiges Geburtsdatum, E-Mail, Adresse und Telefon werden in der Anwendung
   verschlüsselt, bevor sie in die Datenbank gehen; gleich für SQLite und PostgreSQL.
+  Seit dem 30.12.2026 gehören auch Wohnort, Nationalität und der Grund für einen Status dazu ([ADR 0050](0050-meldung-mit-kopie-name-nur-beim-laeufer.md)).
 - Lesbar bleiben Startnummern, Zeiten, Geburtsjahr, Altersklasse, Geschlecht und Verein/Team.
 - Pro Verein ein zufälliger Datenschlüssel, je Benutzer mit einem aus dem Passwort abgeleiteten
   Schlüssel (Argon2id) verschlüsselt gespeichert. Wiederherstellungsschlüssel zum Ausdrucken.

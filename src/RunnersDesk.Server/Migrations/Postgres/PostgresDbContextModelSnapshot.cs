@@ -121,10 +121,6 @@ namespace RunnersDesk.Server.Migrations.Postgres
 
                     b.HasKey("Id");
 
-                    b.HasIndex("ClubId");
-
-                    b.HasIndex("EventId");
-
                     b.ToTable("Races");
                 });
 
@@ -168,9 +164,8 @@ namespace RunnersDesk.Server.Migrations.Postgres
                         .IsRequired()
                         .HasColumnType("text");
 
-                    b.Property<string>("StatusReason")
-                        .HasMaxLength(500)
-                        .HasColumnType("character varying(500)");
+                    b.Property<byte[]>("StatusReason")
+                        .HasColumnType("bytea");
 
                     b.Property<Guid?>("TeamId")
                         .HasColumnType("uuid");
@@ -183,16 +178,17 @@ namespace RunnersDesk.Server.Migrations.Postgres
 
                     b.HasKey("Id");
 
-                    b.HasIndex("ClubId");
+                    b.HasIndex("ClubId", "RunnerId");
 
-                    b.HasIndex("RunnerId");
-
-                    b.HasIndex("TeamId");
+                    b.HasIndex("ClubId", "TeamId");
 
                     b.HasIndex("EventId", "Number")
                         .IsUnique();
 
-                    b.HasIndex("RaceId", "EventId");
+                    b.HasIndex("RaceId", "RunnerId")
+                        .IsUnique();
+
+                    b.HasIndex("ClubId", "EventId", "RaceId");
 
                     b.ToTable("Entries");
                 });
@@ -228,9 +224,26 @@ namespace RunnersDesk.Server.Migrations.Postgres
 
                     b.HasKey("Id");
 
+                    b.ToTable("RaceEvents");
+                });
+
+            modelBuilder.Entity("RunnersDesk.Server.Runners.DeletedRunner", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("ClubId")
+                        .HasColumnType("uuid");
+
+                    b.Property<long>("DeletedAt")
+                        .HasColumnType("bigint");
+
+                    b.HasKey("Id");
+
                     b.HasIndex("ClubId");
 
-                    b.ToTable("RaceEvents");
+                    b.ToTable("DeletedRunners");
                 });
 
             modelBuilder.Entity("RunnersDesk.Server.Runners.Runner", b =>
@@ -271,8 +284,8 @@ namespace RunnersDesk.Server.Migrations.Postgres
                         .IsRequired()
                         .HasColumnType("bytea");
 
-                    b.Property<string>("Nationality")
-                        .HasColumnType("text");
+                    b.Property<byte[]>("Nationality")
+                        .HasColumnType("bytea");
 
                     b.Property<byte[]>("Phone")
                         .HasColumnType("bytea");
@@ -285,9 +298,7 @@ namespace RunnersDesk.Server.Migrations.Postgres
 
                     b.HasKey("Id");
 
-                    b.HasIndex("ClubId");
-
-                    b.HasIndex("TeamId");
+                    b.HasIndex("ClubId", "TeamId");
 
                     b.ToTable("Runners");
                 });
@@ -307,8 +318,6 @@ namespace RunnersDesk.Server.Migrations.Postgres
                         .HasColumnType("character varying(200)");
 
                     b.HasKey("Id");
-
-                    b.HasIndex("ClubId");
 
                     b.ToTable("Teams");
                 });
@@ -337,10 +346,10 @@ namespace RunnersDesk.Server.Migrations.Postgres
 
                     b.HasKey("Id");
 
-                    b.HasIndex("TeamId");
-
                     b.HasIndex("ClubId", "Key")
                         .IsUnique();
+
+                    b.HasIndex("ClubId", "TeamId");
 
                     b.ToTable("TeamSpellings");
                 });
@@ -553,7 +562,8 @@ namespace RunnersDesk.Server.Migrations.Postgres
 
                     b.HasOne("RunnersDesk.Server.Events.RaceEvent", null)
                         .WithMany()
-                        .HasForeignKey("EventId")
+                        .HasForeignKey("ClubId", "EventId")
+                        .HasPrincipalKey("ClubId", "Id")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });
@@ -568,23 +578,34 @@ namespace RunnersDesk.Server.Migrations.Postgres
 
                     b.HasOne("RunnersDesk.Server.Runners.Runner", null)
                         .WithMany()
-                        .HasForeignKey("RunnerId")
+                        .HasForeignKey("ClubId", "RunnerId")
+                        .HasPrincipalKey("ClubId", "Id")
                         .OnDelete(DeleteBehavior.Restrict);
 
                     b.HasOne("RunnersDesk.Server.Runners.Team", null)
                         .WithMany()
-                        .HasForeignKey("TeamId")
+                        .HasForeignKey("ClubId", "TeamId")
+                        .HasPrincipalKey("ClubId", "Id")
                         .OnDelete(DeleteBehavior.Restrict);
 
                     b.HasOne("RunnersDesk.Server.Events.Race", null)
                         .WithMany()
-                        .HasForeignKey("RaceId", "EventId")
-                        .HasPrincipalKey("Id", "EventId")
+                        .HasForeignKey("ClubId", "EventId", "RaceId")
+                        .HasPrincipalKey("ClubId", "EventId", "Id")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });
 
             modelBuilder.Entity("RunnersDesk.Server.Events.RaceEvent", b =>
+                {
+                    b.HasOne("RunnersDesk.Server.Data.Club", null)
+                        .WithMany()
+                        .HasForeignKey("ClubId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("RunnersDesk.Server.Runners.DeletedRunner", b =>
                 {
                     b.HasOne("RunnersDesk.Server.Data.Club", null)
                         .WithMany()
@@ -603,7 +624,8 @@ namespace RunnersDesk.Server.Migrations.Postgres
 
                     b.HasOne("RunnersDesk.Server.Runners.Team", null)
                         .WithMany()
-                        .HasForeignKey("TeamId")
+                        .HasForeignKey("ClubId", "TeamId")
+                        .HasPrincipalKey("ClubId", "Id")
                         .OnDelete(DeleteBehavior.Restrict);
                 });
 
@@ -626,7 +648,8 @@ namespace RunnersDesk.Server.Migrations.Postgres
 
                     b.HasOne("RunnersDesk.Server.Runners.Team", null)
                         .WithMany()
-                        .HasForeignKey("TeamId")
+                        .HasForeignKey("ClubId", "TeamId")
+                        .HasPrincipalKey("ClubId", "Id")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });

@@ -43,8 +43,8 @@ public sealed class Runner : IClubOwned
     /// <summary>Gender; null if unknown.</summary>
     public Gender? Gender { get; set; }
 
-    /// <summary>Nationality as the club writes it; null if not asked for.</summary>
-    public string? Nationality { get; set; }
+    /// <summary>Nationality as the club writes it, encrypted; null if not asked for.</summary>
+    public byte[]? Nationality { get; set; }
 
     /// <summary>The team the runner usually starts for.</summary>
     public Guid? TeamId { get; set; }

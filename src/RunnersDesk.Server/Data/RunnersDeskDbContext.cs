@@ -70,6 +70,9 @@ public class RunnersDeskDbContext : DbContext
     /// <summary>The runners; names and contact data are encrypted. Use <see cref="RunnerStore"/>.</summary>
     public DbSet<Runner> Runners => Set<Runner>();
 
+    /// <summary>Which runners were deleted.</summary>
+    public DbSet<DeletedRunner> DeletedRunners => Set<DeletedRunner>();
+
     /// <summary>The events of the clubs.</summary>
     public DbSet<RaceEvent> RaceEvents => Set<RaceEvent>();
 
@@ -176,6 +179,7 @@ public class RunnersDeskDbContext : DbContext
     }
 
     /// <summary>Describes teams and runners.</summary>
+    /// <remarks>The links here and below include the club, so that the database itself refuses one to a row of another club.</remarks>
     private static void ConfigureRunners(ModelBuilder modelBuilder)
     {
         modelBuilder.Entity<Team>(e => e.Property(x => x.Name).HasMaxLength(Team.NameMaxLength));
@@ -186,7 +190,7 @@ public class RunnersDeskDbContext : DbContext
             // Longer than the name: some characters become several when they are made comparable.
             e.Property(x => x.Key).HasMaxLength(Team.NameMaxLength * 18);
             e.HasIndex(x => new { x.ClubId, x.Key }).IsUnique();
-            e.HasOne<Team>().WithMany().HasForeignKey(x => x.TeamId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne<Team>().WithMany().HasForeignKey(x => new { x.ClubId, x.TeamId }).HasPrincipalKey(x => new { x.ClubId, x.Id }).OnDelete(DeleteBehavior.Cascade);
         });
 
         modelBuilder.Entity<Runner>(e =>
@@ -194,7 +198,7 @@ public class RunnersDeskDbContext : DbContext
             // As text, for the same reasons as the type of an event.
             e.Property(x => x.Gender).HasConversion<string>();
             // Restrict: a team in use must not take its runners along or leave them without one.
-            e.HasOne<Team>().WithMany().HasForeignKey(x => x.TeamId).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne<Team>().WithMany().HasForeignKey(x => new { x.ClubId, x.TeamId }).HasPrincipalKey(x => new { x.ClubId, x.Id }).OnDelete(DeleteBehavior.Restrict);
         });
     }
 
@@ -219,7 +223,7 @@ public class RunnersDeskDbContext : DbContext
                 rounding.Property(r => r.Mode).HasConversion<string>();
                 rounding.Property(r => r.Precision).HasConversion<string>();
             });
-            e.HasOne<RaceEvent>().WithMany().HasForeignKey(x => x.EventId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne<RaceEvent>().WithMany().HasForeignKey(x => new { x.ClubId, x.EventId }).HasPrincipalKey(x => new { x.ClubId, x.Id }).OnDelete(DeleteBehavior.Cascade);
         });
 
         modelBuilder.Entity<RaceEntry>(e =>
@@ -227,13 +231,14 @@ public class RunnersDeskDbContext : DbContext
             // One number for one entry in the whole event, because all races finish at the same line (A-37). Empty numbers do not count.
             e.HasIndex(x => new { x.EventId, x.Number }).IsUnique();
             e.Property(x => x.Status).HasConversion<string>();
-            e.Property(x => x.StatusReason).HasMaxLength(RaceEntry.ReasonMaxLength);
             e.Property(x => x.Gender).HasConversion<string>();
-            // Both columns together, so that an entry can never name one event and a race of another.
-            e.HasOne<Race>().WithMany().HasForeignKey(x => new { x.RaceId, x.EventId }).HasPrincipalKey(x => new { x.Id, x.EventId }).OnDelete(DeleteBehavior.Cascade);
+            // One person once per race; twice would take two places. Entries of deleted people have no runner and do not count.
+            e.HasIndex(x => new { x.RaceId, x.RunnerId }).IsUnique();
+            // With the event, so that an entry can never name one event and a race of another.
+            e.HasOne<Race>().WithMany().HasForeignKey(x => new { x.ClubId, x.EventId, x.RaceId }).HasPrincipalKey(x => new { x.ClubId, x.EventId, x.Id }).OnDelete(DeleteBehavior.Cascade);
             // Restrict: only RunnerStore deletes runners, and it also clears year and team here.
-            e.HasOne<Runner>().WithMany().HasForeignKey(x => x.RunnerId).OnDelete(DeleteBehavior.Restrict);
-            e.HasOne<Team>().WithMany().HasForeignKey(x => x.TeamId).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne<Runner>().WithMany().HasForeignKey(x => new { x.ClubId, x.RunnerId }).HasPrincipalKey(x => new { x.ClubId, x.Id }).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne<Team>().WithMany().HasForeignKey(x => new { x.ClubId, x.TeamId }).HasPrincipalKey(x => new { x.ClubId, x.Id }).OnDelete(DeleteBehavior.Restrict);
         });
     }
 
@@ -263,12 +268,30 @@ public class RunnersDeskDbContext : DbContext
                 $"No current club is set, so {entry.Metadata.ClrType.Name} cannot be saved.");
             if (entry.State == EntityState.Added && entry.Entity.ClubId == Guid.Empty)
             {
-                entry.Entity.ClubId = club;
+                // Through the entry, so that EF Core knows it at once: the club is part of the links to other rows.
+                entry.Property(x => x.ClubId).CurrentValue = club;
             }
 
             if (entry.Entity.ClubId != club || OriginalClub(entry) != club)
             {
                 throw new InvalidOperationException($"{entry.Metadata.ClrType.Name} belongs to another club.");
+            }
+
+            if (entry.State != EntityState.Deleted) GuardLengths(entry);
+        }
+    }
+
+    /// <summary>
+    /// PostgreSQL refuses texts that are too long, SQLite takes them. Then the move from a laptop to a server would fail, long after the mistake.
+    /// </summary>
+    private static void GuardLengths(EntityEntry entry)
+    {
+        foreach (PropertyEntry property in entry.Properties)
+        {
+            // The message leaves out the text, because it can end up in a log.
+            if (property.CurrentValue is string text && text.Length > property.Metadata.GetMaxLength())
+            {
+                throw new InvalidOperationException($"{entry.Metadata.ClrType.Name}.{property.Metadata.Name} is longer than {property.Metadata.GetMaxLength()} characters.");
             }
         }
     }

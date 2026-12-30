@@ -109,4 +109,8 @@ public sealed record CertificateTemplate(
 /// <param name="Tenths">Whether the time shows tenths of a second.</param>
 public sealed record CertificateValues(
     string? Event = null, string? Race = null, DateOnly? Day = null, string? Name = null, int? Number = null, string? Club = null,
-    int? Place = null, string? AgeClass = null, long? TimeMs = null, bool Tenths = false);
+    int? Place = null, string? AgeClass = null, long? TimeMs = null, bool Tenths = false)
+{
+    /// <summary>Only the type: a record would otherwise write names, for example into a log or an error message.</summary>
+    public override string ToString() => nameof(CertificateValues);
+}

@@ -58,11 +58,13 @@ internal sealed class ClubData(RunnersDeskDbContext db, CurrentClub club, DataKe
 {
     public RunnersDeskDbContext Db => db;
 
-    public RunnerStore Runners { get; } = new(db, club, key);
+    public ClubCipher Cipher { get; } = new(club, key);
+
+    public RunnerStore Runners => new(db, Cipher, TimeProvider.System);
 
     public TeamStore Teams { get; } = new(db);
 
-    public EntryStore Entries => new(db, Runners);
+    public EntryStore Entries => new(db, Runners, Cipher);
 
     public EntryImport Import => new(db, Runners, Teams);
 

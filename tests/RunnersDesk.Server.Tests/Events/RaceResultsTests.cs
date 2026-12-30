@@ -175,6 +175,19 @@ public sealed class RaceResultsTests(PostgresServer postgres)
         certificates[0].Should().Be(new CertificateValues("Testlauf", "10 km", RunnersDatabase.RaceDay, "Vor1 Nach1", 1, "SV Beispiel", first, "M50", 1_000));
     }
 
+    // A pacer in a scored race needs a time like everybody else.
+    [Fact]
+    public void Unfinished_OneRunnerWithoutScoringAndTime_GetsNoCertificate()
+    {
+        RaceEntry pacer = Entry(1, Gender.Male, "M50", null), other = Entry(2, Gender.Male, "M50", 1_000);
+        (pacer.WithoutScoring, other.WithoutScoring) = (true, true);
+
+        RaceResults results = Results([pacer, other]);
+
+        results.Unfinished.Select(o => o.Entry.Number).Should().Equal(1);
+        results.ToCertificates(CertificatePlace.Overall).Select(c => c.Number).Should().Equal(2);
+    }
+
     [Fact]
     public void ToCertificates_RaceWithoutScoring_IsForEverybodyWhoWasThere()
     {
@@ -207,7 +220,7 @@ public sealed class RaceResultsTests(PostgresServer postgres)
             (id, race, _) = await north.AddEventAsync();
             IReadOnlyList<ImportedEntry> entries = await north.Import.ImportAsync(id, ImportedRunner.Read(people, ColumnMapping.Suggest(people), RunnersDatabase.RaceDay), null, Token);
             entries.Should().HaveCount(4).And.OnlyContain(e => e.EntryId != null && e.Problems.Count == 0);
-            IReadOnlyList<UnassignedTime> open = await north.Times.AssignAsync(id, ImportedTime.Read(times, ColumnMapping.Suggest(times), ImportedTimeKind.RaceTime), null, Token);
+            IReadOnlyList<UnassignedTime> open = await north.Times.AssignAsync(id, ImportedTime.Read(times, ColumnMapping.Suggest(times), ImportedTimeKind.RaceTime), null, false, Token);
             open.Should().ContainSingle().Which.Line.Should().Be(5);
         }
 

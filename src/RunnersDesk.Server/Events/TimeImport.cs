@@ -14,19 +14,23 @@ internal sealed record UnassignedTime(int Line, RowProblem Problem);
 /// <param name="db">The database.</param>
 internal sealed class TimeImport(RunnersDeskDbContext db)
 {
-    /// <summary>Stores the times that are beyond doubt. Everything else comes back as a problem; nothing is guessed and nothing overwritten.</summary>
+    /// <summary>Stores the times that are beyond doubt. Everything else comes back as a problem; nothing is guessed.</summary>
     /// <param name="eventId">The event.</param>
     /// <param name="times">The times as the file names them.</param>
     /// <param name="starts">
     /// For times of day: when each race really started, as time of day. Null if the file has running times. The planned start of a race is never
     /// used, because races start late.
     /// </param>
+    /// <param name="replace">
+    /// Whether these times take the place of stored ones, for example after a wrong start. Otherwise a different stored time stays and the new one
+    /// comes back as a problem.
+    /// </param>
     /// <param name="cancellationToken">Stops the work.</param>
     /// <returns>The times that were not stored. Rows that could not be read are not among them, their problems are known already.</returns>
     /// <exception cref="ArgumentException">There is no such event.</exception>
     /// <exception cref="InvalidOperationException">The event is closed.</exception>
     public async Task<IReadOnlyList<UnassignedTime>> AssignAsync(
-        Guid eventId, IReadOnlyList<ImportedTime> times, IReadOnlyDictionary<Guid, TimeSpan>? starts, CancellationToken cancellationToken)
+        Guid eventId, IReadOnlyList<ImportedTime> times, IReadOnlyDictionary<Guid, TimeSpan>? starts, bool replace, CancellationToken cancellationToken)
     {
         RaceEvent raceEvent = await db.RaceEvents.AsNoTracking().SingleOrDefaultAsync(e => e.Id == eventId, cancellationToken).ConfigureAwait(false)
             ?? throw new ArgumentException("There is no such event.", nameof(eventId));
@@ -46,7 +50,7 @@ internal sealed class TimeImport(RunnersDeskDbContext db)
             }
             else if (!entries.TryGetValue(sameNumber.Key, out RaceEntry? entry)) open.Add(Unassigned(first, ImportField.Number, RowProblemKind.Unknown));
             else if (RunningTime(first, entry, starts) is not { } timeMs) open.Add(Unassigned(first, ImportField.Time, RowProblemKind.Invalid));
-            else if (entry.TimeMs is null) entry.TimeMs = timeMs;
+            else if (entry.TimeMs is null || replace) entry.TimeMs = timeMs;
             // The same file once more is fine, but another time must not replace a stored one unnoticed.
             else if (entry.TimeMs != timeMs) open.Add(Unassigned(first, ImportField.Time, RowProblemKind.Duplicate));
         }

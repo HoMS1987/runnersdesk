@@ -76,7 +76,11 @@ public enum NameDisplay
 /// <param name="Town">Town the runner lives in; only shown with <see cref="ResultList.TownWithoutClub"/>.</param>
 public sealed record ResultListRow(
     int? Number, string? FirstName, string? LastName, int? Year, string? Club, string? AgeClass, int? Place, int? AgeClassPlace,
-    long? TimeMs, bool HideName = false, string? Town = null);
+    long? TimeMs, bool HideName = false, string? Town = null)
+{
+    /// <summary>Only the type: a record would otherwise write names, for example into a log or an error message.</summary>
+    public override string ToString() => nameof(ResultListRow);
+}
 
 /// <summary>A part of a result list with its own places.</summary>
 /// <param name="Rows">The runners in the order of the list.</param>

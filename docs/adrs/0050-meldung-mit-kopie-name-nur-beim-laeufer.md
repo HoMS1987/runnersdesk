@@ -14,9 +14,10 @@ Ein Ergebnis soll zeigen, was am Lauftag galt: Verein, Jahrgang und Altersklasse
 
 - **Name und Kontaktdaten stehen nur beim Läufer**, verschlüsselt mit dem Vereinsschlüssel ([ADR 0009](0009-verschluesselung-der-personendaten.md)). Nach einer Heirat zeigen deshalb auch neu erstellte Listen früherer Läufe den neuen Namen **[E]**.
 - **Die Meldung kopiert Jahrgang, Geschlecht, Team und Altersklasse.** Bis zum Abschluss der Veranstaltung folgt sie Änderungen am Läufer, danach nicht mehr. Ausnahme: Werden zwei Schreibweisen desselben Teams zusammengeführt, gilt das auch für alte Meldungen.
-- **Beim Löschen einer Person** verliert die Meldung den Verweis, Jahrgang und Team. Startnummer, Zeit, Geschlecht und Altersklasse bleiben, damit die Plätze der anderen stimmen.
+- **Beim Löschen einer Person** verliert die Meldung den Verweis, Jahrgang, Team und den Grund für den Status. Die frühere Kennung wird gemerkt, damit eine alte Sicherung die Person nicht zurückbringt. Startnummer, Zeit, Geschlecht und Altersklasse bleiben, damit die Plätze der anderen stimmen.
 - **Plätze werden nie gespeichert**, sondern bei jedem Abruf aus Zeit und Status berechnet ([ADR 0037](0037-zeiten-runden-und-plaetze.md)).
-- **Die Datenbank selbst sichert** eine Startnummer je Veranstaltung, eine Schreibweise je Team und dass Meldung und Wettbewerb zur selben Veranstaltung gehören.
+- **Verschlüsselt** sind zusätzlich zur Liste in ADR 0009 Wohnort, Nationalität und der Grund für den Status. Später nachholen ließe es sich nicht mit einer gewöhnlichen Migration, weil beim Start der Schlüssel fehlt.
+- **Die Datenbank selbst sichert** die Trennung der Vereine bei jeder Verknüpfung, eine Startnummer je Veranstaltung, eine Meldung je Person und Wettbewerb, eine Schreibweise je Team und dass Meldung und Wettbewerb zur selben Veranstaltung gehören.
 - **Tabellen- und Spaltennamen der verschlüsselten Werte sind Teil der Verschlüsselung** ([ADR 0036](0036-verfahren-der-verschluesselung.md)). Wer sie umbenennt, muss die Werte neu verschlüsseln.
 
 **Alternativen:**

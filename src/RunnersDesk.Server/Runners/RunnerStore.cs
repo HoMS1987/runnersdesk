@@ -8,9 +8,9 @@ namespace RunnersDesk.Server.Runners;
 
 /// <summary>Reads and writes the runners of the current club, encrypted in the database and in plain text here.</summary>
 /// <param name="db">The database.</param>
-/// <param name="club">The current club.</param>
-/// <param name="key">The open data key of that club. Belongs to the caller.</param>
-internal sealed class RunnerStore(RunnersDeskDbContext db, CurrentClub club, DataKey key)
+/// <param name="cipher">Encrypts with the key of the current club.</param>
+/// <param name="time">The clock.</param>
+internal sealed class RunnerStore(RunnersDeskDbContext db, ClubCipher cipher, TimeProvider time)
 {
     /// <summary>How the date of birth is written before it is encrypted. Never change it: stored values are in this format.</summary>
     private const string DateFormat = "yyyy-MM-dd";
@@ -62,21 +62,26 @@ internal sealed class RunnerStore(RunnersDeskDbContext db, CurrentClub club, Dat
     /// <exception cref="ArgumentException">See <see cref="RunnerDetails.Cleaned"/>.</exception>
     public async Task<bool> UpdateAsync(Guid id, RunnerDetails details, CancellationToken cancellationToken)
     {
-        if (!await PrepareUpdateAsync(id, details, cancellationToken).ConfigureAwait(false)) return false;
+        if (!await PrepareUpdateAsync(id, details, DateOnly.MinValue, cancellationToken).ConfigureAwait(false)) return false;
         await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
         return true;
     }
 
-    /// <summary>The same without saving, for many runners at once.</summary>
-    internal async Task<bool> PrepareUpdateAsync(Guid id, RunnerDetails details, CancellationToken cancellationToken)
+    /// <summary>The same without saving, for many runners at once. Finds runners that are not saved yet, but not their entries.</summary>
+    /// <param name="id">The runner.</param>
+    /// <param name="details">All values, also the unchanged ones.</param>
+    /// <param name="from">Events before this day keep what they have, also if nobody closed them.</param>
+    /// <param name="cancellationToken">Stops the work.</param>
+    internal async Task<bool> PrepareUpdateAsync(Guid id, RunnerDetails details, DateOnly from, CancellationToken cancellationToken)
     {
         RunnerDetails cleaned = details.Cleaned();
-        if (await db.Runners.SingleOrDefaultAsync(r => r.Id == id, cancellationToken).ConfigureAwait(false) is not { } runner) return false;
+        // FindAsync also sees what is only in memory; a query would not.
+        if (await db.Runners.FindAsync([id], cancellationToken).ConfigureAwait(false) is not { } runner) return false;
         Fill(runner, cleaned);
 
         var open = await db.Entries.Where(e => e.RunnerId == id)
             .Join(db.Races, e => e.RaceId, r => r.Id, (entry, race) => new { entry, race })
-            .Join(db.RaceEvents.Where(e => e.State != RaceEventState.Closed), x => x.race.EventId, e => e.Id, (x, raceEvent) => new { x.entry, x.race, raceEvent })
+            .Join(db.RaceEvents.Where(e => e.State != RaceEventState.Closed && e.Day >= from), x => x.race.EventId, e => e.Id, (x, raceEvent) => new { x.entry, x.race, raceEvent })
             .ToListAsync(cancellationToken).ConfigureAwait(false);
         foreach (var x in open) x.entry.CopyFrom(cleaned, x.raceEvent, x.race);
         return true;
@@ -93,6 +98,7 @@ internal sealed class RunnerStore(RunnersDeskDbContext db, CurrentClub club, Dat
         if (await db.Runners.SingleOrDefaultAsync(r => r.Id == id, cancellationToken).ConfigureAwait(false) is not { } runner) return false;
         foreach (RaceEntry entry in await db.Entries.Where(e => e.RunnerId == id).ToListAsync(cancellationToken).ConfigureAwait(false)) entry.Forget();
         db.Runners.Remove(runner);
+        db.DeletedRunners.Add(new DeletedRunner { Id = id, DeletedAt = time.GetUtcNow().ToUnixTimeMilliseconds() });
         await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
         return true;
     }
@@ -108,7 +114,7 @@ internal sealed class RunnerStore(RunnersDeskDbContext db, CurrentClub club, Dat
         runner.Phone = Encrypt(runner.Id, nameof(Runner.Phone), details.Phone);
         runner.BirthYear = details.BirthYear;
         runner.Gender = details.Gender;
-        runner.Nationality = details.Nationality;
+        runner.Nationality = Encrypt(runner.Id, nameof(Runner.Nationality), details.Nationality);
         runner.TeamId = details.TeamId;
         runner.HideName = details.HideName;
         runner.AgreedOn = details.AgreedOn;
@@ -118,13 +124,9 @@ internal sealed class RunnerStore(RunnersDeskDbContext db, CurrentClub club, Dat
         Decrypt(r.Id, nameof(Runner.FirstName), r.FirstName)!, Decrypt(r.Id, nameof(Runner.LastName), r.LastName)!, r.Gender, r.BirthYear,
         Decrypt(r.Id, nameof(Runner.BirthDate), r.BirthDate) is { } date ? DateOnly.ParseExact(date, DateFormat, CultureInfo.InvariantCulture) : null,
         r.TeamId, Decrypt(r.Id, nameof(Runner.Town), r.Town), Decrypt(r.Id, nameof(Runner.Address), r.Address), Decrypt(r.Id, nameof(Runner.Email), r.Email),
-        Decrypt(r.Id, nameof(Runner.Phone), r.Phone), r.Nationality, r.HideName, r.AgreedOn));
+        Decrypt(r.Id, nameof(Runner.Phone), r.Phone), Decrypt(r.Id, nameof(Runner.Nationality), r.Nationality), r.HideName, r.AgreedOn));
 
-    private byte[]? Encrypt(Guid id, string column, string? text) => text is null ? null : FieldCipher.Encrypt(key, Address(id, column), text);
+    private byte[]? Encrypt(Guid id, string column, string? text) => cipher.Encrypt(nameof(RunnersDeskDbContext.Runners), column, id, text);
 
-    private string? Decrypt(Guid id, string column, byte[]? stored) => stored is null ? null : FieldCipher.Decrypt(key, Address(id, column), stored);
-
-    // The query filter only returns rows of the current club, so its id is also right for reading.
-    private FieldAddress Address(Guid id, string column) =>
-        new(club.ClubId ?? throw new InvalidOperationException("No current club is set."), nameof(RunnersDeskDbContext.Runners), column, id);
+    private string? Decrypt(Guid id, string column, byte[]? stored) => cipher.Decrypt(nameof(RunnersDeskDbContext.Runners), column, id, stored);
 }

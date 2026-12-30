@@ -27,6 +27,9 @@ public sealed record ImportedRunner(
     private static readonly string[] MaleWords = ["m", "mannlich", "maennlich", "mann", "herr", "herren", "male", "man", "men", "mezczyzna"];
     private static readonly string[] NonBinaryWords = ["d", "x", "nb", "divers", "nichtbinar", "nichtbinaer", "nonbinary", "diverse"];
 
+    /// <summary>Only the type: a record would otherwise write names, for example into a log or an error message.</summary>
+    public override string ToString() => nameof(ImportedRunner);
+
     /// <summary>Whether there is enough to recognise a person. Everything else can be added later.</summary>
     public bool IsUsable => FirstName is not null && LastName is not null;
 

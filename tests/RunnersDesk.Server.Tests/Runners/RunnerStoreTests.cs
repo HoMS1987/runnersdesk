@@ -89,19 +89,42 @@ public sealed class RunnerStoreTests(PostgresServer postgres)
                 await db.SaveChangesAsync(Token);
                 club.ClubId = own.Id;
                 Guid? team = await new TeamStore(db).FindOrAddAsync("SV Lesbar", Token);
-                await new RunnerStore(db, club, key).AddAsync(Full with { TeamId = team }, Token);
+                await new RunnerStore(db, new ClubCipher(club, key), TimeProvider.System).AddAsync(Full with { TeamId = team, Nationality = "Testländisch" }, Token);
             }
 
             string content = Encoding.UTF8.GetString(await File.ReadAllBytesAsync(file, Token));
             // The team shows that the search can find something.
             content.Should().Contain("SV Lesbar");
-            content.Should().NotContainAny("aneta", "Muster", "Beispielhausen", "Probeweg", "example.org", "1234567", "1987-07-15");
+            content.Should().NotContainAny("aneta", "Muster", "Beispielhausen", "Probeweg", "example.org", "1234567", "1987-07-15", "Testländisch");
         }
         finally
         {
             SqliteConnection.ClearAllPools();
             File.Delete(file);
         }
+    }
+
+    // The names of table and column are part of the encryption. Renaming one in the code would make all stored values unreadable, and no other test
+    // would notice, because they write and read with the same code.
+    [Fact]
+    public async Task StoredValues_OpenWithTheNamesOfToday()
+    {
+        using RunnersDatabase database = await RunnersDatabase.CreateAsync(DatabaseSetup.Sqlite, postgres);
+        await using ClubData north = database.Open(database.North);
+        Guid id = await north.Runners.AddAsync(Full, Token);
+        (_, Guid race, _) = await north.AddEventAsync();
+        Guid entry = (await north.Entries.AddAsync(race, id, 1, Token))!.Value;
+        await north.Entries.SetStatusAsync(entry, RunnerStatus.DidNotFinish, "Wade", Token);
+
+        Runner stored = await north.Db.Runners.SingleAsync(Token);
+
+        new Dictionary<string, byte[]?>
+        {
+            ["FirstName"] = stored.FirstName, ["LastName"] = stored.LastName, ["BirthDate"] = stored.BirthDate, ["Town"] = stored.Town, ["Address"] = stored.Address,
+            ["Email"] = stored.Email, ["Phone"] = stored.Phone, ["Nationality"] = stored.Nationality,
+        }.Select(value => north.Cipher.Decrypt("Runners", value.Key, id, value.Value)).Should().Equal(
+            "Żaneta", "Muster-Łęcka", "1987-07-15", "Beispielhausen", "Probeweg 7, 99999 Beispielhausen", "zaneta@example.org", "+49 000 1234567", "POL");
+        north.Cipher.Decrypt("Entries", "StatusReason", entry, (await north.Db.Entries.SingleAsync(Token)).StatusReason).Should().Be("Wade");
     }
 
     [Fact]
@@ -190,6 +213,8 @@ public sealed class RunnerStoreTests(PostgresServer postgres)
             entry = (await north.Entries.AddAsync(race, anna, 11, Token))!.Value;
             other = (await north.Entries.AddAsync(race, kim, 12, Token))!.Value;
             (await north.Db.Entries.SingleAsync(e => e.Id == entry, Token)).TimeMs = 2_922_123;
+            await north.Entries.SetStatusAsync(entry, RunnerStatus.Disqualified, "Anna Muster hat abgekürzt", Token);
+            await north.Entries.SetStatusAsync(other, RunnerStatus.DidNotFinish, "Wade", Token);
             await north.SetStateAsync(id, RaceEventState.Closed);
 
             (await north.Runners.DeleteAsync(anna, Token)).Should().BeTrue();
@@ -201,7 +226,14 @@ public sealed class RunnerStoreTests(PostgresServer postgres)
         {
             RunnerId = (Guid?)null, BirthYear = (int?)null, TeamId = (Guid?)null, Number = 11, AgeClass = "W40", Gender = Gender.Female, TimeMs = 2_922_123L,
         });
+        // People write names or something about health there.
+        entries[entry].Should().BeEquivalentTo(new { Status = RunnerStatus.Disqualified, StatusReason = (byte[]?)null });
         entries[other].Should().BeEquivalentTo(new { RunnerId = kim, BirthYear = 1990, TeamId = team, Number = 12 });
+        again.Entries.ReasonOf(entries[other]).Should().Be("Wade");
+        // Needed after restoring an older backup (ADR 0019).
+        DeletedRunner deleted = await again.Db.DeletedRunners.SingleAsync(Token);
+        DateTimeOffset.FromUnixTimeMilliseconds(deleted.DeletedAt).Should().BeCloseTo(DateTimeOffset.UtcNow, TimeSpan.FromMinutes(5));
+        deleted.Id.Should().NotBe(kim).And.NotBeEmpty();
         (await again.Runners.ListAsync(Token)).Select(r => r.Id).Should().Equal(kim);
     }
 

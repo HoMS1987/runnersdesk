@@ -116,10 +116,6 @@ namespace RunnersDesk.Server.Migrations.Sqlite
 
                     b.HasKey("Id");
 
-                    b.HasIndex("ClubId");
-
-                    b.HasIndex("EventId");
-
                     b.ToTable("Races");
                 });
 
@@ -163,9 +159,8 @@ namespace RunnersDesk.Server.Migrations.Sqlite
                         .IsRequired()
                         .HasColumnType("TEXT");
 
-                    b.Property<string>("StatusReason")
-                        .HasMaxLength(500)
-                        .HasColumnType("TEXT");
+                    b.Property<byte[]>("StatusReason")
+                        .HasColumnType("BLOB");
 
                     b.Property<Guid?>("TeamId")
                         .HasColumnType("TEXT");
@@ -178,16 +173,17 @@ namespace RunnersDesk.Server.Migrations.Sqlite
 
                     b.HasKey("Id");
 
-                    b.HasIndex("ClubId");
+                    b.HasIndex("ClubId", "RunnerId");
 
-                    b.HasIndex("RunnerId");
-
-                    b.HasIndex("TeamId");
+                    b.HasIndex("ClubId", "TeamId");
 
                     b.HasIndex("EventId", "Number")
                         .IsUnique();
 
-                    b.HasIndex("RaceId", "EventId");
+                    b.HasIndex("RaceId", "RunnerId")
+                        .IsUnique();
+
+                    b.HasIndex("ClubId", "EventId", "RaceId");
 
                     b.ToTable("Entries");
                 });
@@ -223,9 +219,26 @@ namespace RunnersDesk.Server.Migrations.Sqlite
 
                     b.HasKey("Id");
 
+                    b.ToTable("RaceEvents");
+                });
+
+            modelBuilder.Entity("RunnersDesk.Server.Runners.DeletedRunner", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("ClubId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<long>("DeletedAt")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("Id");
+
                     b.HasIndex("ClubId");
 
-                    b.ToTable("RaceEvents");
+                    b.ToTable("DeletedRunners");
                 });
 
             modelBuilder.Entity("RunnersDesk.Server.Runners.Runner", b =>
@@ -266,8 +279,8 @@ namespace RunnersDesk.Server.Migrations.Sqlite
                         .IsRequired()
                         .HasColumnType("BLOB");
 
-                    b.Property<string>("Nationality")
-                        .HasColumnType("TEXT");
+                    b.Property<byte[]>("Nationality")
+                        .HasColumnType("BLOB");
 
                     b.Property<byte[]>("Phone")
                         .HasColumnType("BLOB");
@@ -280,9 +293,7 @@ namespace RunnersDesk.Server.Migrations.Sqlite
 
                     b.HasKey("Id");
 
-                    b.HasIndex("ClubId");
-
-                    b.HasIndex("TeamId");
+                    b.HasIndex("ClubId", "TeamId");
 
                     b.ToTable("Runners");
                 });
@@ -302,8 +313,6 @@ namespace RunnersDesk.Server.Migrations.Sqlite
                         .HasColumnType("TEXT");
 
                     b.HasKey("Id");
-
-                    b.HasIndex("ClubId");
 
                     b.ToTable("Teams");
                 });
@@ -332,10 +341,10 @@ namespace RunnersDesk.Server.Migrations.Sqlite
 
                     b.HasKey("Id");
 
-                    b.HasIndex("TeamId");
-
                     b.HasIndex("ClubId", "Key")
                         .IsUnique();
+
+                    b.HasIndex("ClubId", "TeamId");
 
                     b.ToTable("TeamSpellings");
                 });
@@ -548,7 +557,8 @@ namespace RunnersDesk.Server.Migrations.Sqlite
 
                     b.HasOne("RunnersDesk.Server.Events.RaceEvent", null)
                         .WithMany()
-                        .HasForeignKey("EventId")
+                        .HasForeignKey("ClubId", "EventId")
+                        .HasPrincipalKey("ClubId", "Id")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });
@@ -563,23 +573,34 @@ namespace RunnersDesk.Server.Migrations.Sqlite
 
                     b.HasOne("RunnersDesk.Server.Runners.Runner", null)
                         .WithMany()
-                        .HasForeignKey("RunnerId")
+                        .HasForeignKey("ClubId", "RunnerId")
+                        .HasPrincipalKey("ClubId", "Id")
                         .OnDelete(DeleteBehavior.Restrict);
 
                     b.HasOne("RunnersDesk.Server.Runners.Team", null)
                         .WithMany()
-                        .HasForeignKey("TeamId")
+                        .HasForeignKey("ClubId", "TeamId")
+                        .HasPrincipalKey("ClubId", "Id")
                         .OnDelete(DeleteBehavior.Restrict);
 
                     b.HasOne("RunnersDesk.Server.Events.Race", null)
                         .WithMany()
-                        .HasForeignKey("RaceId", "EventId")
-                        .HasPrincipalKey("Id", "EventId")
+                        .HasForeignKey("ClubId", "EventId", "RaceId")
+                        .HasPrincipalKey("ClubId", "EventId", "Id")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });
 
             modelBuilder.Entity("RunnersDesk.Server.Events.RaceEvent", b =>
+                {
+                    b.HasOne("RunnersDesk.Server.Data.Club", null)
+                        .WithMany()
+                        .HasForeignKey("ClubId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("RunnersDesk.Server.Runners.DeletedRunner", b =>
                 {
                     b.HasOne("RunnersDesk.Server.Data.Club", null)
                         .WithMany()
@@ -598,7 +619,8 @@ namespace RunnersDesk.Server.Migrations.Sqlite
 
                     b.HasOne("RunnersDesk.Server.Runners.Team", null)
                         .WithMany()
-                        .HasForeignKey("TeamId")
+                        .HasForeignKey("ClubId", "TeamId")
+                        .HasPrincipalKey("ClubId", "Id")
                         .OnDelete(DeleteBehavior.Restrict);
                 });
 
@@ -621,7 +643,8 @@ namespace RunnersDesk.Server.Migrations.Sqlite
 
                     b.HasOne("RunnersDesk.Server.Runners.Team", null)
                         .WithMany()
-                        .HasForeignKey("TeamId")
+                        .HasForeignKey("ClubId", "TeamId")
+                        .HasPrincipalKey("ClubId", "Id")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });

@@ -14,11 +14,7 @@ namespace RunnersDesk.Server.Events;
 /// <param name="TimeMs">Running time, rounded for the results.</param>
 /// <param name="NeedsDecision">Whether others have exactly the same time and the club has not decided yet (A-111).</param>
 internal sealed record RaceOutcome(
-    RaceEntry Entry, RunnerDetails? Runner, string? Team, int? Place, int? GenderPlace, int? AgeClassPlace, long? TimeMs, bool NeedsDecision)
-{
-    /// <summary>Not scored, although nothing went wrong for this runner (A-18).</summary>
-    public required bool WithoutScoring { get; init; }
-}
+    RaceEntry Entry, RunnerDetails? Runner, string? Team, int? Place, int? GenderPlace, int? AgeClassPlace, long? TimeMs, bool NeedsDecision);
 
 /// <summary>What a club chooses for a result list.</summary>
 /// <param name="Kind">All in one list, by gender or by age class.</param>
@@ -65,10 +61,7 @@ internal sealed class RaceResults
         Outcomes = [.. entries.Select(e => new RaceOutcome(
             e, e.RunnerId is { } runner ? people.GetValueOrDefault(runner) : null, e.TeamId is { } team ? teams.GetValueOrDefault(team) : null,
             overall.GetValueOrDefault(e.Id).Place, byGender.GetValueOrDefault(e.Id).Place, byClass.GetValueOrDefault(e.Id).Place,
-            e.TimeMs is { } time ? race.Rounding.Round(time) : null, overall.GetValueOrDefault(e.Id).NeedsDecision)
-        {
-            WithoutScoring = race.WithoutScoring || e.WithoutScoring,
-        }).OrderBy(o => o.Place ?? int.MaxValue).ThenBy(o => o.Entry.Number ?? int.MaxValue).ThenBy(o => o.Entry.Id)];
+            e.TimeMs is { } time ? race.Rounding.Round(time) : null, overall.GetValueOrDefault(e.Id).NeedsDecision)).OrderBy(o => o.Place ?? int.MaxValue).ThenBy(o => o.Entry.Number ?? int.MaxValue).ThenBy(o => o.Entry.Id)];
     }
 
     /// <summary>All entries: first those with a place in that order, then the others by start number.</summary>
@@ -130,7 +123,8 @@ internal sealed class RaceResults
 
     private bool Tenths => _race.Rounding.Precision == TimePrecision.Tenth;
 
-    private static bool IsUnfinished(RaceOutcome o) => o is { WithoutScoring: false, TimeMs: null, Entry.Status: RunnerStatus.Regular };
+    // In a race without scoring nobody needs a time. A single runner without scoring in another race does.
+    private bool IsUnfinished(RaceOutcome o) => !_race.WithoutScoring && o is { TimeMs: null, Entry.Status: RunnerStatus.Regular };
 
     private static Dictionary<Guid, RunnerPlace> PlacesWithin<TKey>(IEnumerable<IGrouping<TKey, RaceEntry>> groups) =>
         groups.SelectMany(group => PlacesOf([.. group])).ToDictionary();
