@@ -123,11 +123,13 @@ public sealed class OpenDocumentTableTests
         ExcelTableTests.Problem(Pack("\u0001\u0002", manifest: "<manifest:file-entry><manifest:encryption-data/></manifest:file-entry>")).Should().Be(TableProblem.Protected);
     }
 
-    /// <summary>LibreOffice Writer uses the same kind of archive.</summary>
-    [Fact]
-    public void Read_TextDocument_SaysOtherFormat()
+    /// <summary>The other programs of LibreOffice use the same kind of archive.</summary>
+    [Theory]
+    [InlineData("text")]
+    [InlineData("presentation")]
+    public void Read_OtherOpenDocument_SaysOtherFormat(string kind)
     {
-        ExcelTableTests.Problem(Pack(Content(""), type: "application/vnd.oasis.opendocument.text")).Should().Be(TableProblem.OtherFormat);
+        ExcelTableTests.Problem(Pack(Content(""), type: $"application/vnd.oasis.opendocument.{kind}")).Should().Be(TableProblem.OtherFormat);
     }
 
     [Fact]

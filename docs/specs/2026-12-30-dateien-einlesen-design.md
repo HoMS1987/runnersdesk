@@ -1,13 +1,13 @@
-# Excel- und Textdateien einlesen
+# Excel-, LibreOffice- und Textdateien einlesen
 
 Stand: 30.12.2026. **[E]** = vom Eigentümer entschieden, **[V]** = Vorschlag, **[O]** = offen. Die Bibliothek regelt [ADR 0048](../adrs/0048-excel-dateien-mit-exceldatareader.md).
 
 ## Auf einen Blick
 
-- Der Server kann Läufer und Zeiten aus Excel- und Textdateien (CSV) lesen; er speichert dabei nichts, und im Programm gibt es dafür noch keine Seite **[E]**.
+- Der Server kann Läufer und Zeiten aus Dateien von Excel und LibreOffice und aus Textdateien (CSV) lesen; er speichert dabei nichts, und im Programm gibt es dafür noch keine Seite **[E]**.
 - Trennzeichen, Umlaute und Überschriften erkennt die Software selbst. Die Zuordnung der Spalten ist ein Vorschlag, den der Verein später ändern kann.
 - Was unklar oder falsch ist, steht mit Zeilennummer und Grund dabei. Eine schlechte Zeile hält die anderen nicht auf.
-- Aus „48:42“ macht Excel 48 Stunden. Die Software versteht es trotzdem als 48 Minuten und 42 Sekunden **[E]**.
+- Aus „48:42“ machen Excel und LibreOffice 48 Stunden. Die Software versteht es trotzdem als 48 Minuten und 42 Sekunden **[E]**.
 - Zu große, beschädigte oder mit Passwort geschützte Dateien werden mit einem Grund abgelehnt.
 - Die Exporte von Tria und TriaZeit sind nach deren öffentlichem Quellcode berücksichtigt, aber noch nicht mit einer echten Datei geprüft. Offen sind die Dateien der Anmeldeportale (Abschnitt „Offen“).
 
@@ -24,17 +24,17 @@ Voranmeldungen (A-30), Läuferdaten (A-08) und Zeiten anderer Programme (A-54) s
 
 ## Ablauf in drei Schritten
 
-1. **Datei zu Tabelle:** `TableFile.Read` macht aus der Datei Zeilen mit Texten. Bei Excel ist jedes sichtbare Blatt mit Inhalt eine Tabelle.
-2. **Spalten zuordnen:** `ColumnMapping.Suggest` schlägt anhand der Überschriften vor, was die Spalten bedeuten. Für TriaZeit (`.trz`) liegt eine fertige Zuordnung bei ([ADR 0020](../adrs/0020-fremde-zeiten-per-dateiimport.md)).
+1. **Datei zu Tabelle:** `TableFile.Read` macht aus der Datei Zeilen mit Texten. Bei Excel und LibreOffice ist jedes sichtbare Blatt mit Inhalt eine Tabelle.
+2. **Spalten zuordnen:** `ColumnMapping.Suggest` schlägt anhand der Überschriften vor, was die Spalten bedeuten. Für TriaZeit (`.trz`) liegt eine fertige Zuordnung bei ([ADR 0020](../adrs/0020-fremde-zeiten-per-dateiimport.md)). Weitere fertige Zuordnungen für andere Programme sollen später dazukommen können **[E]**, 30.12.2026. Eine Zuordnung besteht nur aus Daten: Eine neue ist ein Eintrag in `ColumnMapping` neben `TriaZeit`, der übrige Code bleibt gleich.
 3. **Zeilen verstehen:** `ImportedRunner.Read` liefert Läufer, `ImportedTime.Read` Zeiten, jeweils mit Zeilennummer und Problemen.
 
 ## Datei
 
-- **Formate:** `.xlsx`, `.xls` und Textdateien. Es zählt der Inhalt, nicht die Endung, weil Portale oft die falsche verwenden.
+- **Formate:** `.xlsx`, `.xls`, `.ods` (LibreOffice, **[E]**, 30.12.2026) und Textdateien. Es zählt der Inhalt, nicht die Endung, weil Portale oft die falsche verwenden.
 - **Trennzeichen:** Semikolon, Tabulator, Komma oder senkrechter Strich. Es gewinnt, womit die größte gleichmäßige Tabelle entsteht.
 - **Buchstaben:** Unicode wird erkannt. Alte Dateien aus Windows sagen nicht, welche Buchstaben sie verwenden. Angenommen werden die westeuropäischen; der Verein muss auf „polnisch und tschechisch“ umstellen können, wenn Namen falsch aussehen **[V]**.
 - **Grenzen [V]:** 20 MB, 100.000 Zeilen, 500 Spalten, entpackt 200 MB. Eine Liste mit 10.000 Läufern hat rund 1 MB.
-- **Gründe für eine Ablehnung:** leer, beschädigt, mit Passwort geschützt, zu groß, anderes Format (zum Beispiel PDF, LibreOffice oder eine Webseite mit der Endung `.xls`).
+- **Gründe für eine Ablehnung:** leer, beschädigt, mit Passwort geschützt, zu groß, anderes Format (zum Beispiel PDF, ein Textdokument oder eine Webseite mit der Endung `.xls`).
 
 ## Spalten
 
@@ -57,7 +57,9 @@ Voranmeldungen (A-30), Läuferdaten (A-08) und Zeiten anderer Programme (A-54) s
 - Beim Einlesen ist anzugeben, ob die Datei Laufzeiten oder Uhrzeiten enthält.
 - **Laufzeiten:** „48:42“, „1:02:04“, „75:30“, mit Komma oder Punkt für Zehntel. Zwei Teile sind immer Minuten und Sekunden.
 - **Uhrzeiten** brauchen Sekunden. „10:48“ wird gemeldet statt geraten.
-- **Excel:** Wer „48:42“ eintippt, bekommt in der Datei 48 Stunden und 42 Minuten. Ab 24 Stunden ohne Sekunden liest die Software deshalb Minuten und Sekunden. Dasselbe gilt für Zellen, die Excel nur mit Stunden und Minuten anzeigt, etwa „18:30“ **[E]**, 30.12.2026. Falsch wäre das nur bei Läufen über 24 Stunden mit einer glatten Minute.
+- **Excel und LibreOffice:** Wer „48:42“ eintippt, bekommt in der Datei 48 Stunden und 42 Minuten. Ab 24 Stunden ohne Sekunden liest die Software deshalb Minuten und Sekunden. Dasselbe gilt für Zellen, die Excel nur mit Stunden und Minuten anzeigt, etwa „18:30“ **[E]**, 30.12.2026. Falsch wäre das in zwei Fällen:
+  - bei Läufen über 24 Stunden mit einer glatten Minute,
+  - wenn jemand „1:45“ einträgt und 1 Stunde 45 Minuten meint. Gelesen wird 1 Minute 45 Sekunden, und das sieht wie eine gültige Zeit aus. Auch in Textdateien ist das so. Die Vorschau könnte vor unmöglich schnellen Zeiten warnen **[V]**.
 - Nichts wird gerundet. Das übernimmt die Wertung ([ADR 0037](../adrs/0037-zeiten-runden-und-plaetze.md)).
 - Dieselbe Startnummer darf mehrmals vorkommen, zum Beispiel bei Runden. Ob das doppelt ist, entscheidet die Wertung.
 
@@ -66,9 +68,8 @@ Voranmeldungen (A-30), Läuferdaten (A-08) und Zeiten anderer Programme (A-54) s
 - **[O]** Überschriften der Anmeldeportale, die Vereine nutzen. Fehlende Wörter lassen sich leicht ergänzen; bis dahin ordnet der Verein die Spalte selbst zu.
 - **[O]** Eine echte Datei aus Tria. Der Aufbau stammt aus dem Quellcode von 2018 ([Analyse](../tria-analyse.md), Abschnitt „Aufbau der Exporte“). Eine eigene Zuordnung für Tria ist danach nicht nötig, die Überschriften werden erkannt.
 - **[O]** Das „X“ beim Geschlecht: Bei Tria heißt es gemischt (Staffeln), sonst meist divers. Der Baustein liest divers.
-- **[O]** Ob jemand OpenDocument-Dateien (LibreOffice) braucht. Bis dahin sagt die Software, dass die Datei als Excel-Datei zu speichern ist.
 - Mit der Seite kommen: Vorschau, Ändern und Merken der Zuordnung, Startzeit und Versatz bei Uhrzeiten, Schutz vor doppeltem Einlesen (ADR 0020).
 
 ## Geprüft
 
-Die Tests verwenden nur erfundene Daten und erzeugen ihre Dateien selbst. Zusätzlich wurden am 30.12.2026 acht Beispieldateien der Bibliothek von Hand gelesen, darunter alte `.xls` und geschützte Dateien, sowie absichtlich aufgeblähte Dateien: Alle endeten nach höchstens rund 1,5 Sekunden. 100.000 Zeilen CSV brauchten 0,2 Sekunden. Eine echte Datei aus Tria oder einem Portal lag nicht vor.
+Die Tests verwenden nur erfundene Daten und erzeugen ihre Dateien selbst. Zusätzlich wurden am 30.12.2026 acht Beispieldateien der Bibliothek von Hand gelesen, darunter alte `.xls` und geschützte Dateien, sowie absichtlich aufgeblähte Dateien: Alle endeten nach höchstens rund 1,5 Sekunden. 100.000 Zeilen CSV brauchten 0,2 Sekunden. Von 302 [Testdateien von LibreOffice](https://github.com/LibreOffice/core/tree/master/sc/qa/unit/data/ods) wurden 298 gelesen oder als leer erkannt. Ein unabhängiges Skript zählte darin dieselben Blätter und Zeilen, bis auf eine Datei mit Inhalt jenseits der 500. Spalte. Die übrigen vier sind zweimal mit Passwort geschützt und zweimal ein anderes Format. Eine echte Datei aus Tria oder einem Portal lag nicht vor.
