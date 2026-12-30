@@ -380,6 +380,8 @@ public sealed partial class TimingBrowserTests(BrowserFixture browser) : IClassF
 
         await Expect(Entries(page, "gespeichert")).ToHaveCountAsync(3);
         (await TimingApi.GetAsync(server)).Taps.Should().BeEmpty("nothing can have arrived while offline");
+        // The page only finds out with its next request. Back online before that, there would be no lost connection to find in the log below.
+        await Expect(page.Locator("p.connection")).ToHaveTextAsync("Keine Verbindung · 3 offen");
 
         await context.SetOfflineAsync(false);
 
