@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using RunnersDesk.Server.Data;
+using RunnersDesk.Server.Encryption;
 using RunnersDesk.Server.Runners;
 
 namespace RunnersDesk.Server.Events;
@@ -7,7 +8,8 @@ namespace RunnersDesk.Server.Events;
 /// <summary>Reads what the results of a race need.</summary>
 /// <param name="db">The database.</param>
 /// <param name="runners">The runners of the current club.</param>
-internal sealed class ResultStore(RunnersDeskDbContext db, RunnerStore runners)
+/// <param name="cipher">Decrypts with the key of the current club.</param>
+internal sealed class ResultStore(RunnersDeskDbContext db, RunnerStore runners, ClubCipher cipher)
 {
     /// <summary>Works out the results of a race from what is stored now; null if there is no such race.</summary>
     /// <param name="raceId">The race.</param>
@@ -19,6 +21,12 @@ internal sealed class ResultStore(RunnersDeskDbContext db, RunnerStore runners)
         List<RaceEntry> entries = await db.Entries.AsNoTracking().Where(e => e.RaceId == raceId).ToListAsync(cancellationToken).ConfigureAwait(false);
         Dictionary<Guid, string> teams = await db.Teams.AsNoTracking().Where(t => db.Entries.Any(e => e.RaceId == raceId && e.TeamId == t.Id))
             .ToDictionaryAsync(t => t.Id, t => t.Name, cancellationToken).ConfigureAwait(false);
-        return new RaceResults(raceEvent, race, entries, await runners.OfEventAsync(race.EventId, cancellationToken).ConfigureAwait(false), teams);
+        Dictionary<Guid, string> towns = [];
+        foreach (RaceEntry entry in entries)
+        {
+            if (entry.TownIn(cipher) is { } town) towns.Add(entry.Id, town);
+        }
+
+        return new RaceResults(raceEvent, race, entries, await runners.OfEventAsync(race.EventId, cancellationToken).ConfigureAwait(false), teams, towns);
     }
 }

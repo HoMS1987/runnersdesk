@@ -66,11 +66,11 @@ internal sealed class ClubData(RunnersDeskDbContext db, CurrentClub club, DataKe
 
     public EntryStore Entries => new(db, Runners, Cipher);
 
-    public EntryImport Import => new(db, Runners, Teams);
+    public EntryImport Import => new(db, Runners, Teams, Cipher);
 
     public TimeImport Times => new(db);
 
-    public ResultStore Results => new(db, Runners);
+    public ResultStore Results => new(db, Runners, Cipher);
 
     /// <summary>Adds an event with two races and returns their ids.</summary>
     public async Task<(Guid Event, Guid Long, Guid Short)> AddEventAsync(AgeClassStandard? classes = null, AgeClassStandard? shortClasses = null)

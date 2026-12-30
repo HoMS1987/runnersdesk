@@ -1,4 +1,5 @@
 using RunnersDesk.Server.Data;
+using RunnersDesk.Server.Encryption;
 using RunnersDesk.Server.Runners;
 using RunnersDesk.Server.Scoring;
 
@@ -49,6 +50,9 @@ public sealed class RaceEntry : IClubOwned
     /// <summary>The team on race day; null without one or after deleting.</summary>
     public Guid? TeamId { get; set; }
 
+    /// <summary>Town on race day, encrypted; null if unknown or deleted. Result lists show it for runners without a team.</summary>
+    public byte[]? Town { get; set; }
+
     /// <summary>Code of the age class; null if none fits or a value for it is missing.</summary>
     public string? AgeClass { get; set; }
 
@@ -65,14 +69,23 @@ public sealed class RaceEntry : IClubOwned
     /// <param name="runner">The runner as stored.</param>
     /// <param name="raceEvent">The event of the entry.</param>
     /// <param name="race">The race of the entry.</param>
-    internal void CopyFrom(RunnerDetails runner, RaceEvent raceEvent, Race race)
+    /// <param name="cipher">Encrypts with the key of the current club.</param>
+    internal void CopyFrom(RunnerDetails runner, RaceEvent raceEvent, Race race, ClubCipher cipher)
     {
+        // The id is part of the encryption. With an id given later the town could never be read again.
+        if (Id == Guid.Empty) throw new InvalidOperationException("The entry has no id yet.");
+        // Encrypting gives other bytes each time, so an unchanged town is left alone and the row is not written for nothing.
+        if (TownIn(cipher) != runner.Town) Town = cipher.Encrypt(nameof(RunnersDeskDbContext.Entries), nameof(Town), Id, runner.Town);
         (Gender, BirthYear, TeamId) = (runner.Gender, runner.BirthYear, runner.TeamId);
         AgeClass = runner is { Gender: { } gender, BirthYear: { } year }
             ? (race.AgeClasses ?? raceEvent.AgeClasses).Assign(gender, year, raceEvent.Day, runner.BirthDate).AgeClass?.Code
             : null;
     }
 
+    /// <summary>The town on race day in plain text; null if unknown.</summary>
+    /// <param name="cipher">Decrypts with the key of the current club.</param>
+    internal string? TownIn(ClubCipher cipher) => cipher.Decrypt(nameof(RunnersDeskDbContext.Entries), nameof(Town), Id, Town);
+
     /// <summary>Removes what points to the person. Start number, time, gender and age class stay, so that the places stay right (ADR 0019).</summary>
-    internal void Forget() => (RunnerId, BirthYear, TeamId, StatusReason) = (null, null, null, null);
+    internal void Forget() => (RunnerId, BirthYear, TeamId, Town, StatusReason) = (null, null, null, null, null);
 }

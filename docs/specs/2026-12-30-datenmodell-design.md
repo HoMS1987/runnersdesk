@@ -5,13 +5,12 @@ Stand: 30.12.2026, umgesetzt. **[E]** = vom Eigentümer entschieden, **[V]** = V
 ## Auf einen Blick
 
 - Fünf neue Bereiche in der Datenbank: Verein/Team, Läufer, Veranstaltung, Wettbewerb und Meldung. Dazu kommt ein Vermerk über gelöschte Läufer. Seiten im Programm gibt es dafür noch nicht **[E]**.
-- Namen und Kontaktdaten stehen nur einmal, beim Läufer, und sind verschlüsselt. Löschen und Korrigieren geht damit an einer Stelle.
-- Jahrgang, Geschlecht, Team und Altersklasse merkt sich zusätzlich jede Meldung. Ein späterer Vereinswechsel ändert so keine alten Ergebnisse.
+- Namen und Kontaktdaten stehen nur einmal, beim Läufer, und sind verschlüsselt. Einzige Ausnahme ist der Wohnort.
+- Jahrgang, Geschlecht, Team, Wohnort und Altersklasse merkt sich zusätzlich jede Meldung. Ein späterer Vereinswechsel oder Umzug ändert so keine alten Ergebnisse.
 - Eine Startnummer gibt es je Veranstaltung nur einmal; darauf achtet die Datenbank selbst.
 - Eine Datei mit Meldungen und eine mit Zeiten werden im Code bis zur fertigen Ergebnisliste und den Urkunden verarbeitet (Schritt 2).
 - Nicht dabei sind Startgeld, Nachrückerliste, Stundenlauf und die Verbindung zu den Handys. Dort zählen die Antworten der Vereine.
 - Einige Einzelheiten sind beim Bauen dazugekommen und als Vorschlag markiert (Abschnitt „Beim Bauen festgelegt“).
-- Offen ist eine Frage zum Wohnort in alten Ergebnislisten (letzter Abschnitt).
 
 ## Die Bereiche
 
@@ -33,7 +32,7 @@ Jede Tabelle gehört einem Verein (`IClubOwned`, [ADR 0010](../adrs/0010-verein-
 | Läufer | `Runner` | **geheim:** Vorname, Nachname, Geburtsdatum, Wohnort, Anschrift, E-Mail, Telefon, Nationalität. **Lesbar:** Jahrgang, Geschlecht, Team, „ohne Namen führen“ (A-69), Datum der Zustimmung (A-34) |
 | Veranstaltung | `RaceEvent` | Name, Tag, Ort, Kopie des Altersklassen-Standards, Zustand (geplant, läuft, abgeschlossen) |
 | Wettbewerb | `Race` | Name, Reihenfolge, Strecke, Straße oder Bahn, Rundung, geplanter Start, Zielschluss, ohne Wertung (A-18), eigene Altersklassen, z. B. fürs Walking (A-25) |
-| Meldung | `RaceEntry` | **geheim:** Grund für den Status, z. B. bei einer Disqualifikation. **Lesbar:** Läufer, Wettbewerb, Startnummer, Status (A-57), ohne Wertung, Kopie von Jahrgang, Geschlecht, Team und Altersklasse, genaue Zeit, Entscheidung des Vereins bei gleicher Zeit (A-111) |
+| Meldung | `RaceEntry` | **geheim:** Wohnort am Lauftag, Grund für den Status, z. B. bei einer Disqualifikation. **Lesbar:** Läufer, Wettbewerb, Startnummer, Status (A-57), ohne Wertung, Kopie von Jahrgang, Geschlecht, Team und Altersklasse, genaue Zeit, Entscheidung des Vereins bei gleicher Zeit (A-111) |
 | Gelöschte Läufer | `DeletedRunner` | nur die frühere Kennung und der Zeitpunkt, damit eine alte Sicherung die Person nicht zurückbringt (ADR 0019) |
 
 ## Regeln
@@ -44,11 +43,12 @@ Jede Tabelle gehört einem Verein (`IClubOwned`, [ADR 0010](../adrs/0010-verein-
 - **Altersklasse:** Sie wird beim Speichern berechnet und neu berechnet, wenn sich Jahrgang, Geschlecht, Tag oder Standard ändert. Nach dem Abschluss bleibt sie fest.
 - **Plätze** werden nicht gespeichert, sondern aus Zeit und Status berechnet. So können sie nie von den Zeiten abweichen.
 - **Zeit:** ganze Millisekunden, ungerundet ([ADR 0037](../adrs/0037-zeiten-runden-und-plaetze.md)).
-- **Läufer löschen** ([ADR 0019](../adrs/0019-einfaches-loeschkonzept.md)): Der Läufer verschwindet. In seinen Meldungen werden Jahrgang, Team und der Grund für den Status geleert; Startnummer, Zeit und Altersklasse bleiben (A-87).
+- **Läufer löschen** ([ADR 0019](../adrs/0019-einfaches-loeschkonzept.md)): Der Läufer verschwindet. In seinen Meldungen werden Jahrgang, Team, Wohnort und der Grund für den Status geleert; Startnummer, Zeit und Altersklasse bleiben (A-87).
 - **Team löschen** geht nur, wenn niemand mehr dazugehört. Doppelte werden zusammengeführt, die alte Schreibweise führt weiter zum richtigen Team.
 - **Veranstaltung löschen** löscht ihre Wettbewerbe und Meldungen, aber keine Läufer.
 - **Suche nach Namen:** Die Namen werden dafür im Speicher entschlüsselt, denn die Datenbank kann verschlüsselte Namen nicht durchsuchen (ADR 0009). Ein Test misst das mit 5.000 erfundenen Läufern: rund 0,2 Sekunden auf dem Entwicklungsrechner.
 - **Neuer Name, z. B. nach einer Heirat:** Auch neu erstellte Listen früherer Läufe zeigen ihn, denn der Name steht nur beim Läufer **[E]**, 30.12.2026.
+- **Umzug:** Listen früherer Läufe zeigen weiter den Wohnort vom Lauftag **[E]**, 30.12.2026. Bis zum Abschluss der Veranstaltung wirken Änderungen noch, danach bleibt er fest, genau wie beim Verein.
 
 ## Schritt 2: vom Einlesen bis zur Urkunde
 
@@ -90,7 +90,7 @@ Jede Tabelle gehört einem Verein (`IClubOwned`, [ADR 0010](../adrs/0010-verein-
 
 ## Review
 
-Am 30.12.2026 hat ein unabhängiger Prüfer (eine KI ohne Vorwissen aus dem Bau) Entwurf und Code gegen die Anforderungen gelesen. Keine Anforderung, auch nicht aus Stufe 2, wird vom Modell verhindert; Cup, Staffeln, Stundenlauf, Gebühren und mehrtägige Veranstaltungen brauchen nur zusätzliche Spalten oder Tabellen. Was er fand, ist eingearbeitet oder steht in den nächsten beiden Abschnitten.
+Am 30.12.2026 hat ein unabhängiger Prüfer (eine KI ohne Vorwissen aus dem Bau) Entwurf und Code gegen die Anforderungen gelesen. Keine Anforderung, auch nicht aus Stufe 2, wird vom Modell verhindert; Cup, Staffeln, Stundenlauf, Gebühren und mehrtägige Veranstaltungen brauchen nur zusätzliche Spalten oder Tabellen. Was er fand, ist eingearbeitet oder steht im nächsten Abschnitt.
 
 ## Für später
 
@@ -108,7 +108,3 @@ Außerdem:
 - **Zeiten ersetzen:** Ein vom Verein festgelegter gemeinsamer Platz bleibt dabei bestehen. Die Seite soll darauf hinweisen, wenn die Zeiten danach nicht mehr gleich sind.
 - Die Erinnerung an die Sicherung erscheint heute erst, wenn ein Gerät verbunden war. Sobald eine Seite Läufer speichert, muss sie auch deshalb erscheinen.
 - Eine Vorschau vor dem Übernehmen zeigt die gemeldeten Probleme. Sie kommt mit der Seite.
-
-## Frage an den Eigentümer **[O]**
-
-- **Wohnort in alten Listen:** Zieht jemand ohne Verein um, zeigt auch eine neu erstellte Liste früherer Läufe den neuen Wohnort. Vorschlag ist, es so zu lassen, wie beim Namen. Die Alternative wäre eine verschlüsselte Kopie in jeder Meldung, die beim Löschen mit entfernt wird.

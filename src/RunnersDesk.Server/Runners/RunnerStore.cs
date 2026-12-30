@@ -80,13 +80,13 @@ internal sealed class RunnerStore(RunnersDeskDbContext db, ClubCipher cipher, Ti
         RunnerDetails old = Open(runner).Details;
         Fill(runner, cleaned);
         // A new phone number is no reason to touch results. Older entries may differ from the runner on purpose.
-        if ((old.Gender, old.BirthYear, old.BirthDate, old.TeamId) == (cleaned.Gender, cleaned.BirthYear, cleaned.BirthDate, cleaned.TeamId)) return true;
+        if ((old.Gender, old.BirthYear, old.BirthDate, old.TeamId, old.Town) == (cleaned.Gender, cleaned.BirthYear, cleaned.BirthDate, cleaned.TeamId, cleaned.Town)) return true;
 
         var open = await db.Entries.Where(e => e.RunnerId == id)
             .Join(db.Races, e => e.RaceId, r => r.Id, (entry, race) => new { entry, race })
             .Join(db.RaceEvents.Where(e => e.State != RaceEventState.Closed && e.Day >= from), x => x.race.EventId, e => e.Id, (x, raceEvent) => new { x.entry, x.race, raceEvent })
             .ToListAsync(cancellationToken).ConfigureAwait(false);
-        foreach (var x in open) x.entry.CopyFrom(cleaned, x.raceEvent, x.race);
+        foreach (var x in open) x.entry.CopyFrom(cleaned, x.raceEvent, x.race, cipher);
         return true;
     }
 

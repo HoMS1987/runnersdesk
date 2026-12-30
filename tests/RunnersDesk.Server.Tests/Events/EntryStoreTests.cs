@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using RunnersDesk.Server.Data;
+using RunnersDesk.Server.Documents;
 using RunnersDesk.Server.Events;
 using RunnersDesk.Server.Runners;
 using RunnersDesk.Server.Scoring;
@@ -158,6 +159,58 @@ public sealed class EntryStoreTests(PostgresServer postgres)
 
         await twice.Should().ThrowAsync<DbUpdateException>();
     }
+
+    // A list of an earlier race that is created again must show where people lived then. The name is different on purpose (ADR 0050).
+    [Theory]
+    [InlineData(DatabaseSetup.Sqlite)]
+    [InlineData(DatabaseSetup.Postgres)]
+    public async Task Town_ClosedEvent_StaysAsOnRaceDay(string type)
+    {
+        using RunnersDatabase database = await RunnersDatabase.CreateAsync(type, postgres);
+        Guid closedRace, openRace, anna, kim;
+        await using (ClubData north = database.Open(database.North))
+        {
+            anna = await north.Runners.AddAsync(new RunnerDetails("Anna", "Muster", Town: "Altdorf"), Token);
+            kim = await north.Runners.AddAsync(new RunnerDetails("Kim", "Probe", Town: "Probestadt"), Token);
+            (Guid closed, closedRace, _) = await north.AddEventAsync();
+            (_, openRace, _) = await north.AddEventAsync();
+            await north.Entries.AddAsync(closedRace, anna, 1, Token);
+            await north.Entries.AddAsync(closedRace, kim, 2, Token);
+            await north.Entries.AddAsync(openRace, anna, 1, Token);
+            foreach (RaceEntry entry in await north.Db.Entries.ToListAsync(Token)) entry.TimeMs = 1_000 * entry.Number;
+            await north.SetStateAsync(closed, RaceEventState.Closed);
+
+            await north.Runners.UpdateAsync(anna, new RunnerDetails("Anna", "Neu", Town: "Neudorf"), Token);
+        }
+
+        await using ClubData again = database.Open(database.North);
+        (await ShownAsync(again, closedRace)).Should().Equal(("Neu", "Altdorf"), ("Probe", "Probestadt"));
+        (await ShownAsync(again, openRace)).Should().Equal(("Neu", "Neudorf"));
+
+        await again.Runners.DeleteAsync(anna, Token);
+        (await ShownAsync(again, closedRace)).Should().Equal((null, null), ("Probe", "Probestadt"));
+        (await again.Db.Entries.AsNoTracking().Where(e => e.RunnerId == null).Select(e => e.Town).ToListAsync(Token)).Should().HaveCount(2).And.OnlyContain(town => town == null);
+    }
+
+    // Encrypting the same town again gives other bytes. Then every refresh would write every row.
+    [Fact]
+    public async Task Refresh_SameTown_LeavesTheStoredValueAlone()
+    {
+        using RunnersDatabase database = await RunnersDatabase.CreateAsync(DatabaseSetup.Sqlite, postgres);
+        await using ClubData north = database.Open(database.North);
+        Guid anna = await north.Runners.AddAsync(new RunnerDetails("Anna", "Muster", Town: "Altdorf"), Token);
+        (Guid id, Guid race, _) = await north.AddEventAsync();
+        await north.Entries.AddAsync(race, anna, 1, Token);
+        byte[] before = (await north.Db.Entries.AsNoTracking().SingleAsync(Token)).Town!;
+
+        await north.Entries.RefreshAsync(id, Token);
+
+        (await north.Db.Entries.AsNoTracking().SingleAsync(Token)).Town.Should().Equal(before);
+    }
+
+    private static async Task<IEnumerable<(string? Name, string? Town)>> ShownAsync(ClubData club, Guid race) =>
+        (await club.Results.OfRaceAsync(race, Token))!.ToList(new ResultListChoice(ResultListKind.Overall, [ResultListColumn.Club]), default)
+            .Groups[0].Rows.Select(r => (r.LastName, r.Town));
 
     // PostgreSQL enforces lengths, SQLite does not. Without a check the move from laptop to server would fail much later.
     [Theory]
