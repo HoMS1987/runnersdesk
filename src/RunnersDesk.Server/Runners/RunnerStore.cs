@@ -22,11 +22,18 @@ internal sealed class RunnerStore(RunnersDeskDbContext db, CurrentClub club, Dat
     /// <exception cref="ArgumentException">See <see cref="RunnerDetails.Cleaned"/>.</exception>
     public async Task<Guid> AddAsync(RunnerDetails details, CancellationToken cancellationToken)
     {
+        Guid id = Prepare(details);
+        await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        return id;
+    }
+
+    /// <summary>The same without saving, for many runners at once.</summary>
+    internal Guid Prepare(RunnerDetails details)
+    {
         // The id is part of the encryption, so it has to be there before the database gets the row. Fill sets the empty names.
         Runner runner = new() { Id = Guid.CreateVersion7(), FirstName = [], LastName = [] };
         Fill(runner, details.Cleaned());
         db.Runners.Add(runner);
-        await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
         return runner.Id;
     }
 
@@ -55,6 +62,14 @@ internal sealed class RunnerStore(RunnersDeskDbContext db, CurrentClub club, Dat
     /// <exception cref="ArgumentException">See <see cref="RunnerDetails.Cleaned"/>.</exception>
     public async Task<bool> UpdateAsync(Guid id, RunnerDetails details, CancellationToken cancellationToken)
     {
+        if (!await PrepareUpdateAsync(id, details, cancellationToken).ConfigureAwait(false)) return false;
+        await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        return true;
+    }
+
+    /// <summary>The same without saving, for many runners at once.</summary>
+    internal async Task<bool> PrepareUpdateAsync(Guid id, RunnerDetails details, CancellationToken cancellationToken)
+    {
         RunnerDetails cleaned = details.Cleaned();
         if (await db.Runners.SingleOrDefaultAsync(r => r.Id == id, cancellationToken).ConfigureAwait(false) is not { } runner) return false;
         Fill(runner, cleaned);
@@ -64,7 +79,6 @@ internal sealed class RunnerStore(RunnersDeskDbContext db, CurrentClub club, Dat
             .Join(db.RaceEvents.Where(e => e.State != RaceEventState.Closed), x => x.race.EventId, e => e.Id, (x, raceEvent) => new { x.entry, x.race, raceEvent })
             .ToListAsync(cancellationToken).ConfigureAwait(false);
         foreach (var x in open) x.entry.CopyFrom(cleaned, x.raceEvent, x.race);
-        await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
         return true;
     }
 

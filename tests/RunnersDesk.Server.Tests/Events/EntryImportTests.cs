@@ -200,22 +200,26 @@ public sealed class EntryImportTests(PostgresServer postgres)
     public async Task Import_Interrupted_StoresNothing(string type)
     {
         using RunnersDatabase database = await RunnersDatabase.CreateAsync(type, postgres);
-        using CancellationTokenSource stop = CancellationTokenSource.CreateLinkedTokenSource(Token);
         Guid id, race;
         await using (ClubData north = database.Open(database.North))
         {
             (id, race, _) = await north.AddEventAsync();
-            // Stops as soon as the second runner is stored.
-            north.Db.SavedChanges += (_, _) =>
-            {
-                if (north.Db.Runners.Local.Count == 2) stop.Cancel();
-            };
-            Func<Task> import = () => north.Import.ImportAsync(id, [Row(2, "Anna", "Muster", club: "SV Beispiel"), Row(3, "Kim", "Probe"), Row(4, "Ole", "Test")], race, stop.Token);
-            await import.Should().ThrowAsync<OperationCanceledException>();
+            // Another computer gives out number 3 at the same moment, so the database refuses the last row.
+            north.Db.SavingChanges += (_, _) => TakeNumber(3);
+            Func<Task> import = () => north.Import.ImportAsync(id, [Row(2, "Anna", "Muster", club: "SV Beispiel"), Row(3, "Kim", "Probe"), Row(4, "Ole", "Test", number: 3)], race, Token);
+            await import.Should().ThrowAsync<DbUpdateException>();
         }
 
         await using ClubData again = database.Open(database.North);
-        (await again.Db.Runners.CountAsync(Token) + await again.Db.Entries.CountAsync(Token) + await again.Db.Teams.CountAsync(Token)).Should().Be(0);
+        (await again.Db.Runners.CountAsync(Token) + await again.Db.Teams.CountAsync(Token)).Should().Be(0);
+        (await again.Db.Entries.Select(e => e.Number).ToListAsync(Token)).Should().Equal(3);
+
+        void TakeNumber(int number)
+        {
+            using RunnersDeskDbContext other = database.Open(database.North).Db;
+            other.Entries.Add(new RaceEntry { EventId = id, RaceId = race, Number = number });
+            other.SaveChanges();
+        }
     }
 
     [Fact]
@@ -247,6 +251,6 @@ public sealed class EntryImportTests(PostgresServer postgres)
 
         TestContext.Current.TestOutputHelper?.WriteLine($"{results.Count} rows in {needed.TotalMilliseconds:F0} ms");
         (await north.Db.Entries.CountAsync(Token)).Should().Be(1_000);
-        needed.Should().BeLessThan(TimeSpan.FromSeconds(20));
+        needed.Should().BeLessThan(TimeSpan.FromSeconds(5));
     }
 }

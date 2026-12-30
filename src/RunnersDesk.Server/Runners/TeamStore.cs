@@ -24,10 +24,19 @@ internal sealed class TeamStore(RunnersDeskDbContext db)
             return known.TeamId;
         }
 
-        Team team = new() { Id = Guid.CreateVersion7(), Name = text };
-        db.Teams.Add(team);
-        db.TeamSpellings.Add(new TeamSpelling { TeamId = team.Id, Text = text, Key = key });
+        Guid id = Prepare(text, key);
         await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        return id;
+    }
+
+    /// <summary>Adds a team without saving and without looking for it, for many at once.</summary>
+    /// <param name="name">The name, at most <see cref="Team.NameMaxLength"/> characters.</param>
+    /// <param name="key">What <see cref="TeamSpelling.KeyOf"/> makes of it.</param>
+    internal Guid Prepare(string name, string key)
+    {
+        Team team = new() { Id = Guid.CreateVersion7(), Name = name };
+        db.Teams.Add(team);
+        db.TeamSpellings.Add(new TeamSpelling { TeamId = team.Id, Text = name, Key = key });
         return team.Id;
     }
 

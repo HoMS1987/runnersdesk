@@ -1,6 +1,5 @@
 using System.Globalization;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore.Storage;
 using RunnersDesk.Server.Data;
 using RunnersDesk.Server.Import;
 using RunnersDesk.Server.Runners;
@@ -17,11 +16,11 @@ internal sealed record ImportedEntry(int Line, Guid? EntryId, IReadOnlyList<RowP
 /// <param name="db">The database.</param>
 /// <param name="runners">The runners of the current club.</param>
 /// <param name="teams">The teams of the current club.</param>
-/// <param name="entries">The entries of the current club.</param>
-internal sealed class EntryImport(RunnersDeskDbContext db, RunnerStore runners, TeamStore teams, EntryStore entries)
+internal sealed class EntryImport(RunnersDeskDbContext db, RunnerStore runners, TeamStore teams)
 {
     /// <summary>Stores all rows that can be used, or none if something goes wrong on the way.</summary>
     /// <remarks>
+    /// <para>Everything is prepared in memory and saved in one go. SQLite lets only one write at a time, and the phones must not wait for a file.</para>
     /// <para>The same file can be imported again: whoever is in the race already is reported and left alone.</para>
     /// <para>Runners of earlier events are recognised only if they agreed to that (A-34). All others are new and count as not having agreed.</para>
     /// </remarks>
@@ -41,55 +40,57 @@ internal sealed class EntryImport(RunnersDeskDbContext db, RunnerStore runners, 
         List<Race> races = await db.Races.AsNoTracking().Where(r => r.EventId == eventId).ToListAsync(cancellationToken).ConfigureAwait(false);
         if (raceId is not null && races.All(r => r.Id != raceId)) throw new ArgumentException("The race does not belong to the event.", nameof(raceId));
 
-        IDbContextTransaction all = await db.Database.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
-        await using (all.ConfigureAwait(false))
+        var stored = await db.Entries.AsNoTracking().Where(e => e.EventId == eventId).Select(e => new { e.RaceId, e.RunnerId, e.Number })
+            .ToListAsync(cancellationToken).ConfigureAwait(false);
+        // For each start number the line it came from; null if it was there before.
+        Dictionary<int, int?> numbers = stored.Where(e => e.Number is not null).ToDictionary(e => e.Number!.Value, _ => (int?)null);
+        // The same for who is in which race.
+        Dictionary<(Guid Race, Guid Runner), int?> present = [];
+        foreach (var entry in stored.Where(e => e.RunnerId is not null)) present.TryAdd((entry.RaceId, entry.RunnerId!.Value), null);
+        People people = new(await runners.ListAsync(cancellationToken).ConfigureAwait(false), present.Keys.Select(key => key.Runner).ToHashSet());
+        // The spellings of all teams, extended by those of the file.
+        Dictionary<string, Guid> spellings = await db.TeamSpellings.AsNoTracking().ToDictionaryAsync(s => s.Key, s => s.TeamId, cancellationToken).ConfigureAwait(false);
+
+        List<ImportedEntry> results = new(rows.Count);
+        foreach (ImportedRunner row in rows)
         {
-            var stored = await db.Entries.AsNoTracking().Where(e => e.EventId == eventId).Select(e => new { e.RaceId, e.RunnerId, e.Number })
-                .ToListAsync(cancellationToken).ConfigureAwait(false);
-            // For each start number the line it came from; null if it was there before.
-            Dictionary<int, int?> numbers = stored.Where(e => e.Number is not null).ToDictionary(e => e.Number!.Value, _ => (int?)null);
-            // The same for who is in which race.
-            Dictionary<(Guid Race, Guid Runner), int?> present = [];
-            foreach (var entry in stored.Where(e => e.RunnerId is not null)) present.TryAdd((entry.RaceId, entry.RunnerId!.Value), null);
-            People people = new(await runners.ListAsync(cancellationToken).ConfigureAwait(false), present.Keys.Select(key => key.Runner).ToHashSet());
-
-            List<ImportedEntry> results = new(rows.Count);
-            foreach (ImportedRunner row in rows)
+            List<RowProblem> problems = [];
+            Guid? entryId = null;
+            // What is wrong with a row without a name, reading the file has already said.
+            if (row.IsUsable && FindRace(row.Race, raceId, races, problems) is { } race)
             {
-                List<RowProblem> problems = [];
-                Guid? entryId = null;
-                // What is wrong with a row without a name, reading the file has already said.
-                if (row.IsUsable && (raceId ?? FindRace(row.Race, races, problems)) is { } race)
+                StoredRunner? known = people.Find(row);
+                if (known is not null && present.TryGetValue((race.Id, known.Id), out int? line))
                 {
-                    StoredRunner? known = people.Find(row);
-                    if (known is not null && present.TryGetValue((race, known.Id), out int? line))
-                    {
-                        problems.Add(new RowProblem(ImportField.LastName, RowProblemKind.Duplicate, $"{row.FirstName} {row.LastName}", line));
-                    }
-                    else
-                    {
-                        StoredRunner runner = await SaveRunnerAsync(row, known, problems, cancellationToken).ConfigureAwait(false);
-                        people.Remember(runner);
-                        entryId = await entries.AddAsync(race, runner.Id, FreeNumber(row, numbers, problems), cancellationToken).ConfigureAwait(false);
-                        present.Add((race, runner.Id), row.Line);
-                    }
+                    problems.Add(new RowProblem(ImportField.LastName, RowProblemKind.Duplicate, $"{row.FirstName} {row.LastName}", line));
                 }
-
-                results.Add(new ImportedEntry(row.Line, entryId, problems));
+                else
+                {
+                    StoredRunner runner = await PrepareRunnerAsync(row, known, FindTeam(row, spellings, problems), cancellationToken).ConfigureAwait(false);
+                    people.Remember(runner);
+                    present.Add((race.Id, runner.Id), row.Line);
+                    RaceEntry entry = new() { Id = Guid.CreateVersion7(), EventId = eventId, RaceId = race.Id, RunnerId = runner.Id, Number = FreeNumber(row, numbers, problems) };
+                    entry.CopyFrom(runner.Details, raceEvent, race);
+                    db.Entries.Add(entry);
+                    entryId = entry.Id;
+                }
             }
 
-            await all.CommitAsync(cancellationToken).ConfigureAwait(false);
-            return results;
+            results.Add(new ImportedEntry(row.Line, entryId, problems));
         }
+
+        await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        return results;
     }
 
     /// <summary>The race a row means, or null with a problem. Never a guess: the wrong race would mean wrong places.</summary>
-    private static Guid? FindRace(string? name, List<Race> races, List<RowProblem> problems)
+    private static Race? FindRace(string? name, Guid? chosen, List<Race> races, List<RowProblem> problems)
     {
+        if (chosen is not null) return races.Find(r => r.Id == chosen);
         if (name is null)
         {
             // With a single race there is nothing to choose.
-            if (races.Count == 1) return races[0].Id;
+            if (races.Count == 1) return races[0];
             problems.Add(new RowProblem(ImportField.Race, RowProblemKind.Missing));
             return null;
         }
@@ -97,7 +98,7 @@ internal sealed class EntryImport(RunnersDeskDbContext db, RunnerStore runners, 
         // The exact name wins, because "5,5 km" and "55 km" are the same without signs.
         List<Race> found = races.FindAll(r => string.Equals(r.Name.Trim(), name.Trim(), StringComparison.OrdinalIgnoreCase));
         if (found.Count == 0) found = races.FindAll(r => ColumnMapping.Simplify(r.Name) == ColumnMapping.Simplify(name));
-        if (found.Count == 1) return found[0].Id;
+        if (found.Count == 1) return found[0];
         problems.Add(new RowProblem(ImportField.Race, RowProblemKind.Unknown, name));
         return null;
     }
@@ -110,21 +111,29 @@ internal sealed class EntryImport(RunnersDeskDbContext db, RunnerStore runners, 
         return null;
     }
 
-    /// <summary>Stores a new runner, or brings a known one up to date.</summary>
-    private async Task<StoredRunner> SaveRunnerAsync(ImportedRunner row, StoredRunner? known, List<RowProblem> problems, CancellationToken cancellationToken)
+    /// <summary>The team of the row, a new one if the name is unknown; null without a club.</summary>
+    private Guid? FindTeam(ImportedRunner row, Dictionary<string, Guid> spellings, List<RowProblem> problems)
     {
-        string? club = row.Club;
-        if (club?.Length > Team.NameMaxLength)
+        if (string.IsNullOrWhiteSpace(row.Club)) return null;
+        string name = row.Club.Trim();
+        if (name.Length > Team.NameMaxLength)
         {
-            problems.Add(new RowProblem(ImportField.Club, RowProblemKind.Invalid, club));
-            club = null;
+            problems.Add(new RowProblem(ImportField.Club, RowProblemKind.Invalid, name));
+            return null;
         }
 
-        Guid? team = await teams.FindOrAddAsync(club, cancellationToken).ConfigureAwait(false);
+        string key = TeamSpelling.KeyOf(name);
+        if (!spellings.TryGetValue(key, out Guid team)) spellings[key] = team = teams.Prepare(name, key);
+        return team;
+    }
+
+    /// <summary>Prepares a new runner, or brings a known one up to date.</summary>
+    private async Task<StoredRunner> PrepareRunnerAsync(ImportedRunner row, StoredRunner? known, Guid? team, CancellationToken cancellationToken)
+    {
         if (known is null)
         {
             RunnerDetails created = new(row.FirstName!, row.LastName!, row.Gender, row.BirthYear, row.BirthDate, team, row.Town);
-            return new StoredRunner(await runners.AddAsync(created, cancellationToken).ConfigureAwait(false), created);
+            return new StoredRunner(runners.Prepare(created), created);
         }
 
         // People move and change their club, so the newer value counts. The others hardly change: a different one is more likely a typing mistake.
@@ -133,7 +142,7 @@ internal sealed class EntryImport(RunnersDeskDbContext db, RunnerStore runners, 
         {
             TeamId = team ?? old.TeamId, Town = row.Town ?? old.Town, Gender = old.Gender ?? row.Gender, BirthDate = old.BirthDate ?? row.BirthDate,
         };
-        if (updated != old) await runners.UpdateAsync(known.Id, updated, cancellationToken).ConfigureAwait(false);
+        if (updated != old) await runners.PrepareUpdateAsync(known.Id, updated, cancellationToken).ConfigureAwait(false);
         return new StoredRunner(known.Id, updated);
     }
 

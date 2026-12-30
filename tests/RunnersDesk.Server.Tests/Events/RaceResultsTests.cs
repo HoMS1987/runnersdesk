@@ -45,7 +45,7 @@ public sealed class RaceResultsTests(PostgresServer postgres)
 
     private RaceEntry[] Field() =>
     [
-        Entry(1, Gender.Male, "M50", 3_000_000), Entry(2, Gender.Female, "W50", 2_900_001), Entry(3, Gender.Male, "MHK", 2_900_000),
+        Entry(1, Gender.Male, "M50", 3_000_000), Entry(2, Gender.Female, "W50", 2_900_900), Entry(3, Gender.Male, "MHK", 2_900_001),
         Entry(4, Gender.Female, "W35", 3_100_000), Entry(5, Gender.Male, "M50", 3_200_000), Entry(6, null, null, 3_050_000),
         Entry(7, Gender.Male, "M50", 2_000_000, RunnerStatus.Disqualified), Entry(8, Gender.Male, "M50", null, RunnerStatus.DidNotStart), Entry(9, Gender.Female, "W50", null),
     ];
@@ -56,8 +56,8 @@ public sealed class RaceResultsTests(PostgresServer postgres)
         ResultList list = Results(Field()).ToList(Choice(ResultListKind.Overall), Now);
 
         Describe(list).Should().Equal(": 1. #3, 2. #2, 3. #1, 4. #6, 5. #4, 6. #5");
-        // Both show the same time, because only the display is rounded.
-        list.Groups[0].Rows.Take(2).Select(r => r.TimeMs).Should().Equal(2_900_000, 2_901_000);
+        // Both show the same time, but the exact one decides (ADR 0037).
+        list.Groups[0].Rows.Take(2).Select(r => r.TimeMs).Should().Equal(2_901_000, 2_901_000);
         list.Groups[0].Rows.Select(r => r.AgeClassPlace).Should().Equal(1, 1, 1, null, 1, 2);
         list.Unplaced.Select(u => (u.Runner.Number, u.Status)).Should().Equal((7, RunnerStatus.Disqualified), (8, RunnerStatus.DidNotStart));
         list.Should().BeEquivalentTo(new { Event = "Testlauf", Race = "10 km", Location = "Musterdorf", Day = RunnersDatabase.RaceDay, CreatedAt = Now, Tenths = false });
