@@ -22,7 +22,8 @@
     "unlock": "Entsperren",
     "lockFailed": "Das hat nicht geklappt, dieser Computer ist noch offen. Bitte noch einmal versuchen.",
     "signOut": "Abmelden",
-    "cancel": "Abbrechen"
+    "cancel": "Abbrechen",
+    "changeEvent": "{name}, Veranstaltung wechseln"
   },
   "quit": {
     "action": "RunnersDesk beenden",
@@ -50,6 +51,14 @@
     "overview": {
       "title": "Übersicht",
       "help": "Hier steht, was noch zu tun ist, mit einem Knopf zur passenden Seite. Links wechselst du jederzeit zwischen den Bereichen."
+    },
+    "events": {
+      "title": "Veranstaltungen",
+      "help": "Hier stehen alle Läufe des Vereins, der neueste oben. Ein Klick auf den Namen öffnet eine Veranstaltung. Zurück kommst du jederzeit über ihren Namen ganz oben."
+    },
+    "prepare": {
+      "title": "Vorbereiten",
+      "help": "Hier steht, was vor den Meldungen feststehen muss. Es gibt keinen Knopf zum Speichern: Sobald du ein Feld verlässt, ist es gespeichert. Ändern sich Tag oder Altersklassen, rechnet RunnersDesk die Altersklasse aller Gemeldeten neu aus. Eine Veranstaltung kann mehrere Wettbewerbe haben, zum Beispiel 10 km, 5 km und einen Bambinilauf."
     },
     "timing": {
       "title": "Zeitnahme",
@@ -119,6 +128,77 @@
       "title": "Zeit für eine neue Kopie auf einem USB-Stick",
       "hint": "Letzte Kopie: {when}",
       "action": "Zur Sicherung"
+    }
+  },
+  "events": {
+    "lead": "Öffne eine Veranstaltung oder lege eine neue an.",
+    "leadReading": "Öffne eine Veranstaltung. Neue legt die Vereinsverwaltung an.",
+    "new": "Neue Veranstaltung",
+    "create": "Anlegen",
+    "nameHint": "Am besten mit dem Jahr, zum Beispiel „Herbstlauf 2027“.",
+    "createFailed": "Die Veranstaltung konnte nicht angelegt werden. Bitte versuche es noch einmal.",
+    "loadFailed": "Die Veranstaltungen konnten nicht geladen werden.",
+    "retry": "Noch einmal versuchen",
+    "none": "Es gibt noch keine Veranstaltung.",
+    "columns": {
+      "name": "Veranstaltung",
+      "location": "Ort",
+      "runners": "Teilnehmer",
+      "state": "Stand"
+    },
+    "state": {
+      "planned": "Geplant",
+      "running": "Läuft",
+      "hasTimes": "Ergebnisse da, noch nicht abgeschlossen",
+      "closed": "Abgeschlossen"
+    }
+  },
+  "prepare": {
+    "lead": "Änderungen werden sofort gespeichert.",
+    "reading": "Vorbereiten macht die Vereinsverwaltung. Du siehst hier, was eingetragen ist.",
+    "closed": "Diese Veranstaltung ist abgeschlossen, deshalb lässt sich hier nichts mehr ändern.",
+    "missing": "Diese Veranstaltung gibt es nicht.",
+    "loadFailed": "Die Veranstaltung konnte nicht geladen werden.",
+    "toEvents": "Zu den Veranstaltungen",
+    "event": "Veranstaltung",
+    "name": "Name",
+    "day": "Tag",
+    "location": "Ort",
+    "locationOptional": "Ort (freiwillig)",
+    "ageClasses": "Altersklassen",
+    "nameMissing": "Bitte einen Namen eintragen.",
+    "dayMissing": "Bitte einen vollständigen Tag eintragen.",
+    "races": "Wettbewerbe",
+    "addRace": "Wettbewerb hinzufügen",
+    "noRaces": "Noch kein Wettbewerb. Füge mindestens einen hinzu, zum Beispiel „10 km“.",
+    "noRacesReading": "Noch kein Wettbewerb.",
+    "distance": "Strecke",
+    "start": "Geplanter Start",
+    "scoring": "Wertung",
+    "action": "Aktion",
+    "meters": "{count} m",
+    "scored": "Gesamt, Geschlecht, Altersklasse",
+    "unscored": "Ohne Wertung",
+    "change": "Ändern",
+    "changeOne": "Ändern: {name}",
+    "raceNameHint": "So heißt er auch in Listen und auf Urkunden.",
+    "distanceMeters": "Strecke in Metern (freiwillig)",
+    "distanceRange": "Bitte eine ganze Zahl von 1 bis {largest}, zum Beispiel 10000.",
+    "startOptional": "Geplanter Start (freiwillig)",
+    "startHint": "Nur zur Information. Die Uhr startet dadurch nicht von selbst.",
+    "startIncomplete": "Bitte Stunde und Minute eintragen oder das Feld leeren.",
+    "unscoredHint": "Alle bekommen eine Zeit, aber keinen Platz. Das passt zum Beispiel für einen Bambinilauf.",
+    "add": "Hinzufügen",
+    "save": "Speichern",
+    "remove": "Entfernen",
+    "notRemovable": "Entfernen geht nicht, denn es gibt schon {count} Meldung. | Entfernen geht nicht, denn es gibt schon {count} Meldungen.",
+    "saved": "„{what}“ ist gespeichert.",
+    "removed": "„{what}“ ist entfernt.",
+    "saveFailed": "Das konnte nicht gespeichert werden. Bitte versuche es noch einmal.",
+    "refused": {
+      "Closed": "Die Veranstaltung wurde inzwischen abgeschlossen. Diese Änderung ist nicht gespeichert.",
+      "NameTaken": "Einen Wettbewerb mit diesem Namen gibt es hier schon. Bitte wähle einen anderen.",
+      "HasEntries": "Inzwischen gibt es Meldungen für diesen Wettbewerb. Deshalb lässt er sich nicht entfernen."
     }
   },
   "when": {

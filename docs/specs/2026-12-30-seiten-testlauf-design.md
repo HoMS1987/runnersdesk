@@ -1,0 +1,66 @@
+# Seiten für den ersten Testlauf
+
+Stand: 30.12.2026, im Bau. **[E]** = vom Eigentümer entschieden, **[V]** = Vorschlag, **[O]** = offen. Der Eigentümer hat die Skizzen der Seiten am 30.12.2026 angenommen; Reihenfolge und Aufteilung können sich beim Bauen noch ändern.
+
+## Auf einen Blick
+
+- Beim ersten Testlauf bleibt die Zeitnahme wie gewohnt. Die Software übernimmt Meldungen, Auswertung, Ergebnisliste und Urkunden.
+- Elf Seiten führen von der neuen Veranstaltung bis zum Abschluss. Gebaut sind „Veranstaltungen“ und „Vorbereiten“ (Abschnitt „Stand der Seiten“).
+- Meldungen lassen sich aus einer Datei einlesen oder einzeln eintippen **[E]**.
+- Vor jedem Einlesen zeigt eine Vorschau, was passiert. Gespeichert wird erst mit „Übernehmen“ **[E]**.
+- Eine abgeschlossene Veranstaltung ändert sich nicht mehr. Die Vereinsverwaltung kann sie nach einer Rückfrage wieder öffnen **[E]**.
+- Fehlt jemandem das Recht für den nächsten Schritt, nennt die Seite die zuständige Aufgabe **[E]**.
+- Offen ist, wo die Läuferdatei des Vereins ihren Platz bekommt.
+
+## Stand der Seiten
+
+| Seite | Zweck | Stand |
+|---|---|---|
+| Veranstaltungen | alle Läufe des Vereins, neue anlegen | gebaut |
+| Vorbereiten | Name, Tag, Ort, Altersklassen, Wettbewerbe | gebaut |
+| Meldungen einlesen | Datei wählen, Spalten zuordnen, prüfen, übernehmen | Skizze |
+| Meldeliste | alle Meldungen, ändern und entfernen | Skizze |
+| Meldung eintippen | einzelne Meldungen ohne Datei | Skizze |
+| Startnummern vergeben | fehlende Nummern je Wettbewerb | Skizze |
+| Übersicht | nächster Schritt und was noch offen ist | Skizze |
+| Zeiten einlesen | Datei mit Startnummern und Zeiten | Skizze |
+| Offene Fälle klären | fehlende, doppelte und gleiche Zeiten | Skizze |
+| Ergebnisse | Listen und Urkunden als PDF | Skizze |
+| Abschluss | abschließen und wieder öffnen | Skizze |
+
+## Entscheidungen vom 30.12.2026
+
+- **Wieder öffnen [E]:** Eine abgeschlossene Veranstaltung lässt sich nach einer Rückfrage wieder öffnen, aber nur von der Vereinsverwaltung.
+- **Einlesen rückgängig machen [E]:** Das geht, solange es keine Zeiten gibt. Außerdem hat jede Meldung „Ändern“ und „Entfernen“.
+- **Startnummern [E]:** Zuerst kommt die Frage „Haben die Läufer schon Nummern?“. Vorhandene Nummern werden nie ersetzt. Liest jemand die Datei noch einmal ein, werden leere Nummern daraus ergänzt.
+- **Laufzeit oder Uhrzeit [E]:** Es ist nichts vorausgewählt. Die Seite zeigt je Wettbewerb die schnellste und die langsamste Zeit, damit eine falsche Wahl auffällt.
+- **Gleiche Zeit [E]:** Die Seite fragt, wer zuerst im Ziel war oder ob sich beide den Platz teilen.
+- **Abschließen [E]:** Die Seite nennt alles, was danach fest ist, und zählt die offenen Fälle auf.
+- **Meldung eintippen [E]:** Pflicht sind nur Wettbewerb und Name. Vorschläge bekannter Läufer gibt es nur mit deren Zustimmung (A-34). „Speichern und nächste“ behält den Wettbewerb. Doppelte Personen und vergebene Nummern meldet die Seite vor dem Speichern. Startgeld und „bezahlt“ kommen später (A-31, A-32).
+- **Fehlendes Recht [E]:** Statt „Weiter“ steht dort zum Beispiel „Das macht die Auswertung“.
+
+## Veranstaltungen und Vorbereiten
+
+Beim Bauen festgelegt, alles **[V]**:
+
+- **Wer was darf:** Alle Angemeldeten sehen die Veranstaltungen. Anlegen und Vorbereiten darf die Vereinsverwaltung. Die anderen sehen dieselbe Seite ohne Änderungsmöglichkeit.
+- **Speichern:** Jedes Feld wird einzeln gespeichert, sobald man es verlässt. Der Server ändert nur das gesendete Feld. So überschreiben sich zwei Computer nicht gegenseitig.
+- **Anderer Tag oder andere Altersklassen:** Alle Meldungen bekommen ihre Altersklasse neu.
+- **Altersklassen:** Neue Veranstaltungen beginnen mit dem DLV-Standard. Eine ältere Veranstaltung behält ihre Fassung, auch wenn es inzwischen eine neuere gibt ([ADR 0015](../adrs/0015-konfigurierbare-altersklassen.md)).
+- **Wettbewerbe:** Zwei mit gleichem Namen gibt es in einer Veranstaltung nicht, auch nicht „10 km“ und „10km“, denn eine Datei mit Meldungen könnte sie nicht unterscheiden. Entfernen geht nur ohne Meldungen.
+- **Teilnehmer in der Liste:** Wer zwei Strecken läuft, zählt einmal.
+- **Ablauf links:** In einer Veranstaltung zeigt die Navigation nur deren Seiten, der Name oben führt zurück zu allen. Bis es die Übersicht der Veranstaltung gibt, bleibt außerhalb die bisherige „Übersicht“ mit ihren Hinweisen zu Geräten und Sicherungen.
+
+Noch nicht auf der Seite, obwohl die Datenbank es kennt oder eine Anforderung es verlangt: Zielschluss (A-12), Läufe auf der Bahn und andere Rundung (A-110), eigene Altersklassen für einen Wettbewerb (A-25), Vorjahr als Vorlage (A-10) und eine Veranstaltung löschen.
+
+## Beim Weiterbauen beachten
+
+Das sind Hinweise aus der unabhängigen Prüfung der Skizzen (eine KI ohne Vorwissen):
+
+- Vorschau und Speichern nutzen dieselbe Logik. Sonst verspricht die Vorschau etwas anderes, als danach geschieht.
+- Eine Datei kann aus mehreren Gründen unlesbar sein. Jeder braucht einen eigenen Satz. Bei Excel ist das Blatt wählbar, bei CSV die Zeichenkodierung.
+- Namen aus zwei Wörtern ohne Komma gelten heute nicht als geraten. Die Vorschau sollte Vor- und Nachname zeigen.
+- Den Status einer Meldung kann der Server heute noch nach dem Abschluss ändern. Das muss die Seite „Offene Fälle klären“ mitbringen.
+- „Nicht gestartet“ trotz vorhandener Zeit ist ein Widerspruch und gehört zu den offenen Fällen.
+- Namen von Minderjährigen ausblenden (A-69) hat noch keinen Schalter.
+- Wird der Computer mitten im Einlesen gesperrt, darf die halbe Arbeit nicht einfach weg sein, die Namen dürfen aber auch nicht stehen bleiben.

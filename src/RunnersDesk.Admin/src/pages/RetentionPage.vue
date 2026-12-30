@@ -137,14 +137,7 @@ input {
   margin-right: 0.375rem;
   text-align: right;
 }
-input[aria-invalid='true'] {
-  border: 2px solid var(--warning-text);
-}
 .hint {
   font-size: 0.875rem;
-}
-.invalid {
-  color: var(--warning-text);
-  font-weight: 600;
 }
 </style>

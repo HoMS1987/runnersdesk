@@ -40,6 +40,10 @@ const seconds = { ...time, second: '2-digit' } as const
 const date = { day: '2-digit', month: '2-digit', year: 'numeric' } as const
 const dateInWords = { day: 'numeric', month: 'short', year: 'numeric' } as const
 
+/** Day of an event. The weekday shows at once whether it is the right weekend. */
+const day = { ...date, weekday: 'short' } as const
+const dayInWords = { ...dateInWords, weekday: 'short' } as const
+
 /** Size of a file in megabytes. */
 const size = { minimumFractionDigits: 1, maximumFractionDigits: 1 } as const
 
@@ -53,7 +57,7 @@ export const i18n = createI18n({
   fallbackLocale: 'en',
   // The type makes the build fail when English misses a text; the test compares both directions.
   messages: { de, en } satisfies Record<Language, typeof de>,
-  datetimeFormats: { de: { clock, time, seconds, date }, en: { clock, time, seconds, date: dateInWords } },
+  datetimeFormats: { de: { clock, time, seconds, date, day }, en: { clock, time, seconds, date: dateInWords, day: dayInWords } },
   numberFormats: { de: { offset, size }, en: { offset, size } },
 })
 

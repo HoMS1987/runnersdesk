@@ -8,6 +8,7 @@ import AppIcon from './AppIcon.vue'
 import { provideBackups, useWhen } from './backups'
 import BrandMark from './BrandMark.vue'
 import { mergeByNumber } from './devices'
+import { provideEvent } from './events'
 import { markRuns, runMark } from './mark'
 import PasswordDialog from './PasswordDialog.vue'
 import QuitDialog from './QuitDialog.vue'
@@ -42,6 +43,11 @@ const { overview, clockAhead, disconnected } = provideTiming(props.connect, relo
 
 const { overview: backups } = provideBackups(() => can('SeeBackups'))
 const { whenShort } = useWhen(clockAhead)
+
+// Without the right there is no name either, for example after locking.
+const { event } = provideEvent(() => (can('SeeEvents') ? (route.params.event as string | undefined) : undefined))
+/** The page belongs to an event, so the navigation shows the way through it. */
+const inEvent = computed(() => route.params.event !== undefined)
 
 /** When the data was last known to be in a backup; null if there is none. */
 const backedUpAt = computed(() => backups.value && (backups.value.checkedAt ?? backups.value.backups[0]?.createdAt ?? null))
@@ -183,7 +189,8 @@ watch(
     <RouterLink to="/" class="logo" :aria-label="t('frame.toOverview')" @click="runMark">
       <BrandMark :key="markRuns" />
     </RouterLink>
-    <strong>{{ session?.club }}</strong>
+    <RouterLink v-if="event" to="/events" class="event" :aria-label="t('frame.changeEvent', { name: event.name })">{{ event.name }}<AppIcon name="open" :size="18" /></RouterLink>
+    <strong v-else>{{ session?.club }}</strong>
     <div class="states">
       <RouterLink v-if="connectedDevices !== null" to="/timing" class="state">
         <AppIcon name="device" :size="18" />{{ t('frame.devices', connectedDevices) }}
@@ -206,8 +213,12 @@ watch(
   </header>
 
   <nav :aria-label="t('frame.navigation')">
-    <RouterLink to="/"><AppIcon name="overview" />{{ t('pages.overview.title') }}</RouterLink>
-    <RouterLink to="/timing"><AppIcon name="timing" />{{ t('pages.timing.title') }}</RouterLink>
+    <RouterLink v-if="inEvent" :to="`/events/${route.params.event}/prepare`"><AppIcon name="prepare" />{{ t('pages.prepare.title') }}</RouterLink>
+    <template v-else>
+      <RouterLink to="/"><AppIcon name="overview" />{{ t('pages.overview.title') }}</RouterLink>
+      <RouterLink v-if="can('SeeEvents')" to="/events"><AppIcon name="events" />{{ t('pages.events.title') }}</RouterLink>
+      <RouterLink to="/timing"><AppIcon name="timing" />{{ t('pages.timing.title') }}</RouterLink>
+    </template>
   </nav>
 
   <main ref="main" tabindex="-1">
@@ -280,11 +291,22 @@ header {
   padding: 0 1rem 0 1.25rem;
   background: var(--surface);
 }
-strong {
+strong,
+.event {
   flex: 1;
   margin-left: 0.5rem;
   font-size: 1.125rem;
   font-weight: 700;
+}
+.event {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  min-width: 0;
+  min-height: 44px;
+  color: var(--text);
+  overflow-wrap: anywhere;
+  text-decoration: none;
 }
 .logo {
   display: flex;
@@ -339,7 +361,8 @@ nav {
   flex-direction: column;
   gap: 4px;
   box-sizing: border-box;
-  width: 100px;
+  /* As wide as "Veranstaltungen" needs. */
+  width: 120px;
   padding: 10px 6px;
   border-right: 1px solid var(--line);
 }
@@ -459,7 +482,7 @@ main:focus {
     padding-left: 1rem;
   }
   /* Logo, club and buttons share the first row, so that the menu is at the top right as in a wide window. */
-  header > strong {
+  header > :is(strong, .event) {
     /* Without it, a long word would push the buttons into the next row. */
     min-width: 0;
     margin: 0;

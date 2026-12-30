@@ -1,9 +1,11 @@
 import { createRouter, createWebHistory, type Router, type RouterHistory } from 'vue-router'
 import BackupsPage from './pages/BackupsPage.vue'
+import EventsPage from './pages/EventsPage.vue'
 import ForgotPage from './pages/ForgotPage.vue'
 import InvitePage from './pages/InvitePage.vue'
 import NewRecoveryKeyPage from './pages/NewRecoveryKeyPage.vue'
 import OverviewPage from './pages/OverviewPage.vue'
+import PreparePage from './pages/PreparePage.vue'
 import RetentionPage from './pages/RetentionPage.vue'
 import RulesPage from './pages/RulesPage.vue'
 import SettingsPage from './pages/SettingsPage.vue'
@@ -14,7 +16,7 @@ import type { Right } from './session'
 declare module 'vue-router' {
   interface RouteMeta {
     /** Key of the page below `pages` in the translations: its title and its help text. */
-    page: 'overview' | 'timing' | 'backups' | 'retention' | 'recovery' | 'users' | 'rules' | 'invite' | 'forgot'
+    page: 'overview' | 'events' | 'prepare' | 'timing' | 'backups' | 'retention' | 'recovery' | 'users' | 'rules' | 'invite' | 'forgot'
     /** What the person must be allowed to see the page; without it everybody may who sees the interface. */
     right?: Right
     /** The page needs no sign-in and appears without the frame. */
@@ -32,6 +34,10 @@ export function createAppRouter(history: RouterHistory = createWebHistory()): Ro
     history,
     routes: [
       { path: '/', component: OverviewPage, meta: { page: 'overview' } },
+      { path: '/events', component: EventsPage, meta: { page: 'events', right: 'SeeEvents' } },
+      // Where an event opens; later its overview.
+      { path: '/events/:event', redirect: (to) => `/events/${to.params.event as string}/prepare` },
+      { path: '/events/:event/prepare', component: PreparePage, meta: { page: 'prepare', right: 'SeeEvents' } },
       { path: '/timing', component: TimingPage, meta: { page: 'timing' } },
       {
         path: '/settings',

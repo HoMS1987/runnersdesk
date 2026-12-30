@@ -254,6 +254,22 @@ dialog::backdrop {
   gap: 0.75rem;
   margin-top: 1.25rem;
 }
+/* What is wrong with a field, instead of its hint. */
+.invalid {
+  color: var(--warning-text);
+  font-weight: 600;
+}
+input[aria-invalid='true'] {
+  border: 2px solid var(--warning-text);
+}
+/* A heading with its action on the right. */
+.heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 1rem;
+}
 /* Something to know before going on; no problem of the program. */
 .note {
   margin: 0 0 1rem;

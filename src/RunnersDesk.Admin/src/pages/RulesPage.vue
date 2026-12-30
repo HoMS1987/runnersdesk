@@ -150,9 +150,6 @@ input[type='text'] {
   margin-right: 0.375rem;
   text-align: right;
 }
-input[aria-invalid='true'] {
-  border: 2px solid var(--warning-text);
-}
 .check {
   display: flex;
   align-items: center;
@@ -187,10 +184,6 @@ input[aria-invalid='true'] {
 }
 .hint {
   max-width: 42rem;
-}
-.invalid {
-  color: var(--warning-text);
-  font-weight: 600;
 }
 @media (max-width: 720px) {
   .rows > [role='group'] > div,

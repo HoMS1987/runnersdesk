@@ -2,7 +2,7 @@
 import { inject, onMounted, onUnmounted, provide, ref, type InjectionKey, type Ref } from 'vue'
 
 /** A single right, as the server names it (Rights.cs). The interface asks for rights and never for the task of a person. */
-export type Right = 'ManageDevices' | 'SeeBackups' | 'ManageBackups' | 'ManageUsers'
+export type Right = 'ManageDevices' | 'SeeBackups' | 'ManageBackups' | 'ManageUsers' | 'SeeEvents' | 'ManageEvents'
 
 /** Kinds of characters a club can require in passwords, in the order the pages show them (CharacterKinds.cs). */
 export const characterKinds = ['Capital', 'Small', 'Digit', 'Special'] as const
@@ -145,6 +145,6 @@ export async function refusal(response: Response): Promise<string | null> {
 }
 
 /** Sends JSON to the server. */
-export function send(method: 'POST' | 'PUT', path: string, body?: object): Promise<Response> {
+export function send(method: 'POST' | 'PUT' | 'PATCH', path: string, body?: object): Promise<Response> {
   return fetch(path, { method, headers: { 'Content-Type': 'application/json' }, body: body && JSON.stringify(body) })
 }

@@ -22,7 +22,8 @@
     "unlock": "Unlock",
     "lockFailed": "That did not work, this computer is still open. Please try again.",
     "signOut": "Sign out",
-    "cancel": "Cancel"
+    "cancel": "Cancel",
+    "changeEvent": "{name}, change event"
   },
   "quit": {
     "action": "Quit RunnersDesk",
@@ -50,6 +51,14 @@
     "overview": {
       "title": "Overview",
       "help": "This page shows what is still to do, with a button to the right page. On the left you can switch between the areas at any time."
+    },
+    "events": {
+      "title": "Events",
+      "help": "All events of the club, the latest first. Click on a name to open an event. Its name at the very top always leads back here."
+    },
+    "prepare": {
+      "title": "Prepare",
+      "help": "What has to be settled before registrations come in. There is no button for saving: a field is saved as soon as you leave it. After another day or other age classes, RunnersDesk works out the age class of everybody registered again. An event can have several races, for example 10 km, 5 km and a race for small children."
     },
     "timing": {
       "title": "Timing",
@@ -119,6 +128,77 @@
       "title": "Time for a new copy on a USB drive",
       "hint": "Last copy: {when}",
       "action": "Go to backups"
+    }
+  },
+  "events": {
+    "lead": "Open an event or create a new one.",
+    "leadReading": "Open an event. The club administration creates new ones.",
+    "new": "New event",
+    "create": "Create",
+    "nameHint": "Best with the year, for example “Autumn Run 2027”.",
+    "createFailed": "The event could not be created. Please try again.",
+    "loadFailed": "The events could not be loaded.",
+    "retry": "Try again",
+    "none": "There is no event yet.",
+    "columns": {
+      "name": "Event",
+      "location": "Place",
+      "runners": "Runners",
+      "state": "Status"
+    },
+    "state": {
+      "planned": "Planned",
+      "running": "Running",
+      "hasTimes": "Results are there, not closed yet",
+      "closed": "Closed"
+    }
+  },
+  "prepare": {
+    "lead": "Changes are saved at once.",
+    "reading": "The club administration prepares events. You can see here what has been entered.",
+    "closed": "This event is closed, so nothing can be changed here any more.",
+    "missing": "There is no such event.",
+    "loadFailed": "The event could not be loaded.",
+    "toEvents": "To the events",
+    "event": "Event",
+    "name": "Name",
+    "day": "Day",
+    "location": "Place",
+    "locationOptional": "Place (optional)",
+    "ageClasses": "Age classes",
+    "nameMissing": "Please enter a name.",
+    "dayMissing": "Please enter a complete day.",
+    "races": "Races",
+    "addRace": "Add race",
+    "noRaces": "No race yet. Add at least one, for example “10 km”.",
+    "noRacesReading": "No race yet.",
+    "distance": "Distance",
+    "start": "Planned start",
+    "scoring": "Scoring",
+    "action": "Action",
+    "meters": "{count} m",
+    "scored": "Overall, gender, age class",
+    "unscored": "Without scoring",
+    "change": "Change",
+    "changeOne": "Change: {name}",
+    "raceNameHint": "Lists and certificates use this name as well.",
+    "distanceMeters": "Distance in metres (optional)",
+    "distanceRange": "Please enter a whole number from 1 to {largest}, for example 10000.",
+    "startOptional": "Planned start (optional)",
+    "startHint": "For information only. It does not start the clock.",
+    "startIncomplete": "Please enter hour and minute, or empty the field.",
+    "unscoredHint": "Everybody gets a time but no place. That suits a race for small children, for example.",
+    "add": "Add",
+    "save": "Save",
+    "remove": "Remove",
+    "notRemovable": "It cannot be removed, because there is {count} registration already. | It cannot be removed, because there are {count} registrations already.",
+    "saved": "“{what}” is saved.",
+    "removed": "“{what}” is removed.",
+    "saveFailed": "This could not be saved. Please try again.",
+    "refused": {
+      "Closed": "The event has been closed in the meantime. This change is not saved.",
+      "NameTaken": "This event already has a race with that name. Please choose another one.",
+      "HasEntries": "There are registrations for this race by now, so it cannot be removed."
     }
   },
   "when": {

@@ -4,7 +4,7 @@ Stand: 30.12.2026, umgesetzt. **[E]** = vom Eigentümer entschieden, **[V]** = V
 
 ## Auf einen Blick
 
-- Fünf neue Bereiche in der Datenbank: Verein/Team, Läufer, Veranstaltung, Wettbewerb und Meldung. Dazu kommt ein Vermerk über gelöschte Läufer. Seiten im Programm gibt es dafür noch nicht **[E]**.
+- Fünf neue Bereiche in der Datenbank: Verein/Team, Läufer, Veranstaltung, Wettbewerb und Meldung. Dazu kommt ein Vermerk über gelöschte Läufer. Die Seiten dazu entstehen seit dem 30.12.2026 ([Entwurf zu den Seiten](2026-12-30-seiten-testlauf-design.md)).
 - Namen und Kontaktdaten stehen nur einmal, beim Läufer, und sind verschlüsselt. Einzige Ausnahme ist der Wohnort.
 - Jahrgang, Geschlecht, Team, Wohnort und Altersklasse merkt sich zusätzlich jede Meldung. Ein späterer Vereinswechsel oder Umzug ändert so keine alten Ergebnisse.
 - Eine Startnummer gibt es je Veranstaltung nur einmal; darauf achtet die Datenbank selbst.
