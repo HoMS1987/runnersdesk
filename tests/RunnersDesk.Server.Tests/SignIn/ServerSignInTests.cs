@@ -37,7 +37,7 @@ public sealed class ServerSignInTests : IDisposable
         }
     }
 
-    /// <summary>Every POST and PUT but those of devices and locked computers, so that a new endpoint is covered as well.</summary>
+    /// <summary>Every POST, PUT and PATCH but those of devices and locked computers, so that a new endpoint is covered as well.</summary>
     [Fact]
     public async Task OverHttp_AServerTakesNothingThatCanHoldAPassword()
     {
@@ -45,8 +45,8 @@ public sealed class ServerSignInTests : IDisposable
         using HttpClient client = server.CreateClient();
         List<string> sending = [.. server.Services.GetServices<EndpointDataSource>().SelectMany(s => s.Endpoints).OfType<RouteEndpoint>()
             .Where(e => e.Metadata.GetMetadata<AccessRule>()?.Audience is Audience.Everyone or Audience.SignedIn)
-            .SelectMany(e => (e.Metadata.GetMetadata<HttpMethodMetadata>()?.HttpMethods ?? []).Where(m => m is "POST" or "PUT").Select(m => $"{m} {e.RoutePattern.RawText}"))];
-        sending.Should().Contain(["POST /api/session", "POST /api/setup", "PUT /api/password", "PUT /api/recovery", "PUT /api/invitation", "PUT /api/backups/restore"]);
+            .SelectMany(e => (e.Metadata.GetMetadata<HttpMethodMetadata>()?.HttpMethods ?? []).Where(m => m is "POST" or "PUT" or "PATCH").Select(m => $"{m} {e.RoutePattern.RawText}"))];
+        sending.Should().Contain(["POST /api/session", "POST /api/setup", "PUT /api/password", "PUT /api/recovery", "PUT /api/invitation", "PUT /api/backups/restore", "PATCH /api/events/{id:guid}"]);
 
         foreach (string endpoint in sending)
         {
@@ -489,7 +489,7 @@ public sealed class ServerSignInTests : IDisposable
     private static async Task<HttpStatusCode> SendAsync(HttpClient client, string endpoint)
     {
         string[] parts = endpoint.Split(' ');
-        string path = parts[1].Replace("{id:guid}", Guid.Empty.ToString(), StringComparison.Ordinal).Replace("{number:int}", "1", StringComparison.Ordinal);
+        string path = parts[1].Replace("{id:guid}", Guid.Empty.ToString(), StringComparison.Ordinal).Replace("{raceId:guid}", Guid.Empty.ToString(), StringComparison.Ordinal).Replace("{number:int}", "1", StringComparison.Ordinal);
         using HttpRequestMessage request = new(new HttpMethod(parts[0]), path) { Content = JsonContent.Create(new { }) };
         using HttpResponseMessage response = await client.SendAsync(request, Token);
         return response.StatusCode;

@@ -2,6 +2,7 @@ using System.Reflection;
 using RunnersDesk.Server.Backup;
 using RunnersDesk.Server.Data;
 using RunnersDesk.Server.Documents;
+using RunnersDesk.Server.Events;
 using RunnersDesk.Server.Logging;
 using RunnersDesk.Server.Settings;
 using RunnersDesk.Server.SignIn;
@@ -78,6 +79,7 @@ internal static class ServerApplication
         builder.AddRunnersDeskLogging(dataDirectory);
         builder.AddDatabase(dataDirectory);
         builder.AddSignIn();
+        builder.AddEvents();
         builder.AddTiming();
         builder.Services.AddSingleton<PdfDocuments>();
         builder.AddBackups(dataDirectory);
@@ -146,6 +148,7 @@ internal static class ServerApplication
         app.MapSignIn();
         app.MapUsers();
         app.MapSignInRules();
+        app.MapEvents();
         app.MapTiming();
         app.MapAndroidApp(version);
         app.MapBackups(settings);

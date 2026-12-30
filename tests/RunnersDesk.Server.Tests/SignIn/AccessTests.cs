@@ -73,6 +73,13 @@ public sealed class AccessTests : IDisposable
         ["PUT /api/users/{id:guid}"] = "SignedIn ManageUsers",
         ["DELETE /api/users/{id:guid}"] = "SignedIn ManageUsers",
         ["POST /api/users/{id:guid}/invitation"] = "SignedIn ManageUsers",
+        ["GET /api/events"] = "SignedIn SeeEvents",
+        ["GET /api/events/{id:guid}"] = "SignedIn SeeEvents",
+        ["POST /api/events"] = "SignedIn ManageEvents",
+        ["PATCH /api/events/{id:guid}"] = "SignedIn ManageEvents",
+        ["POST /api/events/{id:guid}/races"] = "SignedIn ManageEvents",
+        ["PUT /api/events/{id:guid}/races/{raceId:guid}"] = "SignedIn ManageEvents",
+        ["DELETE /api/events/{id:guid}/races/{raceId:guid}"] = "SignedIn ManageEvents",
     };
 
     private readonly ServerFactory _factory = new();
@@ -707,7 +714,7 @@ public sealed class AccessTests : IDisposable
         using HttpRequestMessage request = new(
             method == "*" ? HttpMethod.Get : new HttpMethod(method),
             path.Replace("{number:int}", "1", StringComparison.Ordinal).Replace("{deviceId:guid}", Guid.CreateVersion7().ToString(), StringComparison.Ordinal)
-                .Replace("{id:guid}", Guid.CreateVersion7().ToString(), StringComparison.Ordinal)
+                .Replace("{id:guid}", Guid.CreateVersion7().ToString(), StringComparison.Ordinal).Replace("{raceId:guid}", Guid.CreateVersion7().ToString(), StringComparison.Ordinal)
                 .Replace("{name}", "none", StringComparison.Ordinal));
         if (method is "POST" or "PUT")
         {

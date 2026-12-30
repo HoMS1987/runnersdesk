@@ -139,7 +139,7 @@ internal static class Access
 
         // Everything a page sends can hold a password, a key or a file with them, so a new endpoint needs no entry of its own. What
         // devices and locked computers use for timing goes on: they have no password.
-        if (rule?.Audience is not Audience.KnownBrowser && (HttpMethods.IsPost(http.Request.Method) || HttpMethods.IsPut(http.Request.Method))
+        if (rule?.Audience is not Audience.KnownBrowser && (HttpMethods.IsPost(http.Request.Method) || HttpMethods.IsPut(http.Request.Method) || HttpMethods.IsPatch(http.Request.Method))
             && http.RequestServices.GetRequiredService<ServerMode>().LacksHttps(http.Request))
         {
             return StatusCodes.Status403Forbidden;
