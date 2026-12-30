@@ -199,6 +199,19 @@
       "Closed": "Die Veranstaltung wurde inzwischen abgeschlossen. Diese Änderung ist nicht gespeichert.",
       "NameTaken": "Einen Wettbewerb mit diesem Namen gibt es hier schon. Bitte wähle einen anderen.",
       "HasEntries": "Inzwischen gibt es Meldungen für diesen Wettbewerb. Deshalb lässt er sich nicht entfernen."
+    },
+    "delete": {
+      "open": "Veranstaltung löschen",
+      "notPossible": "Diese Veranstaltung lässt sich nicht löschen, denn es gibt schon {count} Meldung. | Diese Veranstaltung lässt sich nicht löschen, denn es gibt schon {count} Meldungen.",
+      "title": "„{name}“ löschen?",
+      "effect": "Die Veranstaltung und ihre Wettbewerbe sind danach weg und lassen sich nicht wiederherstellen.",
+      "confirm": "Löschen",
+      "done": "„{name}“ ist gelöscht.",
+      "failed": "Die Veranstaltung konnte nicht gelöscht werden. Bitte versuche es noch einmal.",
+      "refused": {
+        "Closed": "Die Veranstaltung wurde inzwischen abgeschlossen. Deshalb lässt sie sich nicht löschen.",
+        "HasEntries": "Inzwischen gibt es Meldungen für diese Veranstaltung. Deshalb lässt sie sich nicht löschen."
+      }
     }
   },
   "when": {

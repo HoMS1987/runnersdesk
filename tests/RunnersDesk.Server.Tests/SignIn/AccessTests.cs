@@ -77,6 +77,7 @@ public sealed class AccessTests : IDisposable
         ["GET /api/events/{id:guid}"] = "SignedIn SeeEvents",
         ["POST /api/events"] = "SignedIn ManageEvents",
         ["PATCH /api/events/{id:guid}"] = "SignedIn ManageEvents",
+        ["DELETE /api/events/{id:guid}"] = "SignedIn ManageEvents",
         ["POST /api/events/{id:guid}/races"] = "SignedIn ManageEvents",
         ["PUT /api/events/{id:guid}/races/{raceId:guid}"] = "SignedIn ManageEvents",
         ["DELETE /api/events/{id:guid}/races/{raceId:guid}"] = "SignedIn ManageEvents",

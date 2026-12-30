@@ -149,7 +149,7 @@ Diese Tabelle zeigt den Zugriff nach Schritt 1 und 2. Die Unterschiede zwischen 
 | Neue Geräte verbinden (QR-Code) | nein | einstellbar, sonst ja | ja | ja |
 | Geräte umbenennen und trennen, neuer Code | nein | nein | ja | ja |
 | Veranstaltungen und Wettbewerbe sehen | nein | nein | ja | ja |
-| Veranstaltungen und Wettbewerbe anlegen und ändern | nein | nein | nein | ja |
+| Veranstaltungen und Wettbewerbe anlegen, ändern und löschen | nein | nein | nein | ja |
 | Sicherungen, Einstellungen, Benutzer | nein | nein | nein | ja |
 
 - **Handys** brauchen keine Anmeldung und behalten ihren eigenen Schlüssel ([ADR 0040](../adrs/0040-zugang-der-handys-per-qr-code.md)).

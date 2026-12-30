@@ -3,6 +3,7 @@
 import { computed, reactive, ref, useTemplateRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import DataTable from '../DataTable.vue'
+import DeleteEventDialog from '../DeleteEventDialog.vue'
 import { isPlausibleDay, refusedBecause, useEditable, useEvent, type EventView } from '../events'
 import RaceDialog from '../RaceDialog.vue'
 import { send, useSession } from '../session'
@@ -76,7 +77,10 @@ async function store(id: string, field: Field, text: string): Promise<void> {
 }
 
 const races = computed(() => event.value?.races ?? [])
+/** All registrations; with one, the event cannot be deleted. */
+const entries = computed(() => races.value.reduce((sum, race) => sum + race.entries, 0))
 const raceDialog = useTemplateRef('raceDialog')
+const deleteDialog = useTemplateRef('deleteDialog')
 const addButton = useTemplateRef('addButton')
 async function raceChanged(text: string, removed: boolean): Promise<void> {
   problem.value = ''
@@ -149,6 +153,14 @@ async function raceChanged(text: string, removed: boolean): Promise<void> {
       </template>
     </DataTable>
     <RaceDialog v-if="editable" ref="raceDialog" :event-id="event.id" @changed="raceChanged" />
+
+    <div v-if="editable" class="delete">
+      <p v-if="entries" class="hint">{{ t('prepare.delete.notPossible', entries) }}</p>
+      <template v-else>
+        <button type="button" class="quiet" aria-haspopup="dialog" @click="deleteDialog?.open()">{{ t('prepare.delete.open') }}</button>
+        <DeleteEventDialog ref="deleteDialog" :event="event" />
+      </template>
+    </div>
   </template>
   <StatusMessage v-model="message" />
 </template>
@@ -189,6 +201,9 @@ fieldset :disabled {
   background: var(--surface);
   color: var(--text);
   opacity: 1;
+}
+.delete {
+  margin-top: 1.5rem;
 }
 .quiet {
   margin-left: -0.75rem;

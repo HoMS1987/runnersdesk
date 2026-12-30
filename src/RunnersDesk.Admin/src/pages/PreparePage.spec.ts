@@ -2,6 +2,7 @@ import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { defineComponent, h, ref } from 'vue'
 import { provideEvent, type EventView } from '../events'
+import { createMemoryHistory, createRouter } from 'vue-router'
 import { sessionKey, type Right } from '../session'
 import PreparePage from './PreparePage.vue'
 
@@ -23,6 +24,9 @@ let sent: [string, unknown][]
 let reply: (request: string, body: Partial<EventView>) => Response | Promise<Response>
 /** The status of GET /api/events/{id}. */
 let loading: number
+/** What the frame says after the page has gone. */
+const notice = ref('')
+const router = createRouter({ history: createMemoryHistory(), routes: [{ path: '/:rest(.*)*', component: { render: () => null } }] })
 
 async function open(rights: Right[] = ['SeeEvents', 'ManageEvents']) {
   vi.stubGlobal('fetch', vi.fn(async (url: string, init?: RequestInit) => {
@@ -31,10 +35,10 @@ async function open(rights: Right[] = ['SeeEvents', 'ManageEvents']) {
     sent.push([`${init.method} ${url}`, body])
     return reply(`${init.method} ${url}`, body)
   }))
-  const session = { session: ref(null), failed: ref(false), notice: ref(''), newPassword: ref(null), reload: () => Promise.resolve(), can: (right: Right) => rights.includes(right) }
+  const session = { session: ref(null), failed: ref(false), notice, newPassword: ref(null), reload: () => Promise.resolve(), can: (right: Right) => rights.includes(right) }
   // The frame around the page loads the event.
   const Frame = defineComponent({ setup: () => (provideEvent(() => 'e1'), () => h(PreparePage)) })
-  const page = mount(Frame, { attachTo: document.body, global: { provide: { [sessionKey as symbol]: session }, stubs: { RouterLink: true } } })
+  const page = mount(Frame, { attachTo: document.body, global: { plugins: [router], provide: { [sessionKey as symbol]: session }, stubs: { RouterLink: true } } })
   await flushPromises()
   return page
 }
@@ -43,7 +47,8 @@ type Page = Awaited<ReturnType<typeof open>>
 const field = (page: Page, id: string) => page.get<HTMLInputElement>(`#${id}`)
 const button = (page: Page, text: string) => page.findAll('button').find((b) => b.text() === text)
 const change = (page: Page, name: string) => page.get(`button[aria-label="Ändern: ${name}"]`)
-const isOpen = (page: Page) => page.get<HTMLDialogElement>('dialog').element.open
+const isOpenDialog = (page: Page, title: string) => page.get<HTMLDialogElement>(`dialog[aria-labelledby="${title}"]`).element.open
+const isOpen = (page: Page) => isOpenDialog(page, 'race-title')
 
 /** Types into a field and leaves it, as a person does. */
 async function type(page: Page, id: string, text: string) {
@@ -63,6 +68,7 @@ describe('PreparePage', () => {
     stored = structuredClone(autumn)
     sent = []
     loading = 200
+    notice.value = ''
     reply = (_, body) => {
       Object.assign(stored, body)
       return new Response(null, { status: 204 })
@@ -309,6 +315,64 @@ describe('PreparePage', () => {
     expect(page.findAll('tbody tr')).toHaveLength(1)
     expect(page.get('[role="status"]').text()).toBe('„Bambinilauf“ ist entfernt.')
     expect(document.activeElement).toBe(button(page, 'Wettbewerb hinzufügen')!.element)
+  })
+
+  it.each([204, 404])('deletes an event without registrations after a question and leaves it (%i)', async (status) => {
+    stored.races = [small]
+    reply = () => new Response(null, { status })
+    await router.push('/events/e1/prepare')
+    const page = await open()
+    await button(page, 'Veranstaltung löschen')!.trigger('click')
+    expect(isOpenDialog(page, 'delete-title')).toBe(true)
+    expect(page.get('#delete-title').text()).toBe('„Herbstlauf“ löschen?')
+    expect(sent).toEqual([])
+
+    await button(page, 'Löschen')!.trigger('click')
+    await flushPromises()
+
+    expect(sent).toEqual([['DELETE /api/events/e1', undefined]])
+    expect(router.currentRoute.value.path).toBe('/events')
+    expect(notice.value).toBe('„Herbstlauf“ ist gelöscht.')
+  })
+
+  it('does not offer to delete an event with registrations and says why', async () => {
+    const page = await open()
+    expect(button(page, 'Veranstaltung löschen')).toBeUndefined()
+    expect(page.text()).toContain('lässt sich nicht löschen, denn es gibt schon 2 Meldungen')
+  })
+
+  it('says why the event was not deleted, and shows its new state after closing the question', async () => {
+    stored.races = [structuredClone(small)]
+    reply = () => {
+      stored.races[0].entries = 1
+      return json({ reason: 'HasEntries' }, 409)
+    }
+    await router.push('/events/e1/prepare')
+    const page = await open()
+    await button(page, 'Veranstaltung löschen')!.trigger('click')
+    await button(page, 'Löschen')!.trigger('click')
+    await flushPromises()
+
+    expect(page.get('dialog [role="alert"]').text()).toContain('Inzwischen gibt es Meldungen')
+    expect(button(page, 'Löschen')!.attributes('disabled')).toBeDefined()
+    expect(router.currentRoute.value.path).toBe('/events/e1/prepare')
+    expect(notice.value).toBe('')
+
+    page.get<HTMLDialogElement>('dialog[aria-labelledby="delete-title"]').element.close()
+    await flushPromises()
+    expect(page.text()).toContain('denn es gibt schon 1 Meldung.')
+  })
+
+  it('can try again if deleting fails', async () => {
+    stored.races = []
+    reply = () => json({}, 500)
+    const page = await open()
+    await button(page, 'Veranstaltung löschen')!.trigger('click')
+    await button(page, 'Löschen')!.trigger('click')
+    await flushPromises()
+
+    expect(page.get('dialog [role="alert"]').text()).toContain('konnte nicht gelöscht werden')
+    expect(button(page, 'Löschen')!.attributes('disabled')).toBeUndefined()
   })
 
   it('asks for a first race', async () => {
