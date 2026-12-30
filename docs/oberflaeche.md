@@ -52,7 +52,7 @@ Stand: 30.12.2026. Anforderungen an Aufbau und Verhalten der Verwaltungsoberflä
 - Als Knöpfe stehen oben rechts nur Schloss, Menü ☰ und „?“ **[E]**, 24.12.2026. Das Schloss sperrt sofort. Im Menü stehen die angemeldete Person mit ihren Aufgaben, Einstellungen (Zahnrad), „Über RunnersDesk“ und Abmelden ([Entwurf zur Anmeldung](specs/2026-12-24-anmeldung-design.md)). Am Laptop selbst steht darunter „RunnersDesk beenden“ **[E]**, 25.12.2026.
 - Gesperrt zeigt die Seite oben eine Leiste „Gesperrt. Zeiten laufen weiter, Namen sind ausgeblendet.“ mit dem Knopf „Entsperren“. Übersicht und Zeitnahme bleiben, Einstellungen und alles zum Ändern verschwinden **[E]**, 24.12.2026.
 - Zwischen hell und dunkel wechselt ein Eintrag mit Sonne oder Mond im Menü **[E]**, 24.12.2026. Er zeigt, wohin er wechselt. Ohne eigene Wahl gilt die Einstellung des Geräts ([ADR 0021](adrs/0021-helles-und-dunkles-design.md)).
-- Die Navigation zeigt nur Seiten, die es schon gibt **[E]**, 24.12.2026. Außerhalb einer Veranstaltung sind das Übersicht, Veranstaltungen und Zeitnahme, in einer Veranstaltung bisher nur Vorbereiten ([ADR 0042](adrs/0042-rahmen-der-verwaltung.md), [Entwurf zu den Seiten](specs/2026-12-30-seiten-testlauf-design.md)).
+- Die Navigation zeigt nur Seiten, die es schon gibt **[E]**, 24.12.2026. Außerhalb einer Veranstaltung sind das Übersicht, Veranstaltungen und Zeitnahme, in einer Veranstaltung bisher Vorbereiten und Anmeldung ([ADR 0042](adrs/0042-rahmen-der-verwaltung.md), [Entwurf zu den Seiten](specs/2026-12-30-seiten-testlauf-design.md)).
 
 ## Bildschirmgrößen
 

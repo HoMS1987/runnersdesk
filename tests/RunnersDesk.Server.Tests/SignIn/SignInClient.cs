@@ -73,22 +73,22 @@ internal static class SignInClient
     /// <param name="name">Name of the user.</param>
     /// <param name="password">Password of the user.</param>
     /// <param name="tasks">Tasks of the user.</param>
-    public static async Task AddUserAsync(this IServiceProvider services, string name, string password, List<string> tasks)
+    /// <param name="clubKey">The data key of the club; without it the user gets another one and can read nothing that is encrypted.</param>
+    internal static async Task AddUserAsync(this IServiceProvider services, string name, string password, List<string> tasks, DataKey? clubKey = null)
     {
         using IServiceScope scope = services.CreateScope();
         RunnersDeskDbContext db = scope.ServiceProvider.GetRequiredService<RunnersDeskDbContext>();
         Club club = await db.Clubs.SingleAsync(TestContext.Current.CancellationToken);
         scope.ServiceProvider.GetRequiredService<CurrentClub>().ClubId = club.Id;
         User user = new() { Id = Guid.CreateVersion7(), Name = name, NameKey = User.KeyOf(name), Tasks = tasks };
-        // Another data key than the club has, which does not matter as long as nothing is encrypted.
-        using DataKey key = DataKey.Create();
+        using DataKey ownKey = DataKey.Create();
         db.Add(user);
         db.Add(new KeyEnvelope
         {
             HolderId = user.Id,
             Kind = EnvelopeKind.Password,
             Data = await scope.ServiceProvider.GetRequiredService<KeyEnvelopes>().SealAsync(
-                key, new(club.Id, user.Id), password, scope.ServiceProvider.GetRequiredService<PasswordCost>(), TestContext.Current.CancellationToken),
+                clubKey ?? ownKey, new(club.Id, user.Id), password, scope.ServiceProvider.GetRequiredService<PasswordCost>(), TestContext.Current.CancellationToken),
         });
         await db.SaveChangesAsync(TestContext.Current.CancellationToken);
     }

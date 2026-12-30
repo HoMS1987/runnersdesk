@@ -510,6 +510,16 @@ public sealed class BackupTests : IDisposable, IAsyncLifetime
         restores.Should().NotBeEmpty();
     }
 
+    // Typed registrations are work as well, long before the first device is connected.
+    [Fact]
+    public async Task Copy_WithAnEventButNoDevice_IsDue()
+    {
+        (await OverviewAsync()).CopyDue.Should().BeFalse("there are no data yet");
+        using HttpResponseMessage created = await _client.PostAsJsonAsync("/api/events", new { name = "Herbstlauf", day = "2027-10-09" }, Token);
+        created.EnsureSuccessStatusCode();
+        (await OverviewAsync()).CopyDue.Should().BeTrue();
+    }
+
     [Fact]
     public async Task Copy_PutsACheckedBackupOnTheDriveAndStopsTheReminder()
     {

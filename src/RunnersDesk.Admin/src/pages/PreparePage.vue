@@ -92,7 +92,10 @@ async function raceChanged(text: string, removed: boolean): Promise<void> {
 </script>
 
 <template>
-  <h1>{{ t('pages.prepare.title') }}</h1>
+  <div class="top">
+    <h1>{{ t('pages.prepare.title') }}</h1>
+    <RouterLink v-if="races.length && can('SeeRegistrations')" :to="`/events/${event!.id}/registrations`" class="button primary">{{ t('prepare.next') }}</RouterLink>
+  </div>
   <template v-if="missing">
     <p role="alert">{{ t(`prepare.${missing}`) }}</p>
     <button v-if="missing === 'loadFailed'" type="button" @click="reload">{{ t('events.retry') }}</button>
@@ -166,6 +169,16 @@ async function raceChanged(text: string, removed: boolean): Promise<void> {
 </template>
 
 <style scoped>
+.top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: start;
+  justify-content: space-between;
+  gap: 0 1rem;
+}
+.top .button {
+  margin-bottom: 1rem;
+}
 .heading {
   margin: 1.25rem 0 0.5rem;
 }

@@ -52,9 +52,15 @@ internal sealed class RunnerStore(RunnersDeskDbContext db, ClubCipher cipher, Ti
     /// <param name="eventId">The event.</param>
     /// <param name="cancellationToken">Stops the work.</param>
     public async Task<IReadOnlyDictionary<Guid, RunnerDetails>> OfEventAsync(Guid eventId, CancellationToken cancellationToken) =>
+        (await OfEventWithVersionAsync(eventId, cancellationToken).ConfigureAwait(false)).ToDictionary(r => r.Key, r => r.Value.Details);
+
+    /// <summary>The same with the version of each runner, for whoever wants to change them.</summary>
+    /// <param name="eventId">The event.</param>
+    /// <param name="cancellationToken">Stops the work.</param>
+    public async Task<IReadOnlyDictionary<Guid, StoredRunner>> OfEventWithVersionAsync(Guid eventId, CancellationToken cancellationToken) =>
         // Contains, not Any: with Any SQLite goes through all entries of the event again for every stored runner.
         (await db.Runners.AsNoTracking().Where(r => db.Entries.Where(e => e.EventId == eventId).Select(e => e.RunnerId).Contains(r.Id)).ToListAsync(cancellationToken).ConfigureAwait(false))
-            .ToDictionary(r => r.Id, r => Open(r).Details);
+            .ToDictionary(r => r.Id, Open);
 
     /// <summary>Changes a runner. Entries of events that are not closed follow; older results keep what was true then.</summary>
     /// <param name="id">The runner.</param>

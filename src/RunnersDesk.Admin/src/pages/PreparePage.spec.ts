@@ -100,6 +100,14 @@ describe('PreparePage', () => {
     expect(field(page, id).element.value).toBe(text.trim())
   })
 
+  it('leads on to the registrations once there is a race, if the person may see them', async () => {
+    const next = (page: Page) => page.find('router-link-stub[to="/events/e1/registrations"]').exists()
+    expect(next(await open())).toBe(false)
+    expect(next(await open(['SeeEvents', 'SeeRegistrations']))).toBe(true)
+    stored.races = []
+    expect(next(await open(['SeeEvents', 'SeeRegistrations']))).toBe(false)
+  })
+
   it('sends nothing if nothing has changed', async () => {
     const page = await open()
     await type(page, 'event-name', 'Herbstlauf ')

@@ -18,38 +18,16 @@ namespace RunnersDesk.Server.Tests.Events;
 /// Proves that events and races can be created and changed over HTTP, and what is refused. The two derived classes run every test on
 /// SQLite and on PostgreSQL.
 /// </summary>
-public abstract class EventEndpointTests : IAsyncLifetime
+/// <param name="postgres">The PostgreSQL server of the test run; null for SQLite.</param>
+public abstract class EventEndpointTests(PostgresServer? postgres) : ClubServerTests(postgres)
 {
     private const string Race10 = """{ "name": "10 km", "distanceMeters": 10000, "plannedStart": "10:00:00", "withoutScoring": false }""";
-
-    private ServerFactory _server = null!;
-    private HttpClient _alex = null!;
-
-    private static CancellationToken Token => TestContext.Current.CancellationToken;
-
-    /// <summary>A server with an empty database of the kind under test.</summary>
-    protected abstract Task<ServerFactory> CreateServerAsync();
 
     private sealed record Summary(Guid Id, string Name, string Day, string? Location, string State, int Runners, bool HasTimes);
 
     private sealed record RaceAnswer(Guid Id, string Name, int? DistanceMeters, string? PlannedStart, bool WithoutScoring, int Entries);
 
     private sealed record EventAnswer(Guid Id, string Name, string Day, string? Location, string State, string AgeClasses, List<string> AgeClassChoices, List<RaceAnswer> Races);
-
-    private sealed record Created(Guid Id);
-
-    public async ValueTask InitializeAsync()
-    {
-        _server = await CreateServerAsync();
-        _alex = await _server.CreateClient().SetUpClubAsync();
-    }
-
-    public async ValueTask DisposeAsync()
-    {
-        GC.SuppressFinalize(this);
-        _alex?.Dispose();
-        if (_server is not null) await _server.DisposeAsync();
-    }
 
     [Fact]
     public async Task Event_New_HasTheDefaultClassesAndNoRace()
@@ -324,10 +302,7 @@ public abstract class EventEndpointTests : IAsyncLifetime
     public async Task OtherTasks_SeeEventsButDoNotChangeThem(string task)
     {
         Guid id = await CreateAsync("Herbstlauf", "2027-10-09", null);
-        await _server.Services.AddUserAsync("Kim", "kim rennt gern im regen", [task]);
-        using HttpClient kim = _server.CreateClient();
-        using HttpResponseMessage signedIn = await kim.PostSignInAsync("Kim", "kim rennt gern im regen");
-        signedIn.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        using HttpClient kim = await SignInKimAsync(task);
 
         (await SendAsync("GET", $"/api/events/{id}", client: kim)).Status.Should().Be(HttpStatusCode.OK);
         (await SendAsync("PATCH", $"/api/events/{id}", """{ "name": "Winterlauf" }""", kim)).Status.Should().Be(HttpStatusCode.Forbidden);
@@ -335,24 +310,9 @@ public abstract class EventEndpointTests : IAsyncLifetime
         (await GetAsync(id)).Name.Should().Be("Herbstlauf");
     }
 
-    private async Task<Guid> CreateAsync(string name, string day, string? location)
-    {
-        using HttpResponseMessage response = await _alex.PostAsJsonAsync("/api/events", new { name, day, location }, Token);
-        response.StatusCode.Should().Be(HttpStatusCode.OK);
-        return (await response.Content.ReadFromJsonAsync<Created>(Token))!.Id;
-    }
+    private async Task<EventAnswer> GetAsync(Guid id) => (await Alex.GetFromJsonAsync<EventAnswer>($"/api/events/{id}", Token))!;
 
-    private async Task<EventAnswer> GetAsync(Guid id) => (await _alex.GetFromJsonAsync<EventAnswer>($"/api/events/{id}", Token))!;
-
-    private async Task<List<Summary>> ListAsync() => (await _alex.GetFromJsonAsync<List<Summary>>("/api/events", Token))!;
-
-    private async Task<(HttpStatusCode Status, string Body)> SendAsync(string method, string address, string? body = null, HttpClient? client = null)
-    {
-        using HttpRequestMessage request = new(new HttpMethod(method), new Uri(address, UriKind.Relative));
-        if (body is not null) request.Content = new StringContent(body, Encoding.UTF8, "application/json");
-        using HttpResponseMessage response = await (client ?? _alex).SendAsync(request, Token);
-        return (response.StatusCode, await response.Content.ReadAsStringAsync(Token));
-    }
+    private async Task<List<Summary>> ListAsync() => (await Alex.GetFromJsonAsync<List<Summary>>("/api/events", Token))!;
 
     private async Task<List<string?>> AgeClassesAsync()
     {
@@ -378,36 +338,11 @@ public abstract class EventEndpointTests : IAsyncLifetime
         await db.SaveChangesAsync(Token);
         if (forget) await runners.DeleteAsync(runner, Token);
     });
-
-    /// <summary>Works in the database as Alex, with the key of the club, and saves.</summary>
-    private async Task InDatabaseAsync(Func<RunnersDeskDbContext, ClubCipher, Task> work)
-    {
-        using IServiceScope scope = _server.Services.CreateScope();
-        RunnersDeskDbContext db = scope.ServiceProvider.GetRequiredService<RunnersDeskDbContext>();
-        (Club club, User user, DataKey key, _, _) = (await scope.ServiceProvider.GetRequiredService<Accounts>().SignInAsync(SignInClient.UserName, SignInClient.Password, Token))!.Value;
-        using DataKey opened = key;
-        scope.ServiceProvider.GetRequiredService<CurrentClub>().ClubId = club.Id;
-        scope.ServiceProvider.GetRequiredService<Visitor>().Session = new Session(club.Name, user, key);
-        await work(db, scope.ServiceProvider.GetRequiredService<ClubCipher>());
-        await db.SaveChangesAsync(Token);
-    }
 }
 
 /// <summary>Runs the tests on SQLite, the database of a laptop.</summary>
-public sealed class SqliteEventEndpointTests : EventEndpointTests
-{
-    /// <inheritdoc />
-    protected override Task<ServerFactory> CreateServerAsync() => Task.FromResult(new ServerFactory());
-}
+public sealed class SqliteEventEndpointTests() : EventEndpointTests(null);
 
 /// <summary>Runs the same tests on PostgreSQL, the database for a server.</summary>
 /// <param name="postgres">The PostgreSQL server of the test run.</param>
-public sealed class PostgresEventEndpointTests(PostgresServer postgres) : EventEndpointTests
-{
-    /// <inheritdoc />
-    protected override async Task<ServerFactory> CreateServerAsync() => new(settings: new Dictionary<string, string>
-    {
-        [DatabaseSetup.TypeKey] = DatabaseSetup.Postgres,
-        [DatabaseSetup.ConnectionKey] = await postgres.CreateDatabaseAsync(),
-    });
-}
+public sealed class PostgresEventEndpointTests(PostgresServer postgres) : EventEndpointTests(postgres);

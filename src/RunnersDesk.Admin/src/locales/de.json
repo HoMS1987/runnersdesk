@@ -23,7 +23,8 @@
     "lockFailed": "Das hat nicht geklappt, dieser Computer ist noch offen. Bitte noch einmal versuchen.",
     "signOut": "Abmelden",
     "cancel": "Abbrechen",
-    "changeEvent": "{name}, Veranstaltung wechseln"
+    "changeEvent": "{name}, Veranstaltung wechseln",
+    "registration": "Anmeldung"
   },
   "quit": {
     "action": "RunnersDesk beenden",
@@ -59,6 +60,14 @@
     "prepare": {
       "title": "Vorbereiten",
       "help": "Hier steht, was vor den Meldungen feststehen muss. Es gibt keinen Knopf zum Speichern: Sobald du ein Feld verlässt, ist es gespeichert. Ändern sich Tag oder Altersklassen, rechnet RunnersDesk die Altersklasse aller Gemeldeten neu aus. Eine Veranstaltung kann mehrere Wettbewerbe haben, zum Beispiel 10 km, 5 km und einen Bambinilauf."
+    },
+    "registrations": {
+      "title": "Meldeliste",
+      "help": "Hier stehen alle, die gemeldet sind. Die Suche findet Namen, Vereine, Orte und Startnummern. Mit „Ändern“ verbesserst du eine Meldung oder entfernst sie. Eine Änderung am Namen gilt auch für die anderen Meldungen dieser Person."
+    },
+    "newRegistration": {
+      "title": "Meldung eintippen",
+      "help": "Für Meldungen auf Papier, per Telefon oder am Lauftag. Die Eingabetaste speichert, danach geht es gleich mit der nächsten Meldung weiter. Läuft jemand zwei Strecken, tippe zwei Meldungen ein. RunnersDesk erkennt die Person am Namen und Jahrgang wieder. Die Startnummer kann auch später kommen."
     },
     "timing": {
       "title": "Zeitnahme",
@@ -212,6 +221,79 @@
         "Closed": "Die Veranstaltung wurde inzwischen abgeschlossen. Deshalb lässt sie sich nicht löschen.",
         "HasEntries": "Inzwischen gibt es Meldungen für diese Veranstaltung. Deshalb lässt sie sich nicht löschen."
       }
+    },
+    "next": "Weiter: Meldeliste"
+  },
+  "registrations": {
+    "count": "{count} Meldung: {races} | {count} Meldungen: {races}",
+    "reading": "Meldungen trägt die Meldestelle ein und ändert sie. Du siehst hier, wer gemeldet ist.",
+    "loadFailed": "Die Meldungen konnten nicht geladen werden.",
+    "noRaces": "Zuerst braucht die Veranstaltung mindestens einen Wettbewerb.",
+    "toPrepare": "Zum Vorbereiten",
+    "none": "Noch keine Meldung. Tippe die erste ein.",
+    "noneReading": "Noch keine Meldung.",
+    "search": "Suchen",
+    "allRaces": "Alle",
+    "found": "{count} von {all}",
+    "race": "Wettbewerb",
+    "deletedPerson": "Gelöschte Person",
+    "removeOne": "Entfernen: {name}",
+    "columns": {
+      "number": "Nr.",
+      "year": "Jahrgang",
+      "club": "Verein oder Ort",
+      "ageClass": "AK"
+    },
+    "chooseRace": "Bitte wählen",
+    "raceMissing": "Bitte einen Wettbewerb wählen.",
+    "firstName": "Vorname",
+    "firstNameMissing": "Bitte den Vornamen eintragen.",
+    "lastName": "Nachname",
+    "lastNameMissing": "Bitte den Nachnamen eintragen.",
+    "birth": "Jahrgang oder Geburtsdatum",
+    "birthHint": "Zum Beispiel 1987 oder 03.10.1987.",
+    "birthInvalid": "Bitte ein Jahr wie 1987 oder ein Datum wie 03.10.1987 eintragen.",
+    "gender": "Geschlecht",
+    "genders": {
+      "none": "Keine Angabe",
+      "Female": "weiblich",
+      "Male": "männlich",
+      "NonBinary": "divers"
+    },
+    "club": "Verein",
+    "town": "Wohnort",
+    "number": "Startnummer",
+    "numberInvalid": "Bitte eine Zahl von 1 bis 999999 eintragen oder das Feld leeren.",
+    "numberTaken": "Die {number} hat schon {name}.",
+    "lead": "Nur Wettbewerb und Name sind Pflicht. Der Wettbewerb bleibt für die nächste Meldung ausgewählt.",
+    "toList": "Zur Meldeliste",
+    "known": "Schon in dieser Veranstaltung",
+    "isIn": "gemeldet für {races}",
+    "take": "Übernehmen",
+    "takeOne": "Übernehmen: {name}",
+    "saveNext": "Speichern und nächste",
+    "saveDone": "Speichern und fertig",
+    "withoutClass": "Ohne Jahrgang und Geschlecht gibt es keine Altersklasse. Beides lässt sich später ergänzen.",
+    "added": "{name} ist für {race} gemeldet.",
+    "saved": "Die Meldung von {name} ist gespeichert.",
+    "removed": "Die Meldung ist entfernt: {name}.",
+    "removeFailed": "Die Meldung konnte nicht entfernt werden. Bitte versuche es noch einmal.",
+    "remove": {
+      "open": "Meldung entfernen",
+      "title": "Meldung entfernen: {name}?",
+      "effect": "{name} ist danach nicht mehr für {race} gemeldet.",
+      "withPerson": "Damit werden auch die Angaben zur Person gelöscht. Sie hat keine andere Meldung und hat nicht zugestimmt, dass sich der Verein ihre Daten für künftige Läufe merkt.",
+      "personStays": "Die Angaben zur Person bleiben gespeichert.",
+      "time": "Es gibt schon eine Zeit.",
+      "timeHint": "Sie geht verloren, und das Ergebnis fehlt danach in allen Listen.",
+      "confirm": "Entfernen"
+    },
+    "refused": {
+      "Closed": "Die Veranstaltung wurde inzwischen abgeschlossen. Deshalb hat sich nichts geändert.",
+      "NumberTaken": "Diese Startnummer ist schon vergeben. Nimm eine andere oder lass das Feld leer.",
+      "AlreadyEntered": "Diese Person ist für diesen Wettbewerb schon gemeldet. Ist es jemand anderes, trage bei beiden das vollständige Geburtsdatum ein.",
+      "ChangedMeanwhile": "Diese Person wurde inzwischen an einem anderen Computer geändert. Schließe das Fenster und öffne sie noch einmal, dann siehst du den neuen Stand.",
+      "Unknown": "Diese Meldung oder ihren Wettbewerb gibt es nicht mehr."
     }
   },
   "when": {
@@ -451,7 +533,7 @@
     "invite": "Person einladen",
     "nameHint": "Damit meldet sich die Person an. Vorname oder Aufgabe genügt.",
     "tasks": "Aufgaben",
-    "tasksLater": "Meldestelle und Auswertung dürfen im Moment dasselbe. Der Unterschied kommt mit den Seiten dafür.",
+    "tasksLater": "Die Meldestelle trägt Meldungen ein, die Auswertung sieht sie nur. Zahlungen, Zeiten und Urkunden kommen mit den Seiten dafür.",
     "noTask": "Bitte wähle mindestens eine Aufgabe.",
     "createLink": "Link erstellen",
     "newLink": "Neuer Link für das Passwort",

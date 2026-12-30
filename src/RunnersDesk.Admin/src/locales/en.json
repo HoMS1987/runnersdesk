@@ -23,7 +23,8 @@
     "lockFailed": "That did not work, this computer is still open. Please try again.",
     "signOut": "Sign out",
     "cancel": "Cancel",
-    "changeEvent": "{name}, change event"
+    "changeEvent": "{name}, change event",
+    "registration": "Registration"
   },
   "quit": {
     "action": "Quit RunnersDesk",
@@ -59,6 +60,14 @@
     "prepare": {
       "title": "Prepare",
       "help": "What has to be settled before registrations come in. There is no button for saving: a field is saved as soon as you leave it. After another day or other age classes, RunnersDesk works out the age class of everybody registered again. An event can have several races, for example 10 km, 5 km and a race for small children."
+    },
+    "registrations": {
+      "title": "Registrations",
+      "help": "Everybody who is registered. The search finds names, clubs, towns and race numbers. With “Change” you correct a registration or remove it. A change of the name also counts for the other registrations of this person."
+    },
+    "newRegistration": {
+      "title": "Type a registration",
+      "help": "For registrations on paper, by phone or on race day. The Enter key saves, and you go straight on with the next one. For somebody who runs two distances, type two registrations. RunnersDesk recognises the person by name and year of birth. The race number can follow later."
     },
     "timing": {
       "title": "Timing",
@@ -212,6 +221,79 @@
         "Closed": "The event has been closed in the meantime, so it cannot be deleted.",
         "HasEntries": "There are registrations for this event now, so it cannot be deleted."
       }
+    },
+    "next": "Next: registrations"
+  },
+  "registrations": {
+    "count": "{count} registration: {races} | {count} registrations: {races}",
+    "reading": "The registration desk adds and changes registrations. You can see here who is registered.",
+    "loadFailed": "The registrations could not be loaded.",
+    "noRaces": "The event needs at least one race first.",
+    "toPrepare": "Go to “Prepare”",
+    "none": "No registration yet. Type the first one.",
+    "noneReading": "No registration yet.",
+    "search": "Search",
+    "allRaces": "All",
+    "found": "{count} of {all}",
+    "race": "Race",
+    "deletedPerson": "Deleted person",
+    "removeOne": "Remove: {name}",
+    "columns": {
+      "number": "No.",
+      "year": "Born",
+      "club": "Club or town",
+      "ageClass": "Class"
+    },
+    "chooseRace": "Please choose",
+    "raceMissing": "Please choose a race.",
+    "firstName": "First name",
+    "firstNameMissing": "Please enter the first name.",
+    "lastName": "Last name",
+    "lastNameMissing": "Please enter the last name.",
+    "birth": "Year or date of birth",
+    "birthHint": "For example 1987 or 1987-10-03.",
+    "birthInvalid": "Please enter a year such as 1987 or a date such as 1987-10-03.",
+    "gender": "Gender",
+    "genders": {
+      "none": "Not given",
+      "Female": "female",
+      "Male": "male",
+      "NonBinary": "non-binary"
+    },
+    "club": "Club",
+    "town": "Town",
+    "number": "Race number",
+    "numberInvalid": "Please enter a number from 1 to 999999, or empty the field.",
+    "numberTaken": "{name} already has {number}.",
+    "lead": "Only race and name are needed. The race stays selected for the next registration.",
+    "toList": "To the list",
+    "known": "Already in this event",
+    "isIn": "registered for {races}",
+    "take": "Use",
+    "takeOne": "Use: {name}",
+    "saveNext": "Save and next",
+    "saveDone": "Save and finish",
+    "withoutClass": "Without year of birth and gender there is no age class. Both can be added later.",
+    "added": "{name} is registered for {race}.",
+    "saved": "The registration of {name} is saved.",
+    "removed": "The registration is removed: {name}.",
+    "removeFailed": "The registration could not be removed. Please try again.",
+    "remove": {
+      "open": "Remove registration",
+      "title": "Remove registration: {name}?",
+      "effect": "{name} will no longer be registered for {race}.",
+      "withPerson": "The data about this person are deleted as well. They have no other registration and did not agree that the club remembers them for later races.",
+      "personStays": "The data about this person stay stored.",
+      "time": "There is a time already.",
+      "timeHint": "It will be lost, and the result will be missing in all lists.",
+      "confirm": "Remove"
+    },
+    "refused": {
+      "Closed": "The event has been closed in the meantime, so nothing has changed.",
+      "NumberTaken": "This race number is taken. Use another one or leave the field empty.",
+      "AlreadyEntered": "This person is registered for this race already. If it is somebody else, enter the full date of birth for both.",
+      "ChangedMeanwhile": "This person has been changed at another computer in the meantime. Close this window and open them again to see the current state.",
+      "Unknown": "This registration or its race does not exist any more."
     }
   },
   "when": {
@@ -451,7 +533,7 @@
     "invite": "Invite a person",
     "nameHint": "The person signs in with it. A first name or a task is enough.",
     "tasks": "Tasks",
-    "tasksLater": "Registration desk and results may do the same for now. The difference comes with the pages for them.",
+    "tasksLater": "The registration desk adds registrations, results only sees them. Payments, times and certificates come with the pages for them.",
     "noTask": "Please choose at least one task.",
     "createLink": "Create link",
     "newLink": "New link for the password",

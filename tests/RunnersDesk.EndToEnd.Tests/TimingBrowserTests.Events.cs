@@ -62,7 +62,57 @@ public sealed partial class TimingBrowserTests
         await Expect(page.GetByText("Es gibt noch keine Veranstaltung.")).ToBeVisibleAsync();
     }
 
-    /// <summary>Creates an event with two races, whose long names must not make a page wider.</summary>
+    // The way of somebody with a pile of paper: only the keyboard, one registration after the other.
+    [Fact]
+    public async Task Registrations_AreTypedWithTheKeyboardChangedAndRemoved()
+    {
+        (RunningServer server, string _) = await StartServerAsync();
+        IPage page = await OpenLaptopAsync(server);
+        string open = await AddEventAsync(page, server);
+        await page.GotoAsync(new Uri(server.BaseAddress, open + "/registrations/new").ToString());
+        await Expect(page.GetByLabel("Wettbewerb")).ToBeFocusedAsync();
+        await page.GetByLabel("Wettbewerb").SelectOptionAsync("Halbmarathon");
+        foreach (string[] person in new[] { new[] { "Kim", "Probe", "1990" }, ["Özlem", "Test", "03.10.1987"] })
+        {
+            await page.GetByLabel("Vorname").FocusAsync();
+            foreach (string text in person)
+            {
+                await page.Keyboard.TypeAsync(text);
+                await page.Keyboard.PressAsync("Tab");
+            }
+
+            await page.GetByLabel("Startnummer").FocusAsync();
+            await page.Keyboard.PressAsync("Enter");
+            await Expect(page.GetByRole(AriaRole.Main)).ToContainTextAsync($"{person[0]} {person[1]} ist für Halbmarathon gemeldet.");
+            await Expect(page.GetByLabel("Vorname")).ToBeFocusedAsync();
+            await Expect(page.GetByLabel("Vorname")).ToHaveValueAsync("");
+        }
+
+        await page.GetByRole(AriaRole.Link, new() { Name = "Zur Meldeliste" }).ClickAsync();
+        await Expect(page.GetByRole(AriaRole.Main)).ToContainTextAsync("3 Meldungen: Halbmarathon 3");
+        ILocator names = page.Locator("tbody tr td:nth-child(2)");
+        await Expect(names).ToHaveTextAsync(["Muster-Beispielhausen, Anna Katharina", "Probe, Kim", "Test, Özlem"]);
+
+        await page.GetByLabel("Suchen").FillAsync("ozlem");
+        await Expect(names).ToHaveTextAsync(["Test, Özlem"]);
+        await page.GetByRole(AriaRole.Button, new() { Name = "Ändern: Test, Özlem" }).ClickAsync();
+        await Expect(page.GetByLabel("Jahrgang oder Geburtsdatum")).ToHaveValueAsync("03.10.1987");
+        await page.GetByLabel("Geschlecht").SelectOptionAsync("weiblich");
+        await page.GetByLabel("Startnummer").FillAsync("12");
+        await page.Keyboard.PressAsync("Enter");
+        await Expect(page.GetByRole(AriaRole.Row).Filter(new() { HasText = "Test, Özlem" })).ToContainTextAsync("W40");
+
+        await page.GetByRole(AriaRole.Button, new() { Name = "Ändern: Test, Özlem" }).ClickAsync();
+        await page.GetByRole(AriaRole.Button, new() { Name = "Meldung entfernen" }).ClickAsync();
+        // Enter by habit must not remove anything.
+        await Expect(page.GetByRole(AriaRole.Button, new() { Name = "Abbrechen" })).ToBeFocusedAsync();
+        await page.GetByRole(AriaRole.Button, new() { Name = "Entfernen", Exact = true }).ClickAsync();
+        await Expect(page.GetByRole(AriaRole.Main)).ToContainTextAsync("Die Meldung ist entfernt: Özlem Test.");
+        await page.ReloadAsync();
+        await Expect(names).ToHaveTextAsync(["Muster-Beispielhausen, Anna Katharina", "Probe, Kim"]);
+    }
+
+    /// <summary>Creates an event with two races and a registration, whose long names must not make a page wider.</summary>
     /// <param name="page">A page on which somebody is signed in.</param>
     /// <param name="server">The server.</param>
     /// <returns>Address of the event below the server.</returns>
@@ -79,6 +129,9 @@ public sealed partial class TimingBrowserTests
         string path = $"events/{created!.Value.GetProperty("id").GetString()}";
         await PostAsync($"api/{path}/races", new { name = "Halbmarathon", distanceMeters = 21_097, plannedStart = "10:00:00", withoutScoring = false });
         await PostAsync($"api/{path}/races", new { name = "Bambinilauf rund um den Sportplatz", withoutScoring = true });
+        System.Text.Json.JsonElement? stored = await (await page.Context.APIRequest.GetAsync(new Uri(server.BaseAddress, $"api/{path}").ToString())).JsonAsync();
+        string race = stored!.Value.GetProperty("races")[0].GetProperty("id").GetString()!;
+        await PostAsync($"api/{path}/registrations", new { raceId = race, firstName = "Anna Katharina", lastName = "Muster-Beispielhausen", birth = "1987", gender = "Female", club = "Lauffreundinnen und Lauffreunde Beispielstadt", number = 48 });
         return path;
     }
 }
