@@ -542,7 +542,7 @@ Lösung **[V]**: Ausleihe pro Veranstaltung (Check-out/Check-in).
 ### 6.11 Anmeldung
 
 - Stufe 1: **Import** von Voranmeldungen per CSV/Excel mit Spaltenzuordnung, **Nachmeldung** vor
-  Ort im Werkzeug **[V]**.
+  Ort im Werkzeug **[V]**. Das Lesen der Dateien ist ohne Seite und ohne Speichern umgesetzt: [Entwurf zum Einlesen](2026-12-30-dateien-einlesen-design.md).
 - **Umstieg von Tria [V]:** Läufer und alte Ergebnisse kommen über den Excel- oder Text-Export von Tria
   und denselben Import mit Spaltenzuordnung. Dafür gibt es eine fertige Zuordnung. Das eigene
   Dateiformat von Tria (`.tri`) wird nicht gelesen. Der Aufbau des Exports ist noch zu prüfen **[O]**.

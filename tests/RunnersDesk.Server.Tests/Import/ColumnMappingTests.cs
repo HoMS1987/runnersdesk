@@ -1,0 +1,55 @@
+using AwesomeAssertions;
+using RunnersDesk.Server.Import;
+
+namespace RunnersDesk.Server.Tests.Import;
+
+/// <summary>Suggesting what the columns of a file mean (A-30).</summary>
+public sealed class ColumnMappingTests
+{
+    [Fact]
+    public void Suggest_GermanHeadings_FindsAllColumns()
+    {
+        Suggest("Lauf Musterstadt 2026\n\nStNr.;Name;Vorname;Geb.-Datum;m/w;Verein / Laufgruppe;Strecke;Zeit;Bemerkung\n1;A;B").Should().Be(
+            "2: LastName=1 FirstName=2 Gender=4 Birth=3 Club=5 Race=6 Number=0 Time=7");
+    }
+
+    [Fact]
+    public void Suggest_EnglishAndPolishHeadings_FindsAllColumns()
+    {
+        Suggest("Bib;First Name;Last name;Year of birth;Gender;Club;Race").Should().Be("1: LastName=2 FirstName=1 Gender=4 Birth=3 Club=5 Race=6 Number=0");
+        Suggest("Imię;Nazwisko;Płeć;Rok urodzenia;Drużyna;Dystans").Should().Be("1: LastName=1 FirstName=0 Gender=2 Birth=3 Club=4 Race=5");
+    }
+
+    [Fact]
+    public void Suggest_OneColumnForTheName_KnowsTheOrder()
+    {
+        Suggest("Name;Jahrgang").Should().Be("1: FullName=0 Birth=1");
+        Suggest("Name, Vorname;Jahrgang").Should().Be("1: FullNameLastFirst=0 Birth=1");
+    }
+
+    /// <summary>The date says more than the year, and "Nr." is often only a running number.</summary>
+    [Fact]
+    public void Suggest_SeveralFittingColumns_TakesTheBest()
+    {
+        Suggest("Nr;Name;Jahrgang;Geburtsdatum;Startnummer").Should().Be("1: FullName=1 Birth=3 Number=4");
+    }
+
+    [Theory]
+    [InlineData("Lauf\nA;B")]
+    [InlineData("17;10:48:42\n18;10:48:43")]
+    public void Suggest_NoHeadings_SuggestsNothing(string text) => Suggest(text).Should().Be("0: ");
+
+    [Fact]
+    public void Suggest_TableStartingFarBelow_IsNotSearchedForEver()
+    {
+        Suggest(string.Concat(Enumerable.Repeat("x\n", 20)) + "Name;Verein").Should().Be("0: ");
+    }
+
+    private static string Suggest(string text)
+    {
+        ColumnMapping mapping = ColumnMapping.Suggest(TextTableTests.Read(text));
+        ImportField[] order = [ImportField.FullName, ImportField.FullNameLastFirst, ImportField.LastName, ImportField.FirstName, ImportField.Gender,
+            ImportField.Birth, ImportField.Club, ImportField.Race, ImportField.Number, ImportField.Time];
+        return $"{mapping.FirstRow}: {string.Join(' ', order.Where(mapping.Columns.ContainsKey).Select(field => $"{field}={mapping.Columns[field]}"))}";
+    }
+}
