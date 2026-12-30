@@ -545,7 +545,7 @@ Lösung **[V]**: Ausleihe pro Veranstaltung (Check-out/Check-in).
   Ort im Werkzeug **[V]**. Das Lesen der Dateien ist ohne Seite und ohne Speichern umgesetzt: [Entwurf zum Einlesen](2026-12-30-dateien-einlesen-design.md).
 - **Umstieg von Tria [V]:** Läufer und alte Ergebnisse kommen über den Excel- oder Text-Export von Tria
   und denselben Import mit Spaltenzuordnung. Dafür gibt es eine fertige Zuordnung. Das eigene
-  Dateiformat von Tria (`.tri`) wird nicht gelesen. Der Aufbau des Exports ist noch zu prüfen **[O]**.
+  Dateiformat von Tria (`.tri`) wird nicht gelesen. Der Aufbau ist aus dem Quellcode von Tria bekannt, eine echte Datei wurde noch nicht geprüft **[O]**.
   Hintergrund: [Marktanalyse](../marktanalyse.md).
 - **Startgeld** je Wettbewerb nach Alter und Meldezeitpunkt, mit Nachmeldegebühr **[E]**.
 - **Teilnehmerlimit** je Veranstaltung oder Wettbewerb mit Nachrückerliste **[E]**. Ohne eigene

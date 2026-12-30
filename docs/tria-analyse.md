@@ -101,6 +101,16 @@ Die Punkte 1 bis 9 sind beschlossen und stehen in Design und Vereinsdokument. 10
 | 10 | Datei laufend neu einlesen | Live-Ergebnisse mit fremder Zeitmessung | Später |
 | 11 | RFID-Leser als Tastatur am Laptop | Chips ohne eigene Anbindung | Später, testen |
 
+### Aufbau der Exporte
+
+Aus dem öffentlichen Quellcode gelesen (Stand 17.10.2018, abgerufen am 30.12.2026), nicht mit einer echten Datei geprüft. Neuere Versionen können abweichen.
+
+- **Text-Export von Tria:** Semikolon als Trennzeichen, Buchstaben von Windows. Oben stehen Programm, Veranstaltung und Titel, dann die Überschriften. Mehrere Listen stehen untereinander, jede mit eigenen Titeln und Überschriften.
+- **Excel-Export von Tria:** eine `.xls` mit einem Blatt je Liste, Überschriften in Zeile 6, alle Werte als Text.
+- **Teilnehmerliste zum Austausch:** Wettkampf, Name, Vorname, Geschl., Jahrg., Straße, Nr. (Hausnummer), PLZ, Ort, Verein/Ort, Mannschaft, Startnr. und weitere. Das Geschlecht ist M, W oder X; X steht dort für gemischt.
+- **Ergebnisliste:** Rng, Snr, „Name, Vorname“, Verein/Ort, Jg, Ak, Endzeit und weitere. Zeiten haben immer die Form `00:48:42`, auf Wunsch mit Zehnteln oder Hundertsteln.
+- **TriaZeit (`.trz`):** Startnummer mit vier Ziffern (`0017`), Tabulator, Uhrzeit, keine Überschriften. Im Betrieb mit RFID steht statt der Startnummer der Code des Chips. Nummern ohne Zeit werden mitgespeichert.
+
 ### Bewusst nicht
 
 Mehrere Disziplinen, Schwimmbahnen, Jagdstart, Schultour-Wertung, Adressetiketten und eigene Anbindungen für
@@ -125,5 +135,6 @@ Tria steht unter GPL-3.0. Ideen und das Dateiformat `.trz` können wir nutzen.
 
 - [Handbuch Tria 12.4](https://triazeit.de/wp-content/uploads/2022/12/Handbuchtria124.pdf), [Handbuch TriaZeit 5.1](https://triazeit.de/wp-content/uploads/2022/12/Handbuchtriazeit51.pdf)
 - [triazeit.de: Über uns](https://triazeit.de/ueber-uns/), [Downloads](https://triazeit.de/download/)
+- [Export in Tria](https://github.com/lessi2306/Tria/blob/master/Source/DatExp.pas), [Speichern in TriaZeit](https://github.com/lessi2306/TriaZeit/blob/master/Source/TztDat.pas)
 - [GitHub: Tria](https://github.com/lessi2306/Tria), [GitHub: TriaZeit](https://github.com/lessi2306/TriaZeit)
 - [selten.de](http://www.selten.de/) (verweist auf GitHub und triazeit.de)

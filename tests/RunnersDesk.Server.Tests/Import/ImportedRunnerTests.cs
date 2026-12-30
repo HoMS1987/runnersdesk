@@ -20,6 +20,9 @@ public sealed class ImportedRunnerTests
     }
 
     [Fact]
+    public void Read_RowsAboveTheHeadings_AreNoRunners() => Read("Lauf;Musterstadt\nName;Verein\nAnna Muster;X").Should().ContainSingle().Which.Line.Should().Be(3);
+
+    [Fact]
     public void Read_DashAsValue_IsNoClub() => Read("Name;Verein\nBen Probe;-")[0].Club.Should().BeNull();
 
     [Fact]

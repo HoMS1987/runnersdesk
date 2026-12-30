@@ -56,9 +56,9 @@ public sealed record ColumnMapping(int FirstRow, IReadOnlyDictionary<ImportField
         (ImportField.FullNameLastFirst, ["namevorname", "nachnamevorname", "lastnamefirstname", "nazwiskoimie", "nazwiskoiimie"]),
         (ImportField.FullName, ["vornamename", "vornamenachname", "fullname", "firstnamelastname", "imienazwisko", "imieinazwisko", "teilnehmer", "laufer", "runner", "participant", "zawodnik"]),
         (ImportField.Gender, ["geschlecht", "geschl", "sex", "gender", "mw", "wm", "mwd", "plec"]),
-        (ImportField.Birth, ["geburtsdatum", "gebdatum", "geburtstag", "dateofbirth", "birthdate", "birthday", "dob", "dataurodzenia", "jahrgang", "jg", "geburtsjahr", "gebjahr", "geboren", "yearofbirth", "birthyear", "yob", "born", "rokurodzenia", "rocznik"]),
+        (ImportField.Birth, ["geburtsdatum", "gebdatum", "geburtstag", "dateofbirth", "birthdate", "birthday", "dob", "dataurodzenia", "jahrgang", "jahrg", "jg", "geburtsjahr", "gebjahr", "geboren", "yearofbirth", "birthyear", "yob", "born", "rokurodzenia", "rocznik"]),
         (ImportField.Club, ["verein", "vereinsname", "vereinort", "vereinlaufgruppe", "laufgruppe", "team", "teamname", "mannschaft", "club", "klub", "druzyna"]),
-        (ImportField.Race, ["wettbewerb", "bewerb", "strecke", "distanz", "disziplin", "lauf", "race", "distance", "dystans", "bieg"]),
+        (ImportField.Race, ["wettbewerb", "wettkampf", "bewerb", "strecke", "distanz", "disziplin", "lauf", "race", "distance", "dystans", "bieg"]),
         (ImportField.Number, ["startnummer", "startnr", "stnr", "snr", "bib", "bibnumber", "bibno", "startnumber", "numerstartowy", "nrstartowy", "nr", "nummer", "number", "no"]),
         (ImportField.Time, ["zeit", "laufzeit", "endzeit", "zielzeit", "bruttozeit", "uhrzeit", "nettozeit", "time", "finishtime", "racetime", "guntime", "chiptime", "czas"]),
     ];
@@ -79,6 +79,32 @@ public sealed record ColumnMapping(int FirstRow, IReadOnlyDictionary<ImportField
 
     /// <summary>The column with a meaning, or null.</summary>
     internal int? this[ImportField field] => Columns.TryGetValue(field, out int column) ? column : null;
+
+    /// <summary>
+    /// The rows with data, each with the mapping that holds for it. Some programs, such as Tria, write several lists into one file, each with titles and
+    /// headings. Those are left out, and headings with other columns bring their own mapping.
+    /// </summary>
+    internal IReadOnlyList<(TableRow Row, ColumnMapping Mapping)> DataRows(TableSheet sheet)
+    {
+        TableRow? headings = FirstRow > 0 && FirstRow <= sheet.Rows.Count ? sheet.Rows[FirstRow - 1] : null;
+        ColumnMapping current = this;
+        List<(TableRow Row, ColumnMapping Mapping)> rows = [];
+        foreach (TableRow row in sheet.Rows.Skip(FirstRow))
+        {
+            bool same = headings is not null && row.Cells.SequenceEqual(headings.Cells);
+            Dictionary<ImportField, int> columns = same || headings is null ? [] : Recognise(row);
+            if (!same && columns.Count < 2)
+            {
+                rows.Add((row, current));
+                continue;
+            }
+
+            // The titles directly above the headings are only known now.
+            while (rows.Count > 0 && rows[^1].Row.Cells.Count == 1) rows.RemoveAt(rows.Count - 1);
+            current = same ? this : new ColumnMapping(0, columns);
+        }
+        return rows;
+    }
 
     private static Dictionary<ImportField, int> Recognise(TableRow row)
     {

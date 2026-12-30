@@ -59,12 +59,15 @@ internal static class TextTable
         }
     }
 
-    /// <summary>The separator with which most rows have the same number of columns, and then the most columns.</summary>
+    /// <summary>
+    /// The separator that gives the largest regular table: rows with the same number of columns, times their columns. Rows alone are not enough,
+    /// because "Muster, Anna" has a comma in every row, too. A single row may be a title and counts only if there is nothing better.
+    /// </summary>
     private static char FindSeparator(string text) => Separators.MaxBy(separator =>
     {
         IGrouping<int, TableRow>? usual = Parse(text, separator, 1, SampleRows).Where(row => row.Cells.Count > 1)
             .GroupBy(row => row.Cells.Count).MaxBy(group => group.Count());
-        return usual is null ? (0, 0) : (usual.Count(), usual.Key);
+        return usual is null ? (false, 0) : (usual.Count() > 1, usual.Count() * usual.Key);
     });
 
     private static List<TableRow> Parse(string text, char separator, int firstLine, int maxRows) =>

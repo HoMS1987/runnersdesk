@@ -44,10 +44,10 @@ public sealed record ImportedRunner(
         Dictionary<string, int> people = [];
         Dictionary<int, int> numbers = [];
         List<ImportedRunner> runners = [];
-        foreach (TableRow row in sheet.Rows.Skip(mapping.FirstRow))
+        foreach ((TableRow row, ColumnMapping columns) in mapping.DataRows(sheet))
         {
             List<RowProblem> problems = [];
-            (string? first, string? last) = Name(row, mapping, problems);
+            (string? first, string? last) = Name(row, columns, problems);
             Gender? gender = Value(ImportField.Gender, ReadGender);
             (int Year, DateOnly? Date)? birth = Value(ImportField.Birth, text => BirthText.Read(text, today));
             int? number = Value(ImportField.Number, ReadNumber, mayBeMissing: true);
@@ -62,11 +62,11 @@ public sealed record ImportedRunner(
                 problems.Add(new RowProblem(ImportField.Number, RowProblemKind.Duplicate, start.ToString(CultureInfo.InvariantCulture), numbers[start]));
             }
             runners.Add(new ImportedRunner(
-                row.Line, first, last, gender, birth?.Year, birth?.Date, row.Text(mapping[ImportField.Club]), row.Text(mapping[ImportField.Race]), number, problems));
+                row.Line, first, last, gender, birth?.Year, birth?.Date, row.Text(columns[ImportField.Club]), row.Text(columns[ImportField.Race]), number, problems));
 
             T? Value<T>(ImportField field, Func<string, T?> read, bool mayBeMissing = false) where T : struct
             {
-                if (mapping[field] is not int column) return null;
+                if (columns[field] is not int column) return null;
                 if (row.Text(column) is not { } text)
                 {
                     if (!mayBeMissing) problems.Add(new RowProblem(field, RowProblemKind.Missing));

@@ -29,6 +29,13 @@ public sealed class TextTableTests
         Read("Lauf, Musterstadt, 2026, Liste\nName;Verein;Nr\nA;Muster, SV;1\nB;;2").Rows[2].Cells.Should().Equal("A", "Muster, SV", "1");
     }
 
+    /// <summary>One long title must not beat a small table.</summary>
+    [Fact]
+    public void Read_LongTitle_FindsTheSeparatorOfASmallTable()
+    {
+        Read("Lauf, Musterstadt, 2026, Liste, Stand, Samstag\nName;Nr\nA;1").Rows[2].Cells.Should().Equal("A", "1");
+    }
+
     [Fact]
     public void Read_HintForSeparator_IsFollowedAndCounted()
     {

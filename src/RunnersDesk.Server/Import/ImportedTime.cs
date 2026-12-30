@@ -33,15 +33,16 @@ public sealed partial record ImportedTime(int Line, int? Number, long? TimeMs, I
         ArgumentNullException.ThrowIfNull(sheet);
         ArgumentNullException.ThrowIfNull(mapping);
         if (mapping[ImportField.Number] is null || mapping[ImportField.Time] is null) throw new ArgumentException("A column for number or time is missing.", nameof(mapping));
-        return [.. sheet.Rows.Skip(mapping.FirstRow).Select(row =>
+        return [.. mapping.DataRows(sheet).Select(entry =>
         {
+            (TableRow row, ColumnMapping columns) = entry;
             List<RowProblem> problems = [];
             return new ImportedTime(
                 row.Line, Value(ImportField.Number, ImportedRunner.ReadNumber), Value(ImportField.Time, text => ReadTime(text, kind)), problems);
 
             T? Value<T>(ImportField field, Func<string, T?> read) where T : struct
             {
-                string? text = row.Text(mapping[field]);
+                string? text = row.Text(columns[field]);
                 T? value = text is null ? null : read(text);
                 if (value is null) problems.Add(new RowProblem(field, text is null ? RowProblemKind.Missing : RowProblemKind.Invalid, text));
                 return value;
