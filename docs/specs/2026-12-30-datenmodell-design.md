@@ -46,7 +46,7 @@ Jede Tabelle gehört einem Verein (`IClubOwned`, [ADR 0010](../adrs/0010-verein-
 - **Läufer löschen** ([ADR 0019](../adrs/0019-einfaches-loeschkonzept.md)): Der Läufer verschwindet. In seinen Meldungen werden Jahrgang, Team, Wohnort und der Grund für den Status geleert; Startnummer, Zeit und Altersklasse bleiben (A-87).
 - **Team löschen** geht nur, wenn niemand mehr dazugehört. Doppelte werden zusammengeführt, die alte Schreibweise führt weiter zum richtigen Team.
 - **Veranstaltung löschen** löscht ihre Wettbewerbe und Meldungen, aber keine Läufer.
-- **Suche nach Namen:** Die Namen werden dafür im Speicher entschlüsselt, denn die Datenbank kann verschlüsselte Namen nicht durchsuchen (ADR 0009). Ein Test misst das mit 5.000 erfundenen Läufern: rund 0,2 Sekunden auf dem Entwicklungsrechner.
+- **Suche nach Namen:** Die Namen werden dafür im Speicher entschlüsselt, denn die Datenbank kann verschlüsselte Namen nicht durchsuchen (ADR 0009). Auf dem Entwicklungsrechner dauert das bei 5.000 erfundenen Läufern rund 0,1 Sekunden, bei 20.000 rund 0,4 und bei 50.000 rund 1 Sekunde. Die Ergebnisse eines Wettbewerbs mit 5.000 Personen sind in rund 0,2 Sekunden berechnet, egal wie viele Läufer gespeichert sind (gemessen am 30.12.2026 mit SQLite und PostgreSQL).
 - **Neuer Name, z. B. nach einer Heirat:** Auch neu erstellte Listen früherer Läufe zeigen ihn, denn der Name steht nur beim Läufer **[E]**, 30.12.2026.
 - **Umzug:** Listen früherer Läufe zeigen weiter den Wohnort vom Lauftag **[E]**, 30.12.2026. Bis zum Abschluss der Veranstaltung wirken Änderungen noch, danach bleibt er fest, genau wie beim Verein.
 
@@ -104,6 +104,7 @@ Vor der ersten Seite, die Läufer ändert oder löscht:
 
 Außerdem:
 
+- **Ans Abschließen erinnern:** Verein und Wohnort in den Meldungen bleiben erst fest, wenn die Veranstaltung abgeschlossen ist. Vergisst der Verein das, ändert ein Umzug auch alte Listen. Die Seite soll nach dem Lauf daran erinnern.
 - **Ältere Veranstaltungen nachträglich einlesen (A-68):** Verein und Wohnort aus einer alten Datei würden heute die neueren überschreiben. Vor dem Einlesen alter Ergebnisse muss das nach Datum gehen.
 - **Zeiten ersetzen:** Ein vom Verein festgelegter gemeinsamer Platz bleibt dabei bestehen. Die Seite soll darauf hinweisen, wenn die Zeiten danach nicht mehr gleich sind.
 - Die Erinnerung an die Sicherung erscheint heute erst, wenn ein Gerät verbunden war. Sobald eine Seite Läufer speichert, muss sie auch deshalb erscheinen.

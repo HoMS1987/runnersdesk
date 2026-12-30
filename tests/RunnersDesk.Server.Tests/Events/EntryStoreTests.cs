@@ -192,6 +192,37 @@ public sealed class EntryStoreTests(PostgresServer postgres)
         (await again.Db.Entries.AsNoTracking().Where(e => e.RunnerId == null).Select(e => e.Town).ToListAsync(Token)).Should().HaveCount(2).And.OnlyContain(town => town == null);
     }
 
+    // SQLite once went through all entries of the event for every stored runner: 14 s for a big race and 20,000 runners. Few entries or few runners
+    // hide that, so both are many here. The limit is generous, it only finds a wrong approach.
+    [Fact]
+    public async Task Results_BigRaceAndManyRunners_AreQuick()
+    {
+        using RunnersDatabase database = await RunnersDatabase.CreateAsync(DatabaseSetup.Sqlite, postgres);
+        Guid raceId;
+        await using (ClubData north = database.Open(database.North))
+        {
+            (Guid eventId, raceId, _) = await north.AddEventAsync();
+            Guid team = (await north.Teams.FindOrAddAsync("SV Beispiel", Token))!.Value;
+            north.Db.ChangeTracker.AutoDetectChangesEnabled = false;
+            for (int i = 1; i <= 10_000; i++)
+            {
+                Guid runner = north.Runners.Prepare(new RunnerDetails($"Vor{i}", $"Nach{i}"));
+                if (i <= 5_000) north.Db.Entries.Add(new RaceEntry { EventId = eventId, RaceId = raceId, RunnerId = runner, Number = i, TimeMs = 1_000 * i, TeamId = team });
+            }
+
+            await north.Db.SaveChangesAsync(Token);
+        }
+
+        await using ClubData again = database.Open(database.North);
+        long start = TimeProvider.System.GetTimestamp();
+        RaceResults results = (await again.Results.OfRaceAsync(raceId, Token))!;
+        TimeSpan needed = TimeProvider.System.GetElapsedTime(start);
+
+        TestContext.Current.TestOutputHelper?.WriteLine($"{results.Outcomes.Count} results in {needed.TotalMilliseconds:F0} ms");
+        results.Outcomes.Should().HaveCount(5_000).And.OnlyContain(o => o.Runner != null && o.Team == "SV Beispiel");
+        needed.Should().BeLessThan(TimeSpan.FromSeconds(2));
+    }
+
     // Encrypting the same town again gives other bytes. Then every refresh would write every row.
     [Fact]
     public async Task Refresh_SameTown_LeavesTheStoredValueAlone()

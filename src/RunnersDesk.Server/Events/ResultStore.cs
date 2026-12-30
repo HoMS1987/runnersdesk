@@ -19,7 +19,8 @@ internal sealed class ResultStore(RunnersDeskDbContext db, RunnerStore runners, 
         if (await db.Races.AsNoTracking().SingleOrDefaultAsync(r => r.Id == raceId, cancellationToken).ConfigureAwait(false) is not { } race) return null;
         RaceEvent raceEvent = await db.RaceEvents.AsNoTracking().SingleAsync(e => e.Id == race.EventId, cancellationToken).ConfigureAwait(false);
         List<RaceEntry> entries = await db.Entries.AsNoTracking().Where(e => e.RaceId == raceId).ToListAsync(cancellationToken).ConfigureAwait(false);
-        Dictionary<Guid, string> teams = await db.Teams.AsNoTracking().Where(t => db.Entries.Any(e => e.RaceId == raceId && e.TeamId == t.Id))
+        // Contains instead of Any for the same reason as in RunnerStore.OfEventAsync.
+        Dictionary<Guid, string> teams = await db.Teams.AsNoTracking().Where(t => db.Entries.Where(e => e.RaceId == raceId).Select(e => e.TeamId).Contains(t.Id))
             .ToDictionaryAsync(t => t.Id, t => t.Name, cancellationToken).ConfigureAwait(false);
         Dictionary<Guid, string> towns = [];
         foreach (RaceEntry entry in entries)
