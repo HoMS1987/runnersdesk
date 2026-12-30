@@ -20,8 +20,9 @@ public sealed record RegistrationImportView(Guid Id, string FileName, long Impor
 
 /// <summary>Finds and undoes files with registrations that were taken over. Storing them is the task of <see cref="EntryImport"/>.</summary>
 /// <param name="db">The database.</param>
+/// <param name="runners">The runners of the current club.</param>
 /// <param name="cipher">Decrypts with the key of the current club.</param>
-internal sealed class RegistrationImports(RunnersDeskDbContext db, ClubCipher cipher)
+internal sealed class RegistrationImports(RunnersDeskDbContext db, RunnerStore runners, ClubCipher cipher)
 {
     /// <summary>The latest file of an event that can be undone.</summary>
     /// <param name="eventId">The event.</param>
@@ -63,10 +64,9 @@ internal sealed class RegistrationImports(RunnersDeskDbContext db, ClubCipher ci
                 && !db.Entries.Any(e => e.RunnerId == r.Id && e.ImportId != importId)).ToListAsync(cancellationToken).ConfigureAwait(false);
             List<RaceEntry> entries = await db.Entries.Where(e => e.ImportId == importId).ToListAsync(cancellationToken).ConfigureAwait(false);
             List<Guid> teams = [.. entries.Select(e => e.TeamId).OfType<Guid>().Distinct()];
-            foreach (RaceEntry entry in await db.Entries.Where(e => e.NumberImportId == importId).ToListAsync(cancellationToken).ConfigureAwait(false))
-            {
-                (entry.Number, entry.NumberImportId) = (null, null);
-            }
+            List<RaceEntry> numbered = await db.Entries.Where(e => e.NumberImportId == importId).ToListAsync(cancellationToken).ConfigureAwait(false);
+            await runners.TouchAsync(eventId, numbered.Select(e => e.RunnerId).OfType<Guid>().ToHashSet(), cancellationToken).ConfigureAwait(false);
+            foreach (RaceEntry entry in numbered) (entry.Number, entry.NumberImportId) = (null, null);
 
             db.Entries.RemoveRange(entries);
             db.Runners.RemoveRange(people);

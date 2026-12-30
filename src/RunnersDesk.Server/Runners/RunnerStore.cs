@@ -110,6 +110,21 @@ internal sealed class RunnerStore(RunnersDeskDbContext db, ClubCipher cipher, Ti
     }
 
     /// <summary>
+    /// Notes that something about these runners in an event has changed, although nothing about the person has. Whoever still has the old state on the
+    /// screen then cannot store it unnoticed. The caller saves.
+    /// </summary>
+    /// <param name="eventId">The event.</param>
+    /// <param name="ids">The runners.</param>
+    /// <param name="cancellationToken">Stops the work.</param>
+    internal async Task TouchAsync(Guid eventId, IReadOnlySet<Guid> ids, CancellationToken cancellationToken)
+    {
+        if (ids.Count == 0) return;
+        // All of the event, because a list of thousands of ids is more than a query takes.
+        List<Runner> ofEvent = await db.Runners.Where(r => db.Entries.Where(e => e.EventId == eventId).Select(e => e.RunnerId).Contains(r.Id)).ToListAsync(cancellationToken).ConfigureAwait(false);
+        foreach (Runner runner in ofEvent.Where(r => ids.Contains(r.Id))) runner.Version++;
+    }
+
+    /// <summary>
     /// Deletes a runner (A-87, A-88). The entries stay with start number, time and age class, but nothing in them points to the person any more.
     /// </summary>
     /// <param name="id">The runner.</param>

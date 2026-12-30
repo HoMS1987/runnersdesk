@@ -328,6 +328,26 @@ public abstract class ImportEndpointTests(PostgresServer? postgres) : ClubServer
         (await ListAsync(id)).Should().HaveCount(3);
     }
 
+    // At another desk the registration is still open as it was before. Saving there must not take the number away or bring it back unnoticed.
+    [Fact]
+    public async Task OpenRegistration_AfterAFileChangedItsNumber_IsRefused()
+    {
+        (Guid id, Guid big, _) = await AddEventAsync();
+        await TypeAsync(id, big, "Ole", "Test", "1980", null);
+        async Task<(HttpStatusCode, string)> SaveAsync(Registration open) => await SendAsync(
+            "PUT", $"/api/events/{id}/registrations/{open.Id}", JsonSerializer.Serialize(new { raceId = big, firstName = "Ole", lastName = "Test", birth = "1980", number = open.Number, version = open.Version }));
+        Registration before = (await ListAsync(id)).Single();
+
+        Checked done = await ImportAsync(id, "Vorname;Nachname;Jahrgang;Lauf;Nr.\nOle;Test;1980;10 km;7\n");
+        (await SaveAsync(before)).Should().Be((HttpStatusCode.Conflict, """{"reason":"ChangedMeanwhile"}"""));
+        Registration with = (await ListAsync(id)).Single();
+        with.Number.Should().Be(7);
+
+        (await SendAsync("DELETE", $"/api/events/{id}/imports/{done.ImportId}")).Status.Should().Be(HttpStatusCode.NoContent);
+        (await SaveAsync(with)).Should().Be((HttpStatusCode.Conflict, """{"reason":"ChangedMeanwhile"}"""));
+        (await ListAsync(id)).Single().Number.Should().BeNull();
+    }
+
     // The list offers the latest file. After it, the one before can be undone as well.
     [Fact]
     public async Task SeveralFiles_AreUndoneOneAfterTheOther()

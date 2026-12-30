@@ -210,6 +210,8 @@ internal sealed class EntryImport(RunnersDeskDbContext db, RunnerStore runners, 
             results.Add(new ImportedEntry(row.Line, entryId, problems, outcome));
         }
 
+        await runners.TouchAsync(eventId, stored.Where(e => e.NumberImportId == importId).Select(e => e.RunnerId!.Value).ToHashSet(), cancellationToken).ConfigureAwait(false);
+
         // A file that changed nothing leaves nothing to undo.
         bool changes = file is not null && results.Exists(r => r.Outcome is ImportOutcome.Added or ImportOutcome.NumberAdded);
         if (changes)
