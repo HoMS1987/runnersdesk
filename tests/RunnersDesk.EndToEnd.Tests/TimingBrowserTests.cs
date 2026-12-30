@@ -104,6 +104,13 @@ public sealed partial class TimingBrowserTests(BrowserFixture browser) : IClassF
         await page.Locator("#menu").GetByRole(role, new() { Name = name }).ClickAsync();
     }
 
+    /// <summary>Opens the menu of the timing page and chooses an entry.</summary>
+    private static async Task ChooseOnPhoneAsync(IPage page, string name)
+    {
+        await page.GetByRole(AriaRole.Button, new() { Name = "Menü", Exact = true }).ClickAsync();
+        await page.GetByRole(AriaRole.Button, new() { Name = name }).ClickAsync();
+    }
+
     /// <summary>The big "Zeit" button; the exact name keeps it apart from any other text containing the word.</summary>
     private static ILocator TapButton(IPage page) => page.GetByRole(AriaRole.Button, new() { Name = "Zeit", Exact = true });
 
@@ -379,7 +386,7 @@ public sealed partial class TimingBrowserTests(BrowserFixture browser) : IClassF
         await Expect(Entries(page, "übertragen")).ToHaveCountAsync(3);
         await TimingApi.WaitForTapsAsync(server, 3);
         // The log on the phone tells the same story afterwards (design 6.13).
-        await page.Locator("button.open-log").ClickAsync();
+        await ChooseOnPhoneAsync(page, "Protokoll zur Fehlersuche");
         // Only what follows the joining counts: before it, the server refuses the first requests.
         await Expect(page.Locator(".log textarea")).ToHaveValueAsync(new Regex(
             @"access\.state ok[\s\S]*connection\.lost[\s\S]*(connection\.ok[\s\S]*upload\.done #\d+|upload\.done #\d+[\s\S]*connection\.ok)"));
@@ -555,7 +562,8 @@ public sealed partial class TimingBrowserTests(BrowserFixture browser) : IClassF
         // Also with an empty list there has to be something to scroll, or the pull goes on to the page.
         await page.WaitForFunctionAsync("() => document.getElementById('app').scrollTop > 0");
         (await page.EvaluateAsync<double>("() => { window.scrollTo(0, 4000); return window.scrollY }")).Should().Be(0);
-        await Expect(page.GetByRole(AriaRole.Button, new() { Name = "Protokoll zur Fehlersuche" })).ToBeInViewportAsync();
+        // And the last line can be reached.
+        await page.WaitForFunctionAsync("() => { const app = document.getElementById('app'); return app.scrollTop + app.clientHeight >= app.scrollHeight - 1 }");
         (await page.EvaluateAsync<string>("() => getComputedStyle(document.getElementById('app')).overscrollBehaviorY")).Should().Be("contain");
     }
 
@@ -822,14 +830,13 @@ public sealed partial class TimingBrowserTests(BrowserFixture browser) : IClassF
         (RunningServer server, string _) = await StartServerAsync();
         IBrowserContext context = await NewContextAsync(new() { ViewportSize = new() { Width = 360, Height = 740 } });
         IPage page = await OpenPhoneAsync(context, server);
-        ILocator opener = page.GetByRole(AriaRole.Button, new() { Name = "Über RunnersDesk" });
         ILocator dialog = AboutDialog(page);
         await Expect(dialog).ToBeHiddenAsync();
         await context.SetOfflineAsync(true);
         await TapButton(page).ClickAsync();
         await Expect(Entries(page, "gespeichert")).ToHaveCountAsync(1);
 
-        await opener.ClickAsync();
+        await ChooseOnPhoneAsync(page, "Über RunnersDesk");
         await Expect(dialog).ToContainTextAsync("Version ");
         await ReadLicencesAsync(dialog, "idb", "ISC License");
         IReadOnlyList<string> libraries = await dialog.Locator("summary strong").AllTextContentsAsync();
@@ -837,7 +844,7 @@ public sealed partial class TimingBrowserTests(BrowserFixture browser) : IClassF
         // the browser's ordinary cache is empty; that one would hide a missing file here, but keeps nothing reliably.
         await (await context.NewCDPSessionAsync(page)).SendAsync("Network.clearBrowserCache");
         await page.ReloadAsync();
-        await opener.ClickAsync();
+        await ChooseOnPhoneAsync(page, "Über RunnersDesk");
         await ReadLicencesAsync(dialog, "idb", "ISC License");
         await dialog.GetByRole(AriaRole.Button, new() { Name = "Zurück" }).ClickAsync();
         await Expect(dialog).Not.ToContainTextAsync("Server: ");
@@ -848,7 +855,7 @@ public sealed partial class TimingBrowserTests(BrowserFixture browser) : IClassF
         // One tap next to it is enough, and that tap must not count as a time.
         await page.Mouse.ClickAsync(180, 5);
         await Expect(dialog).ToBeHiddenAsync();
-        await opener.ClickAsync();
+        await ChooseOnPhoneAsync(page, "Über RunnersDesk");
         await Expect(dialog).ToContainTextAsync(new Regex(@"Server: \d+\.\d+\.\d+"));
         (await TimingApi.GetAsync(server)).Taps.Should().ContainSingle();
 

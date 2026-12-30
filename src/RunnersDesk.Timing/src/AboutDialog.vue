@@ -9,6 +9,7 @@ import { nextTick, onMounted, ref, useTemplateRef } from 'vue'
 import { useI18n } from 'vue-i18n'
 import AppIcon from './AppIcon.vue'
 import BrandMark from './BrandMark.vue'
+import { closeOnBackdrop } from './dialogs'
 import { apiUrl, isNativeApp } from './timing/serverAddress'
 
 /** Content of libraries.json; build/web/about.mts writes it. Libraries share texts, so they name positions in the list of texts. */
@@ -64,17 +65,6 @@ function open(): void {
   void loadServerVersion()
 }
 defineExpose({ open })
-
-/**
- * Closes the dialog after a click next to it, for browsers that do not know `closedby` (Safari before 27.3).
- * @param event The click. One on the backdrop has the dialog as its target, one on the edge of the dialog as well.
- */
-function onClick(event: MouseEvent): void {
-  const element = dialog.value
-  if (!element || event.target !== element || 'closedBy' in (element as object)) return
-  const { left, right, top, bottom } = element.getBoundingClientRect()
-  if (event.clientX < left || event.clientX > right || event.clientY < top || event.clientY > bottom) element.close()
-}
 
 /**
  * Loads a file that was built with the app.
@@ -136,8 +126,8 @@ const paragraphs = (text: string): string[] => text.split(/\n\s*\n/).filter((par
 </script>
 
 <template>
-  <!-- closedby: one tap next to the dialog closes it as well; onClick does it where the browser does not know that. -->
-  <dialog ref="dialog" class="about" :class="{ reading: view !== 'about' }" closedby="any" :aria-label="t('about.title')" @click="onClick">
+  <!-- closedby: one tap next to the dialog closes it as well; closeOnBackdrop does it where the browser does not know that. -->
+  <dialog ref="dialog" class="about" :class="{ reading: view !== 'about' }" closedby="any" :aria-label="t('about.title')" @click="closeOnBackdrop">
     <template v-if="view === 'about'">
       <div class="name">
         <BrandMark class="mark" />
@@ -228,10 +218,6 @@ h2:focus {
 }
 .muted {
   color: var(--muted);
-}
-:focus-visible {
-  outline: 3px solid var(--accent);
-  outline-offset: 2px;
 }
 .actions button {
   min-height: 44px;

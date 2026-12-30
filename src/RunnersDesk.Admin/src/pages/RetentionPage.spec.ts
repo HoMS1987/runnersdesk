@@ -22,7 +22,7 @@ async function open(answer: object = limits, reply: () => Response = () => new R
   const page = mount(defineComponent(() => {
     provideBackups(() => true)
     return () => h(RetentionPage)
-  }))
+  }), { attachTo: document.body })
   await flushPromises()
   return page
 }
@@ -62,6 +62,18 @@ describe('RetentionPage', () => {
     expect(field.attributes('aria-invalid')).toBe('true')
     expect(page.get(`#${field.attributes('aria-describedby')}`).text()).toBe('Bitte eine ganze Zahl von 1 bis 3.650')
     expect(page.get('#maxMegabytes').attributes('aria-invalid')).toBe('false')
+  })
+
+  // The first field is right, so going to just any field would not do.
+  it('puts the cursor into the wrong field', async () => {
+    const page = await open()
+    await page.get('#maxMegabytes').setValue('viel')
+
+    await page.get('form').trigger('submit')
+    await flushPromises()
+
+    expect(document.activeElement).toBe(page.get('#maxMegabytes').element)
+    page.unmount()
   })
 
   it.each([

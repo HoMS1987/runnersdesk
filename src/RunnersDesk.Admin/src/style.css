@@ -98,6 +98,10 @@ input,
 select {
   padding: 0 0.75rem;
 }
+/* Its longest entry decides how wide it wants to be, for example the name of a network. */
+select {
+  max-width: 100%;
+}
 button:hover,
 .button:hover {
   background: var(--surface);
@@ -116,6 +120,17 @@ button:hover,
   border: 0;
   background: none;
   color: var(--primary);
+}
+/* High contrast in Windows replaces all colours, and with them the ground that marks the current page. */
+@media (forced-colors: active) {
+  nav [aria-current='page'] {
+    outline: 2px solid;
+    outline-offset: -2px;
+  }
+  /* Its own colours tell what is chosen only if the browser leaves them alone. */
+  .primary {
+    border-width: 3px;
+  }
 }
 button:disabled,
 .button.disabled {

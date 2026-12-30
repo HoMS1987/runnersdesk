@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /** What the club wants for passwords, and whether a locked computer connects devices (A-112, A-113). */
-import { computed, onMounted, reactive, ref } from 'vue'
+import { computed, nextTick, onMounted, reactive, ref, useTemplateRef } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { characterKinds, send, useSession, type CharacterKind } from '../session'
 import StatusMessage from '../StatusMessage.vue'
@@ -63,10 +63,18 @@ async function load(): Promise<void> {
 }
 onMounted(load)
 
+const form = useTemplateRef('form')
+/** Puts the cursor into the first wrong field; a screen reader then reads out what is wrong with it. */
+async function goToMistake(): Promise<void> {
+  // The marks follow `checked`.
+  await nextTick()
+  form.value?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus()
+}
+
 async function save(): Promise<void> {
   checked.value = true
   message.value = problem.value = ''
-  if (!lengthValid.value || !ageValid.value) return
+  if (!lengthValid.value || !ageValid.value) return goToMistake()
   try {
     const response = await send('PUT', '/api/sign-in-rules', {
       minimumLength: Number(input.length),
@@ -90,7 +98,7 @@ async function save(): Promise<void> {
   <p v-if="problem" role="alert">{{ t(`rules.${problem}`) }}</p>
   <button v-if="problem === 'loadFailed'" type="button" @click="load">{{ t('rules.retry') }}</button>
   <!-- Checked here and not by the browser, whose messages come in its own language and wording. -->
-  <form v-if="rules" novalidate @submit.prevent="save">
+  <form v-if="rules" ref="form" novalidate @submit.prevent="save">
     <h2>{{ t('rules.passwords') }}</h2>
     <div class="rows">
       <div>

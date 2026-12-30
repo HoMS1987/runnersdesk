@@ -100,7 +100,7 @@ public sealed class RunningServer : IAsyncDisposable
     }
 
     /// <summary>Walks up from the test output folder to the folder that holds the solution file.</summary>
-    private static string FindRepositoryRoot()
+    public static string FindRepositoryRoot()
     {
         for (DirectoryInfo? dir = new(AppContext.BaseDirectory); dir is not null; dir = dir.Parent)
         {

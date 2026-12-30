@@ -31,6 +31,10 @@
     "close": "Schließen",
     "failed": "Der Text konnte nicht geladen werden. Bitte noch einmal versuchen."
   },
+  "menu": {
+    "title": "Menü",
+    "close": "Menü schließen"
+  },
   "backup": {
     "write": "Sicherungsdatei nicht geschrieben",
     "read": "Sicherungsdatei nicht lesbar"
@@ -80,6 +84,7 @@
   },
   "tap": {
     "button": "Zeit",
+    "saved": "Zeit {time} gespeichert",
     "failed": "{count} Zeit noch nicht gespeichert: {times}. Das Gerät versucht es weiter. Bitte die Seite nicht schließen und die Uhrzeit notieren. | {count} Zeiten noch nicht gespeichert: {times}. Das Gerät versucht es weiter. Bitte die Seite nicht schließen und die Uhrzeiten notieren."
   },
   "held": {
@@ -121,7 +126,7 @@
     "copied": "Kopiert",
     "copyFailed": "Kopieren geht hier nicht. Bitte den Text antippen, alles auswählen und kopieren.",
     "share": "Teilen",
-    "close": "Protokoll schließen"
+    "close": "Schließen"
   },
   "homeScreen": {
     "title": "Am besten jetzt auf den Home-Bildschirm legen:",

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /** The devices that may send times: what they are called, when they were last heard of, renaming and disconnecting. */
-import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
+import { computed, nextTick, onMounted, onUnmounted, ref, useTemplateRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { mergeByNumber, useDeviceLabel, type DeviceView } from './devices'
 import { useSession } from './session'
@@ -52,6 +52,17 @@ const vSelect = {
   },
 }
 
+const list = useTemplateRef('list')
+const heading = useTemplateRef('heading')
+
+/** Closes the field and gives the focus back to the button that opened it; otherwise it would be lost with the field. */
+async function stopRenaming(): Promise<void> {
+  const number = editing.value
+  editing.value = null
+  await nextTick()
+  list.value?.querySelector<HTMLElement>(`[data-rename="${number}"]`)?.focus()
+}
+
 /** How long ago the device was last heard of. A connected device reports every 10 s, so minutes mean it is out of reach. */
 function lastContact(device: DeviceView): string {
   const minutes = Math.floor((props.now - device.lastContactAt + (pageNow.value - loadedAt.value)) / 60_000)
@@ -67,6 +78,8 @@ async function disconnect(device: DeviceView): Promise<void> {
     const response = await fetch(`/api/timing/devices/${device.deviceId}`, { method: 'DELETE' })
     // 404: somebody else was faster, and the device is disconnected as wanted.
     if (!response.ok && response.status !== 404) throw new Error(`HTTP ${response.status}`)
+    // The row and its buttons are about to go.
+    heading.value?.focus()
     emit('changed')
   } catch {
     problem.value = 'disconnectFailed'
@@ -97,7 +110,7 @@ async function rename(number: number): Promise<void> {
       body: JSON.stringify({ name: same(t('devices.numbered', { number })) ? '' : name }),
     })
     if (!response.ok) throw new Error(`HTTP ${response.status}`)
-    editing.value = null
+    await stopRenaming()
     emit('changed')
   } catch {
     problem.value = 'renameFailed'
@@ -107,11 +120,11 @@ async function rename(number: number): Promise<void> {
 
 <template>
   <section>
-    <h2>{{ t('devices.heading') }}</h2>
+    <h2 ref="heading" tabindex="-1">{{ t('devices.heading') }}</h2>
     <p v-if="problem" role="alert">{{ t(`devices.${problem}`) }}</p>
-    <ul v-if="connected.length" class="devices">
+    <ul v-if="connected.length" ref="list" class="devices">
       <li v-for="device in connected" :key="device.number ?? device.deviceId">
-        <form v-if="can('ManageDevices') && device.number !== null && editing === device.number" @submit.prevent="rename(device.number)" @keydown.esc="editing = null">
+        <form v-if="can('ManageDevices') && device.number !== null && editing === device.number" @submit.prevent="rename(device.number)" @keydown.esc="stopRenaming">
           <input
             v-model="nameInput"
             v-select
@@ -122,14 +135,14 @@ async function rename(number: number): Promise<void> {
             :placeholder="t('devices.nameExample')"
           />
           <button type="submit">{{ t('devices.save') }}</button>
-          <button type="button" class="cancel" @click="editing = null">{{ t('devices.cancel') }}</button>
+          <button type="button" class="cancel" @click="stopRenaming">{{ t('devices.cancel') }}</button>
           <small>{{ t('devices.nameHint') }}</small>
         </form>
         <template v-else>
           <strong>{{ label(device) }}</strong>
           {{ t('devices.details', { kind: t(`devices.kinds.${device.kind}`), taps: t('live.taps', device.tapCount), contact: lastContact(device) }) }}
-          <button v-if="can('ManageDevices') && device.number !== null" type="button" class="rename" @click="startRenaming(device)">{{ t('devices.rename') }}</button>
-          <button v-if="can('ManageDevices')" type="button" class="disconnect" @click="disconnect(device)">{{ t('devices.disconnect') }}</button>
+          <button v-if="can('ManageDevices') && device.number !== null" type="button" class="rename" :data-rename="device.number" :aria-label="t('devices.renameOne', { device: label(device) })" @click="startRenaming(device)">{{ t('devices.rename') }}</button>
+          <button v-if="can('ManageDevices')" type="button" class="disconnect" :aria-label="t('devices.disconnectOne', { device: label(device) })" @click="disconnect(device)">{{ t('devices.disconnect') }}</button>
         </template>
       </li>
     </ul>
@@ -140,6 +153,10 @@ async function rename(number: number): Promise<void> {
 <style scoped>
 h2 {
   margin-top: 0;
+}
+/* It gets the focus only from the script. */
+h2:focus {
+  outline: none;
 }
 ul {
   margin: 0;

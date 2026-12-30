@@ -1,6 +1,7 @@
 {
   "pageTitle": "{page} – RunnersDesk",
   "frame": {
+    "skip": "Zum Inhalt",
     "navigation": "Hauptbereiche",
     "toOverview": "RunnersDesk, zur Übersicht",
     "devices": "Kein Gerät verbunden | {count} Gerät verbunden | {count} Geräte verbunden",
@@ -256,6 +257,7 @@
       "Linux": "Linux"
     },
     "rename": "Umbenennen",
+    "renameOne": "Umbenennen: {device}",
     "nameLabel": "Name des Geräts",
     "nameExample": "zum Beispiel Ziel links",
     "nameHint": "Am besten ein Ort oder eine Aufgabe, zum Beispiel „Ziel links“ oder „Wendepunkt“. Leer lassen, um wieder die Nummer zu zeigen.",
@@ -267,6 +269,7 @@
     "minutesAgo": "zuletzt vor {count} Min.",
     "hoursAgo": "zuletzt vor {count} Std.",
     "disconnect": "Trennen",
+    "disconnectOne": "Trennen: {device}",
     "confirm": "{device} trennen? Die Zeiten bleiben gespeichert. Neue Zeiten kommen erst wieder an, wenn das Gerät den QR-Code scannt.",
     "disconnectFailed": "Das Gerät konnte nicht getrennt werden. Bitte noch einmal versuchen."
   },

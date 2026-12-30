@@ -9,7 +9,8 @@ defineProps<{
 </script>
 
 <template>
-  <main class="entry">
+  <!-- tabindex: App.vue moves the focus here when the page before has gone. -->
+  <main class="entry" tabindex="-1">
     <div class="card">
       <div class="brand"><BrandMark />RunnersDesk<span v-if="step" class="muted step">{{ step }}</span></div>
       <slot />
@@ -24,6 +25,9 @@ defineProps<{
   /* Not wider than the window, whatever is inside. */
   grid-template-columns: minmax(0, 1fr);
   overflow: auto;
+}
+.entry:focus {
+  outline: none;
 }
 .card {
   box-sizing: border-box;

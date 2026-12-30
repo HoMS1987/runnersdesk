@@ -303,6 +303,17 @@ describe('App', () => {
     expect(app.get('#help').text()).toContain('was noch zu tun ist')
   })
 
+  it('has a first stop for the Tab key that leads past the navigation', async () => {
+    stubServer()
+    const { app } = await open()
+    const first = app.get('a, button')
+    expect(first.text()).toBe('Zum Inhalt')
+
+    await first.trigger('click')
+
+    expect(document.activeElement).toBe(app.get('main').element)
+  })
+
   it('leads an unknown address to the overview', async () => {
     stubServer()
 
@@ -369,6 +380,8 @@ describe('App, signing in', () => {
     expect(app.get('main h1').text()).toBe('Sicherungen')
     expect(document.title).toBe('Sicherungen – RunnersDesk')
     expect(app.get('header strong').text()).toBe('SV Musterdorf')
+    // The form is gone, and with it the button that was pressed.
+    expect(document.activeElement).toBe(app.get('main').element)
   })
 
   it('asks for the name with several users and remembers the last one', async () => {

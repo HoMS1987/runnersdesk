@@ -94,6 +94,7 @@ function submit(): void {
   box-sizing: border-box;
   display: block;
   width: 100%;
+  min-height: 2.75rem;
   margin: 0.25rem 0 0.5rem;
   font-size: 1.25rem;
 }

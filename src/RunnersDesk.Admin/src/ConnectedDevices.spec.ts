@@ -57,6 +57,36 @@ describe('ConnectedDevices', () => {
   })
 
   // Otherwise "Gerät 4" would stay German when the page is English.
+  // The field goes away with everything in it, and the keyboard would start at the top of the page again (A-119).
+  it.each<[string, (w: VueWrapper) => Promise<unknown>]>([
+    ['saving', (w) => save(w, 'Ziel links')],
+    ['cancelling', (w) => w.get('.cancel').trigger('click')],
+    ['Escape', (w) => w.get('input').trigger('keydown', { key: 'Escape' })],
+  ])('gives the focus back to the button of the same device after %s', async (_, end) => {
+    const { wrapper } = await edit([device(4), device(5)])
+    await wrapper.get('.cancel').trigger('click')
+    await wrapper.findAll('.rename')[1].trigger('click')
+
+    await end(wrapper)
+    await flushPromises()
+
+    expect(wrapper.find('form').exists()).toBe(false)
+    expect(document.activeElement).toBe(wrapper.findAll('.rename')[1].element)
+  })
+
+  it('names the device in every button and keeps the focus in the list after disconnecting', async () => {
+    vi.stubGlobal('confirm', () => true)
+    const { wrapper } = await edit([device(4), device(5, { name: 'Ziel links' })])
+    await wrapper.get('.cancel').trigger('click')
+    // The visible word comes first, so that somebody who speaks to the computer can say it.
+    expect(wrapper.findAll('button').map((button) => button.attributes('aria-label'))).toEqual(['Umbenennen: Gerät 4', 'Trennen: Gerät 4', 'Umbenennen: Ziel links', 'Trennen: Ziel links'])
+
+    await wrapper.get('.disconnect').trigger('click')
+    await flushPromises()
+
+    expect(document.activeElement).toBe(wrapper.get('h2').element)
+  })
+
   it.each(['', '  ', 'gerät 4'])('brings the number back for the name %j', async (name) => {
     const { wrapper, fetch } = await edit([device(4, { name: 'Ziel links' })])
     await save(wrapper, name)

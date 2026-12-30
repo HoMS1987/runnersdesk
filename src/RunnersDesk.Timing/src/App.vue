@@ -9,9 +9,10 @@
 import { computed, onMounted, onUnmounted, ref, shallowRef, useTemplateRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import AboutDialog from './AboutDialog.vue'
-import AppIcon from './AppIcon.vue'
+import AppMenu from './AppMenu.vue'
 import { offsetSeconds } from './i18n'
 import JoinForm from './JoinForm.vue'
+import LogDialog from './LogDialog.vue'
 import StartChoice from './StartChoice.vue'
 import { createAccess, readJoinCode, type Access, type AccessState } from './timing/access'
 import { createAndroidAppCheck, visit } from './timing/androidApp'
@@ -57,14 +58,6 @@ const { t, d, n } = useI18n()
 
 /** What happened around the times, for finding faults later (design 6.13). Never awaited while recording. */
 const log: DeviceLog = props.log ?? createDeviceLog({ name: `${props.dbName}-log` })
-/** Text of the log while it is shown, otherwise null. */
-const logText = ref<string | null>(null)
-/** Result of the last attempt to copy the log. */
-const logCopied = ref<'' | 'copied' | 'copyFailed'>('')
-const logField = ref<HTMLTextAreaElement>()
-/** True where the phone can pass the text on to another app; browsers offer it over HTTPS only. */
-const canShare = typeof navigator.share === 'function'
-
 /** One row of the list. */
 interface Row {
   /** Event id (UUID); the list key. */
@@ -77,8 +70,9 @@ interface Row {
   status: EventStatus | 'held'
 }
 
-/** The dialog behind "ⓘ". It only lies above the page; everything below keeps running. */
+/** The dialogs behind the menu. They only lie above the page; everything below keeps running. */
 const about = useTemplateRef('about')
+const logDialog = useTemplateRef('logDialog')
 
 /** Taps that are for another laptop or club, and which of them to ask about; null without any. */
 const held = ref<HeldTaps | null>(null)
@@ -242,9 +236,15 @@ const savedFlash = ref(false)
 /** Length of the flash, in ms. */
 const FLASH_MS = 250
 let flashTimer: ReturnType<typeof setTimeout> | undefined
+/** Phone wall time of the tap stored last, for people who hear the page instead of seeing it; null before the first one. */
+const lastSaved = ref<number | null>(null)
 
-/** Lights the button up; a new tap during the flash restarts it, so every stored tap is seen. */
-function flashSaved(): void {
+/**
+ * Lights the button up; a new tap during the flash restarts it, so every stored tap is seen.
+ * @param wallTs Phone wall time of the stored tap.
+ */
+function flashSaved(wallTs: number): void {
+  lastSaved.value = wallTs
   clearTimeout(flashTimer)
   savedFlash.value = true
   flashTimer = setTimeout(() => (savedFlash.value = false), FLASH_MS)
@@ -379,29 +379,6 @@ function onNetworkChange(): void {
 /** Errors nobody caught; without the log they are gone with the page. */
 function onUncaught(event: ErrorEvent | PromiseRejectionEvent): void {
   log.add('app.error', errorForLog(describeError('reason' in event ? event.reason : (event.error ?? event.message))))
-}
-
-/** Shows the log as it is now. */
-async function openLog(): Promise<void> {
-  logCopied.value = ''
-  logText.value = await log.text()
-}
-
-/** Copies the log. Over plain HTTP the clipboard is missing, so the older way through the selection follows. */
-async function copyLog(): Promise<void> {
-  try {
-    await navigator.clipboard.writeText(logText.value ?? '')
-    logCopied.value = 'copied'
-  } catch {
-    logField.value?.select()
-    logCopied.value = document.execCommand?.('copy') ? 'copied' : 'copyFailed'
-  }
-}
-
-/** Passes the log on through the share menu of the phone. */
-function shareLog(): void {
-  // Rejects when the helper closes the menu, which is no fault.
-  navigator.share({ title: 'RunnersDesk', text: logText.value ?? '' }).catch(() => {})
 }
 
 /** The access changed: show it, and send what is waiting once there is access. */
@@ -687,7 +664,7 @@ async function moveTaps(): Promise<void> {
     if (loggedTaps.delete(next.id)) log.add('tap.savedLater', new Date(next.wallTs).toISOString())
     // Only now, with the time durable: the helper feels and sees that this tap counted.
     feedback.saved()
-    flashSaved()
+    flashSaved(next.wallTs)
   }
   tapError.value = false
 }
@@ -902,7 +879,7 @@ onUnmounted(() => {
     <header>
       <div class="bar">
         <h1>{{ t('heading') }}</h1>
-        <button type="button" class="open-about" :aria-label="t('about.title')" aria-haspopup="dialog" @click="about?.open()"><AppIcon name="info" /></button>
+        <AppMenu @log="logDialog?.open()" @about="about?.open()" />
       </div>
       <p v-if="deviceName" class="device">{{ deviceName }}</p>
       <p class="connection">{{ connectionLine }} · {{ t('header.open', { count: waitingTaps }) }}</p>
@@ -943,6 +920,8 @@ onUnmounted(() => {
     >
       {{ t('tap.button') }}
     </button>
+    <!-- Always there: a screen reader reads out changes only in an element it already knows. -->
+    <p class="hidden" role="status">{{ lastSaved === null ? '' : t('tap.saved', { time: d(lastSaved, 'clock') }) }}</p>
     <!-- With the times, so that the helper can write them down if it lasts. -->
     <p v-if="tapError" role="alert" class="unsaved">
       {{ t('tap.failed', { times: unsaved.map((e) => d(e.wallTs, 'clock')).join(', ') }, unsaved.length) }}
@@ -1021,18 +1000,8 @@ onUnmounted(() => {
       <li v-for="row in rows" :key="row.id">#{{ row.seq }} {{ d(row.wallTs, 'clock') }} {{ t(`eventStatus.${row.status}`) }}</li>
     </ul>
 
-    <!-- At the very end, so that it never moves the button and is not hit by accident. -->
-    <button v-if="logText === null" type="button" class="open-log" @click="openLog">{{ t('log.open') }}</button>
-    <section v-else class="hint log">
-      <p>{{ t('log.about') }}</p>
-      <textarea ref="logField" readonly rows="12" :aria-label="t('log.text')" :value="logText"></textarea>
-      <button v-if="canShare" type="button" class="share-log" @click="shareLog">{{ t('log.share') }}</button>
-      <button type="button" class="copy-log" @click="copyLog">{{ t('log.copy') }}</button>
-      <button type="button" class="close-log" @click="logText = null">{{ t('log.close') }}</button>
-      <p v-if="logCopied" role="status">{{ t(`log.${logCopied}`) }}</p>
-    </section>
-
     <StartChoice v-if="onAndroid" ref="choice" :app-link="appLink" :can-install="canInstallApp === true" :app-missing="appMissing" @download="appMissing = false" @closed="onChoiceClosed" />
+    <LogDialog ref="logDialog" :log="log" />
     <AboutDialog ref="about" :server-base="serverBase" />
   </main>
 </template>
@@ -1051,19 +1020,6 @@ main {
 
 .bar h1 {
   margin: 0 0 1rem;
-}
-
-.open-about {
-  display: grid;
-  flex: none;
-  place-items: center;
-  width: 44px;
-  height: 44px;
-  padding: 0;
-  border: 0;
-  border-radius: 8px;
-  background: var(--surface);
-  color: var(--text);
 }
 
 header p {
@@ -1087,10 +1043,27 @@ header p {
   -webkit-touch-callout: none;
 }
 
+/* Only for screen readers. */
+.hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
 /* Short flash after a time is stored; also visible where the phone cannot vibrate (iPhone browser). */
 .tap.saved {
   background: #1b7f3b;
   color: #fff;
+}
+
+/* High contrast in Windows replaces all colours; this one says that the time counted, so it stays. */
+@media (forced-colors: active) {
+  .tap.saved {
+    forced-color-adjust: none;
+  }
 }
 
 .unsaved {
@@ -1122,6 +1095,7 @@ header p {
   margin: 0;
 }
 
+.server button,
 .hint button {
   min-height: 2.75rem;
   padding: 0 1rem;
@@ -1135,17 +1109,6 @@ header p {
   border-radius: 0.25rem;
   color: inherit;
   text-decoration: none;
-}
-
-/* Long lines wrap; 16px or more keeps the iPhone from zooming in on a tap. */
-.log textarea {
-  box-sizing: border-box;
-  width: 100%;
-  font-size: 1rem;
-}
-
-.log button {
-  margin: 0 0.5rem 0.5rem 0;
 }
 
 ul {
