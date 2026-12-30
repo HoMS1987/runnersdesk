@@ -5,6 +5,7 @@ import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
 import AppFrame from './AppFrame.vue'
 import EntryCard from './EntryCard.vue'
+import HttpsNotice from './HttpsNotice.vue'
 import DamagedPage from './pages/DamagedPage.vue'
 import RecoveryKeyPage from './pages/RecoveryKeyPage.vue'
 import SetupPage from './pages/SetupPage.vue'
@@ -25,6 +26,8 @@ const { session, failed, notice, stopped } = provideSession()
 /** The page before the interface; null for the interface itself and for pages that need no sign-in. */
 const entry = computed(() => {
   if (stopped.value) return 'stopped'
+  // Every page before the interface asks for a password or a key. A locked computer still sees the times.
+  if (session.value?.needsHttps && (route.meta.entry || session.value.state === 'NewClub' || session.value.state === 'SignedOut')) return 'https'
   if (session.value?.state === 'NewClub') return 'setup'
   if (session.value?.state === 'Damaged') return 'damaged'
   if (route.meta.entry) return null
@@ -49,6 +52,11 @@ watch(
   <EntryCard v-else-if="entry === 'stopped'">
     <h1>{{ t('pages.stopped.title') }}</h1>
     <p>{{ t('quit.done') }}</p>
+  </EntryCard>
+  <EntryCard v-else-if="entry === 'https'">
+    <h1>{{ t('pages.https.title') }}</h1>
+    <HttpsNotice />
+    <p class="hint">{{ t('signIn.phones') }}</p>
   </EntryCard>
   <SetupPage v-else-if="entry === 'setup'" />
   <DamagedPage v-else-if="entry === 'damaged'" />

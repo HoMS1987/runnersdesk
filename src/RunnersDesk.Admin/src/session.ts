@@ -40,6 +40,10 @@ export interface SessionView {
   canQuit: boolean
   /** A backup can be restored without signing in: there are no data yet, or they are damaged and this is the laptop itself. */
   canRestore: boolean
+  /** The server takes no password here, because the connection is not encrypted. */
+  needsHttps: boolean
+  /** Setting up the club needs the password from the settings of the server. */
+  asksForSetupPassword: boolean
 }
 
 /** What the pages get from {@link useSession}. */
@@ -133,8 +137,10 @@ export function useSession(): Session {
   return session
 }
 
-/** The key of the text for a refused password or key, from an answer with status 422. */
-export async function refusal(response: Response): Promise<string> {
+/** The key of the text for a refused password or key (422) or too many attempts (429); null for every other answer. */
+export async function refusal(response: Response): Promise<string | null> {
+  if (response.status === 429) return 'signIn.tooMany'
+  if (response.status !== 422) return null
   return `password.refused.${((await response.json()) as { reason: string }).reason}`
 }
 

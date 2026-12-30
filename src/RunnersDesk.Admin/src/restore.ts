@@ -1,7 +1,7 @@
 /** Restoring a backup where nobody can sign in: on a new computer and with a damaged database. */
 import { ref, type Ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { useSession } from './session'
+import { refusal, useSession } from './session'
 
 /** What the pages get from {@link useRestore}. */
 export interface Restore {
@@ -15,8 +15,11 @@ export interface Restore {
    * @param send The request.
    */
   restore: (name: string, send: () => Promise<Response>) => Promise<void>
-  /** Restores the file somebody has chosen in a file field. */
-  restoreFile: (event: Event) => Promise<void>
+  /**
+   * Restores the file somebody has chosen in a file field.
+   * @param setupPassword What was typed, if the server asks for the password from its settings.
+   */
+  restoreFile: (event: Event, setupPassword?: string) => Promise<void>
 }
 
 /** Nothing to confirm, because nothing is there or nothing of it can be read. */
@@ -32,7 +35,9 @@ export function useRestore(): Restore {
     refused.value = ''
     try {
       const response = await send()
-      if (response.status === 409) {
+      const secret = await refusal(response)
+      if (secret) refused.value = t(secret)
+      else if (response.status === 409) {
         // Texts about a file are the same as on the page for backups.
         refused.value = t(`backups.refused.${((await response.json()) as { reason: string }).reason}`)
       } else {
@@ -52,12 +57,17 @@ export function useRestore(): Restore {
     restoring,
     refused,
     restore,
-    async restoreFile(event) {
+    async restoreFile(event, setupPassword) {
       const input = event.target as HTMLInputElement
       const file = input.files?.[0]
       // Emptied, so that choosing the same file again counts as a change.
       input.value = ''
-      if (file) await restore(file.name, () => fetch('/api/backups/restore', { method: 'PUT', body: file }))
+      if (file) await restore(file.name, () => fetch('/api/backups/restore', {
+        method: 'PUT',
+        body: file,
+        // Encoded, because a header takes only simple letters.
+        ...(setupPassword === undefined ? {} : { headers: { 'X-Setup-Password': encodeURIComponent(setupPassword) } }),
+      }))
     },
   }
 }

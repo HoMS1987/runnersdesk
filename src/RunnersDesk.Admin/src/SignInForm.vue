@@ -2,6 +2,7 @@
 /** The fields for signing in, on the page of an unknown browser and in the dialog that ends the lock. */
 import { onMounted, ref, useTemplateRef } from 'vue'
 import { useI18n } from 'vue-i18n'
+import HttpsNotice from './HttpsNotice.vue'
 import { send, useSession, type NewPasswordReason } from './session'
 
 defineProps<{
@@ -29,7 +30,7 @@ const name = ref(lastName())
 const password = ref('')
 const busy = ref(false)
 /** Key of the text for what went wrong. */
-const problem = ref<'' | 'wrong' | 'wrongPassword' | 'failed'>('')
+const problem = ref<'' | 'wrong' | 'wrongPassword' | 'tooMany' | 'failed'>('')
 
 const nameField = useTemplateRef('nameField')
 const passwordField = useTemplateRef('passwordField')
@@ -48,7 +49,8 @@ async function signIn(): Promise<void> {
     if (response.status === 401) {
       problem.value = asksForName ? 'wrong' : 'wrongPassword'
       passwordField.value?.select()
-    } else if (!response.ok) throw new Error(`HTTP ${response.status}`)
+    } else if (response.status === 429) problem.value = 'tooMany'
+    else if (!response.ok) throw new Error(`HTTP ${response.status}`)
     else {
       password.value = ''
       try {
@@ -68,7 +70,12 @@ async function signIn(): Promise<void> {
 </script>
 
 <template>
-  <form class="stacked" @submit.prevent="signIn">
+  <!-- In the dialog of a locked computer, which still sees the times. -->
+  <template v-if="session?.needsHttps">
+    <HttpsNotice />
+    <div class="form-actions"><slot /></div>
+  </template>
+  <form v-else class="stacked" @submit.prevent="signIn">
     <p v-if="session?.passwordIsExposed" class="note">{{ t('signIn.exposed') }}</p>
     <p v-if="problem" role="alert">{{ t(`signIn.${problem}`) }}</p>
     <template v-if="session?.asksForName">
