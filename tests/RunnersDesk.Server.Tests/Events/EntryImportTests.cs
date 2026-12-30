@@ -142,8 +142,33 @@ public sealed class EntryImportTests(PostgresServer postgres)
 
         results.Select(r => r.EntryId is not null).Should().Equal(true, true, true, false);
         // It can also be a typing mistake, so the club gets to know.
-        results.Select(r => r.Problems.SingleOrDefault()?.Kind).Should().Equal(null, RowProblemKind.PossibleDuplicate, null, RowProblemKind.Duplicate);
+        results.Select(r => r.Problems.SingleOrDefault()?.Kind).Should().Equal(
+            RowProblemKind.PossibleDuplicate, RowProblemKind.PossibleDuplicate, null, RowProblemKind.Duplicate);
         (await north.Runners.ListAsync(Token)).Select(r => (r.Id == known, r.Details.Town)).Should().BeEquivalentTo([(true, "Ort1"), (false, "Ort2"), (false, "Ort3")]);
+    }
+
+    // Without birthdays in the file only the race can tell the two apart. Where it does not, the software must not guess.
+    [Fact]
+    public async Task Import_TwoNamesakesInEvent_AreNotConfused()
+    {
+        using RunnersDatabase database = await RunnersDatabase.CreateAsync(DatabaseSetup.Sqlite, postgres);
+        await using ClubData north = database.Open(database.North);
+        (Guid id, _, Guid small) = await north.AddEventAsync();
+        ImportedRunner Born(int day, string race) => new(day, "Anna", "Muster", Gender.Female, 1987, new DateOnly(1987, 1, day), null, race, day, []);
+        await north.Import.ImportAsync(id, [Born(2, "10 km"), Born(3, "5 km")], null, Token);
+
+        IReadOnlyList<ImportedEntry> inRace = await north.Import.ImportAsync(id, [Row(2, "Anna", "Muster", race: "5 km")], null, Token);
+
+        inRace[0].Problems.Select(p => p.Kind).Should().Equal(RowProblemKind.Duplicate);
+        (await north.Db.Entries.CountAsync(e => e.RaceId == small, Token)).Should().Be(1);
+
+        Race third = new() { EventId = id, Name = "2 km" };
+        north.Db.Races.Add(third);
+        await north.Db.SaveChangesAsync(Token);
+        IReadOnlyList<ImportedEntry> elsewhere = await north.Import.ImportAsync(id, [Row(2, "Anna", "Muster", race: "2 km")], null, Token);
+
+        elsewhere[0].Problems.Select(p => p.Kind).Should().Equal(RowProblemKind.PossibleDuplicate);
+        (await north.Db.Runners.CountAsync(Token)).Should().Be(3);
     }
 
     // The first export had no year. The software cannot know whether it is the same person, but it can say so.
@@ -182,6 +207,10 @@ public sealed class EntryImportTests(PostgresServer postgres)
 
         (await north.Db.Entries.SingleAsync(e => e.RaceId == raceBefore, Token)).TeamId.Should().Be(old);
         (await north.Db.Entries.SingleAsync(e => e.RaceId == raceNow, Token)).TeamId.Should().NotBe(old).And.NotBeNull();
+
+        // Later somebody only corrects the phone number. That has nothing to do with any result.
+        await north.Runners.UpdateAsync(anna, (await north.Runners.GetAsync(anna, Token))!.Details with { Phone = "0123" }, Token);
+        (await north.Db.Entries.SingleAsync(e => e.RaceId == raceBefore, Token)).TeamId.Should().Be(old);
     }
 
     [Fact]

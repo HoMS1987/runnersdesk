@@ -15,7 +15,7 @@ public enum RowProblemKind
     /// <summary>An earlier row, or what is stored already, has the same person or the same start number.</summary>
     Duplicate,
 
-    /// <summary>Somebody with the same name is in the event, but a year of birth is missing or only the birthday differs. It can be the same person.</summary>
+    /// <summary>Somebody with the same name is known, but a year of birth is missing, the birthday differs or there are two of them. It can be the same person.</summary>
     PossibleDuplicate,
 
     /// <summary>The event has no such race or start number.</summary>

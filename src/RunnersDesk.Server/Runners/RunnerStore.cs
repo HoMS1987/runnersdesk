@@ -77,7 +77,10 @@ internal sealed class RunnerStore(RunnersDeskDbContext db, ClubCipher cipher, Ti
         RunnerDetails cleaned = details.Cleaned();
         // FindAsync also sees what is only in memory; a query would not.
         if (await db.Runners.FindAsync([id], cancellationToken).ConfigureAwait(false) is not { } runner) return false;
+        RunnerDetails old = Open(runner).Details;
         Fill(runner, cleaned);
+        // A new phone number is no reason to touch results. Older entries may differ from the runner on purpose.
+        if ((old.Gender, old.BirthYear, old.BirthDate, old.TeamId) == (cleaned.Gender, cleaned.BirthYear, cleaned.BirthDate, cleaned.TeamId)) return true;
 
         var open = await db.Entries.Where(e => e.RunnerId == id)
             .Join(db.Races, e => e.RaceId, r => r.Id, (entry, race) => new { entry, race })

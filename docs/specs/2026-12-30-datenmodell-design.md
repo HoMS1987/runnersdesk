@@ -4,13 +4,14 @@ Stand: 30.12.2026, umgesetzt. **[E]** = vom Eigentümer entschieden, **[V]** = V
 
 ## Auf einen Blick
 
-- Fünf neue Bereiche in der Datenbank: Verein/Team, Läufer, Veranstaltung, Wettbewerb und Meldung. Seiten im Programm gibt es dafür noch nicht **[E]**.
+- Fünf neue Bereiche in der Datenbank: Verein/Team, Läufer, Veranstaltung, Wettbewerb und Meldung. Dazu kommt ein Vermerk über gelöschte Läufer. Seiten im Programm gibt es dafür noch nicht **[E]**.
 - Namen und Kontaktdaten stehen nur einmal, beim Läufer, und sind verschlüsselt. Löschen und Korrigieren geht damit an einer Stelle.
 - Jahrgang, Geschlecht, Team und Altersklasse merkt sich zusätzlich jede Meldung. Ein späterer Vereinswechsel ändert so keine alten Ergebnisse.
 - Eine Startnummer gibt es je Veranstaltung nur einmal; darauf achtet die Datenbank selbst.
 - Eine Datei mit Meldungen und eine mit Zeiten werden im Code bis zur fertigen Ergebnisliste und den Urkunden verarbeitet (Schritt 2).
 - Nicht dabei sind Startgeld, Nachrückerliste, Stundenlauf und die Verbindung zu den Handys. Dort zählen die Antworten der Vereine.
 - Einige Einzelheiten sind beim Bauen dazugekommen und als Vorschlag markiert (Abschnitt „Beim Bauen festgelegt“).
+- Offen ist eine Frage zum Wohnort in alten Ergebnislisten (letzter Abschnitt).
 
 ## Die Bereiche
 
@@ -59,7 +60,7 @@ Jede Tabelle gehört einem Verein (`IClubOwned`, [ADR 0010](../adrs/0010-verein-
 ### Beim Bauen festgelegt **[V]**
 
 - **Gleiche Datei noch einmal:** Wer schon im Wettbewerb steht, wird gemeldet und bleibt, wie er ist. Neue kommen dazu. Dafür erkennt die Software Personen derselben Veranstaltung auch ohne Zustimmung, denn ohne deren Daten gäbe es die Veranstaltung nicht.
-- **Bekannte Läufer:** Verein und Wohnort aus der Datei gelten als neuer. Geschlecht und Geburtsdatum werden nur ergänzt, denn eine Abweichung ist dort eher ein Tippfehler. Gibt es zwei Bekannte mit gleichem Namen und Jahrgang, wird keiner von beiden genommen. Ergebnisse früherer Veranstaltungen bleiben dabei unverändert, auch wenn niemand sie abgeschlossen hat.
+- **Bekannte Läufer:** Verein und Wohnort aus der Datei gelten als neuer. Geschlecht und Geburtsdatum werden nur ergänzt, denn eine Abweichung ist dort eher ein Tippfehler. Gibt es zwei Bekannte mit gleichem Namen und Jahrgang, wird keiner von beiden genommen und eine Meldung „vielleicht doppelt“ ausgegeben. Ergebnisse früherer Veranstaltungen bleiben dabei unverändert, auch wenn niemand sie abgeschlossen hat.
 - **Anderes Geburtsdatum:** Gleicher Name und Jahrgang, aber verschiedene Geburtsdaten sind verschiedene Personen. Fehlt ein Jahrgang oder unterscheidet sich nur das Geburtsdatum, kommt eine Meldung „vielleicht doppelt“.
 - **Doppelte Startnummer in den Meldungen:** Die Meldung wird ohne Nummer gespeichert, damit niemand verloren geht.
 - **Unbekannter Wettbewerb:** Die Zeile wird nicht übernommen, denn ein geratener Wettbewerb ergäbe falsche Plätze.
@@ -89,7 +90,7 @@ Jede Tabelle gehört einem Verein (`IClubOwned`, [ADR 0010](../adrs/0010-verein-
 
 ## Review
 
-Am 30.12.2026 hat ein unabhängiger Prüfer (eine KI ohne Vorwissen aus dem Bau) Entwurf und Code gegen die Anforderungen gelesen. Keine Anforderung, auch nicht aus Stufe 2, wird vom Modell verhindert; Cup, Staffeln, Stundenlauf, Gebühren und mehrtägige Veranstaltungen brauchen nur zusätzliche Spalten oder Tabellen. Was er fand, ist eingearbeitet oder steht im nächsten Abschnitt.
+Am 30.12.2026 hat ein unabhängiger Prüfer (eine KI ohne Vorwissen aus dem Bau) Entwurf und Code gegen die Anforderungen gelesen. Keine Anforderung, auch nicht aus Stufe 2, wird vom Modell verhindert; Cup, Staffeln, Stundenlauf, Gebühren und mehrtägige Veranstaltungen brauchen nur zusätzliche Spalten oder Tabellen. Was er fand, ist eingearbeitet oder steht in den nächsten beiden Abschnitten.
 
 ## Für später
 
@@ -103,5 +104,11 @@ Vor der ersten Seite, die Läufer ändert oder löscht:
 
 Außerdem:
 
+- **Ältere Veranstaltungen nachträglich einlesen (A-68):** Verein und Wohnort aus einer alten Datei würden heute die neueren überschreiben. Vor dem Einlesen alter Ergebnisse muss das nach Datum gehen.
+- **Zeiten ersetzen:** Ein vom Verein festgelegter gemeinsamer Platz bleibt dabei bestehen. Die Seite soll darauf hinweisen, wenn die Zeiten danach nicht mehr gleich sind.
 - Die Erinnerung an die Sicherung erscheint heute erst, wenn ein Gerät verbunden war. Sobald eine Seite Läufer speichert, muss sie auch deshalb erscheinen.
 - Eine Vorschau vor dem Übernehmen zeigt die gemeldeten Probleme. Sie kommt mit der Seite.
+
+## Frage an den Eigentümer **[O]**
+
+- **Wohnort in alten Listen:** Zieht jemand ohne Verein um, zeigt auch eine neu erstellte Liste früherer Läufe den neuen Wohnort. Vorschlag ist, es so zu lassen, wie beim Namen. Die Alternative wäre eine verschlüsselte Kopie in jeder Meldung, die beim Löschen mit entfernt wird.

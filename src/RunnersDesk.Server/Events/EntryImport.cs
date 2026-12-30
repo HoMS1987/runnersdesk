@@ -61,7 +61,7 @@ internal sealed class EntryImport(RunnersDeskDbContext db, RunnerStore runners, 
             // What is wrong with a row without a name, reading the file has already said.
             if (row.IsUsable && FindRace(row.Race, raceId, races, problems) is { } race)
             {
-                StoredRunner? known = people.Find(row);
+                StoredRunner? known = people.Find(row, runner => present.ContainsKey((race.Id, runner)));
                 if (known is null && people.HasUnclear(row)) problems.Add(new RowProblem(ImportField.Birth, RowProblemKind.PossibleDuplicate, $"{row.FirstName} {row.LastName}"));
                 if (known is not null && present.TryGetValue((race.Id, known.Id), out int? line))
                 {
@@ -181,14 +181,21 @@ internal sealed class EntryImport(RunnersDeskDbContext db, RunnerStore runners, 
         internal void Remember(StoredRunner runner) => Add(_here, runner);
 
         /// <summary>The runner a row means; null for a new one.</summary>
-        internal StoredRunner? Find(ImportedRunner row) =>
-            Matches(_here, row).FirstOrDefault()
-            // Two with the same name and year: nobody can say which one is meant.
-            ?? (Matches(_agreed, row) is [StoredRunner only] ? only : null);
+        /// <param name="row">The row.</param>
+        /// <param name="isInRace">Whether a runner is in the race of the row already.</param>
+        internal StoredRunner? Find(ImportedRunner row, Predicate<Guid> isInRace)
+        {
+            List<StoredRunner> here = Matches(_here, row);
+            if (here.Count == 1) return here[0];
+            // Two with the same name and year: only the race can tell who is meant. If it does not, nobody can say.
+            if (here.Count > 1) return here.Find(r => isInRace(r.Id));
+            return Matches(_agreed, row) is [StoredRunner only] ? only : null;
+        }
 
-        /// <summary>Whether somebody in the event could still be the person of a row <see cref="Find"/> does not know: a year is missing, or only the birthday differs.</summary>
+        /// <summary>Whether a row <see cref="Find"/> does not know could still be somebody known: a year is missing, or name and year are the same.</summary>
         internal bool HasUnclear(ImportedRunner row) =>
-            _here.GetValueOrDefault(KeyOf(row.FirstName!, row.LastName!)) is { } same && same.Exists(r => r.Details.BirthYear is null || row.BirthYear is null || r.Details.BirthYear == row.BirthYear);
+            _here.GetValueOrDefault(KeyOf(row.FirstName!, row.LastName!)) is { } same && same.Exists(r => r.Details.BirthYear is null || row.BirthYear is null || r.Details.BirthYear == row.BirthYear)
+            || _agreed.GetValueOrDefault(KeyOf(row.FirstName!, row.LastName!)) is { } agreed && agreed.Exists(r => r.Details.BirthYear == row.BirthYear);
 
         private static List<StoredRunner> Matches(Dictionary<(string First, string Last), List<StoredRunner>> people, ImportedRunner row) =>
             people.GetValueOrDefault(KeyOf(row.FirstName!, row.LastName!))?.FindAll(r => r.Details.BirthYear == row.BirthYear
