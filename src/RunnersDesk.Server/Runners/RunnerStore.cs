@@ -22,19 +22,20 @@ internal sealed class RunnerStore(RunnersDeskDbContext db, ClubCipher cipher, Ti
     /// <exception cref="ArgumentException">See <see cref="RunnerDetails.Cleaned"/>.</exception>
     public async Task<Guid> AddAsync(RunnerDetails details, CancellationToken cancellationToken)
     {
-        Guid id = Prepare(details);
+        StoredRunner added = Prepare(details);
         await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
-        return id;
+        return added.Id;
     }
 
     /// <summary>The same without saving, for many runners at once.</summary>
-    internal Guid Prepare(RunnerDetails details)
+    internal StoredRunner Prepare(RunnerDetails details)
     {
         // The id is part of the encryption, so it has to be there before the database gets the row. Fill sets the empty names.
         Runner runner = new() { Id = Guid.CreateVersion7(), FirstName = [], LastName = [] };
-        Fill(runner, details.Cleaned());
+        RunnerDetails cleaned = details.Cleaned();
+        Fill(runner, cleaned);
         db.Runners.Add(runner);
-        return runner.Id;
+        return new StoredRunner(runner.Id, cleaned, runner.Version);
     }
 
     /// <summary>Reads one runner; null if there is none.</summary>
@@ -57,38 +58,49 @@ internal sealed class RunnerStore(RunnersDeskDbContext db, ClubCipher cipher, Ti
 
     /// <summary>Changes a runner. Entries of events that are not closed follow; older results keep what was true then.</summary>
     /// <param name="id">The runner.</param>
+    /// <param name="version">The version the change is based on, see <see cref="StoredRunner.Version"/>.</param>
     /// <param name="details">All values, also the unchanged ones.</param>
     /// <param name="cancellationToken">Stops the work.</param>
-    /// <returns>False if there is no such runner.</returns>
     /// <exception cref="ArgumentException">See <see cref="RunnerDetails.Cleaned"/>.</exception>
-    public async Task<bool> UpdateAsync(Guid id, RunnerDetails details, CancellationToken cancellationToken)
+    public async Task<RunnerUpdate> UpdateAsync(Guid id, int version, RunnerDetails details, CancellationToken cancellationToken)
     {
-        if (!await PrepareUpdateAsync(id, details, DateOnly.MinValue, cancellationToken).ConfigureAwait(false)) return false;
-        await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
-        return true;
+        RunnerUpdate result = await PrepareUpdateAsync(id, version, details, DateOnly.MinValue, cancellationToken).ConfigureAwait(false);
+        if (result != RunnerUpdate.Done) return result;
+        try
+        {
+            await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+            return RunnerUpdate.Done;
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            // Changed or deleted between reading and saving.
+            return RunnerUpdate.ChangedMeanwhile;
+        }
     }
 
     /// <summary>The same without saving, for many runners at once. Finds runners that are not saved yet, but not their entries.</summary>
     /// <param name="id">The runner.</param>
+    /// <param name="version">The version the change is based on.</param>
     /// <param name="details">All values, also the unchanged ones.</param>
     /// <param name="from">Events before this day keep what they have, also if nobody closed them.</param>
     /// <param name="cancellationToken">Stops the work.</param>
-    internal async Task<bool> PrepareUpdateAsync(Guid id, RunnerDetails details, DateOnly from, CancellationToken cancellationToken)
+    internal async Task<RunnerUpdate> PrepareUpdateAsync(Guid id, int version, RunnerDetails details, DateOnly from, CancellationToken cancellationToken)
     {
         RunnerDetails cleaned = details.Cleaned();
         // FindAsync also sees what is only in memory; a query would not.
-        if (await db.Runners.FindAsync([id], cancellationToken).ConfigureAwait(false) is not { } runner) return false;
+        if (await db.Runners.FindAsync([id], cancellationToken).ConfigureAwait(false) is not { } runner) return RunnerUpdate.Missing;
+        if (runner.Version != version) return RunnerUpdate.ChangedMeanwhile;
         RunnerDetails old = Open(runner).Details;
         Fill(runner, cleaned);
         // A new phone number is no reason to touch results. Older entries may differ from the runner on purpose.
-        if ((old.Gender, old.BirthYear, old.BirthDate, old.TeamId, old.Town) == (cleaned.Gender, cleaned.BirthYear, cleaned.BirthDate, cleaned.TeamId, cleaned.Town)) return true;
+        if ((old.Gender, old.BirthYear, old.BirthDate, old.TeamId, old.Town) == (cleaned.Gender, cleaned.BirthYear, cleaned.BirthDate, cleaned.TeamId, cleaned.Town)) return RunnerUpdate.Done;
 
         var open = await db.Entries.Where(e => e.RunnerId == id)
             .Join(db.Races, e => e.RaceId, r => r.Id, (entry, race) => new { entry, race })
             .Join(db.RaceEvents.Where(e => e.State != RaceEventState.Closed && e.Day >= from), x => x.race.EventId, e => e.Id, (x, raceEvent) => new { x.entry, x.race, raceEvent })
             .ToListAsync(cancellationToken).ConfigureAwait(false);
         foreach (var x in open) x.entry.CopyFrom(cleaned, x.raceEvent, x.race, cipher);
-        return true;
+        return RunnerUpdate.Done;
     }
 
     /// <summary>
@@ -99,16 +111,28 @@ internal sealed class RunnerStore(RunnersDeskDbContext db, ClubCipher cipher, Ti
     /// <returns>False if there is no such runner.</returns>
     public async Task<bool> DeleteAsync(Guid id, CancellationToken cancellationToken)
     {
-        if (await db.Runners.SingleOrDefaultAsync(r => r.Id == id, cancellationToken).ConfigureAwait(false) is not { } runner) return false;
-        foreach (RaceEntry entry in await db.Entries.Where(e => e.RunnerId == id).ToListAsync(cancellationToken).ConfigureAwait(false)) entry.Forget();
-        db.Runners.Remove(runner);
+        if (!await PrepareDeleteAsync(db, id, cancellationToken).ConfigureAwait(false)) return false;
         db.DeletedRunners.Add(new DeletedRunner { Id = id, DeletedAt = time.GetUtcNow().ToUnixTimeMilliseconds() });
         await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
         return true;
     }
 
+    /// <summary>Removes a runner and what the entries say about the person, without noting or saving it. Needs no key.</summary>
+    /// <param name="db">The database, with the club of the runner as the current one.</param>
+    /// <param name="id">The runner.</param>
+    /// <param name="cancellationToken">Stops the work.</param>
+    /// <returns>False if there is no such runner.</returns>
+    internal static async Task<bool> PrepareDeleteAsync(RunnersDeskDbContext db, Guid id, CancellationToken cancellationToken)
+    {
+        if (await db.Runners.SingleOrDefaultAsync(r => r.Id == id, cancellationToken).ConfigureAwait(false) is not { } runner) return false;
+        foreach (RaceEntry entry in await db.Entries.Where(e => e.RunnerId == id).ToListAsync(cancellationToken).ConfigureAwait(false)) entry.Forget();
+        db.Runners.Remove(runner);
+        return true;
+    }
+
     private void Fill(Runner runner, RunnerDetails details)
     {
+        runner.Version++;
         runner.FirstName = Encrypt(runner.Id, nameof(Runner.FirstName), details.FirstName)!;
         runner.LastName = Encrypt(runner.Id, nameof(Runner.LastName), details.LastName)!;
         runner.BirthDate = Encrypt(runner.Id, nameof(Runner.BirthDate), details.BirthDate?.ToString(DateFormat, CultureInfo.InvariantCulture));
@@ -128,7 +152,7 @@ internal sealed class RunnerStore(RunnersDeskDbContext db, ClubCipher cipher, Ti
         Decrypt(r.Id, nameof(Runner.FirstName), r.FirstName)!, Decrypt(r.Id, nameof(Runner.LastName), r.LastName)!, r.Gender, r.BirthYear,
         Decrypt(r.Id, nameof(Runner.BirthDate), r.BirthDate) is { } date ? DateOnly.ParseExact(date, DateFormat, CultureInfo.InvariantCulture) : null,
         r.TeamId, Decrypt(r.Id, nameof(Runner.Town), r.Town), Decrypt(r.Id, nameof(Runner.Address), r.Address), Decrypt(r.Id, nameof(Runner.Email), r.Email),
-        Decrypt(r.Id, nameof(Runner.Phone), r.Phone), Decrypt(r.Id, nameof(Runner.Nationality), r.Nationality), r.HideName, r.AgreedOn));
+        Decrypt(r.Id, nameof(Runner.Phone), r.Phone), Decrypt(r.Id, nameof(Runner.Nationality), r.Nationality), r.HideName, r.AgreedOn), r.Version);
 
     private byte[]? Encrypt(Guid id, string column, string? text) => cipher.Encrypt(nameof(RunnersDeskDbContext.Runners), column, id, text);
 

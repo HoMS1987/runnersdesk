@@ -299,6 +299,10 @@ namespace RunnersDesk.Server.Migrations.Postgres
                     b.Property<byte[]>("Town")
                         .HasColumnType("bytea");
 
+                    b.Property<int>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("integer");
+
                     b.HasKey("Id");
 
                     b.HasIndex("ClubId", "TeamId");

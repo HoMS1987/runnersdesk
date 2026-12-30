@@ -6,10 +6,16 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Data.Sqlite;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Time.Testing;
 using RunnersDesk.Server.Backup;
+using RunnersDesk.Server.Data;
+using RunnersDesk.Server.Encryption;
+using RunnersDesk.Server.Events;
+using RunnersDesk.Server.Runners;
+using RunnersDesk.Server.Scoring;
 using RunnersDesk.Server.SignIn;
 using RunnersDesk.Server.Tests.SignIn;
 using RunnersDesk.Server.Tests.Timing;
@@ -233,6 +239,35 @@ public sealed class BackupTests : IDisposable, IAsyncLifetime
         // The same backup a second time is another restore.
         await PostAsync("/restore", new { name });
         (await UploadAsync(2)).Server.Restore.Should().NotBe(again.Server.Restore);
+    }
+
+    // Whoever asked to be deleted must not come back with an old backup (ADR 0019), also not with an even older one afterwards.
+    [Fact]
+    public async Task Restore_RunnerDeletedSince_IsDeletedAgain()
+    {
+        Guid anna = await AddRunnerAsync(1);
+        await PostAsync("");
+        string oldest = (await OverviewAsync()).Backups.Single().Name;
+        _clock.Advance(TimeSpan.FromHours(1));
+        Guid kim = await AddRunnerAsync(2);
+        await PostAsync("");
+        string later = (await OverviewAsync()).Backups[0].Name;
+        await UseRunnersAsync((_, store) => store.DeleteAsync(anna, Token));
+
+        foreach (string name in new[] { later, oldest })
+        {
+            _clock.Advance(TimeSpan.FromHours(1));
+            (await PostAsync("/restore", new { name })).StatusCode.Should().Be(HttpStatusCode.NoContent);
+
+            await UseRunnersAsync(async (db, _) =>
+            {
+                (await db.Runners.Select(r => r.Id).ToListAsync(Token)).Should().Equal(name == later ? [kim] : []);
+                RaceEntry entry = await db.Entries.SingleAsync(e => e.Number == 1, Token);
+                entry.Should().BeEquivalentTo(new { RunnerId = (Guid?)null, Town = (byte[]?)null, TimeMs = 1_000L });
+                (await db.DeletedRunners.Select(d => d.Id).ToListAsync(Token)).Should().Equal(anna);
+                return true;
+            });
+        }
     }
 
     [Fact]
@@ -655,6 +690,33 @@ public sealed class BackupTests : IDisposable, IAsyncLifetime
         }
 
         return await File.ReadAllBytesAsync(file, Token);
+    }
+
+    /// <summary>Adds a runner with an entry, start number and time. There is no page for it yet.</summary>
+    private async Task<Guid> AddRunnerAsync(int number)
+    {
+        Guid id = Guid.Empty;
+        await UseRunnersAsync(async (db, store) =>
+        {
+            id = await store.AddAsync(new RunnerDetails($"Vor{number}", "Muster", Town: "Musterdorf"), Token);
+            RaceEvent raceEvent = new() { Id = Guid.CreateVersion7(), Name = "Testlauf", AgeClasses = DlvAgeClasses.Standard };
+            Race race = new() { Id = Guid.CreateVersion7(), EventId = raceEvent.Id, Name = "10 km" };
+            // Any bytes will do for the town: restoring has no key and only removes them.
+            db.AddRange(raceEvent, race, new RaceEntry { EventId = raceEvent.Id, RaceId = race.Id, RunnerId = id, Number = number, TimeMs = 1_000 * number, Town = [1, 2, 3] });
+            await db.SaveChangesAsync(Token);
+            return true;
+        });
+        return id;
+    }
+
+    /// <summary>Works on the runners directly in the file, with a key of its own.</summary>
+    private async Task UseRunnersAsync(Func<RunnersDeskDbContext, RunnerStore, Task<bool>> work)
+    {
+        CurrentClub club = new();
+        using DataKey key = DataKey.Create();
+        await using RunnersDeskDbContext db = new(new DbContextOptionsBuilder<RunnersDeskDbContext>().UseSqlite($"Data Source={DatabaseFile};Pooling=False").Options, club);
+        club.ClubId = (await db.Clubs.SingleAsync(Token)).Id;
+        (await work(db, new RunnerStore(db, new ClubCipher(club, key), _clock))).Should().BeTrue();
     }
 
     private object? Read(string sql)

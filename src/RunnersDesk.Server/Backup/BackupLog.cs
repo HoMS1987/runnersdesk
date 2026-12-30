@@ -43,6 +43,14 @@ internal static partial class BackupLog
     [LoggerMessage(Level = LogLevel.Warning, Message = "Restored the database from a backup, phones will send their times again")]
     public static partial void Restored(ILogger logger);
 
+    /// <summary>People who were deleted after the backup was made are deleted in it as well.</summary>
+    [LoggerMessage(Level = LogLevel.Information, Message = "Deleted {Count} runners again that were deleted after the backup was made")]
+    public static partial void DeletedAgain(ILogger logger, int count);
+
+    /// <summary>The current database could not say who was deleted.</summary>
+    [LoggerMessage(Level = LogLevel.Warning, Message = "The current database cannot be read, so runners deleted after the backup was made may be back")]
+    public static partial void DeletionsUnknown(ILogger logger);
+
     /// <summary>The database was not replaced.</summary>
     [LoggerMessage(Level = LogLevel.Warning, Message = "Did not restore the database: {Result}")]
     public static partial void NotRestored(ILogger logger, RestoreResult result);

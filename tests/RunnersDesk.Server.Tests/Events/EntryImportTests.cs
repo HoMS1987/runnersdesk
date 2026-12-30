@@ -86,7 +86,7 @@ public sealed class EntryImportTests(PostgresServer postgres)
 
         await north.Import.ImportAsync(id, [Row(2, "Anna", "Muster")], race, Token);
 
-        (await north.Runners.ListAsync(Token)).Should().Equal(new StoredRunner(anna, before));
+        (await north.Runners.ListAsync(Token)).Should().Equal(new StoredRunner(anna, before, 1));
     }
 
     // The second row of the same new person has what the first one lacks. Nothing of it may disappear.
@@ -171,6 +171,22 @@ public sealed class EntryImportTests(PostgresServer postgres)
         (await north.Db.Runners.CountAsync(Token)).Should().Be(3);
     }
 
+    // Two desks import the same file. Without start numbers nothing else would stop the second from adding everybody again.
+    [Fact]
+    public async Task Import_SameFileAtTheSameTime_AddsEverybodyOnce()
+    {
+        using RunnersDatabase database = await RunnersDatabase.CreateAsync(DatabaseSetup.Postgres, postgres);
+        await using ClubData one = database.Open(database.North), two = database.Open(database.North);
+        (Guid id, Guid race, _) = await one.AddEventAsync();
+        ImportedRunner[] rows = [.. Enumerable.Range(1, 200).Select(i => Row(i, "Anna", $"Muster{i}"))];
+
+        IReadOnlyList<ImportedEntry>[] results = await Task.WhenAll(one.Import.ImportAsync(id, rows, race, Token), two.Import.ImportAsync(id, rows, race, Token));
+
+        results.Select(r => r.Count(x => x.EntryId is not null)).Should().BeEquivalentTo([200, 0]);
+        await using ClubData again = database.Open(database.North);
+        (await again.Db.Runners.CountAsync(Token)).Should().Be(200);
+    }
+
     // The first export had no year. The software cannot know whether it is the same person, but it can say so.
     [Fact]
     public async Task Import_YearMissingBefore_ReportsAPossibleDuplicate()
@@ -209,7 +225,8 @@ public sealed class EntryImportTests(PostgresServer postgres)
         (await north.Db.Entries.SingleAsync(e => e.RaceId == raceNow, Token)).TeamId.Should().NotBe(old).And.NotBeNull();
 
         // Later somebody only corrects the phone number. That has nothing to do with any result.
-        await north.Runners.UpdateAsync(anna, (await north.Runners.GetAsync(anna, Token))!.Details with { Phone = "0123" }, Token);
+        StoredRunner today = (await north.Runners.GetAsync(anna, Token))!;
+        (await north.Runners.UpdateAsync(anna, today.Version, today.Details with { Phone = "0123" }, Token)).Should().Be(RunnerUpdate.Done);
         (await north.Db.Entries.SingleAsync(e => e.RaceId == raceBefore, Token)).TeamId.Should().Be(old);
     }
 

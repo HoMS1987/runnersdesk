@@ -2,6 +2,7 @@ using System.Text.Json;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using RunnersDesk.Server.Data;
+using RunnersDesk.Server.Runners;
 using RunnersDesk.Server.Encryption;
 using RunnersDesk.Server.SignIn;
 
@@ -249,6 +250,53 @@ internal static class SqliteFiles
 
             await target.SaveChangesAsync().ConfigureAwait(false);
         }
+    }
+
+    /// <summary>
+    /// Deletes in a prepared backup again who was deleted since then (ADR 0019), so that restoring does not bring back people who asked to be forgotten.
+    /// </summary>
+    /// <remarks>The notes themselves are taken over as well, because an even older backup can follow.</remarks>
+    /// <param name="database">The current database, which may be damaged. What cannot be read of it is not known.</param>
+    /// <param name="file">The backup that takes its place.</param>
+    /// <returns>How many people were deleted again; null if the current database could not be read at all.</returns>
+    public static async Task<int?> DeletePeopleAgainAsync(string database, string file)
+    {
+        List<DeletedRunner> deleted;
+        RunnersDeskDbContext source = OpenContext(database, new CurrentClub());
+        await using (source.ConfigureAwait(false))
+        {
+            try
+            {
+                deleted = await ReadableRowsAsync<DeletedRunner>(source).ConfigureAwait(false);
+            }
+            catch (SqliteException)
+            {
+                // Out of reach. Restoring is the way out of exactly that, so it goes on.
+                return null;
+            }
+        }
+
+        int again = 0;
+        CurrentClub currentClub = new();
+        RunnersDeskDbContext target = OpenContext(file, currentClub);
+        await using (target.ConfigureAwait(false))
+        {
+            HashSet<Guid> clubs = [.. await target.Clubs.Select(c => c.Id).ToListAsync().ConfigureAwait(false)];
+            foreach (IGrouping<Guid, DeletedRunner> ofClub in deleted.Where(d => clubs.Contains(d.ClubId)).GroupBy(d => d.ClubId))
+            {
+                currentClub.ClubId = ofClub.Key;
+                HashSet<Guid> noted = [.. await target.DeletedRunners.Select(d => d.Id).ToListAsync().ConfigureAwait(false)];
+                foreach (DeletedRunner runner in ofClub.Where(d => !noted.Contains(d.Id)))
+                {
+                    if (await RunnerStore.PrepareDeleteAsync(target, runner.Id, CancellationToken.None).ConfigureAwait(false)) again++;
+                    target.Add(runner);
+                }
+
+                await target.SaveChangesAsync().ConfigureAwait(false);
+            }
+        }
+
+        return again;
     }
 
     /// <summary>Reads the rows of a table one by one and leaves out those that are damaged.</summary>

@@ -114,7 +114,7 @@ public sealed class TeamStoreTests(PostgresServer postgres)
         (Guid id, Guid race, _) = await north.AddEventAsync();
         await north.Entries.AddAsync(race, kim, 1, Token);
         await north.SetStateAsync(id, RunnersDesk.Server.Events.RaceEventState.Closed);
-        await north.Runners.UpdateAsync(kim, new RunnerDetails("Kim", "Probe"), Token);
+        await north.Runners.UpdateAsync(kim, 1, new RunnerDetails("Kim", "Probe"), Token);
 
         (await north.Teams.DeleteAsync(unused, Token)).Should().BeTrue();
         (await north.Teams.DeleteAsync(withRunner, Token)).Should().BeFalse();

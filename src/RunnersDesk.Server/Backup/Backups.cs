@@ -402,6 +402,15 @@ internal sealed class Backups(
         }
 
         await SqliteFiles.KeepPeopleAsync(databaseFile, staged).ConfigureAwait(false);
+        if (await SqliteFiles.DeletePeopleAgainAsync(databaseFile, staged).ConfigureAwait(false) is { } again)
+        {
+            if (again > 0) BackupLog.DeletedAgain(logger, again);
+        }
+        else
+        {
+            BackupLog.DeletionsUnknown(logger);
+        }
+
         return await Task.Run(() =>
         {
             try

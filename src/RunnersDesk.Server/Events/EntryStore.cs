@@ -1,10 +1,27 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage;
 using RunnersDesk.Server.Data;
 using RunnersDesk.Server.Encryption;
 using RunnersDesk.Server.Runners;
 using RunnersDesk.Server.Scoring;
 
 namespace RunnersDesk.Server.Events;
+
+/// <summary>What became of a change of a start number.</summary>
+internal enum NumberChange
+{
+    /// <summary>It is stored.</summary>
+    Done,
+
+    /// <summary>There is no such entry.</summary>
+    Missing,
+
+    /// <summary>Somebody else in the event has the number.</summary>
+    InUse,
+
+    /// <summary>The event is closed, so its results stay as they are.</summary>
+    Closed,
+}
 
 /// <summary>Enters runners into races and keeps their age classes right.</summary>
 /// <param name="db">The database.</param>
@@ -36,6 +53,70 @@ internal sealed class EntryStore(RunnersDeskDbContext db, RunnerStore runners, C
         await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
         return entry.Id;
     }
+
+    /// <summary>Gives an entry another start number, for example because the old one is damaged (A-37). The time stays with the entry.</summary>
+    /// <param name="entryId">The entry.</param>
+    /// <param name="number">The new number; null takes the old one away.</param>
+    /// <param name="cancellationToken">Stops the work.</param>
+    /// <exception cref="ArgumentOutOfRangeException">The start number is not positive.</exception>
+    public async Task<NumberChange> SetNumberAsync(Guid entryId, int? number, CancellationToken cancellationToken)
+    {
+        if (number is { } n) ArgumentOutOfRangeException.ThrowIfNegativeOrZero(n, nameof(number));
+        if (await db.Entries.SingleOrDefaultAsync(e => e.Id == entryId, cancellationToken).ConfigureAwait(false) is not { } entry) return NumberChange.Missing;
+        if (await IsClosedAsync(entry.EventId, cancellationToken).ConfigureAwait(false)) return NumberChange.Closed;
+        if (number is not null && await db.Entries.AnyAsync(e => e.EventId == entry.EventId && e.Number == number && e.Id != entryId, cancellationToken).ConfigureAwait(false))
+        {
+            return NumberChange.InUse;
+        }
+
+        int? old = entry.Number;
+        entry.Number = number;
+        try
+        {
+            await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+            return NumberChange.Done;
+        }
+        catch (DbUpdateException) when (number is not null)
+        {
+            // Given out at another desk a moment ago. Any other fault is still one after looking again.
+            entry.Number = old;
+            if (!await db.Entries.AnyAsync(e => e.EventId == entry.EventId && e.Number == number && e.Id != entryId, cancellationToken).ConfigureAwait(false)) throw;
+            return NumberChange.InUse;
+        }
+    }
+
+    /// <summary>Exchanges the start numbers of two entries of an event, for example after two people took each other's number (A-37).</summary>
+    /// <param name="firstId">One entry.</param>
+    /// <param name="secondId">The other entry.</param>
+    /// <param name="cancellationToken">Stops the work.</param>
+    /// <exception cref="ArgumentException">The entries belong to different events.</exception>
+    public async Task<NumberChange> SwapNumbersAsync(Guid firstId, Guid secondId, CancellationToken cancellationToken)
+    {
+        RaceEntry? first = await db.Entries.SingleOrDefaultAsync(e => e.Id == firstId, cancellationToken).ConfigureAwait(false);
+        RaceEntry? second = await db.Entries.SingleOrDefaultAsync(e => e.Id == secondId, cancellationToken).ConfigureAwait(false);
+        if (first is null || second is null) return NumberChange.Missing;
+        if (first.EventId != second.EventId) throw new ArgumentException("The entries belong to different events.", nameof(secondId));
+        if (await IsClosedAsync(first.EventId, cancellationToken).ConfigureAwait(false)) return NumberChange.Closed;
+
+        (int? forSecond, int? forFirst) = (first.Number, second.Number);
+        // Three steps, because the database checks after each one that no number is there twice. Together or not at all.
+        IDbContextTransaction all = await db.Database.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
+        await using (all.ConfigureAwait(false))
+        {
+            first.Number = null;
+            await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+            second.Number = forSecond;
+            await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+            first.Number = forFirst;
+            await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+            await all.CommitAsync(cancellationToken).ConfigureAwait(false);
+        }
+
+        return NumberChange.Done;
+    }
+
+    private Task<bool> IsClosedAsync(Guid eventId, CancellationToken cancellationToken) =>
+        db.RaceEvents.AnyAsync(e => e.Id == eventId && e.State == RaceEventState.Closed, cancellationToken);
 
     /// <summary>Notes that somebody did not start, gave up or was disqualified, or takes that back (A-57).</summary>
     /// <param name="entryId">The entry.</param>

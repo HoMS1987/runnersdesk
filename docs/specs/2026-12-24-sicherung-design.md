@@ -74,7 +74,7 @@ Die Seite „Sicherungen“ steht in den Einstellungen im Bereich „Sicherung�
 
 - Namen und Kontaktdaten sind auch in der Sicherung verschlüsselt. Jahrgang, Verein und Zeiten sind lesbar. Ein verlorener Stick ist deshalb ein Datenschutzvorfall, der zu bewerten ist (keine Rechtsberatung).
 - Wer gelöscht wurde, steht noch bis zu 30 Tage in den automatischen Sicherungen, bei längerer Aufbewahrung entsprechend länger. Kopien auf Sticks kann das Programm nicht löschen. Auf beides weist die Hilfe der Seiten hin.
-- Nach dem Wiederherstellen werden bekannte Löschungen noch einmal angewendet ([ADR 0019](../adrs/0019-einfaches-loeschkonzept.md)). Dafür liest das Programm sie aus dem Stand, der ersetzt wird. Auf einem neuen Laptop kennt es sie nicht und prüft stattdessen die Fristen. Gebaut wird das mit den Personendaten.
+- Nach dem Wiederherstellen werden bekannte Löschungen noch einmal angewendet ([ADR 0019](../adrs/0019-einfaches-loeschkonzept.md)). Dafür liest das Programm sie aus dem Stand, der ersetzt wird. Auf einem neuen Laptop kennt es sie nicht und prüft stattdessen die Fristen. Das ist seit dem 30.12.2026 gebaut; die Prüfung der Fristen fehlt noch. Ist die bisherige Datenbank beschädigt, gilt, was sich daraus noch lesen lässt.
 - [ADR 0019](../adrs/0019-einfaches-loeschkonzept.md) sieht vor, Zeiten auf Handys nach der Übertragung zu löschen. Das passt nur zum erneuten Senden, wenn sie bis zum Abschluss der Veranstaltung bleiben **[V]**. Heute löscht das Handy nichts.
 
 ## Was schiefgehen kann

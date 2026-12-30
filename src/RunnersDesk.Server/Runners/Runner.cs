@@ -16,6 +16,9 @@ public sealed class Runner : IClubOwned
     /// <inheritdoc />
     public Guid ClubId { get; set; }
 
+    /// <summary>Goes up with every change, so that two people at two computers cannot overwrite each other without noticing.</summary>
+    public int Version { get; set; }
+
     /// <summary>First name, encrypted.</summary>
     public required byte[] FirstName { get; set; }
 

@@ -160,6 +160,50 @@ public sealed class EntryStoreTests(PostgresServer postgres)
         await twice.Should().ThrowAsync<DbUpdateException>();
     }
 
+    // A-37: a damaged number is replaced, and two people who took each other's number get them exchanged.
+    [Theory]
+    [InlineData(DatabaseSetup.Sqlite)]
+    [InlineData(DatabaseSetup.Postgres)]
+    public async Task Number_CanBeReplacedAndExchanged(string type)
+    {
+        using RunnersDatabase database = await RunnersDatabase.CreateAsync(type, postgres);
+        await using ClubData north = database.Open(database.North);
+        (Guid id, Guid big, Guid small) = await north.AddEventAsync();
+        (_, Guid elsewhere, _) = await north.AddEventAsync();
+        Guid[] people = new Guid[3], entries = new Guid[3];
+        for (int i = 0; i < 3; i++) people[i] = await north.Runners.AddAsync(new RunnerDetails($"Vor{i}", "Muster"), Token);
+        for (int i = 0; i < 3; i++) entries[i] = (await north.Entries.AddAsync(i == 1 ? small : big, people[i], i + 1, Token))!.Value;
+        Guid other = (await north.Entries.AddAsync(elsewhere, people[0], 9, Token))!.Value;
+        (await north.Db.Entries.SingleAsync(e => e.Id == entries[0], Token)).TimeMs = 1_234;
+
+        (await north.Entries.SetNumberAsync(entries[0], 2, Token)).Should().Be(NumberChange.InUse, "the other race finishes at the same line");
+        (await north.Entries.SetNumberAsync(entries[0], 9, Token)).Should().Be(NumberChange.Done, "the 9 is only used in another event");
+        (await north.Entries.SwapNumbersAsync(entries[0], entries[1], Token)).Should().Be(NumberChange.Done);
+        (await north.Entries.SetNumberAsync(entries[2], null, Token)).Should().Be(NumberChange.Done);
+
+        await using ClubData again = database.Open(database.North);
+        (await NumbersAsync(again)).Should().Equal(2, 9, null, 9);
+        (await again.Db.Entries.SingleAsync(e => e.Id == entries[0], Token)).TimeMs.Should().Be(1_234);
+        // Somebody without a number yet takes over the one of somebody else.
+        (await again.Entries.SwapNumbersAsync(entries[1], entries[2], Token)).Should().Be(NumberChange.Done);
+        (await NumbersAsync(again)).Should().Equal(2, null, 9, 9);
+
+        await ((Func<Task>)(() => again.Entries.SwapNumbersAsync(entries[0], other, Token))).Should().ThrowAsync<ArgumentException>();
+        await again.SetStateAsync(id, RaceEventState.Closed);
+        (await again.Entries.SetNumberAsync(entries[0], 5, Token)).Should().Be(NumberChange.Closed);
+        (await again.Entries.SwapNumbersAsync(entries[0], entries[2], Token)).Should().Be(NumberChange.Closed);
+        await using ClubData south = database.Open(database.South);
+        (await south.Entries.SetNumberAsync(other, 5, Token)).Should().Be(NumberChange.Missing);
+        (await south.Entries.SwapNumbersAsync(entries[0], entries[1], Token)).Should().Be(NumberChange.Missing);
+        (await NumbersAsync(again)).Should().Equal(2, null, 9, 9);
+
+        async Task<IEnumerable<int?>> NumbersAsync(ClubData club)
+        {
+            Dictionary<Guid, int?> all = await club.Db.Entries.AsNoTracking().ToDictionaryAsync(e => e.Id, e => e.Number, Token);
+            return entries.Append(other).Select(e => all[e]);
+        }
+    }
+
     // A list of an earlier race that is created again must show where people lived then. The name is different on purpose (ADR 0050).
     [Theory]
     [InlineData(DatabaseSetup.Sqlite)]
@@ -180,7 +224,7 @@ public sealed class EntryStoreTests(PostgresServer postgres)
             foreach (RaceEntry entry in await north.Db.Entries.ToListAsync(Token)) entry.TimeMs = 1_000 * entry.Number;
             await north.SetStateAsync(closed, RaceEventState.Closed);
 
-            await north.Runners.UpdateAsync(anna, new RunnerDetails("Anna", "Neu", Town: "Neudorf"), Token);
+            (await north.Runners.UpdateAsync(anna, 1, new RunnerDetails("Anna", "Neu", Town: "Neudorf"), Token)).Should().Be(RunnerUpdate.Done);
         }
 
         await using ClubData again = database.Open(database.North);
@@ -206,7 +250,7 @@ public sealed class EntryStoreTests(PostgresServer postgres)
             north.Db.ChangeTracker.AutoDetectChangesEnabled = false;
             for (int i = 1; i <= 10_000; i++)
             {
-                Guid runner = north.Runners.Prepare(new RunnerDetails($"Vor{i}", $"Nach{i}"));
+                Guid runner = north.Runners.Prepare(new RunnerDetails($"Vor{i}", $"Nach{i}")).Id;
                 if (i <= 5_000) north.Db.Entries.Add(new RaceEntry { EventId = eventId, RaceId = raceId, RunnerId = runner, Number = i, TimeMs = 1_000 * i, TeamId = team });
             }
 
