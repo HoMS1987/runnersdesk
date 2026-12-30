@@ -20,10 +20,29 @@ internal static class OpenDocumentTable
     private const string Office = "urn:oasis:names:tc:opendocument:xmlns:office:1.0";
     private const string Style = "urn:oasis:names:tc:opendocument:xmlns:style:1.0";
     private const string Table = "urn:oasis:names:tc:opendocument:xmlns:table:1.0";
+    private const string Text = "urn:oasis:names:tc:opendocument:xmlns:text:1.0";
 
-    /// <summary>Whether the file says that it is an OpenDocument spreadsheet. The standard wants this text at a fixed place at the beginning.</summary>
-    internal static bool IsOpenDocument(ReadOnlySpan<byte> file) =>
-        file.StartsWith("PK\u0003\u0004"u8) && file.Length > 30 && file[30..].StartsWith("mimetypeapplication/vnd.oasis.opendocument.spreadsheet"u8);
+    /// <summary>How a spreadsheet names its format; templates have an addition at the end.</summary>
+    private static ReadOnlySpan<byte> Spreadsheet => "application/vnd.oasis.opendocument.spreadsheet"u8;
+
+    /// <summary>Whether the file says that it is an OpenDocument spreadsheet. The standard wants this at a fixed place at the beginning, but not every program keeps to it.</summary>
+    internal static bool IsOpenDocument(byte[] file)
+    {
+        if (!file.AsSpan().StartsWith("PK\u0003\u0004"u8)) return false;
+        try
+        {
+            using ZipArchive package = new(new MemoryStream(file));
+            if (package.GetEntry("mimetype") is not { } entry) return false;
+            using Stream type = entry.Open();
+            byte[] start = new byte[Spreadsheet.Length];
+            return type.ReadAtLeast(start, start.Length, throwOnEndOfStream: false) == start.Length && start.AsSpan().SequenceEqual(Spreadsheet);
+        }
+        catch (InvalidDataException)
+        {
+            // Damaged. Which kind it was no longer matters.
+            return false;
+        }
+    }
 
     /// <summary>Reads all visible sheets that have something in them.</summary>
     internal static IReadOnlyList<TableSheet> Read(byte[] file)
@@ -158,7 +177,6 @@ internal static class OpenDocumentTable
                 string text = name == "table-cell" ? ReadCell() : "";
                 if (name != "table-cell") reader.Skip();
                 cells.AddRange(Enumerable.Repeat(text, count));
-                if (++_cells > TableFile.MaxCells) throw new UnusableTableException(TableProblem.TooLarge);
             });
 
             if (TableFile.Row(line, cells) is { } row)
@@ -204,14 +222,16 @@ internal static class OpenDocumentTable
         private void ReadText(StringBuilder shown) => Children(
             name =>
             {
-                if (name is "span" or "a")
+                // Pictures and comments lie above the text, footnotes below the page.
+                if (reader.NamespaceURI != Text || name == "note")
                 {
-                    ReadText(shown);
+                    reader.Skip();
                     return;
                 }
                 // Several spaces, tabs and line breaks are elements of their own. How many spaces does not matter.
                 if (name is "s" or "tab" or "line-break") shown.Append(' ');
-                reader.Skip();
+                // Formatted parts, links and fields such as a date.
+                ReadText(shown);
             },
             text => shown.Append(text));
     }

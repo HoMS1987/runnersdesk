@@ -32,14 +32,15 @@ internal static class OpenDocumentFile
         """;
 
     /// <summary>Packs the content into an archive.</summary>
-    internal static byte[] Pack(string? content, string type = Spreadsheet, string manifest = "", int unpackedExtra = 0)
+    internal static byte[] Pack(string? content, string type = Spreadsheet, string manifest = "", int unpackedExtra = 0, bool typeFirst = true)
     {
         using MemoryStream file = new();
         using (ZipArchive zip = new(file, ZipArchiveMode.Create, leaveOpen: true))
         {
-            Add(zip, "mimetype", type, CompressionLevel.NoCompression);
+            if (typeFirst) Add(zip, "mimetype", type, CompressionLevel.NoCompression);
             if (content is not null) Add(zip, "content.xml", content);
             Add(zip, "META-INF/manifest.xml", $"<manifest:manifest xmlns:manifest=\"urn:oasis:names:tc:opendocument:xmlns:manifest:1.0\">{manifest}</manifest:manifest>");
+            if (!typeFirst) Add(zip, "mimetype", type);
             if (unpackedExtra > 0) Add(zip, "extra.xml", new string(' ', unpackedExtra));
         }
         return file.ToArray();

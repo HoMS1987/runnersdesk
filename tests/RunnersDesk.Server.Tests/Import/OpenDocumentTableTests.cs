@@ -18,15 +18,15 @@ public sealed class OpenDocumentTableTests
         sheet.Rows.Should().ContainSingle().Which.Cells.Should().Equal("Größe & Łódź", "1961", "", "0.5", "ü");
     }
 
-    /// <summary>Formatting, links and several spaces are elements inside the text; notes and pictures only lie above the cell.</summary>
+    /// <summary>Formatting, links, fields and several spaces are elements inside the text; notes and pictures only lie above the cell.</summary>
     [Fact]
     public void Read_TextWithElements_ReturnsOnlyWhatIsInTheCell()
     {
         TableFile file = TableFile.Read(Row(
             "<table:table-cell><office:annotation><text:p>Notiz</text:p></office:annotation><draw:frame><draw:text-box><text:p>Bild</text:p></draw:text-box></draw:frame>"
-            + "<text:p><text:span>Anna</text:span> <text:span>von<text:s text:c=\"2000000000\"/>der</text:span><text:tab/><text:a>Heide</text:a></text:p><text:p>Zeile<text:line-break/>zwei</text:p></table:table-cell>"));
+            + "<text:p><text:span>Anna</text:span> <text:span>von<text:s text:c=\"2000000000\"/>der</text:span><text:tab/><text:a>Heide</text:a><text:note><text:p>Fußnote</text:p></text:note></text:p><text:p>Zeile<text:line-break/><text:date>30.12.</text:date></text:p></table:table-cell>"));
 
-        file.Sheets[0].Rows[0].Cells.Should().Equal("Anna von der Heide Zeile zwei");
+        file.Sheets[0].Rows[0].Cells.Should().Equal("Anna von der Heide Zeile 30.12.");
     }
 
     [Fact]
@@ -42,6 +42,21 @@ public sealed class OpenDocumentTableTests
         file.Sheets[0].Rows.Select(row => $"{row.Line}: {string.Join('|', row.Cells)}").Should().Equal("3: ||x|x", "4: ||x|x", "5: y||z");
     }
 
+    /// <summary>The standard puts the text with the format first, but not every program does.</summary>
+    [Fact]
+    public void Read_FormatNamedLaterInTheFile_IsUnderstood()
+    {
+        TableFile.Read(Pack(Content($"<table:table><table:table-row>{Text("a")}</table:table-row></table:table>"), typeFirst: false)).Sheets[0].Rows[0].Cells.Should().Equal("a");
+    }
+
+    /// <summary>One cell can claim to fill two thousand million columns.</summary>
+    [Fact]
+    public void Read_TooManyColumns_LeavesOutTheRest()
+    {
+        TableFile.Read(Row($"{Text("a")}<table:table-cell table:number-columns-repeated=\"2147483647\"><text:p>x</text:p></table:table-cell>{Text("b")}"))
+            .Sheets[0].Rows[0].Cells.Should().HaveCount(500).And.EndWith("x");
+    }
+
     [Fact]
     public void Read_SeveralSheets_ReturnsVisibleOnesWithContent()
     {
@@ -49,7 +64,7 @@ public sealed class OpenDocumentTableTests
         string row = $"<table:table-row>{Text("a")}</table:table-row>";
 
         TableFile file = TableFile.Read(Pack(Content(
-            $"<table:tracked-changes>{Sheet("Änderung", "on", row)}</table:tracked-changes>" + Sheet("Leer", "on", "") + Sheet("Frauen", "on", row) + Sheet("Alt", "off", row) + Sheet("Männer", "on", row))));
+            $"<table:tracked-changes>{row}</table:tracked-changes>" + Sheet("Leer", "on", "") + Sheet("Frauen", "on", row) + Sheet("Alt", "off", row) + Sheet("Männer", "on", row))));
 
         file.Sheets.Select(sheet => sheet.Name).Should().Equal("Frauen", "Männer");
     }
