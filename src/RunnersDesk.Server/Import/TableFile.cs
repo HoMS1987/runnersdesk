@@ -53,7 +53,8 @@ public sealed record TableRow(int Line, IReadOnlyList<string> Cells)
     /// <summary>The text in a column, or null if there is none.</summary>
     /// <param name="column">Index of the column; null if the table does not have it.</param>
     internal string? Text(int? column) =>
-        // A dash is how people leave a field empty on purpose.
+        // Null if the table has no such column, if the row ends before it, or if nothing is left without dashes and points:
+        // a dash is how people leave a field empty on purpose.
         column is int index && index < Cells.Count && Cells[index].Trim('-', '–', '—', '.', ' ').Length > 0 ? Cells[index] : null;
 }
 
@@ -100,6 +101,7 @@ public sealed record TableFile(IReadOnlyList<TableSheet> Sheets, LegacyLetters? 
         ArgumentNullException.ThrowIfNull(file);
         if (file.Length > MaxBytes) throw new UnusableTableException(TableProblem.TooLarge);
 
+        // OpenDocument comes first, because its files are zip archives like those of Excel. What is neither of the two is taken for text.
         TableFile table = OpenDocumentTable.IsOpenDocument(file) ? new TableFile(OpenDocumentTable.Read(file))
             : ExcelTable.IsExcel(file) ? new TableFile(ExcelTable.Read(file))
             : TextTable.Read(file, letters);
@@ -129,9 +131,14 @@ public sealed record TableFile(IReadOnlyList<TableSheet> Sheets, LegacyLetters? 
         long ms = (long)Math.Round(time.TotalMilliseconds);
         string sign = ms < 0 ? "-" : "";
         ms = Math.Abs(ms);
-        long hours = ms / 3_600_000, minutes = ms / 60_000 % 60, rest = ms % 60_000;
+        long hours = ms / 3_600_000;
+        long minutes = ms / 60_000 % 60;
+        // Seconds and their fraction, still in milliseconds.
+        long rest = ms % 60_000;
+        // Whole minutes, and either longer than a day or shown without seconds: then minutes and seconds were meant.
         bool typedWithoutSeconds = rest == 0 && (hours >= 24 || !showsSeconds);
         if (typedWithoutSeconds) return $"{sign}{hours}:{minutes:00}";
+        // Only the digits that are needed: ".3" and not ".300", and nothing for whole seconds.
         string fraction = rest % 1000 == 0 ? "" : $".{rest % 1000:000}".TrimEnd('0');
         return $"{sign}{hours}:{minutes:00}:{rest / 1000:00}{fraction}";
     }
@@ -139,6 +146,7 @@ public sealed record TableFile(IReadOnlyList<TableSheet> Sheets, LegacyLetters? 
     /// <summary>A row without its empty cells at the end; null if nothing is left.</summary>
     internal static TableRow? Row(int line, List<string> cells)
     {
+        // The number of cells up to the last one with a text.
         int count = cells.FindLastIndex(cell => cell.Length > 0) + 1;
         return count == 0 ? null : new TableRow(line, cells.GetRange(0, Math.Min(count, MaxColumns)));
     }

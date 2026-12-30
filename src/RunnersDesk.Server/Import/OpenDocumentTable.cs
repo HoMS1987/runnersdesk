@@ -34,8 +34,10 @@ internal static class OpenDocumentTable
             using ZipArchive package = new(new MemoryStream(file));
             if (package.GetEntry("mimetype") is not { } entry) return false;
             using Stream type = entry.Open();
+            // Only as much as needed for the comparison; the entry could be of any size. A shorter one names another format.
             byte[] start = new byte[Spreadsheet.Length];
-            return type.ReadAtLeast(start, start.Length, throwOnEndOfStream: false) == start.Length && start.AsSpan().SequenceEqual(Spreadsheet);
+            int length = type.ReadAtLeast(start, start.Length, throwOnEndOfStream: false);
+            return length == start.Length && start.AsSpan().SequenceEqual(Spreadsheet);
         }
         catch (InvalidDataException)
         {
@@ -76,23 +78,62 @@ internal static class OpenDocumentTable
 
     /// <summary>Opens an XML file of the archive. By default the reader refuses document types and with them entities that grow without end.</summary>
     private static XmlReader Open(ZipArchiveEntry entry) =>
-        XmlReader.Create(entry.Open(), new XmlReaderSettings { CloseInput = true, XmlResolver = null, MaxCharactersInDocument = TableFile.MaxUnpackedBytes });
+        XmlReader.Create(entry.Open(), new XmlReaderSettings
+        {
+            CloseInput = true,
+            // Nothing is ever loaded from another address.
+            XmlResolver = null,
+            // The sizes in the archive are only what the file claims; this limit holds in any case.
+            MaxCharactersInDocument = TableFile.MaxUnpackedBytes,
+        });
 
-    /// <summary>Goes through <c>content.xml</c> once, without holding it in memory.</summary>
+    /// <summary>
+    /// Goes through <c>content.xml</c> once, without holding it in memory. The parts that matter here:
+    /// <code>
+    /// document-content
+    ///   automatic-styles
+    ///     style name="ta2"
+    ///       table-properties display="false"      a hidden sheet uses this style
+    ///   body
+    ///     spreadsheet
+    ///       table name="Sheet1" style-name="ta1"  a sheet
+    ///         table-row                           may lie in groups
+    ///           table-cell value-type="string"
+    ///             p                               the shown text
+    /// </code>
+    /// The reader only goes forward. Each method below starts at the beginning of its element and ends behind it.
+    /// </summary>
     private sealed class Content(XmlReader reader)
     {
+        /// <summary>Names of the styles that hide a sheet.</summary>
         private readonly HashSet<string> _hiddenStyles = [];
+
+        /// <summary>The sheets read so far.</summary>
         private readonly List<TableSheet> _sheets = [];
+
+        /// <summary>Rows with content in all sheets together, for the limit.</summary>
         private int _rows;
+
+        /// <summary>Cells of these rows, for the limit.</summary>
         private long _cells;
 
         /// <summary>Reads the sheets.</summary>
         internal List<TableSheet> Read()
         {
             reader.MoveToContent();
-            Children(part => Within(part, "automatic-styles", ReadStyle, () =>
-                Within(part, "body", kind => Within(kind, "spreadsheet", ReadSheet))));
+            Children(part =>
+            {
+                if (part == "automatic-styles") Children(ReadStyle);
+                else if (part == "body") Children(ReadBody);
+                else reader.Skip();
+            });
             return _sheets;
+
+            void ReadBody(string kind)
+            {
+                if (kind == "spreadsheet") Children(ReadSheet);
+                else reader.Skip();
+            }
         }
 
         /// <summary>
@@ -104,7 +145,9 @@ internal static class OpenDocumentTable
         private void Children(Action<string> child, Action<string>? text = null)
         {
             if (reader.Depth > MaxDepth) throw new InvalidDataException("The elements lie too deep in each other.");
+            // An element like <p/> has no end of its own. That has to be asked before moving on.
             bool empty = reader.IsEmptyElement;
+            // Now at the first thing inside, or behind the element if it is empty.
             reader.Read();
             if (empty) return;
             while (reader.NodeType != XmlNodeType.EndElement)
@@ -115,32 +158,35 @@ internal static class OpenDocumentTable
                 }
                 else
                 {
-                    if (reader.NodeType is XmlNodeType.Text or XmlNodeType.CDATA or XmlNodeType.Whitespace or XmlNodeType.SignificantWhitespace) text?.Invoke(reader.Value);
+                    // Spaces between two elements, as between two formatted words, are kinds of their own. Comments are left out.
+                    bool isText = reader.NodeType is XmlNodeType.Text or XmlNodeType.CDATA or XmlNodeType.Whitespace or XmlNodeType.SignificantWhitespace;
+                    if (isText) text?.Invoke(reader.Value);
                     reader.Read();
                 }
             }
+            // Behind the end of the element.
             reader.Read();
-        }
-
-        /// <summary>Goes into the element if it has the wanted name; otherwise does something else, or skips it.</summary>
-        private void Within(string name, string wanted, Action<string> child, Action? otherwise = null)
-        {
-            if (name == wanted) Children(child);
-            else if (otherwise is null) reader.Skip();
-            else otherwise();
         }
 
         /// <summary>Remembers the styles of hidden sheets. They come before the sheets.</summary>
         private void ReadStyle(string name)
         {
+            if (name != "style")
+            {
+                reader.Skip();
+                return;
+            }
+
+            // The name has to be read now: inside the element the reader no longer sees it.
             string style = reader.GetAttribute("name", Style) ?? "";
-            Within(name, "style", _ =>
+            Children(_ =>
             {
                 if (reader.GetAttribute("display", Table) == "false") _hiddenStyles.Add(style);
                 reader.Skip();
             });
         }
 
+        /// <summary>Reads a sheet if it is visible, and skips everything else in the spreadsheet, such as settings and recorded changes.</summary>
         private void ReadSheet(string name)
         {
             // A hidden sheet surprises whoever sees only the others. LibreOffice also stores copies of tables from other files that way.
@@ -156,6 +202,7 @@ internal static class OpenDocumentTable
             Children(ReadPart);
             if (rows.Count > 0) _sheets.Add(new TableSheet(title, rows));
 
+            // Reads a row, or goes into a group and calls itself for the rows in it.
             void ReadPart(string part)
             {
                 if (part == "table-row") ReadRow(rows, ref line);
@@ -172,29 +219,43 @@ internal static class OpenDocumentTable
             List<string> cells = [];
             Children(name =>
             {
+                // Equal cells side by side are stored once with their number, too. Columns beyond the limit are left out.
                 int count = Math.Min(Repeated("number-columns-repeated"), TableFile.MaxColumns - cells.Count);
                 // What lies under merged cells is not visible.
-                string text = name == "table-cell" ? ReadCell() : "";
-                if (name != "table-cell") reader.Skip();
+                string text = "";
+                if (name == "table-cell") text = ReadCell();
+                else reader.Skip();
                 cells.AddRange(Enumerable.Repeat(text, count));
             });
 
             if (TableFile.Row(line, cells) is { } row)
             {
+                // Check before adding: a few bytes can claim millions of rows. "MaxRows - _rows" are still allowed.
                 _cells += (long)repeated * row.Cells.Count;
                 if (repeated > TableFile.MaxRows - _rows || _cells > TableFile.MaxCells) throw new UnusableTableException(TableProblem.TooLarge);
                 _rows += repeated;
                 for (int i = 0; i < repeated; i++) rows.Add(row with { Line = line + i });
             }
+            // Empty rows count for the line numbers as well. "checked" reports a number that is too large instead of making it negative.
             line = checked(line + repeated);
         }
 
-        private int Repeated(string attribute) => reader.GetAttribute(attribute, Table) is { } count ? int.Parse(count, NumberStyles.None, CultureInfo.InvariantCulture) : 1;
+        /// <summary>How often the current row or cell occurs; once if the file says nothing.</summary>
+        private int Repeated(string attribute) =>
+            reader.GetAttribute(attribute, Table) is { } count ? int.Parse(count, NumberStyles.None, CultureInfo.InvariantCulture) : 1;
 
-        /// <summary>The content of a cell in the same form as from an Excel file. The shown text alone is not enough: it depends on the language and may be rounded.</summary>
+        /// <summary>
+        /// The content of a cell in the same form as from an Excel file. The shown text alone is not enough: it depends on the language and
+        /// may be rounded. Example: <c>date-value="1961-10-03"</c> with the shown text "03.10.61".
+        /// </summary>
         private string ReadCell()
         {
-            string? number = reader.GetAttribute("value", Office), date = reader.GetAttribute("date-value", Office), time = reader.GetAttribute("time-value", Office);
+            // At most one of them is there, depending on the kind of the value. A cell with a text has none.
+            string? number = reader.GetAttribute("value", Office);
+            string? date = reader.GetAttribute("date-value", Office);
+            string? time = reader.GetAttribute("time-value", Office);
+
+            // The shown text. Several paragraphs are lines in the cell and become one text.
             StringBuilder shown = new();
             Children(name =>
             {
@@ -209,16 +270,30 @@ internal static class OpenDocumentTable
             });
 
             string text = TableFile.Clean(shown.ToString());
-            if (number is not null) return double.Parse(number, NumberStyles.Float, CultureInfo.InvariantCulture).ToString(CultureInfo.InvariantCulture);
-            if (date is not null) return XmlConvert.ToDateTime(date, XmlDateTimeSerializationMode.Unspecified).ToString(date.Contains('T') ? TableFile.DateTimeForm : TableFile.DateForm, CultureInfo.InvariantCulture);
+            if (number is not null)
+            {
+                // Through a number and back, so that "1E3" becomes "1000" as from Excel.
+                return double.Parse(number, NumberStyles.Float, CultureInfo.InvariantCulture).ToString(CultureInfo.InvariantCulture);
+            }
+            if (date is not null)
+            {
+                // "2026-10-03" or, with a time of day, "2026-10-03T10:48:05".
+                string form = date.Contains('T') ? TableFile.DateTimeForm : TableFile.DateForm;
+                return XmlConvert.ToDateTime(date, XmlDateTimeSerializationMode.Unspecified).ToString(form, CultureInfo.InvariantCulture);
+            }
             if (time is null) return text;
+
+            // A time is stored as "PT18H30M00S". Whether the cell shows seconds is far away in the styles, but the shown text tells the same:
+            // if it is exactly hours and minutes of the value, as "18:30" here, there are no seconds. If the value is 18 minutes and
+            // 30 seconds, "18:30" is something else than its hours and minutes "0:18", so the cell shows seconds. A leading zero does not matter.
             TimeSpan value = XmlConvert.ToTimeSpan(time);
-            // The format of the cell is far away in the styles, but the shown text tells the same: "18:30" for half past six in the evening has no seconds,
-            // while "18:30" for a quarter of an hour has.
-            return TableFile.Time(value, showsSeconds: text.TrimStart('0') != $"{(int)value.TotalHours}:{value.Minutes:00}".TrimStart('0'));
+            string hoursAndMinutes = $"{(int)value.TotalHours}:{value.Minutes:00}";
+            bool showsSeconds = text.TrimStart('0') != hoursAndMinutes.TrimStart('0');
+            return TableFile.Time(value, showsSeconds);
         }
 
-        /// <summary>Collects the text of a paragraph, whatever its formatting.</summary>
+        /// <summary>Collects the text of a paragraph, whatever its formatting. Calls itself for each part with a format of its own.</summary>
+        /// <param name="shown">Gets the text.</param>
         private void ReadText(StringBuilder shown) => Children(
             name =>
             {

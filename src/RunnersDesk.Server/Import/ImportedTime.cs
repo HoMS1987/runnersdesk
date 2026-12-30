@@ -33,13 +33,16 @@ public sealed partial record ImportedTime(int Line, int? Number, long? TimeMs, I
         ArgumentNullException.ThrowIfNull(sheet);
         ArgumentNullException.ThrowIfNull(mapping);
         if (mapping[ImportField.Number] is null || mapping[ImportField.Time] is null) throw new ArgumentException("A column for number or time is missing.", nameof(mapping));
+        // Each row becomes one time, also a bad one: then the value is null, and the problem says why.
         return [.. mapping.DataRows(sheet).Select(entry =>
         {
             (TableRow row, ColumnMapping columns) = entry;
             List<RowProblem> problems = [];
-            return new ImportedTime(
-                row.Line, Value(ImportField.Number, ImportedRunner.ReadNumber), Value(ImportField.Time, text => ReadTime(text, kind)), problems);
+            int? number = Value(ImportField.Number, ImportedRunner.ReadNumber);
+            long? time = Value(ImportField.Time, text => ReadTime(text, kind));
+            return new ImportedTime(row.Line, number, time, problems);
 
+            // Reads one value of the row and notes a problem if it is missing or cannot be understood.
             T? Value<T>(ImportField field, Func<string, T?> read) where T : struct
             {
                 string? text = row.Text(columns[field]);
@@ -60,16 +63,25 @@ public sealed partial record ImportedTime(int Line, int? Number, long? TimeMs, I
         Match match = Pattern().Match(text);
         // Some programs write the date in front of the time of day.
         if (!match.Success || (match.Groups["date"].Success && !timeOfDay)) return null;
+        // Without hours "Part" must not look at that group: it is empty and no number.
         bool hasHours = match.Groups["hours"].Success;
         long hours = hasHours ? Part("hours") : 0, minutes = Part("minutes"), seconds = Part("seconds");
-        // "75:30" without hours is a usual way to write an hour and a quarter.
-        if (seconds > 59 || (hasHours && minutes > 59) || (timeOfDay && (!hasHours || hours > 23))) return null;
+        if (seconds > 59) return null;
+        // "75:30" without hours is a usual way to write an hour and a quarter, but "1:75:30" is a mistake.
+        if (hasHours && minutes > 59) return null;
+        if (timeOfDay && (!hasHours || hours > 23)) return null;
+        // What follows the comma, as milliseconds: "3" becomes "300", "35" becomes "350", and more than three digits are cut off.
         string fraction = match.Groups["fraction"].Value.PadRight(3, '0')[..3];
-        return (((((hours * 60) + minutes) * 60) + seconds) * 1000) + long.Parse(fraction, CultureInfo.InvariantCulture);
+        long wholeSeconds = (((hours * 60) + minutes) * 60) + seconds;
+        return (wholeSeconds * 1000) + long.Parse(fraction, CultureInfo.InvariantCulture);
 
         long Part(string name) => long.Parse(match.Groups[name].Value, CultureInfo.InvariantCulture);
     }
 
+    /// <summary>
+    /// In this order: a date (may be missing), hours with a colon (may be missing), minutes, a colon, two digits for the seconds, and
+    /// after a comma or point up to seven more digits (may be missing).
+    /// </summary>
     [GeneratedRegex(@"^(?<date>[0-9]{1,4}[-/.][0-9]{1,2}[-/.][0-9]{1,4}[ T])?(?:(?<hours>[0-9]{1,3}):)?(?<minutes>[0-9]{1,3}):(?<seconds>[0-9]{2})(?:[.,](?<fraction>[0-9]{1,7}))?$")]
     private static partial Regex Pattern();
 }

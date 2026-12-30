@@ -1,4 +1,3 @@
-using System.Globalization;
 using System.Text;
 
 namespace RunnersDesk.Server.Import;
@@ -71,10 +70,13 @@ public sealed record ColumnMapping(int FirstRow, IReadOnlyDictionary<ImportField
     public static ColumnMapping Suggest(TableSheet sheet)
     {
         ArgumentNullException.ThrowIfNull(sheet);
+        // Look at each of the first rows as if it were the headings, and take the one with the most known words.
         (int Index, Dictionary<ImportField, int> Columns)[] rows = [.. sheet.Rows.Take(HeadingRows).Select((row, index) => (index, Recognise(row)))];
         (int index, Dictionary<ImportField, int> columns) = rows.MaxBy(row => row.Columns.Count);
         // One known word alone may be part of a title, for example "Lauf".
-        return columns is { Count: > 1 } ? new ColumnMapping(index + 1, columns) : new ColumnMapping(0, new Dictionary<ImportField, int>());
+        return columns is { Count: > 1 }
+            ? new ColumnMapping(index + 1, columns)
+            : new ColumnMapping(0, new Dictionary<ImportField, int>());
     }
 
     /// <summary>The column with a meaning, or null.</summary>
@@ -86,11 +88,13 @@ public sealed record ColumnMapping(int FirstRow, IReadOnlyDictionary<ImportField
     /// </summary>
     internal IReadOnlyList<(TableRow Row, ColumnMapping Mapping)> DataRows(TableSheet sheet)
     {
+        // The row directly above the data has the headings. Without headings, as with TriaZeit, every row is data.
         TableRow? headings = FirstRow > 0 && FirstRow <= sheet.Rows.Count ? sheet.Rows[FirstRow - 1] : null;
         ColumnMapping current = this;
         List<(TableRow Row, ColumnMapping Mapping)> rows = [];
         foreach (TableRow row in sheet.Rows.Skip(FirstRow))
         {
+            // Is this row data, the same headings once more, or headings with other columns? Two known words are enough for headings.
             bool same = headings is not null && row.Cells.SequenceEqual(headings.Cells);
             Dictionary<ImportField, int> columns = same || headings is null ? [] : Recognise(row);
             if (!same && columns.Count < 2)
@@ -101,24 +105,34 @@ public sealed record ColumnMapping(int FirstRow, IReadOnlyDictionary<ImportField
 
             // The titles directly above the headings are only known now.
             while (rows.Count > 0 && rows[^1].Row.Cells.Count == 1) rows.RemoveAt(rows.Count - 1);
+            // From here on the columns of this list hold. The headings themselves are not added.
             current = same ? this : new ColumnMapping(0, columns);
         }
         return rows;
     }
 
+    /// <summary>Which meanings the texts of a row have if it is taken for headings. For a row with data that is hardly ever any.</summary>
+    /// <returns>For each recognised meaning the index of its column.</returns>
     private static Dictionary<ImportField, int> Recognise(TableRow row)
     {
         string[] headings = [.. row.Cells.Select(Simplify)];
         Dictionary<ImportField, int> columns = [];
         foreach ((ImportField field, string[] words) in Known)
         {
+            // The words are sorted, the best first. So "Startnummer" wins over "Nr.", even if "Nr." stands further left.
+            // The result is the column of the first word that occurs, or -1.
             int best = words.Select(word => Array.IndexOf(headings, word)).FirstOrDefault(index => index >= 0, -1);
             if (best >= 0) columns[field] = best;
         }
 
         // "Name" is the last name if there is a column for the first name, otherwise the whole name.
         int name = Array.FindIndex(headings, heading => heading == "name");
-        if (name >= 0) columns.TryAdd(columns.ContainsKey(ImportField.FirstName) ? ImportField.LastName : ImportField.FullName, name);
+        if (name >= 0)
+        {
+            ImportField meaning = columns.ContainsKey(ImportField.FirstName) ? ImportField.LastName : ImportField.FullName;
+            // TryAdd leaves a column alone that was recognised more precisely, for example "Nachname".
+            columns.TryAdd(meaning, name);
+        }
         return columns;
     }
 
@@ -126,12 +140,15 @@ public sealed record ColumnMapping(int FirstRow, IReadOnlyDictionary<ImportField
     internal static string Simplify(string text)
     {
         StringBuilder simple = new();
+        // FormD splits "ü" into "u" and its two dots, so that the dots can be left out as a character of their own.
         foreach (char c in text.ToLowerInvariant().Normalize(NormalizationForm.FormD))
         {
+            // These letters have no such parts and need a replacement.
             if (c == 'ß') simple.Append("ss");
             else if (c == 'ł') simple.Append('l');
             else if (c == 'ø') simple.Append('o');
-            else if (char.IsLetterOrDigit(c) && CharUnicodeInfo.GetUnicodeCategory(c) != UnicodeCategory.NonSpacingMark) simple.Append(c);
+            // Everything else, such as points, spaces and the split-off accents, is left out.
+            else if (char.IsLetterOrDigit(c)) simple.Append(c);
         }
         return simple.ToString();
     }
