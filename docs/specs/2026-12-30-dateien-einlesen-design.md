@@ -17,10 +17,10 @@ Voranmeldungen (A-30), Läuferdaten (A-08) und Zeiten anderer Programme (A-54) s
 
 ## Nicht-Ziele
 
-- Keine Seite, keine Adresse, keine Tabellen in der Datenbank. Das kommt mit den Veranstaltungen und der Läuferdatei.
+- Keine Seite, keine Adresse, keine Tabellen in der Datenbank. Was mit den gelesenen Zeilen geschieht, steht im [Entwurf zum Datenmodell](2026-12-30-datenmodell-design.md).
 - Kein Vergleich mit schon gespeicherten Läufern und keine Entscheidung, was übernommen wird.
 - Kein Export nach Excel (A-08) und keine Ergebnisse für den Cup (A-75).
-- E-Mail, Anschrift und Nationalität liest der Baustein noch nicht. Sie sind freiwillige Angaben (A-06) und kommen mit der Läuferdatei dazu **[V]**.
+- Den Wohnort liest der Baustein seit dem 30.12.2026. E-Mail, Anschrift und Nationalität liest er noch nicht. Sie sind freiwillige Angaben (A-06) und kommen mit der Läuferdatei dazu **[V]**.
 
 ## Ablauf in drei Schritten
 

@@ -34,6 +34,15 @@ public sealed class ColumnMappingTests
         Suggest("Nr;Name;Jahrgang;Geburtsdatum;Startnummer").Should().Be("1: FullName=1 Birth=3 Number=4");
     }
 
+    // "Verein/Ort" is the column of the club in Tria; only a column of its own is the town.
+    [Theory]
+    [InlineData("Name;Ort;Verein/Ort", "1: FullName=0 Club=2 Town=1")]
+    [InlineData("Name;Wohnort", "1: FullName=0 Town=1")]
+    [InlineData("Full name;City;Club", "1: FullName=0 Club=2 Town=1")]
+    [InlineData("Imię i nazwisko;Miejscowość", "1: FullName=0 Town=1")]
+    [InlineData("Name;Verein/Ort", "1: FullName=0 Club=1")]
+    public void Suggest_Town_IsNotTheClub(string text, string expected) => Suggest(text).Should().Be(expected);
+
     [Theory]
     [InlineData("Lauf\nA;B")]
     [InlineData("17;10:48:42\n18;10:48:43")]
@@ -49,7 +58,7 @@ public sealed class ColumnMappingTests
     {
         ColumnMapping mapping = ColumnMapping.Suggest(TextTableTests.Read(text));
         ImportField[] order = [ImportField.FullName, ImportField.FullNameLastFirst, ImportField.LastName, ImportField.FirstName, ImportField.Gender,
-            ImportField.Birth, ImportField.Club, ImportField.Race, ImportField.Number, ImportField.Time];
+            ImportField.Birth, ImportField.Club, ImportField.Town, ImportField.Race, ImportField.Number, ImportField.Time];
         return $"{mapping.FirstRow}: {string.Join(' ', order.Where(mapping.Columns.ContainsKey).Select(field => $"{field}={mapping.Columns[field]}"))}";
     }
 }

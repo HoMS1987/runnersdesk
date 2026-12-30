@@ -143,7 +143,7 @@ public static class ResultListPdf
         heading.Shading.Color = Ink(color);
         heading.Format.Font.Bold = true;
         heading.Format.Font.Color = Ink(color.TextOnIt);
-        for (int i = 0; i < columns.Length; i++) heading.Cells[i].AddParagraph(DocumentTexts.Get($"Column{columns[i]}", culture));
+        for (int i = 0; i < columns.Length; i++) heading.Cells[i].AddParagraph(DocumentTexts.Get(HeadingOf(columns[i], list), culture));
 
         foreach (ResultListGroup group in list.Groups.Where(group => group.Rows.Count > 0))
         {
@@ -193,7 +193,7 @@ public static class ResultListPdf
                 NameOf(unplaced.Runner, list.Names),
                 unplaced.Status == RunnerStatus.Regular ? null : DocumentTexts.Get($"Status{unplaced.Status}", culture),
             ];
-            Paragraph line = section.AddParagraph(unplaced.Runner.Number.ToString(CultureInfo.InvariantCulture));
+            Paragraph line = section.AddParagraph(unplaced.Runner.Number?.ToString(CultureInfo.InvariantCulture) ?? "");
             line.Format.TabStops.AddTabStop(Unit.FromCentimeter(1.3));
             line.AddTab();
             line.AddText(string.Join(", ", parts.Where(part => !string.IsNullOrEmpty(part))));
@@ -207,16 +207,20 @@ public static class ResultListPdf
         return column switch
         {
             ResultListColumn.Place => row.Place is int place ? DocumentTexts.Place(place, culture) : "",
-            ResultListColumn.Number => row.Number.ToString(CultureInfo.InvariantCulture),
+            ResultListColumn.Number => row.Number?.ToString(CultureInfo.InvariantCulture) ?? "",
             ResultListColumn.Name => NameOf(row, list.Names),
             ResultListColumn.Year => row.Year?.ToString(CultureInfo.InvariantCulture) ?? "",
-            ResultListColumn.Club => row.Club ?? "",
+            ResultListColumn.Club => row.Club ?? (list.TownWithoutClub ? row.Town : null) ?? "",
             ResultListColumn.AgeClass => row.AgeClass ?? "",
             ResultListColumn.AgeClassPlace => row.AgeClassPlace is int place ? DocumentTexts.Place(place, culture) : "",
             ResultListColumn.Time => row.TimeMs is long time ? DocumentTexts.Time(time, list.Tenths, culture) : "",
             _ => throw new ArgumentOutOfRangeException(nameof(column), column, "Unknown column."),
         };
     }
+
+    /// <summary>Key of the heading. It says so if the column can also hold a town.</summary>
+    private static string HeadingOf(ResultListColumn column, ResultList list) =>
+        column == ResultListColumn.Club && list.TownWithoutClub ? "ColumnClubOrTown" : $"Column{column}";
 
     private static string NameOf(ResultListRow row, NameDisplay names)
     {

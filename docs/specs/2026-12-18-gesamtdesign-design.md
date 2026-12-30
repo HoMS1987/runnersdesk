@@ -221,7 +221,7 @@ Zunächst gilt: ein Verein je Installation. Mehrere Vereine auf einem Server ble
 
 **Was sonst noch fehlt:**
 
-- Geräte, Zeiten, Zugänge der Handys und der Code zum Verbinden haben noch keine Vereins-ID. Solange es nur einen Verein gibt, lässt sie sich mit einer Migration nachtragen, am besten zusammen mit dem Datenmodell der Veranstaltungen.
+- Geräte, Zeiten, Zugänge der Handys und der Code zum Verbinden haben noch keine Vereins-ID. Solange es nur einen Verein gibt, lässt sie sich mit einer Migration nachtragen, am besten zusammen mit der Verbindung von Zeiten und Veranstaltung.
 - Meldungen an offene Seiten gehen heute an alle. Sie müssen je Verein getrennt werden.
 - Benutzernamen sind nur innerhalb eines Vereins eindeutig. Vor dem Anmelden muss deshalb feststehen, um welchen Verein es geht, am einfachsten über eine eigene Adresse je Verein **[V]**.
 - Weitere Vereine legt das Betreiberkonto an. Es kann keine Personendaten öffnen ([ADR 0036](../adrs/0036-verfahren-der-verschluesselung.md)).
@@ -229,6 +229,8 @@ Zunächst gilt: ein Verein je Installation. Mehrere Vereine auf einem Server ble
 **Bis dahin** bekommt jeder Verein eine eigene Installation, also einen eigenen Container mit eigener Datenbank und Adresse. Mit SQLite hat er damit auch seine eigene Sicherung. Für wenige Vereine kann das auf Dauer die einfachere Lösung sein **[V]**.
 
 ### 6.3 Datenmodell (Skizze) [V]
+
+Umgesetzt sind seit dem 30.12.2026 Vereine und Teams, Läufer, Veranstaltung, Wettbewerb und Meldung, noch ohne Seiten ([Entwurf](2026-12-30-datenmodell-design.md), [ADR 0050](../adrs/0050-meldung-mit-kopie-name-nur-beim-laeufer.md)). Der Rest der Skizze ist offen.
 
 ```
 Verein ─┬─ Person (Läuferstamm, Personendaten verschlüsselt)

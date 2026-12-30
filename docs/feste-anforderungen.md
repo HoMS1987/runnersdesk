@@ -39,7 +39,7 @@ Die Zuordnung ist eine eigene Bewertung **[Einschätzung]**.
 
 ## Reihenfolge
 
-Schritt 1 bis 3 sind freigegeben **[E]**, 30.12.2026. Schritt 4 braucht eine eigene Freigabe.
+Schritt 1 bis 3 sind freigegeben **[E]**, 30.12.2026, und umgesetzt ([Datenmodell](specs/2026-12-30-datenmodell-design.md)). Schritt 4 braucht eine eigene Freigabe.
 
 1. **Altersklassen (A-22, A-23):** weitere Vorlagen und Höchststrecken für die Jugend als reine Daten. Einzelheiten in der [technischen Analyse](tech-analyse.md), Abschnitt 4.
 2. **Datenmodell ohne Seiten:** Verein und Team, Läufer, Veranstaltung, Wettbewerb, Meldung mit Startnummer und Status. Personendaten verschlüsselt, alle Tabellen mit Zuordnung zum Verein.
