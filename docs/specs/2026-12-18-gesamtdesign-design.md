@@ -230,7 +230,7 @@ Zunächst gilt: ein Verein je Installation. Mehrere Vereine auf einem Server ble
 
 ### 6.3 Datenmodell (Skizze) [V]
 
-Umgesetzt sind seit dem 30.12.2026 Vereine und Teams, Läufer, Veranstaltung, Wettbewerb und Meldung, noch ohne Seiten ([Entwurf](2026-12-30-datenmodell-design.md), [ADR 0050](../adrs/0050-meldung-mit-kopie-name-nur-beim-laeufer.md)). Der Rest der Skizze ist offen.
+Umgesetzt sind seit dem 30.12.2026 Vereine und Teams, Läufer, Veranstaltung, Wettbewerb und Meldung ([Entwurf](2026-12-30-datenmodell-design.md), [ADR 0050](../adrs/0050-meldung-mit-kopie-name-nur-beim-laeufer.md)). Die Seiten dazu sind im Bau ([Entwurf](2026-12-30-seiten-testlauf-design.md)). Der Rest der Skizze ist offen.
 
 ```
 Verein ─┬─ Person (Läuferstamm, Personendaten verschlüsselt)

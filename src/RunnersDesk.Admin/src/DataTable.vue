@@ -40,7 +40,12 @@ table {
 }
 @media (max-width: 720px) {
   thead {
+    /* Only for screen readers; the size matters, because even an invisible wide row makes the page scroll sideways. */
     position: absolute;
+    display: block;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
     clip-path: inset(50%);
   }
   table,

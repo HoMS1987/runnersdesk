@@ -154,6 +154,12 @@ async function raceChanged(text: string, removed: boolean): Promise<void> {
 </template>
 
 <style scoped>
+.heading {
+  margin: 1.25rem 0 0.5rem;
+}
+.heading h2 {
+  margin: 0;
+}
 fieldset {
   display: flex;
   flex-wrap: wrap;

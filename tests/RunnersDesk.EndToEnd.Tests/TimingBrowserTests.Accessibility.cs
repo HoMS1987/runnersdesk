@@ -37,9 +37,10 @@ public sealed partial class TimingBrowserTests
         await TimingApi.WaitForTapsAsync(server, 1);
 
         IPage page = await OpenLaptopAsync(server);
+        string prepare = await AddEventAsync(page, server) + "/prepare";
         foreach ((string path, string sign) in new[]
         {
-            ("", "main h2"), ("timing", "tbody tr"), ("settings/users", ".rows button"), ("settings/users/rules", "form"), ("settings/backup", "main h2"),
+            ("", "main h2"), ("events", "tbody tr"), (prepare, "tbody tr"), ("timing", "tbody tr"), ("settings/users", ".rows button"), ("settings/users/rules", "form"), ("settings/backup", "main h2"),
             ("settings/backup/retention", "form"), ("settings/backup/recovery-key", "main button"), ("forgot", "form"), ("invite", "h1"),
         })
         {
@@ -47,6 +48,14 @@ public sealed partial class TimingBrowserTests
             await Expect(page.Locator(sign).First).ToBeVisibleAsync();
             barriers.AddRange(await FindBarriersAsync(page, path));
         }
+
+        await page.GotoAsync(new Uri(server.BaseAddress, prepare).ToString());
+        await page.GetByRole(AriaRole.Button, new() { Name = "Ändern: Halbmarathon" }).ClickAsync();
+        // With a mistake, because its colour and text are the hardest to read.
+        await page.GetByLabel("Strecke in Metern").FillAsync("weit");
+        await page.Keyboard.PressAsync("Enter");
+        await Expect(page.Locator(".invalid")).ToBeVisibleAsync();
+        barriers.AddRange(await FindBarriersAsync(page, "race"));
 
         await page.GotoAsync(server.BaseAddress.ToString());
         await page.GetByRole(AriaRole.Button, new() { Name = "Menü" }).ClickAsync();
