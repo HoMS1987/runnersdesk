@@ -28,10 +28,13 @@ function backups(over: Record<string, unknown> = {}) {
 /** What the server says about this browser; by default somebody who runs the club. */
 function session(over: Record<string, unknown> = {}) {
   return {
-    state: 'SignedIn', club: 'SV Musterdorf', user: 'Alex', tasks: ['Administration'], rights: ['ManageDevices', 'SeeBackups', 'ManageBackups', 'ManageUsers'],
+    state: 'SignedIn', club: 'SV Musterdorf', user: 'Alex', tasks: ['Administration'], rights: ['ManageDevices', 'SeeBackups', 'ManageBackups', 'ManageUsers', 'SeeEvents', 'ManageEvents'],
     needsRecoveryKey: false, asksForName: false, minimumPasswordLength: 8, requiredCharacters: [], mayConnectDevices: true, passwordIsExposed: false, canRestore: false, ...over,
   }
 }
+
+/** An event as GET /api/events/{id} gives it. */
+const autumnRun = { id: 'e1', name: 'Herbstlauf 2027', day: '2027-10-09', location: null, state: 'Planned', ageClasses: 'DLV', ageClassChoices: ['DLV'], races: [] }
 
 /** The browser after locking or for a stranger. */
 const without = (state: 'Locked' | 'SignedOut' | 'NewClub' | 'Damaged', over: Record<string, unknown> = {}) => session({ state, user: null, tasks: [], rights: [], ...over })
@@ -67,6 +70,8 @@ function stubServer(statusAnswer: () => Promise<Response> = () => answer(status)
     if (url === '/api/timing/join-code') return answer({ code: 'K7QF2M9XPT', port: 5080, addresses: [] })
     if (url === '/api/quit') return answer({ activeDevices })
     if (url === '/api/backups') return answer(backupState)
+    if (url === '/api/events') return answer([])
+    if (url === '/api/events/e1') return answer(autumnRun)
     if (url === '/api/users') return answer({ users: [], tasks: ['Registration', 'Results', 'Administration'] })
     return asked()
   }))
@@ -1036,6 +1041,43 @@ describe('App, signing in', () => {
     current = without('Locked')
     const { app } = await open()
     expect(app.get('#menu').text()).not.toContain('Passwort ändern')
+  })
+
+  // Inside an event everything is about this event; its name leads back to the others.
+  it('shows the open event in the header and the way through it on the left', async () => {
+    stubServer()
+    const { app, router } = await open('/events')
+    expect(app.findAll('header ~ nav a').map((link) => link.text())).toEqual(['Übersicht', 'Veranstaltungen', 'Zeitnahme'])
+    expect(app.get('header strong').text()).toBe('SV Musterdorf')
+
+    await router.push('/events/e1')
+    await flushPromises()
+
+    expect(router.currentRoute.value.path).toBe('/events/e1/prepare')
+    expect(app.findAll('header ~ nav a').map((link) => link.text())).toEqual(['Vorbereiten'])
+    expect(app.get('nav [aria-current="page"]').text()).toBe('Vorbereiten')
+    expect(app.get('header a.event').text()).toBe('Herbstlauf 2027')
+    expect(document.title).toBe('Vorbereiten – RunnersDesk')
+
+    await app.get('header a.event').trigger('click')
+    await flushPromises()
+
+    expect(router.currentRoute.value.path).toBe('/events')
+    expect(app.find('header a.event').exists()).toBe(false)
+  })
+
+  it('hides the event when somebody locks', async () => {
+    stubServer()
+    effects['DELETE /api/session'] = () => (current = without('Locked'))
+    const { app, router } = await open('/events/e1/prepare')
+    expect(app.get('header').text()).toContain('Herbstlauf 2027')
+
+    await app.get('button[aria-label="Sperren"]').trigger('click')
+    await flushPromises()
+
+    expect(router.currentRoute.value.path).toBe('/')
+    expect(app.text()).not.toContain('Herbstlauf 2027')
+    expect(app.findAll('header ~ nav a').map((link) => link.text())).toEqual(['Übersicht', 'Zeitnahme'])
   })
 
   it('explains the tasks in the help of the users', async () => {

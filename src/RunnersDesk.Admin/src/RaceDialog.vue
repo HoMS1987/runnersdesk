@@ -1,0 +1,143 @@
+<script setup lang="ts">
+/** Adds, changes or removes one race of an event (A-11, A-12, A-18). */
+import { computed, nextTick, reactive, ref, useTemplateRef } from 'vue'
+import { useI18n } from 'vue-i18n'
+import { refusedBecause, type Race } from './events'
+import { send } from './session'
+
+/** Component props. */
+const props = defineProps<{
+  /** The event of the race. */
+  eventId: string
+}>()
+/** Sent after the server has changed something, or refused to because the page is out of date. */
+const emit = defineEmits<{ changed: [message: string, removed: boolean] }>()
+
+/** The longest distance the server takes, in metres. */
+const longestDistance = 1_000_000
+
+const { t, n } = useI18n()
+const dialog = useTemplateRef('dialog')
+const form = useTemplateRef('form')
+const startField = useTemplateRef('startField')
+/** The race that is changed; null for a new one. */
+const race = ref<Race | null>(null)
+const input = reactive({ name: '', distance: '', start: '', withoutScoring: false })
+/** Shown after the first attempt, not while somebody is still typing. */
+const checked = ref(false)
+/** The field for the time holds only a part of one. It gives an empty text then, which would silently mean "none". */
+const startIncomplete = ref(false)
+/** Key of the text for what went wrong. */
+const problem = ref('')
+const busy = ref(false)
+
+/** Metres as typed, also with a separator as in "10.000"; null without any, NaN if it is no whole number. */
+const distance = computed(() => {
+  const text = input.distance.trim()
+  if (!text) return null
+  return /^(\d+|\d{1,3}([.,'’\s]\d{3})+)$/.test(text) ? Number(text.replace(/\D/g, '')) : NaN
+})
+const distanceValid = computed(() => distance.value === null || (distance.value > 0 && distance.value <= longestDistance))
+
+/**
+ * Opens the dialog.
+ * @param changed The race to change; without it, a new one is added.
+ */
+function open(changed?: Race): void {
+  race.value = changed ?? null
+  input.name = changed?.name ?? ''
+  input.distance = changed?.distanceMeters ? String(changed.distanceMeters) : ''
+  // Without the seconds, which nobody plans.
+  input.start = changed?.plannedStart?.slice(0, 5) ?? ''
+  input.withoutScoring = changed?.withoutScoring ?? false
+  checked.value = startIncomplete.value = false
+  problem.value = ''
+  dialog.value?.showModal()
+}
+defineExpose({ open })
+
+/** Sends a change and closes the dialog if it worked. */
+async function run(request: () => Promise<Response>, message: string, removed: boolean): Promise<void> {
+  if (busy.value) return
+  busy.value = true
+  problem.value = ''
+  try {
+    const response = await request()
+    const reason = await refusedBecause(response)
+    if (reason) problem.value = `prepare.refused.${reason}`
+    else if (!response.ok) throw new Error(`HTTP ${response.status}`)
+    else {
+      dialog.value?.close()
+      emit('changed', message, removed)
+    }
+  } catch {
+    problem.value = 'prepare.saveFailed'
+  }
+  busy.value = false
+}
+
+async function save(): Promise<void> {
+  checked.value = true
+  startIncomplete.value = startField.value?.validity?.badInput ?? false
+  const name = input.name.trim()
+  if (!name || !distanceValid.value || startIncomplete.value) {
+    // The marks follow `checked`.
+    await nextTick()
+    form.value?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus()
+    return
+  }
+  const body = { name, distanceMeters: distance.value, plannedStart: input.start ? `${input.start}:00` : null, withoutScoring: input.withoutScoring }
+  const path = `/api/events/${props.eventId}/races`
+  await run(() => (race.value ? send('PUT', `${path}/${race.value.id}`, body) : send('POST', path, body)), t('prepare.saved', { what: name }), false)
+}
+
+function remove(): Promise<void> {
+  const { id, name } = race.value!
+  return run(() => fetch(`/api/events/${props.eventId}/races/${id}`, { method: 'DELETE' }), t('prepare.removed', { what: name }), true)
+}
+</script>
+
+<template>
+  <dialog ref="dialog" aria-labelledby="race-title">
+    <h2 id="race-title">{{ race ? t('prepare.changeOne', { name: race.name }) : t('prepare.addRace') }}</h2>
+    <!-- Checked here and not by the browser, whose messages come in its own language and wording. -->
+    <form ref="form" class="stacked" novalidate @submit.prevent="save">
+      <p v-if="problem" role="alert">{{ t(problem) }}</p>
+      <label for="race-name">{{ t('prepare.name') }}</label>
+      <input id="race-name" v-model="input.name" type="text" autocomplete="off" maxlength="200" autofocus :aria-invalid="checked && !input.name.trim()" aria-describedby="race-name-hint" />
+      <p id="race-name-hint" class="hint" :class="{ invalid: checked && !input.name.trim() }">{{ t(checked && !input.name.trim() ? 'prepare.nameMissing' : 'prepare.raceNameHint') }}</p>
+      <label for="race-distance">{{ t('prepare.distanceMeters') }}</label>
+      <input id="race-distance" v-model="input.distance" type="text" inputmode="numeric" autocomplete="off" :aria-invalid="checked && !distanceValid" :aria-describedby="checked && !distanceValid ? 'race-distance-hint' : undefined" />
+      <p v-if="checked && !distanceValid" id="race-distance-hint" class="hint invalid">{{ t('prepare.distanceRange', { largest: n(longestDistance) }) }}</p>
+      <label for="race-start">{{ t('prepare.startOptional') }}</label>
+      <input id="race-start" ref="startField" v-model="input.start" type="time" :aria-invalid="checked && startIncomplete" aria-describedby="race-start-hint" />
+      <p id="race-start-hint" class="hint" :class="{ invalid: checked && startIncomplete }">{{ t(checked && startIncomplete ? 'prepare.startIncomplete' : 'prepare.startHint') }}</p>
+      <label class="check"><input id="race-unscored" v-model="input.withoutScoring" type="checkbox" aria-describedby="race-unscored-hint" />{{ t('prepare.unscored') }}</label>
+      <p id="race-unscored-hint" class="hint">{{ t('prepare.unscoredHint') }}</p>
+      <div class="form-actions">
+        <button type="submit" class="primary" :disabled="busy">{{ t(race ? 'prepare.save' : 'prepare.add') }}</button>
+        <button type="button" @click="dialog?.close()">{{ t('frame.cancel') }}</button>
+        <button v-if="race && !race.entries" type="button" class="quiet remove" :disabled="busy" @click="remove">{{ t('prepare.remove') }}</button>
+      </div>
+      <p v-if="race?.entries" class="hint">{{ t('prepare.notRemovable', race.entries) }}</p>
+    </form>
+  </dialog>
+</template>
+
+<style scoped>
+.check {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  min-height: 44px;
+}
+.check input {
+  flex: none;
+  width: 20px;
+  min-height: 20px;
+  margin: 0;
+}
+.remove {
+  margin-left: auto;
+}
+</style>
