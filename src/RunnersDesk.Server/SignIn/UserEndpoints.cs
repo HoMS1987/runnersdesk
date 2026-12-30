@@ -46,7 +46,7 @@ public sealed record RecoveryRequest(string? Key, Guid? UserId, string? Password
 /// <param name="Name">Name for signing in.</param>
 public sealed record AdministratorView(Guid Id, string Name);
 
-/// <summary>Why the recovery key or the password so far is refused.</summary>
+/// <summary>Why a typed secret is refused.</summary>
 public enum SecretProblem
 {
     /// <summary>The recovery key contains a typing error.</summary>
@@ -57,6 +57,9 @@ public enum SecretProblem
 
     /// <summary>The password so far is wrong.</summary>
     WrongPassword,
+
+    /// <summary>The setup password is not the one in the settings of the server.</summary>
+    WrongSetupPassword,
 }
 
 /// <summary>The users of the club and every way to a new password (design "Anmeldung", step 2).</summary>
@@ -109,8 +112,8 @@ internal static class UserEndpoints
         }).AllowSignedIn(Right.ManageUsers);
 
         app.MapPut("/api/password", async (
-            PasswordRequest request, HttpContext http, Visitor visitor, Accounts accounts, ClubUsers users, ServerMode mode, IHubContext<TimingHub> hub,
-            ILogger<Sessions> logger, CancellationToken ct) =>
+            PasswordRequest request, HttpContext http, Visitor visitor, Accounts accounts, ClubUsers users, ServerMode mode, GuessBrake brake,
+            IHubContext<TimingHub> hub, ILogger<Sessions> logger, CancellationToken ct) =>
         {
             Session session = visitor.Session!;
             if (string.IsNullOrEmpty(request.Password))
@@ -124,6 +127,11 @@ internal static class UserEndpoints
                 return Results.UnprocessableEntity(new { Reason = problem });
             }
 
+            if (brake.TryStart(http, visitor) is not { } attempt)
+            {
+                return GuessBrake.Refuse(http);
+            }
+
             if (!PasswordRules.CanExist(request.Current)
                 || await users.OpenAsync(session, request.Current!, ct).ConfigureAwait(false) is not (User user, DataKey key, Guid envelopeId))
             {
@@ -131,6 +139,7 @@ internal static class UserEndpoints
                 return Results.UnprocessableEntity(new { Reason = SecretProblem.WrongPassword });
             }
 
+            attempt.Succeeded();
             using (key)
             {
                 // Otherwise the request for a new one would end without a new one. Only said to somebody who knows the old one.
@@ -197,11 +206,18 @@ internal static class UserEndpoints
                 http, accounts, users, sessions, mode, hub, logger, ct).ConfigureAwait(false);
         }).AllowEveryone();
 
-        app.MapPost("/api/recovery", async (RecoveryRequest request, Accounts accounts, ClubUsers users, CancellationToken ct) =>
+        app.MapPost("/api/recovery", async (
+            RecoveryRequest request, HttpContext http, Visitor visitor, Accounts accounts, ClubUsers users, GuessBrake brake, CancellationToken ct) =>
         {
             if (RecoveryKey.TryParse(request.Key) is not { } recoveryKey)
             {
                 return Results.UnprocessableEntity(new { Reason = SecretProblem.Mistyped });
+            }
+
+            // Not for a typing error, which the key itself tells.
+            if (brake.TryStart(http, visitor) is not { } attempt)
+            {
+                return GuessBrake.Refuse(http);
             }
 
             if (await accounts.FindClubAsync(ct).ConfigureAwait(false) is not { } found
@@ -210,12 +226,13 @@ internal static class UserEndpoints
                 return Results.UnprocessableEntity(new { Reason = SecretProblem.Outdated });
             }
 
+            attempt.Succeeded();
             key.Dispose();
             return Results.Ok(administrators.Select(u => new AdministratorView(u.Id, u.Name)));
         }).AllowEveryone();
 
         app.MapPut("/api/recovery", async (
-            RecoveryRequest request, HttpContext http, Accounts accounts, ClubUsers users, Sessions sessions, ServerMode mode,
+            RecoveryRequest request, HttpContext http, Visitor visitor, Accounts accounts, ClubUsers users, Sessions sessions, ServerMode mode, GuessBrake brake,
             IHubContext<TimingHub> hub, ILogger<Sessions> logger, CancellationToken ct) =>
         {
             if (string.IsNullOrEmpty(request.Password))
@@ -223,13 +240,23 @@ internal static class UserEndpoints
                 return Results.BadRequest();
             }
 
-            if (RecoveryKey.TryParse(request.Key) is not { } recoveryKey
-                || await accounts.FindClubAsync(ct).ConfigureAwait(false) is not { } found
+            if (RecoveryKey.TryParse(request.Key) is not { } recoveryKey)
+            {
+                return Results.UnprocessableEntity(new { Reason = SecretProblem.Mistyped });
+            }
+
+            if (brake.TryStart(http, visitor) is not { } attempt)
+            {
+                return GuessBrake.Refuse(http);
+            }
+
+            if (await accounts.FindClubAsync(ct).ConfigureAwait(false) is not { } found
                 || await users.OpenRecoveryAsync(found.Club.Id, recoveryKey, ct).ConfigureAwait(false) is not (IReadOnlyList<User> administrators, DataKey key))
             {
                 return Results.UnprocessableEntity(new { Reason = SecretProblem.Outdated });
             }
 
+            attempt.Succeeded();
             if (administrators.SingleOrDefault(u => u.Id == request.UserId) is not { } user)
             {
                 key.Dispose();

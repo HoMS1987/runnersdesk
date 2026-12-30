@@ -87,6 +87,12 @@ internal static class Access
             || await IsExemptAsync(http, rule.Exemption, http.RequestServices.GetRequiredService<Accounts>()).ConfigureAwait(false);
     }
 
+    /// <summary>Whether there is nothing yet that a restored backup would replace.</summary>
+    /// <remarks>Enters the database gate for a moment.</remarks>
+    /// <param name="http">The request.</param>
+    public static async Task<bool> HasNoDataAsync(HttpContext http) =>
+        !await InDatabaseAsync(http, a => a.HasDataAsync(http.RequestAborted)).ConfigureAwait(false);
+
     /// <summary>The status to refuse a request with that had to wait, for its body or for a restore; null to let it pass.</summary>
     /// <remarks>Waiting would otherwise keep a right that has been taken away since. Must run inside the database gate.</remarks>
     /// <param name="http">The request.</param>
@@ -126,6 +132,14 @@ internal static class Access
         if (rule?.Audience == Audience.Open)
         {
             return null;
+        }
+
+        // Everything a page sends can hold a password, a key or a file with them, so a new endpoint needs no entry of its own. What
+        // devices and locked computers use for timing goes on: they have no password.
+        if (rule?.Audience is not Audience.KnownBrowser && (HttpMethods.IsPost(http.Request.Method) || HttpMethods.IsPut(http.Request.Method))
+            && http.RequestServices.GetRequiredService<ServerMode>().LacksHttps(http.Request))
+        {
+            return StatusCodes.Status403Forbidden;
         }
 
         Visitor visitor = await IdentifyAsync(http).ConfigureAwait(false);

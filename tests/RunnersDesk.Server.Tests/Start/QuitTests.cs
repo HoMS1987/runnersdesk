@@ -91,7 +91,7 @@ public sealed class QuitTests : IDisposable
     public async Task OnAServer_IsRefused()
     {
         using ServerFactory server = new(settings: new Dictionary<string, string> { ["server:mode"] = "server" });
-        HttpClient client = await server.CreateClient().SetUpClubAsync();
+        HttpClient client = await server.CreateClient().OverHttps().SetUpClubAsync();
 
         (await CanQuitAsync(client)).Should().BeFalse();
         (await client.PostAsync("/api/quit", null, Token)).StatusCode.Should().Be(HttpStatusCode.Forbidden);

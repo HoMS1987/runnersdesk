@@ -93,6 +93,14 @@ internal static class SignInClient
         await db.SaveChangesAsync(TestContext.Current.CancellationToken);
     }
 
+    /// <summary>Lets a client use HTTPS, as a server demands it for passwords.</summary>
+    /// <param name="client">The client, before its first request.</param>
+    public static HttpClient OverHttps(this HttpClient client)
+    {
+        client.BaseAddress = new Uri("https://localhost");
+        return client;
+    }
+
     /// <summary>Lets the requests of a client come from another computer in the network.</summary>
     /// <param name="client">The client.</param>
     /// <param name="address">Its address.</param>

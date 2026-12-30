@@ -124,6 +124,8 @@ internal static class ServerApplication
             throw;
         }
 
+        await app.WarnIfSetupIsOpenAsync().ConfigureAwait(false);
+
         // For container platforms (ADR 0039): "live" only says that the process answers, because a restart would not cure a
         // database that is out of reach; "ready" also asks the database.
         app.MapHealthChecks("/health/live", new() { Predicate = _ => false }).AllowOpen();

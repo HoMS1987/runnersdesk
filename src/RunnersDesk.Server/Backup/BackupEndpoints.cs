@@ -191,10 +191,23 @@ internal static class BackupEndpoints
 
         // PUT, so that a page from elsewhere cannot send it without the browser asking the server first.
         app.MapPut(Prefix + "/restore", async (
-            HttpContext http, Sessions sessions, IHubContext<TimingHub> hub, ILogger<Backups> logger, CancellationToken ct) =>
-            http.RequestServices.GetService<Backups>() is { } backups
-                ? await RestoreAsync(backups, http.Request.Body, http, sessions, hub, logger, ct).ConfigureAwait(false)
-                : Results.NotFound())
+            HttpContext http, Visitor visitor, SetupPassword setupPassword, GuessBrake brake, Sessions sessions, IHubContext<TimingHub> hub,
+            ILogger<Backups> logger, CancellationToken ct) =>
+        {
+            if (http.RequestServices.GetService<Backups>() is not { } backups)
+            {
+                return Results.NotFound();
+            }
+
+            // Restoring on an empty server takes it over just like setting it up. At a laptop with damaged data there is something, so nobody asks there.
+            if (visitor.Session is null && await Access.HasNoDataAsync(http).ConfigureAwait(false)
+                && setupPassword.Refusal(Uri.UnescapeDataString(http.Request.Headers[SetupPassword.Header].ToString()), brake, http, visitor) is { } refusal)
+            {
+                return refusal;
+            }
+
+            return await RestoreAsync(backups, http.Request.Body, http, sessions, hub, logger, ct).ConfigureAwait(false);
+        })
             // A backup can be larger than the 30 MB a request may have otherwise.
             .WithMetadata(new DisableRequestSizeLimitAttribute())
             // A new laptop starts with the backup of the old one.

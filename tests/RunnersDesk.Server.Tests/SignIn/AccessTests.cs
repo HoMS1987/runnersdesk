@@ -192,11 +192,11 @@ public sealed class AccessTests : IDisposable
     public async Task Server_KnowsNoLaptopAndWantsLongerPasswords()
     {
         await using ServerFactory server = new(settings: new Dictionary<string, string> { [ServerMode.Key] = "server" });
-        using HttpClient client = server.CreateClient();
+        using HttpClient client = server.CreateClient().OverHttps();
         using HttpResponseMessage refused = await client.PostSetupAsync(password: "vierzehn-lang");
         refused.StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity);
         await client.SetUpClubAsync();
-        using HttpClient other = server.CreateClient();
+        using HttpClient other = server.CreateClient().OverHttps();
 
         (await other.GetStateAsync()).Should().Be("SignedOut");
         (await SendAsync(other, "GET /api/timing/join-code")).Should().Be(HttpStatusCode.Unauthorized);

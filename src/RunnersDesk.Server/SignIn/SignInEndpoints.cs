@@ -42,15 +42,19 @@ public enum SignInState
 /// <param name="CanRestore">Whether a backup can be restored without a sign-in: on a new computer, or at the laptop if the
 /// database is damaged.</param>
 /// <param name="CanQuit">Whether RunnersDesk can be ended on this browser.</param>
+/// <param name="NeedsHttps">Whether this server takes no passwords, because the connection is not encrypted.</param>
+/// <param name="AsksForSetupPassword">Whether setting up the club needs the password from the settings.</param>
 public sealed record SessionView(
     SignInState State, string? Club, string? User, IReadOnlyList<string> Tasks, IReadOnlyList<Right> Rights, bool NeedsRecoveryKey,
-    bool AsksForName, int MinimumPasswordLength, IReadOnlyList<CharacterKinds> RequiredCharacters, bool MayConnectDevices, bool PasswordIsExposed, bool CanRestore, bool CanQuit = false);
+    bool AsksForName, int MinimumPasswordLength, IReadOnlyList<CharacterKinds> RequiredCharacters, bool MayConnectDevices, bool PasswordIsExposed, bool CanRestore, bool CanQuit = false,
+    bool NeedsHttps = false, bool AsksForSetupPassword = false);
 
 /// <summary>Body of POST /api/setup.</summary>
 /// <param name="Club">Name of the club.</param>
 /// <param name="User">Name for signing in.</param>
 /// <param name="Password">The new password.</param>
-public sealed record SetupRequest(string? Club, string? User, string? Password);
+/// <param name="SetupPassword">The password from the settings of the server, if it asks for one.</param>
+public sealed record SetupRequest(string? Club, string? User, string? Password, string? SetupPassword = null);
 
 /// <summary>Body of POST /api/session.</summary>
 /// <param name="User">Name; may be missing if the club has only one user.</param>
@@ -82,6 +86,8 @@ internal static class SignInEndpoints
     {
         builder.Services.AddSingleton(ServerMode.Read(builder.Configuration));
         builder.Services.AddSingleton<Sessions>();
+        builder.Services.AddSingleton<GuessBrake>();
+        builder.Services.AddSingleton<SetupPassword>();
         // By a factory, because the number of parallel calculations is an optional parameter.
         builder.Services.AddSingleton(_ => new PasswordKeyDerivation());
         builder.Services.AddSingleton<KeyEnvelopes>();
@@ -91,17 +97,44 @@ internal static class SignInEndpoints
         builder.Services.AddScoped<Visitor>();
     }
 
+    /// <summary>Warns in the log of a server if whoever comes first can set it up.</summary>
+    /// <param name="app">The application, with its database ready.</param>
+    public static async Task WarnIfSetupIsOpenAsync(this WebApplication app)
+    {
+        if (!app.Services.GetRequiredService<ServerMode>().IsServer || app.Services.GetRequiredService<SetupPassword>().IsSet)
+        {
+            return;
+        }
+
+        using IServiceScope scope = app.Services.CreateScope();
+        if (!await scope.ServiceProvider.GetRequiredService<Accounts>().HasClubAsync(CancellationToken.None).ConfigureAwait(false))
+        {
+            SignInLog.SetupIsOpen(app.Logger);
+        }
+    }
+
     /// <summary>Maps the endpoints.</summary>
     /// <param name="app">The application.</param>
     public static void MapSignIn(this WebApplication app)
     {
-        app.MapGet("/api/session", (HttpContext http, Visitor visitor, Accounts accounts, ServerMode mode, CancellationToken ct) =>
-            ViewAsync(http, visitor, accounts, mode, ct)).AllowEveryone();
+        app.MapGet("/api/session", (HttpContext http, Visitor visitor, Accounts accounts, ServerMode mode, SetupPassword setupPassword, CancellationToken ct) =>
+            ViewAsync(http, visitor, accounts, mode, setupPassword, ct)).AllowEveryone();
 
         app.MapPost("/api/setup", async (
-            SetupRequest request, HttpContext http, Accounts accounts, Sessions sessions, ServerMode mode, IHubContext<TimingHub> hub,
-            ILogger<Sessions> logger, CancellationToken ct) =>
+            SetupRequest request, HttpContext http, Visitor visitor, Accounts accounts, Sessions sessions, ServerMode mode, SetupPassword setupPassword,
+            GuessBrake brake, IHubContext<TimingHub> hub, ILogger<Sessions> logger, CancellationToken ct) =>
         {
+            // Afterwards the setup password has no effect, so nobody can find it out here either.
+            if (await accounts.HasClubAsync(ct).ConfigureAwait(false))
+            {
+                return Results.Conflict();
+            }
+
+            if (setupPassword.Refusal(request.SetupPassword, brake, http, visitor) is { } refusal)
+            {
+                return refusal;
+            }
+
             (string club, string user) = (request.Club?.Trim() ?? "", request.User?.Trim() ?? "");
             if (club.Length is 0 or > Club.NameMaxLength || user.Length is 0 or > User.NameMaxLength || string.IsNullOrEmpty(request.Password))
             {
@@ -125,12 +158,17 @@ internal static class SignInEndpoints
         }).AllowEveryone();
 
         app.MapPost("/api/session", async (
-            SignInRequest request, HttpContext http, Accounts accounts, Sessions sessions, ServerMode mode, TimeProvider time,
+            SignInRequest request, HttpContext http, Visitor visitor, Accounts accounts, Sessions sessions, ServerMode mode, GuessBrake brake, TimeProvider time,
             IHubContext<TimingHub> hub, ILogger<Sessions> logger, CancellationToken ct) =>
         {
             if (!PasswordRules.CanExist(request.Password))
             {
                 return Results.Unauthorized();
+            }
+
+            if (brake.TryStart(http, visitor) is not { } attempt)
+            {
+                return GuessBrake.Refuse(http);
             }
 
             if (await accounts.SignInAsync(request.User, request.Password!, ct).ConfigureAwait(false) is not { } found
@@ -140,6 +178,7 @@ internal static class SignInEndpoints
                 return Results.Unauthorized();
             }
 
+            attempt.Succeeded();
             await NotifyAsync(hub, logger).ConfigureAwait(false);
             return PasswordRules.ReasonForNewOne(
                 request.Password!, PasswordRequirements.For(mode, found.Club), time.GetUtcNow() - found.ChosenAt, found.Club.PasswordMaximumAgeDays)
@@ -224,8 +263,9 @@ internal static class SignInEndpoints
     }
 
     private static async Task<SessionView> ViewAsync(
-        HttpContext http, Visitor visitor, Accounts accounts, ServerMode mode, CancellationToken cancellationToken)
+        HttpContext http, Visitor visitor, Accounts accounts, ServerMode mode, SetupPassword setupPassword, CancellationToken cancellationToken)
     {
+        bool needsHttps = mode.LacksHttps(http.Request);
         bool exposed = !http.Request.IsHttps && !ServerMode.IsSameComputer(http.Connection);
         if (visitor.Session is { } session)
         {
@@ -234,7 +274,7 @@ internal static class SignInEndpoints
                 SignInState.SignedIn, session.ClubName, session.UserName, session.Tasks, [.. session.Rights],
                 session.Rights.Contains(Right.ManageBackups) && await LacksRecoveryKeyAsync(accounts, cancellationToken).ConfigureAwait(false),
                 false, own.MinimumLength, own.Characters.ToList(), MayConnectDevices: true, exposed, CanRestore: false,
-                mode.MayQuit(http));
+                mode.MayQuit(http), needsHttps);
         }
 
         // With PostgreSQL there are no backups of our own.
@@ -243,7 +283,7 @@ internal static class SignInEndpoints
         {
             return new(
                 SignInState.Damaged, null, null, [], [], false, false, mode.MinimumPasswordLength, [], MayConnectDevices: false, exposed,
-                hasBackups && mode.IsAtLaptop(http));
+                hasBackups && mode.IsAtLaptop(http), NeedsHttps: needsHttps);
         }
 
         (Club Club, bool HasOneUser)? found = await accounts.FindClubAsync(cancellationToken).ConfigureAwait(false);
@@ -252,7 +292,8 @@ internal static class SignInEndpoints
             found is null ? SignInState.NewClub : visitor.IsKnown ? SignInState.Locked : SignInState.SignedOut,
             found?.Club.Name, null, [], [], false, found is { HasOneUser: false }, requirements.MinimumLength, requirements.Characters.ToList(),
             visitor.IsKnown && found?.Club.LockedMayConnect == true, exposed,
-            hasBackups && !await accounts.HasDataAsync(cancellationToken).ConfigureAwait(false));
+            hasBackups && !await accounts.HasDataAsync(cancellationToken).ConfigureAwait(false), NeedsHttps: needsHttps,
+            AsksForSetupPassword: found is null && setupPassword.IsSet);
     }
 
     private static async Task<Club?> ReadRulesAsync(Accounts accounts, CancellationToken cancellationToken)
