@@ -1,6 +1,6 @@
 # Technische Analyse: RunnersDesk
 
-Stand: 18.12.2026, ergänzt um die Handtests vom 21.12.2026 und die Rückmeldung beim Tippen vom 22.12.2026. Ursprünglich reine Recherche.
+Stand: 18.12.2026, ergänzt um die Handtests vom 21.12.2026 und die Rückmeldung beim Tippen vom 22.12.2026. Abschnitt 4 (Altersklassen) ist auf dem Stand vom 30.12.2026. Ursprünglich reine Recherche.
 
 Kennzeichnung im Text:
 
@@ -25,8 +25,8 @@ Grundlage sind `docs/anforderungen.md`, `docs/marktanalyse.md` und `docs/feature
   Rückmeldung per Vibration.
 - Offen bleibt die wichtigste Frage für die Zeitnahme: wie iPhones und Handys ohne App eine sichere Verbindung zum
   Laptop bekommen.
-- Altersklassen werden als konfigurierbare Standards mit DLO 2026 als Vorlage geplant, Urkunden als Hintergrund mit
-  platzierten Feldern (Abschnitte 4 und 5).
+- Altersklassen sind konfigurierbare Standards. Mitgeliefert werden vier Vorlagen: DLV, Swiss Athletics, WMA und neutrale
+  Zehn-Jahres-Klassen (Abschnitt 4.4.2). Urkunden sind ein Hintergrund mit platzierten Feldern (Abschnitt 5).
 - Risiken und die Fragen, die inzwischen als ADR entschieden sind, stehen in Abschnitt 7.
 
 ## 0. Kurzfassung der Empfehlungen
@@ -327,26 +327,61 @@ Quelle: [DLO, Stand 25.07.2026](https://www.leichtathletik.de/fileadmin/user_upl
 - **§ 8:** Zuordnung über das Geburtsjahr; Masters dürfen in jüngeren Masters-Klassen oder bei Männern/Frauen starten; U 16/U 14 pro Tag nur ein Laufwettbewerb.
 - **§ 9.3:** Mannschaftswertung im Straßen-, Berg-, Trail- und Geländelauf: **drei Teilnehmende pro Verein/LG, Zeitaddition**; § 9.4 Cross: Addition der Platzziffern in der Altersklasse; § 9.5: Mannschaften in der Reihenfolge der Platzierungen (1. Mannschaft = die ersten drei usw.); § 9.7 Gleichstand: entscheidet der dritte Läufer. § 9.8 erlaubt für stadionferne Läufe ergänzende Formen.
 - **§ 14 Stadionferne Veranstaltungen:** Vereinsmitgliedschaft nicht erforderlich; Kinder höchstens eine Veranstaltung in acht Tagen und ein Lauf pro Tag.
-- **Maximale Streckenlängen je Altersklasse** (Straße, laut WLV-Übersicht 2025 „laut DLO“) **[belegt, Sekundärquelle]** ([WLV Klassen, Jahrgänge und Streckenlängen 2025](https://www.wlv-sport.de/fileadmin/WLV/Breitensport/Laufveranstaltungen/Dokumente/2025/Klassen_Jahrgaenge_und_zulaessige_Streckenlaengen_2025.pdf)): U 8 2 km, U 10 3 km, U 12 5 km, U 14 7,5 km, U 16 10 km, U 18 25 km, U 20 Marathon; für Cross/Wald und Berg eigene Grenzen. → Nützlich für **Plausibilitätsprüfung bei der Anmeldung** (Feature-Idee 7). Die WLV-Liste führt außerdem „Seniorenklasse 85 = 1940 und älter“, also ein **Sammelklassen-Ende**, das Veranstalter selbst festlegen.
+- **Maximale Streckenlängen je Altersklasse** auf der Straße, für beide Geschlechter gleich **[belegt, am 30.12.2026 im Original als Bild gelesen]**: U 8 2 km, U 10 3 km, U 12 5 km (Seite 41); U 14 7,5 km, U 16 10 km, U 18 25 km, U 20 Marathon (§ 7, Seiten 13 und 17). Die mit `*` markierten Strecken (13-Jährige 10 km, 15-Jährige 15 km) sind nur bei einem Start in der nächsthöheren Klasse zulässig (§ 8.5). Für Cross und Berg gelten eigene Grenzen. → Nützlich als **Hinweis bei der Anmeldung**, nicht als Sperre.
+- **Ende der Masters-Klassen:** Die DLO nennt keines. Die [Übersicht des WLV für 2025](https://www.wlv-sport.de/fileadmin/WLV/Breitensport/Laufveranstaltungen/Dokumente/2025/Klassen_Jahrgaenge_und_zulaessige_Streckenlaengen_2025.pdf) fasst ab 85 zusammen.
+- **Inhalt der Ergebnisliste** (Anhang 2, Nr. 6.2 und 6.3): siehe [feste-anforderungen.md](feste-anforderungen.md).
 
 ### 4.2 Österreich – ÖLV
 
-- Ausschreibungen verweisen für Altersklassen auf das jährliche **„ÖLV-Sportprogramm“** **[belegt]** ([Ausschreibung ÖM Marathon Linz 2026](https://www.linzmarathon.at/redx/tools/mb_download.php/ct.aMkoXg/sst.1/mid.y70401b6e7639364e/Ausschreibung%20%C3%96M%202026%20Linz-M.pdf)). Das Dokument selbst habe ich nicht gefunden.
-- Bei ÖLV-Masters-Meisterschaften (10 km, 2024) beginnen die Klassen laut Suchauszug bei **M35** in 5-Jahres-Schritten nach Jahrgängen **[belegt nur über Suchauszug]** ([ÖM 10 km Masters 2024](https://www.k-lv.com/wp-content/uploads/2024/05/OeM-2024-10km-Masters.pdf)); Zuordnung nach Kalenderjahr laut Vereinsquelle **[schwach belegt]**.
-- Österreichische Jugendbezeichnungen im Landesverband Kärnten: „Schüler A (U16)“, „Jugend (U18)“, „Junioren (U20)“ **[belegt nur über Suchauszug]**.
-- **Offen:** aktuelles ÖLV-Sportprogramm 2026 beschaffen.
+- Masters-Meisterschaften beginnen bei **W/M 35** in Fünf-Jahres-Schritten, es zählt das Geburtsjahr **[belegt]** ([ÖM 10 km Straßengehen Masters 2024](https://www.k-lv.com/wp-content/uploads/2024/05/OeM-2024-10km-Masters.pdf), Seite 1).
+- Offene Läufe machen es unterschiedlich **[belegt, zwei Beispiele]**: Der [Stadtlauf Waidhofen 2026](https://waidhofen.sportunion.at/wp-content/uploads/2026_stadtlauf-waidhofen-ybbs_ausschreibung.pdf) wertet ab 30 in Fünf-Jahres-Schritten bis „70 und älter“, der [Klopeinersee-Lauf 2026](https://www.k-lv.com/wp-content/uploads/2026/05/Klopeinersee_Lauf_Ausschreibung_2026_1.pdf) in Zehn-Jahres-Schritten. Beide nutzen Geburtsjahrgänge und U-Klassen mit denselben Grenzen wie die DLO, soweit sie diese führen.
+- Das Regelwerk selbst („ÖLV-Sportprogramm 2026“) wurde auch am 30.12.2026 nicht gefunden. Eine Vorlage mit dem Namen des ÖLV wäre deshalb nicht belegt.
 
-### 4.3 Schweiz – Swiss Athletics / Swiss Running
+### 4.3 Schweiz – Swiss Athletics
 
-- Swiss Running: „Masters“ ab **30 Jahren** gemäß Wettkampfordnung, dann 5-Jahres-Schritte; Veranstaltern wird empfohlen, die Kategorien von Swiss Athletics zu übernehmen (Ausnahmen: Anfänger, Kinder, Plausch) **[belegt über Suchauszug]** ([Swiss Running: Die goldenen Regeln](https://www.swiss-running.ch/wp-content/uploads/sites/16/2023/01/Die-goldenen-Regeln_Swiss-Running.pdf)).
-- Zuordnung nach Jahrgang (z. B. M/W 30 = Jahrgänge 1986–1990 in einem Lauf-Guide-Eintrag) **[belegt]** ([Swiss Running LaufGuide](https://guide.swiss-running.ch/events/1091)).
-- Bei Schweizer Meisterschaften im Straßenlauf beginnen Masters teils erst bei W35/M35 **[belegt über Suchauszug]**. → Selbst innerhalb eines Landes gibt es Varianten.
+Quelle: [Wettkampfordnung WO 2026](https://www.swiss-athletics.ch/fileadmin/user_upload/www.swiss-athletics.ch/wettkaempfe/Wettkampfsupport/Reglemente_und_Unterlagen/Nationale_Reglemente/WO_2026_d.pdf), Nr. 1.1 und 1.5 **[belegt, aus dem PDF gelesen]**.
 
-### 4.4 International – World Athletics / WMA
+- Es zählt das **Kalenderjahr**, wie in Deutschland.
+- Klassen: U 10 (9 und jünger), U 12, U 14, U 16, U 18, U 20, **U 23 (20 bis 22) als eigene Klasse**, Männer/Frauen 23 bis 29, Masters ab 30 in Fünf-Jahres-Schritten bis „M 80/W 80, 80 und älter“. Die Klassen überschneiden sich nicht.
+- Höchststrecken außerhalb des Stadions: U 10 2 km, U 12 3 km, U 14 5 km, U 16 10 km, U 18 Halbmarathon. Für Volksläufe sind sie eine Empfehlung.
+- Bei den [Schweizer Meisterschaften über 10 km](https://www.swiss-athletics.ch/fileadmin/user_upload/www.swiss-athletics.ch/wettkaempfe/Wettkampfsupport/Reglemente_und_Unterlagen/Datenblaetter/DB_ausser_Stadion/10km.pdf) beginnen die Masters erst bei 35.
+- Eine nicht-binäre Kategorie nennt die WO nicht.
 
-- Masters ab **35 Jahren** in 5-Jahres-Gruppen **[belegt]** ([WMA FAQ Altersklassen](https://world-masters-athletics.org/sp_faq/2197)).
-- **Stichtag = Wettkampftag** (bzw. erster Tag einer Mehrtagesveranstaltung), nicht Kalenderjahr **[belegt über Sekundärquellen: WMA-Championship-Handbuch, USATF]** ([USATF New England Masters](https://newengland.usatf.org/programs/masters)). Die genaue Regelstelle im WA/WMA-Regelwerk ist **[ungeprüft]**.
-- Staffeln: Altersklasse der Mannschaft nach dem jüngsten Mitglied **[belegt über Sekundärquelle]** – deckt sich mit DLO § 8.3 für Masters-Mannschaften.
+### 4.4 International – World Masters Athletics (WMA)
+
+Quelle: [WMA Competition and Technical Rules, Oktober 2026](https://world-masters-athletics.org/wp-content/uploads/2026/10/WMA-Competition-and-Technical-Rules-FINAL-October-2026.pdf), Regel 3 **[belegt, aus dem PDF gelesen]**.
+
+- Masters ab **35** in Fünf-Jahres-Schritten, zusammengefasst als „100+“. Für Jüngere gibt es keine Klasse.
+- Es zählt das Alter am **ersten Wettkampftag** (Regel 3.1). Das volle Geburtsdatum ist also manchmal nötig.
+
+#### 4.4.1 Polen
+
+- **Offene Straßenläufe** haben keinen einheitlichen Standard. Alle fünf gelesenen Ausschreibungen werten Erwachsene ab 30 in **Zehn-Jahres-Schritten**, die Grenzen darunter weichen ab **[belegt, kleine Stichprobe]**:
+
+| Lauf | Jüngere | Ab 30 |
+|---|---|---|
+| [Łódź 10 km 2026](https://www.maratonypolskie.pl/dokument/2025/84740_35_regulamin-10km.pdf) | 16–19, 20–29 | Zehnerschritte bis 70+ |
+| [Biegi Uliczne 2026](https://b4sportonline.pl/users-folder/1156/files/Regulamin_Biegow_Ulicznych_2026.pdf) | 16–19, 20–29 | Zehnerschritte bis 60–69 |
+| [Malanowska Jesień 2017](https://www.maratonypolskie.pl/dokument/2017/41511_18728_regulamin.pdf) | 16–19, 20–29 | Zehnerschritte, Frauen bis 50+, Männer bis 70+ |
+| [Posen 5 km 2026](https://marathon.poznan.pl/wp-content/uploads/2026/08/PDF._Regulamin_P5.pdf) | 15, 16–17, 18–29 | Zehnerschritte bis 70+ |
+| [Lublin 2026](https://www.maraton.lublin.eu/upload/file/Regulamin%2841%29.pdf) | 16+, 18+, 20+ | Zehnerschritte bis 70+ |
+
+- Der früher gelesene Bieg Miodobrania wertet ab 50 in Fünf-Jahres-Schritten ([vereine-und-cups.md](vereine-und-cups.md)).
+- Welches Alter zählt, sagt nur Malanów ausdrücklich: das Geburtsjahr. Die [Polnischen Masters-Meisterschaften über 5 km](https://www.polmaratonpraski.pl/regulamin-mistrzostw-polski-masters/) richten sich nach Tag, Monat und Jahr der Geburt, wie die WMA.
+- Drei der Ausschreibungen (Łódź, Lublin, Biegi Uliczne) schließen Preise in Gesamt- und Altersklassenwertung zugleich aus. Das regelt jeder Verein selbst, eine Anforderung wird daraus nicht (Eigentümer, 30.12.2026).
+
+#### 4.4.2 Folgerung für die mitgelieferten Vorlagen
+
+Vom Eigentümer freigegeben und umgesetzt am 30.12.2026.
+
+| Vorlage | Stichtag | Klassen |
+|---|---|---|
+| DLV | Kalenderjahr | wie zuvor, dazu Höchststrecken für U 14 bis U 20 |
+| Swiss Athletics | Kalenderjahr | WO 2026 mit U 23 und Höchststrecken |
+| WMA | Wettkampftag | ab 35 bis 100+, sonst keine Klasse |
+| Zehn-Jahres-Klassen | Kalenderjahr | 16–19, 20–29, 30–39 … 70 und älter, ohne Namen eines Verbands |
+
+Damit lassen sich auch Läufe in Österreich und Polen abbilden, ohne eine Regel zu behaupten, die nicht belegt ist. Abweichungen legt der Verein in einer Kopie fest (A-23). Klassen für Kinderläufe fehlen in der Zehn-Jahres-Vorlage, weil sie in den gelesenen Ausschreibungen zu unterschiedlich sind.
 
 ### 4.5 Datenmodell-Skizze (konfigurierbarer Standard) [Einschätzung]
 
@@ -440,12 +475,12 @@ Wichtige Entscheidungen im Modell:
 8. **Datenbank im Server-Modus:** nur SQLite oder zusätzlich PostgreSQL.
 9. **Desktop-Hülle:** keine in Stufe 1 (Empfehlung) vs. Tauri/Photino.
 10. **Plattform-Reihenfolge:** Windows zuerst, macOS nur notarisiert, Linux über Docker/Tarball.
-11. **Altersklassen-Vorlagen:** welche Standards mitgeliefert werden (DLO 2026 sicher; ÖLV erst nach Beschaffung des Sportprogramms).
+11. **Altersklassen-Vorlagen:** welche Standards mitgeliefert werden entschieden am 30.12.2026, Abschnitt 4.4.2.
 
 ### 7.3 Nächste Prüfschritte (Recherche bzw. Feldtest)
 
 - Hotspot-Test mit 3–4 typischen Handys (iOS Safari, Android Chrome, Samsung Internet): Erreichbarkeit, Tab-Verhalten bei Displaysperre, IndexedDB-Erhalt.
-- ÖLV-Sportprogramm 2026 und Swiss-Athletics-Kategorienmatrix beschaffen.
+- ÖLV-Sportprogramm 2026 beschaffen (nicht gefunden). Die Kategorien von Swiss Athletics sind geklärt (Abschnitt 4.3).
 - Rundungsregel Handzeitnahme Straßenlauf: erledigt am 23.12.2026, siehe [handzeitnahme.md](handzeitnahme.md).
 - Signierweg klären: Verein als Organisation für Azure Artifact Signing? SignPath-Voraussetzungen?
 
@@ -499,5 +534,6 @@ Wichtige Entscheidungen im Modell:
 - [DLV: Deutsche Leichtathletik-Ordnung, Stand 25.07.2026](https://www.leichtathletik.de/fileadmin/user_upload/006_Wir-im-DLV/03_Struktur/DLV_Satzung_Ordnungen/Deutsche_Leichtathletik-Ordnung.pdf)
 - [WLV: Klassen, Jahrgänge und zulässige Streckenlängen 2025](https://www.wlv-sport.de/fileadmin/WLV/Breitensport/Laufveranstaltungen/Dokumente/2025/Klassen_Jahrgaenge_und_zulaessige_Streckenlaengen_2025.pdf)
 - [ÖM Marathon Linz 2026 Ausschreibung](https://www.linzmarathon.at/redx/tools/mb_download.php/ct.aMkoXg/sst.1/mid.y70401b6e7639364e/Ausschreibung%20%C3%96M%202026%20Linz-M.pdf), [ÖM 10 km Masters 2024](https://www.k-lv.com/wp-content/uploads/2024/05/OeM-2024-10km-Masters.pdf)
-- [Swiss Running: Die goldenen Regeln](https://www.swiss-running.ch/wp-content/uploads/sites/16/2023/01/Die-goldenen-Regeln_Swiss-Running.pdf), [Swiss Running LaufGuide (Beispiel)](https://guide.swiss-running.ch/events/1091)
-- [WMA FAQ: Age categories](https://world-masters-athletics.org/sp_faq/2197), [USATF New England: Masters](https://newengland.usatf.org/programs/masters)
+- [Swiss Athletics: Wettkampfordnung WO 2026](https://www.swiss-athletics.ch/fileadmin/user_upload/www.swiss-athletics.ch/wettkaempfe/Wettkampfsupport/Reglemente_und_Unterlagen/Nationale_Reglemente/WO_2026_d.pdf)
+- [WMA: Competition and Technical Rules, Oktober 2026](https://world-masters-athletics.org/wp-content/uploads/2026/10/WMA-Competition-and-Technical-Rules-FINAL-October-2026.pdf)
+- Ausschreibungen aus Österreich und Polen: Links in den Abschnitten 4.2 und 4.4.1

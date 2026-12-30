@@ -70,7 +70,7 @@ Am Ende stehen Fragen an den Verein. Die Antworten fließen direkt in die nächs
 | A-03 | Läufer können angelegt, geändert und gelöscht werden. | 1 |
 | A-04 | Beim Eintippen eines Namens schlägt die Software passende vorhandene Läufer vor. Mögliche doppelte Einträge werden angezeigt. | 1 |
 | A-05 | Einmal im Jahr schlägt die Software vor aufzuräumen: Läufer, die z. B. drei Jahre nicht mehr teilgenommen haben, werden auf einen Klick gelöscht. Die Frist ist einstellbar. | 1 |
-| A-06 | Erfasst werden mindestens Name, Geschlecht, Jahrgang und Verein bzw. Laufgruppe. Weitere Angaben (E-Mail, Adresse, Geburtsdatum, Nationalität) sind optional und werden nur abgefragt, wenn der Verein sie braucht. | 1 |
+| A-06 | Erfasst werden mindestens Name, Geschlecht, Jahrgang und Verein bzw. Laufgruppe. Weitere Angaben (Wohnort, E-Mail, Adresse, Geburtsdatum, Nationalität) sind optional und werden nur abgefragt, wenn der Verein sie braucht. | 1 |
 | A-07 | Als Geschlecht stehen männlich, weiblich und divers bzw. nicht-binär zur Verfügung. Wie gewertet wird, stellt der Verein ein. | 1 |
 | A-08 | Läuferdaten können aus Excel importiert und nach Excel exportiert werden. | 1 |
 | A-09 | Vereins- und Teamnamen werden beim Eintippen vorgeschlagen. Verschiedene Schreibweisen desselben Vereins lassen sich zusammenführen, damit z. B. die Teamwertung stimmt. | 1 |
@@ -96,7 +96,7 @@ Am Ende stehen Fragen an den Verein. Die Antworten fließen direkt in die nächs
 |---|---|---|
 | A-20 | Läufer werden anhand des Jahrgangs automatisch der richtigen Altersklasse zugeordnet. | 1 |
 | A-21 | Mitgeliefert werden die Altersklassen nach den Regeln des Deutschen Leichtathletik-Verbands (Stichtag ist das Kalenderjahr, Masters-Klassen in Fünf-Jahres-Schritten ab 30). | 1 |
-| A-22 | Weitere Standards sind wählbar, z. B. für Österreich, die Schweiz oder internationale Masters-Wettkämpfe. | 1 |
+| A-22 | Weitere Standards sind wählbar, z. B. für die Schweiz, für internationale Masters-Wettkämpfe oder einfache Klassen in Zehn-Jahres-Schritten. | 1 |
 | A-23 | Ein Verein kann einen Standard kopieren und anpassen oder einen eigenen anlegen. | 1 |
 | A-24 | Vereine eines Cups legen gemeinsam einen Standard fest. Weicht ein Cup-Lauf davon ab, weist die Software darauf hin. | 2 |
 | A-25 | Für Walking können eigene Altersklassen gelten, z. B. bis 64 und ab 65 Jahre. | 1 |
