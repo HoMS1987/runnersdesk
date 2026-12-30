@@ -91,6 +91,18 @@ public sealed partial class TimingBrowserTests
         await page.GetByRole(AriaRole.Button, new() { Name = "Einlesen rückgängig machen" }).ClickAsync();
         barriers.AddRange(await FindBarriersAsync(page, "undo"));
 
+        await AddPersonAsync(page, server, registrations, "Kim", "Probe");
+        await AddPersonAsync(page, server, registrations, "Özlem", "Öhm");
+        await page.GotoAsync(new Uri(server.BaseAddress, registrations + "/numbers").ToString());
+        await page.GetByLabel("Ja, die Nummern stehen fest").CheckAsync();
+        barriers.AddRange(await FindBarriersAsync(page, "fixed numbers"));
+        await page.GetByLabel("Nein, RunnersDesk soll sie vergeben").CheckAsync();
+        await Expect(page.GetByRole(AriaRole.Heading, new() { Name = "Beispiele" })).ToBeVisibleAsync();
+        barriers.AddRange(await FindBarriersAsync(page, "numbers"));
+        await page.GetByLabel("Erste Nummer für Halbmarathon").FillAsync("0");
+        await Expect(page.Locator(".invalid")).ToBeVisibleAsync();
+        barriers.AddRange(await FindBarriersAsync(page, "wrong number"));
+
         await page.GotoAsync(server.BaseAddress.ToString());
         await page.GetByRole(AriaRole.Button, new() { Name = "Menü" }).ClickAsync();
         barriers.AddRange(await FindBarriersAsync(page, "menu"));

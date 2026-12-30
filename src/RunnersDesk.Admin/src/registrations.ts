@@ -127,6 +127,16 @@ export function plain(text: string): string {
     .replace(/[^\p{L}\p{N}]/gu, '')
 }
 
+/** Puts registrations in the order of the list: by last name, then first name; those without a name at the end. */
+export function byName(language: string): (a: Registration, b: Registration) => number {
+  const order = new Intl.Collator(language, { numeric: true })
+  return (a, b) =>
+    Number(a.lastName === null) - Number(b.lastName === null) ||
+    order.compare(a.lastName ?? '', b.lastName ?? '') ||
+    order.compare(a.firstName ?? '', b.firstName ?? '') ||
+    (a.number ?? 0) - (b.number ?? 0)
+}
+
 /** "Muster, Anna", as in every list that is sorted by the last name. */
 export const listName = (from: Registration) => `${from.lastName}, ${from.firstName}`
 /** "Anna Muster", for sentences. */

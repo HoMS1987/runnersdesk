@@ -366,6 +366,61 @@ public abstract class RegistrationEndpointTests(PostgresServer? postgres) : Club
         (await ListAsync(id)).Should().ContainSingle();
     }
 
+    [Fact]
+    public async Task StartNumbers_AreGivenOutTogether()
+    {
+        (Guid id, Guid big, Guid small) = await AddEventAsync();
+        (Guid other, Guid otherRace, _) = await AddEventAsync("Osterlauf");
+        await AddAsync(other, new { raceId = otherRace, firstName = "Mia", lastName = "Muster", number = 1 });
+        foreach ((string first, Guid race, int? number) in new[] { ("Anna", big, (int?)null), ("Kim", big, null), ("Ole", big, 2), ("Pia", small, null) })
+        {
+            await AddAsync(id, new { raceId = race, firstName = first, lastName = "Test", number });
+        }
+
+        Dictionary<string, Answer> before = (await ListAsync(id)).ToDictionary(a => a.FirstName!);
+
+        (await GiveAsync(id, (before["Kim"], 1), (before["Pia"], 101))).Should().Be((HttpStatusCode.NoContent, ""));
+
+        List<Answer> after = await ListAsync(id);
+        after.Select(a => (a.FirstName, a.Number)).Should().BeEquivalentTo([("Anna", (int?)null), ("Kim", 1), ("Ole", 2), ("Pia", 101)]);
+        // Another desk that still shows Kim without a number must not take it away.
+        (await ChangeAsync(id, before["Kim"], new { raceId = big, firstName = "Kim", lastName = "Test" })).Should().Be((HttpStatusCode.Conflict, """{"reason":"ChangedMeanwhile"}"""));
+        (await ChangeAsync(id, before["Anna"], new { raceId = big, firstName = "Anna", lastName = "Test", number = 3 })).Status.Should().Be(HttpStatusCode.NoContent);
+        (await ListAsync(other)).Single().Number.Should().Be(1);
+    }
+
+    [Fact]
+    public async Task StartNumbers_AreRefusedAltogetherIfOneDoesNotFit()
+    {
+        (Guid id, Guid big, _) = await AddEventAsync();
+        (Guid other, Guid otherRace, _) = await AddEventAsync("Osterlauf");
+        await AddAsync(other, new { raceId = otherRace, firstName = "Mia", lastName = "Muster" });
+        Answer mia = (await ListAsync(other)).Single();
+        await AddAsync(id, new { raceId = big, firstName = "Anna", lastName = "Test" });
+        await AddAsync(id, new { raceId = big, firstName = "Kim", lastName = "Test" });
+        await AddAsync(id, new { raceId = big, firstName = "Ole", lastName = "Test", number = 2 });
+        Dictionary<string, Answer> list = (await ListAsync(id)).ToDictionary(a => a.FirstName!);
+        (Answer anna, Answer kim, Answer ole) = (list["Anna"], list["Kim"], list["Ole"]);
+        (HttpStatusCode, string) Conflict(string reason) => (HttpStatusCode.Conflict, $$"""{"reason":"{{reason}}"}""");
+
+        (await GiveAsync(id, (anna, 1), (kim, 2))).Should().Be(Conflict("NumberTaken"));
+        (await GiveAsync(id, (anna, 1), (ole, 3))).Should().Be(Conflict("ChangedMeanwhile"));
+        (await GiveAsync(id, (anna, 1), (mia, 3))).Should().Be(Conflict("ChangedMeanwhile"));
+        foreach ((Answer, int)[] wrong in new (Answer, int)[][] { [], [(anna, 1), (kim, 1)], [(anna, 1), (anna, 3)], [(anna, 0)], [(anna, 1_000_000)] })
+        {
+            (await GiveAsync(id, wrong)).Status.Should().Be(HttpStatusCode.BadRequest);
+        }
+
+        (await GiveAsync(Guid.CreateVersion7(), (anna, 1))).Status.Should().Be(HttpStatusCode.NotFound);
+        await InDatabaseAsync(async (db, _) => (await db.RaceEvents.SingleAsync(e => e.Id == id, Token)).State = RaceEventState.Closed);
+        (await GiveAsync(id, (anna, 1))).Should().Be(Conflict("Closed"));
+        (await ListAsync(id)).Select(a => a.Number).Should().BeEquivalentTo([(int?)null, null, 2]);
+        (await ListAsync(other)).Single().Number.Should().BeNull();
+    }
+
+    private Task<(HttpStatusCode Status, string Body)> GiveAsync(Guid eventId, params (Answer Entry, int Number)[] numbers) =>
+        SendAsync("POST", $"/api/events/{eventId}/start-numbers", JsonSerializer.Serialize(numbers.Select(n => new { entryId = n.Entry.Id, number = n.Number })));
+
     private static string Address(Guid eventId) => $"/api/events/{eventId}/registrations";
 
     /// <summary>Creates an event with two races and returns the ids.</summary>

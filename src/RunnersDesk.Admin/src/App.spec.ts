@@ -1071,7 +1071,7 @@ describe('App, signing in', () => {
   it('marks the registrations on the left on each of their pages', async () => {
     stubServer()
     const { app, router } = await open('/events/e1/registrations')
-    for (const page of ['/events/e1/registrations', '/events/e1/registrations/new', '/events/e1/registrations/file']) {
+    for (const page of ['/events/e1/registrations', '/events/e1/registrations/new', '/events/e1/registrations/file', '/events/e1/registrations/numbers']) {
       await router.push(page)
       await flushPromises()
       expect(app.findAll('nav [aria-current="page"]').map((link) => link.text())).toEqual(['Anmeldung'])

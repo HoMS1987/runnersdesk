@@ -154,6 +154,44 @@ public sealed partial class TimingBrowserTests
         await Expect(names).ToHaveTextAsync(["Muster-Beispielhausen, Anna Katharina"]);
     }
 
+    // The numbers on the page are those in the list afterwards, and nothing is chosen beforehand.
+    [Fact]
+    public async Task StartNumbers_AreGivenOutInTheOrderOfTheNames()
+    {
+        (RunningServer server, string _) = await StartServerAsync();
+        IPage page = await OpenLaptopAsync(server);
+        string list = await AddEventAsync(page, server) + "/registrations";
+        await AddPersonAsync(page, server, list, "Kim", "Probe");
+        await AddPersonAsync(page, server, list, "Özlem", "Öhm");
+        await page.GotoAsync(new Uri(server.BaseAddress, list).ToString());
+        await page.GetByLabel("Nur ohne Startnummer (2)").CheckAsync();
+        ILocator names = page.Locator("tbody tr td:nth-child(2)");
+        await Expect(names).ToHaveTextAsync(["Öhm, Özlem", "Probe, Kim"]);
+
+        await page.GetByRole(AriaRole.Link, new() { Name = "Startnummern vergeben" }).ClickAsync();
+        await Expect(page.GetByRole(AriaRole.Radio, new() { Checked = true })).ToHaveCountAsync(0);
+        await page.GetByLabel("Nein, RunnersDesk soll sie vergeben").CheckAsync();
+        await page.GetByLabel("Erste Nummer für Halbmarathon").FillAsync("20");
+        await page.GetByRole(AriaRole.Button, new() { Name = "2 Nummern vergeben" }).ClickAsync();
+
+        await Expect(page.GetByRole(AriaRole.Row).Filter(new() { HasText = "Öhm, Özlem" })).ToContainTextAsync("20");
+        await Expect(page.GetByRole(AriaRole.Row).Filter(new() { HasText = "Probe, Kim" })).ToContainTextAsync("21");
+        await Expect(page.GetByRole(AriaRole.Link, new() { Name = "Startnummern vergeben" })).ToHaveCountAsync(0);
+    }
+
+    /// <summary>Registers somebody without a start number for the first race.</summary>
+    /// <param name="page">A page on which somebody is signed in.</param>
+    /// <param name="server">The server.</param>
+    /// <param name="list">Address of the list of registrations below the server.</param>
+    /// <param name="firstName">First name.</param>
+    /// <param name="lastName">Last name.</param>
+    private static async Task AddPersonAsync(IPage page, RunningServer server, string list, string firstName, string lastName)
+    {
+        string api = new Uri(server.BaseAddress, "api/" + list).ToString();
+        string raceId = (await (await page.Context.APIRequest.GetAsync(api)).JsonAsync())!.Value[0].GetProperty("raceId").GetString()!;
+        (await page.Context.APIRequest.PostAsync(api, new() { DataObject = new { raceId, firstName, lastName } })).Ok.Should().BeTrue();
+    }
+
     /// <summary>A file with two people, one of them without a year of birth, in a race the event has under another name.</summary>
     private static FilePayload PeopleFile() => new()
     {

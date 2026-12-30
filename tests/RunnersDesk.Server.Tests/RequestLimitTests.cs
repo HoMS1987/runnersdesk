@@ -10,6 +10,7 @@ using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using RunnersDesk.Server.Backup;
+using RunnersDesk.Server.Events;
 using RunnersDesk.Server.SignIn;
 using RunnersDesk.Server.Tests.SignIn;
 using RunnersDesk.Server.Timing;
@@ -42,6 +43,25 @@ public sealed class RequestLimitTests
         using HttpResponseMessage response = await client.PostAsJsonAsync(path, new { user = "Alex", password = "x", filler = new string('x', size) }, Token);
 
         response.StatusCode.Should().Be(expected);
+    }
+
+    // One number for each of ten thousand registrations, and a file with as many people. Both get as far as finding out that there is no such event.
+    [Fact]
+    public async Task RegistrationsOfABigEvent_FitIntoOneRequest()
+    {
+        int port = FreePort();
+        using ServerFactory factory = new(settings: new Dictionary<string, string> { ["server:port"] = $"{port}" });
+        factory.UseKestrel(port);
+        using HttpClient client = await factory.CreateClient().SetUpClubAsync();
+        string address = $"/api/events/{Guid.CreateVersion7()}";
+        using MultipartFormDataContent form = new();
+        using StringContent file = new("Vorname;Nachname\n" + string.Concat(Enumerable.Range(1, 10_000).Select(i => $"Anna;Muster{i}\n")));
+        form.Add(file, "file", "meldungen.csv");
+
+        using HttpResponseMessage numbers = await client.PostAsJsonAsync(address + "/start-numbers", Enumerable.Range(1, 10_000).Select(i => new StartNumber(Guid.CreateVersion7(), i)), Token);
+        using HttpResponseMessage import = await client.PostAsync(new Uri(address + "/imports/check", UriKind.Relative), form, Token);
+
+        (numbers.StatusCode, import.StatusCode).Should().Be((HttpStatusCode.NotFound, HttpStatusCode.NotFound));
     }
 
     // A backup is far larger than anything else.

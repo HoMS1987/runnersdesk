@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Mvc;
 using RunnersDesk.Server.Import;
 using RunnersDesk.Server.Runners;
 using RunnersDesk.Server.Scoring;
@@ -22,10 +23,18 @@ public sealed record RegistrationRequest(
     public override string ToString() => nameof(RegistrationRequest);
 }
 
-/// <summary>Registrations for the pages "Meldeliste" and "Meldung eintippen".</summary>
+/// <summary>A start number for a registration without one.</summary>
+/// <param name="EntryId">The registration.</param>
+/// <param name="Number">The number.</param>
+public sealed record StartNumber(Guid EntryId, int Number);
+
+/// <summary>Registrations for the pages "Meldeliste", "Meldung eintippen" and "Startnummern vergeben".</summary>
 internal static class RegistrationEndpoints
 {
     private const string Prefix = "/api/events/{id:guid}/registrations";
+
+    /// <summary>Largest request with start numbers: enough for more than twenty thousand registrations.</summary>
+    private const int MaxNumbersBytes = 2_000_000;
 
     /// <summary>Maps the endpoints.</summary>
     /// <param name="app">The application.</param>
@@ -42,6 +51,14 @@ internal static class RegistrationEndpoints
             Read(request, time) is { } typed
                 ? Answer(await registrations.ChangeAsync(id, entryId, request.Version, request.RaceId, typed, ct).ConfigureAwait(false))
                 : Refuse(request, time)).AllowSignedIn(Right.ManageRegistrations);
+
+        app.MapPost("/api/events/{id:guid}/start-numbers", async (Guid id, IReadOnlyList<StartNumber> numbers, Registrations registrations, CancellationToken ct) =>
+        {
+            Dictionary<Guid, int> chosen = [];
+            HashSet<int> seen = [];
+            bool valid = numbers.Count > 0 && numbers.All(n => n is { Number: > 0 and <= ImportedRunner.LargestNumber } && seen.Add(n.Number) && chosen.TryAdd(n.EntryId, n.Number));
+            return valid ? Answer(await registrations.GiveNumbersAsync(id, chosen, ct).ConfigureAwait(false)) : Results.BadRequest();
+        }).WithMetadata(new RequestSizeLimitAttribute(MaxNumbersBytes)).AllowSignedIn(Right.ManageRegistrations);
 
         // withTime=true says that whoever asks was told about the time.
         app.MapDelete(Prefix + "/{entryId:guid}", async (Guid id, Guid entryId, bool? withTime, Registrations registrations, CancellationToken ct) =>

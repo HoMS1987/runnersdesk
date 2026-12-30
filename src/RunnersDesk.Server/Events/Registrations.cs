@@ -169,6 +169,38 @@ internal sealed class Registrations(RunnersDeskDbContext db, EntryImport import,
         }
     }
 
+    /// <summary>Gives start numbers to registrations without one, all or none. The numbers are chosen by the page, so what somebody saw there is what is stored.</summary>
+    /// <param name="eventId">The event.</param>
+    /// <param name="numbers">The number for each registration; no number twice.</param>
+    /// <param name="cancellationToken">Stops the work.</param>
+    /// <returns>Null if it worked.</returns>
+    public async Task<RegistrationProblem?> GiveNumbersAsync(Guid eventId, IReadOnlyDictionary<Guid, int> numbers, CancellationToken cancellationToken)
+    {
+        await EntryImport.OneAtATime.WaitAsync(cancellationToken).ConfigureAwait(false);
+        try
+        {
+            RaceEventState? state = await db.RaceEvents.Where(e => e.Id == eventId).Select(e => (RaceEventState?)e.State).SingleOrDefaultAsync(cancellationToken).ConfigureAwait(false);
+            if (state is null) return RegistrationProblem.Unknown;
+            if (state == RaceEventState.Closed) return RegistrationProblem.Closed;
+
+            List<RaceEntry> stored = await db.Entries.Where(e => e.EventId == eventId).ToListAsync(cancellationToken).ConfigureAwait(false);
+            HashSet<int> taken = [.. stored.Select(e => e.Number).OfType<int>()];
+            if (numbers.Values.Any(taken.Contains)) return RegistrationProblem.NumberTaken;
+            List<RaceEntry> chosen = stored.FindAll(e => numbers.ContainsKey(e.Id));
+            // Removed at another desk, or it has got a number there. That one may be on a bib already and stays.
+            if (chosen.Count != numbers.Count || chosen.Exists(e => e.Number is not null)) return RegistrationProblem.ChangedMeanwhile;
+
+            foreach (RaceEntry entry in chosen) entry.Number = numbers[entry.Id];
+            await runners.TouchAsync(eventId, chosen.Select(e => e.RunnerId).OfType<Guid>().ToHashSet(), cancellationToken).ConfigureAwait(false);
+            await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+            return null;
+        }
+        finally
+        {
+            EntryImport.OneAtATime.Release();
+        }
+    }
+
     /// <summary>
     /// Removes a registration. Somebody who has no other one and never agreed to being remembered (A-34) is deleted with it, because the club has
     /// no reason left to keep the data.

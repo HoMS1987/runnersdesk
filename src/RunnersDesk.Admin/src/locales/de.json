@@ -73,6 +73,10 @@
       "title": "Meldungen einlesen",
       "help": "Hier übernimmst du eine Liste aus Excel, LibreOffice oder einem Meldeportal. Zuerst zeigt RunnersDesk, was es in den Spalten erkannt hat. Danach siehst du die Zeilen, bei denen etwas fehlt oder doppelt ist. Gespeichert wird erst mit dem letzten Knopf. Du kannst dieselbe Datei später noch einmal einlesen: Wer schon gemeldet ist, wird nicht doppelt angelegt."
     },
+    "startNumbers": {
+      "title": "Startnummern vergeben",
+      "help": "Hier bekommen alle eine Startnummer, die noch keine haben. Die Nummern folgen je Wettbewerb der Reihenfolge der Namen. Vorhandene Nummern ändern sich nie. Stehen die Nummern schon in einer Datei oder auf einer Liste, vergib hier keine neuen."
+    },
     "timing": {
       "title": "Zeitnahme",
       "help": "Mit dem QR-Code verbindest du Handys und Tablets. Ihre Zeiten erscheinen hier von selbst. Ist ein Gerät ohne Verbindung, speichert es weiter und sendet später."
@@ -239,6 +243,7 @@
     "search": "Suchen",
     "allRaces": "Alle",
     "found": "{count} von {all}",
+    "numberless": "Nur ohne Startnummer ({count})",
     "race": "Wettbewerb",
     "deletedPerson": "Gelöschte Person",
     "removeOne": "Entfernen: {name}",
@@ -455,6 +460,34 @@
         "Closed": "Die Veranstaltung wurde inzwischen abgeschlossen. Deshalb hat sich nichts geändert."
       }
     }
+  },
+  "startNumbers": {
+    "missing": "{count} Meldung hat noch keine Startnummer. | {count} Meldungen haben noch keine Startnummer.",
+    "none": "Alle Meldungen haben eine Startnummer. Einzelne änderst du in der Meldeliste.",
+    "nobody": "Es ist noch niemand gemeldet.",
+    "question": "Haben die Läufer schon Startnummern, zum Beispiel aus dem bisherigen Programm?",
+    "yes": "Ja, die Nummern stehen fest",
+    "no": "Nein, RunnersDesk soll sie vergeben",
+    "keep": "Dann vergib hier keine neuen.",
+    "keepHint": "Sonst landen die Zeiten später bei den falschen Personen. Lies eine Datei ein, in der die Startnummern stehen. RunnersDesk ergänzt sie bei den vorhandenen Meldungen.",
+    "toFile": "Datei mit Startnummern einlesen",
+    "how": "Die Nummern werden je Wettbewerb in der Reihenfolge der Namen vergeben. Vorhandene Nummern bleiben. Einzelne kannst du danach in der Meldeliste ändern. Soll ein Wettbewerb keine Nummern bekommen, leere sein Feld.",
+    "races": "Startnummern je Wettbewerb",
+    "without": "Ohne Nummer",
+    "first": "Erste Nummer",
+    "firstOf": "Erste Nummer für {race}",
+    "numbers": "Nummern",
+    "range": "{from} bis {to}",
+    "skipped": "({count} dazwischen ist schon vergeben) | ({count} dazwischen sind schon vergeben)",
+    "empty": "keine",
+    "invalid": "Bitte eine Zahl ab 1 eintragen. Die größte Nummer ist 999999.",
+    "clash": "Die Nummern von {one} und {other} überschneiden sich. Jede Nummer darf es nur einmal geben. Ändere eine der ersten Nummern.",
+    "examples": "Beispiele",
+    "give": "{count} Nummer vergeben | {count} Nummern vergeben",
+    "done": "{count} Startnummer ist vergeben. | {count} Startnummern sind vergeben.",
+    "changed": "Inzwischen hat sich an einem anderen Computer etwas geändert. Es ist noch keine Nummer vergeben. Prüfe die Nummern noch einmal.",
+    "closed": "Die Veranstaltung wurde inzwischen abgeschlossen oder gelöscht. Deshalb hat sich nichts geändert.",
+    "failed": "Das hat nicht geklappt. Bitte versuche es noch einmal."
   },
   "when": {
     "today": "heute, {time}",

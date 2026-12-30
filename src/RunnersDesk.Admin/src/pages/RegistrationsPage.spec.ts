@@ -93,7 +93,7 @@ describe('RegistrationsPage', () => {
       ['7', 'Gelöschte Person', '', '', 'W40', '5 km', 'Entfernen'],
     ])
     expect(page.get('.lead').text()).toBe('4 Meldungen: 10 km 2, 5 km 2')
-    expect(page.findAll('a.primary').map((link) => link.attributes('href'))).toEqual(['/events/e1/registrations/new'])
+    expect(page.findAll('a.primary').map((link) => link.attributes('href'))).toEqual(['/events/e1/registrations/numbers'])
     expect(page.find('.last').exists()).toBe(false)
   })
 
@@ -310,6 +310,30 @@ describe('RegistrationsPage', () => {
     expect(page.text()).toContain('Lies eine Datei ein oder tippe die erste ein.')
   })
 
+  it('offers typing first once everybody but a deleted person has a number', async () => {
+    list = [anna, { ...nobody, number: null }]
+    const page = await open()
+    expect(page.findAll('.heading a').map((link) => [link.text(), link.classes('primary')])).toEqual([['Datei einlesen', false], ['Meldung eintippen', true]])
+    expect(page.find('.check').exists()).toBe(false)
+  })
+
+  it('shows only those without a start number and everybody again once there are none', async () => {
+    const page = await open()
+    expect(page.get('.check').text()).toBe('Nur ohne Startnummer (2)')
+    await page.get('.check input').setValue(true)
+    expect(names(page)).toEqual(['Öhm-Weg, Özlem', 'Test, Ida'])
+    expect(page.get('.found').text()).toBe('2 von 4')
+    await page.get('#race').setValue('r2')
+    expect(names(page)).toEqual(['Test, Ida'])
+    await page.get('#race').setValue('')
+
+    await press(page, 'Ändern: Test, Ida')
+    list = people.map((p, i) => ({ ...p, number: p.number ?? 100 + i }))
+    await submit(page)
+    expect(names(page).length).toBe(4)
+    expect(page.get('.found').text()).toBe('')
+  })
+
   it('shows the last file and what was left out of it', async () => {
     last = { id: 'i1', fileName: 'herbst.xlsx', importedAt: new Date(2027, 8, 1, 9, 7).getTime(), entries: 2, numbers: 1 }
     const skipped = (line: number, lastName: string) => ({ line, firstName: 'Kim', lastName, outcome: 'Skipped' as const, problems: [{ field: 'Race' as const, kind: 'Missing' as const, text: null, otherLine: null }] })
@@ -376,6 +400,8 @@ describe('RegistrationsPage', () => {
     last = { id: 'i1', fileName: 'herbst.xlsx', importedAt: 0, entries: 3, numbers: 0 }
     const page = await open(['SeeEvents', 'SeeRegistrations'])
     expect(page.findAll('.heading a')).toEqual([])
+    // Looking for them is useful for everybody.
+    expect(page.find('.check').exists()).toBe(true)
     expect(page.find('.last').exists()).toBe(false)
     expect(lastAsked).toBe(0)
   })

@@ -5,7 +5,7 @@ Stand: 30.12.2026, im Bau. **[E]** = vom Eigentümer entschieden, **[V]** = Vors
 ## Auf einen Blick
 
 - Beim ersten Testlauf bleibt die Zeitnahme wie gewohnt. Die Software übernimmt Meldungen, Auswertung, Ergebnisliste und Urkunden.
-- Elf Seiten führen von der neuen Veranstaltung bis zum Abschluss. Gebaut sind die ersten fünf, von „Veranstaltungen“ bis „Meldung eintippen“ (Abschnitt „Stand der Seiten“).
+- Elf Seiten führen von der neuen Veranstaltung bis zum Abschluss. Gebaut sind die ersten sechs, von „Veranstaltungen“ bis „Startnummern vergeben“ (Abschnitt „Stand der Seiten“).
 - Meldungen lassen sich aus einer Datei einlesen oder einzeln eintippen **[E]**.
 - Vor jedem Einlesen zeigt eine Vorschau, was passiert. Gespeichert wird erst mit „Übernehmen“ **[E]**.
 - Eine abgeschlossene Veranstaltung ändert sich nicht mehr. Die Vereinsverwaltung kann sie nach einer Rückfrage wieder öffnen **[E]**.
@@ -21,7 +21,7 @@ Stand: 30.12.2026, im Bau. **[E]** = vom Eigentümer entschieden, **[V]** = Vors
 | Meldungen einlesen | Datei wählen, Spalten zuordnen, prüfen, übernehmen | gebaut |
 | Meldeliste | alle Meldungen, ändern und entfernen | gebaut |
 | Meldung eintippen | einzelne Meldungen ohne Datei | gebaut |
-| Startnummern vergeben | fehlende Nummern je Wettbewerb | Skizze |
+| Startnummern vergeben | fehlende Nummern je Wettbewerb | gebaut |
 | Übersicht | nächster Schritt und was noch offen ist | Skizze |
 | Zeiten einlesen | Datei mit Startnummern und Zeiten | Skizze |
 | Offene Fälle klären | fehlende, doppelte und gleiche Zeiten | Skizze |
@@ -69,7 +69,7 @@ Beim Bauen festgelegt:
 - **Entfernte Meldung und Sicherung [E]:** Wird die Person mit ihrer letzten Meldung gelöscht, entsteht kein Vermerk über gelöschte Läufer. Eine ältere Sicherung bringt sie also zurück. Anders ist es, wenn jemand die Löschung seiner Daten verlangt (ADR 0019).
 - **Erinnerung an die Sicherung [E]:** Sie erscheint jetzt auch, sobald es eine Veranstaltung gibt, nicht erst mit dem ersten verbundenen Gerät.
 
-Noch nicht auf den Seiten: die Zustimmung zum Merken (A-34), der Filter nach fehlender Startnummer, das Sortieren über die Spalten und eine andere Schreibweise für einen Verein, den es schon gibt.
+Noch nicht auf den Seiten: die Zustimmung zum Merken (A-34), das Sortieren über die Spalten und eine andere Schreibweise für einen Verein, den es schon gibt.
 
 ## Meldungen einlesen
 
@@ -88,6 +88,20 @@ Beim Bauen festgelegt, **[V]**, wo nichts anderes steht:
 - **Dauer:** Bei 1.500 erfundenen Meldungen brauchte die Vorschau auf dem Entwicklungsrechner rund 1 Sekunde, das Übernehmen mit SQLite knapp 3 (gemessen am 30.12.2026).
 
 Noch nicht auf der Seite: die Zuordnung der Spalten für das nächste Mal merken, und eine Zeile direkt in der Vorschau verbessern.
+
+## Startnummern vergeben
+
+Beim Bauen festgelegt, alles **[V]**, soweit es nicht oben entschieden ist:
+
+- **Weg dorthin:** Solange jemandem eine Nummer fehlt, bietet die Meldeliste „Startnummern vergeben“ als nächsten Schritt an. Außerdem lässt sie sich auf Meldungen ohne Nummer einschränken.
+- **Vorschlag für die erste Nummer:** Hat der Wettbewerb schon Nummern, geht es nach der höchsten weiter. Sonst beginnt er beim nächsten Hunderter, z. B. 1, 101 und 201. So sind die Wettbewerbe unterscheidbar, und für Nachmeldungen bleibt Platz.
+- **Vergebene Nummern:** Sie werden übersprungen, und die Seite nennt ihre Zahl. Überschneiden sich zwei Wettbewerbe, lässt sich nichts vergeben.
+- **Leeres Feld:** Der Wettbewerb bekommt keine Nummern, z. B. ein Lauf für Kinder.
+- **Beispiele:** Die Seite zeigt die erste und die letzte Person je Wettbewerb. Gespeichert wird genau das, was sie berechnet hat, alles oder nichts.
+- **Zwei Computer:** Hat inzwischen jemand eine Nummer vergeben oder eine Meldung entfernt, wird nichts gespeichert. Die Seite zeigt den neuen Stand, und man prüft noch einmal.
+- **Danach:** Es geht zurück zur Meldeliste. Sobald es die Übersicht der Veranstaltung gibt, führt der Weg dorthin.
+
+Noch nicht auf der Seite: ein Vorrat gedruckter Nummern mit Lücken (A-36) und das Zurücknehmen einer ganzen Vergabe. Eine einzelne Nummer lässt sich in der Meldeliste ändern oder löschen.
 
 ## Beim Weiterbauen beachten
 
