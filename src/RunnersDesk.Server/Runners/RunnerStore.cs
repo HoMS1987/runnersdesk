@@ -51,7 +51,8 @@ internal sealed class RunnerStore(RunnersDeskDbContext db, ClubCipher cipher, Ti
     /// <param name="eventId">The event.</param>
     /// <param name="cancellationToken">Stops the work.</param>
     public async Task<IReadOnlyDictionary<Guid, RunnerDetails>> OfEventAsync(Guid eventId, CancellationToken cancellationToken) =>
-        (await db.Runners.AsNoTracking().Where(r => db.Entries.Any(e => e.EventId == eventId && e.RunnerId == r.Id)).ToListAsync(cancellationToken).ConfigureAwait(false))
+        // Contains, not Any: with Any SQLite goes through all entries of the event again for every stored runner.
+        (await db.Runners.AsNoTracking().Where(r => db.Entries.Where(e => e.EventId == eventId).Select(e => e.RunnerId).Contains(r.Id)).ToListAsync(cancellationToken).ConfigureAwait(false))
             .ToDictionary(r => r.Id, r => Open(r).Details);
 
     /// <summary>Changes a runner. Entries of events that are not closed follow; older results keep what was true then.</summary>
@@ -80,13 +81,13 @@ internal sealed class RunnerStore(RunnersDeskDbContext db, ClubCipher cipher, Ti
         RunnerDetails old = Open(runner).Details;
         Fill(runner, cleaned);
         // A new phone number is no reason to touch results. Older entries may differ from the runner on purpose.
-        if ((old.Gender, old.BirthYear, old.BirthDate, old.TeamId) == (cleaned.Gender, cleaned.BirthYear, cleaned.BirthDate, cleaned.TeamId)) return true;
+        if ((old.Gender, old.BirthYear, old.BirthDate, old.TeamId, old.Town) == (cleaned.Gender, cleaned.BirthYear, cleaned.BirthDate, cleaned.TeamId, cleaned.Town)) return true;
 
         var open = await db.Entries.Where(e => e.RunnerId == id)
             .Join(db.Races, e => e.RaceId, r => r.Id, (entry, race) => new { entry, race })
             .Join(db.RaceEvents.Where(e => e.State != RaceEventState.Closed && e.Day >= from), x => x.race.EventId, e => e.Id, (x, raceEvent) => new { x.entry, x.race, raceEvent })
             .ToListAsync(cancellationToken).ConfigureAwait(false);
-        foreach (var x in open) x.entry.CopyFrom(cleaned, x.raceEvent, x.race);
+        foreach (var x in open) x.entry.CopyFrom(cleaned, x.raceEvent, x.race, cipher);
         return true;
     }
 

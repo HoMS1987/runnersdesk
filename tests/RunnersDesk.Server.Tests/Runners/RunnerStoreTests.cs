@@ -124,6 +124,7 @@ public sealed class RunnerStoreTests(PostgresServer postgres)
             ["Email"] = stored.Email, ["Phone"] = stored.Phone, ["Nationality"] = stored.Nationality,
         }.Select(value => north.Cipher.Decrypt("Runners", value.Key, id, value.Value)).Should().Equal(
             "Żaneta", "Muster-Łęcka", "1987-07-15", "Beispielhausen", "Probeweg 7, 99999 Beispielhausen", "zaneta@example.org", "+49 000 1234567", "POL");
+        north.Cipher.Decrypt("Entries", "Town", entry, (await north.Db.Entries.SingleAsync(Token)).Town).Should().Be("Beispielhausen");
         north.Cipher.Decrypt("Entries", "StatusReason", entry, (await north.Db.Entries.SingleAsync(Token)).StatusReason).Should().Be("Wade");
     }
 

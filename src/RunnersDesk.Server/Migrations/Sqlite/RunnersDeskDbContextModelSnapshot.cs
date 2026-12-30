@@ -168,6 +168,9 @@ namespace RunnersDesk.Server.Migrations.Sqlite
                     b.Property<long?>("TimeMs")
                         .HasColumnType("INTEGER");
 
+                    b.Property<byte[]>("Town")
+                        .HasColumnType("BLOB");
+
                     b.Property<bool>("WithoutScoring")
                         .HasColumnType("INTEGER");
 

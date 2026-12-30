@@ -30,8 +30,8 @@ internal sealed class EntryStore(RunnersDeskDbContext db, RunnerStore runners, C
         RaceEvent raceEvent = await db.RaceEvents.AsNoTracking().SingleAsync(e => e.Id == race.EventId, cancellationToken).ConfigureAwait(false);
         if (raceEvent.State == RaceEventState.Closed) throw new InvalidOperationException("The event is closed.");
 
-        RaceEntry entry = new() { EventId = raceEvent.Id, RaceId = raceId, RunnerId = runnerId, Number = number };
-        entry.CopyFrom(runner.Details, raceEvent, race);
+        RaceEntry entry = new() { Id = Guid.CreateVersion7(), EventId = raceEvent.Id, RaceId = raceId, RunnerId = runnerId, Number = number };
+        entry.CopyFrom(runner.Details, raceEvent, race, cipher);
         db.Entries.Add(entry);
         await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
         return entry.Id;
@@ -73,7 +73,7 @@ internal sealed class EntryStore(RunnersDeskDbContext db, RunnerStore runners, C
         // Without a runner the person was deleted. The age class then has to stay, because nothing is left to work it out from.
         foreach (RaceEntry entry in await db.Entries.Where(e => e.EventId == eventId && e.RunnerId != null).ToListAsync(cancellationToken).ConfigureAwait(false))
         {
-            entry.CopyFrom(people[entry.RunnerId!.Value], raceEvent, races[entry.RaceId]);
+            entry.CopyFrom(people[entry.RunnerId!.Value], raceEvent, races[entry.RaceId], cipher);
         }
 
         await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);

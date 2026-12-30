@@ -1,6 +1,7 @@
 using System.Globalization;
 using Microsoft.EntityFrameworkCore;
 using RunnersDesk.Server.Data;
+using RunnersDesk.Server.Encryption;
 using RunnersDesk.Server.Import;
 using RunnersDesk.Server.Runners;
 
@@ -16,7 +17,8 @@ internal sealed record ImportedEntry(int Line, Guid? EntryId, IReadOnlyList<RowP
 /// <param name="db">The database.</param>
 /// <param name="runners">The runners of the current club.</param>
 /// <param name="teams">The teams of the current club.</param>
-internal sealed class EntryImport(RunnersDeskDbContext db, RunnerStore runners, TeamStore teams)
+/// <param name="cipher">Encrypts with the key of the current club.</param>
+internal sealed class EntryImport(RunnersDeskDbContext db, RunnerStore runners, TeamStore teams, ClubCipher cipher)
 {
     /// <summary>Stores all rows that can be used, or none if something goes wrong on the way.</summary>
     /// <remarks>
@@ -76,7 +78,7 @@ internal sealed class EntryImport(RunnersDeskDbContext db, RunnerStore runners, 
                     db.Entries.Add(entry);
                     if (!added.TryGetValue(runner.Id, out List<(RaceEntry Entry, Race Race)>? own)) added[runner.Id] = own = [];
                     own.Add((entry, race));
-                    foreach ((RaceEntry ownEntry, Race ownRace) in own) ownEntry.CopyFrom(runner.Details, raceEvent, ownRace);
+                    foreach ((RaceEntry ownEntry, Race ownRace) in own) ownEntry.CopyFrom(runner.Details, raceEvent, ownRace, cipher);
                     entryId = entry.Id;
                 }
             }

@@ -8,13 +8,18 @@ namespace RunnersDesk.Server.Events;
 /// <param name="Entry">The entry.</param>
 /// <param name="Runner">The runner; null after the person was deleted.</param>
 /// <param name="Team">Name of the team.</param>
+/// <param name="Town">Town on race day, not the one of today.</param>
 /// <param name="Place">Place among all.</param>
 /// <param name="GenderPlace">Place within the gender.</param>
 /// <param name="AgeClassPlace">Place within the age class.</param>
 /// <param name="TimeMs">Running time, rounded for the results.</param>
 /// <param name="NeedsDecision">Whether others have exactly the same time and the club has not decided yet (A-111).</param>
 internal sealed record RaceOutcome(
-    RaceEntry Entry, RunnerDetails? Runner, string? Team, int? Place, int? GenderPlace, int? AgeClassPlace, long? TimeMs, bool NeedsDecision);
+    RaceEntry Entry, RunnerDetails? Runner, string? Team, string? Town, int? Place, int? GenderPlace, int? AgeClassPlace, long? TimeMs, bool NeedsDecision)
+{
+    /// <summary>Only the type: a record would otherwise write the town, for example into a log or an error message.</summary>
+    public override string ToString() => nameof(RaceOutcome);
+}
 
 /// <summary>What a club chooses for a result list.</summary>
 /// <param name="Kind">All in one list, by gender or by age class.</param>
@@ -49,8 +54,10 @@ internal sealed class RaceResults
     /// <param name="entries">All entries of this race.</param>
     /// <param name="people">The runners of these entries by id.</param>
     /// <param name="teams">Names of the teams by id.</param>
+    /// <param name="towns">Towns on race day by id of the entry.</param>
     public RaceResults(
-        RaceEvent raceEvent, Race race, IReadOnlyList<RaceEntry> entries, IReadOnlyDictionary<Guid, RunnerDetails> people, IReadOnlyDictionary<Guid, string> teams)
+        RaceEvent raceEvent, Race race, IReadOnlyList<RaceEntry> entries, IReadOnlyDictionary<Guid, RunnerDetails> people, IReadOnlyDictionary<Guid, string> teams,
+        IReadOnlyDictionary<Guid, string> towns)
     {
         (_event, _race) = (raceEvent, race);
         List<RaceEntry> scored = [.. entries.Where(e => !race.WithoutScoring && !e.WithoutScoring)];
@@ -59,7 +66,7 @@ internal sealed class RaceResults
         Dictionary<Guid, RunnerPlace> byGender = PlacesWithin(scored.Where(e => e.Gender is not null).GroupBy(e => e.Gender));
         Dictionary<Guid, RunnerPlace> byClass = PlacesWithin(scored.Where(e => e.AgeClass is not null).GroupBy(e => e.AgeClass));
         Outcomes = [.. entries.Select(e => new RaceOutcome(
-            e, e.RunnerId is { } runner ? people.GetValueOrDefault(runner) : null, e.TeamId is { } team ? teams.GetValueOrDefault(team) : null,
+            e, e.RunnerId is { } runner ? people.GetValueOrDefault(runner) : null, e.TeamId is { } team ? teams.GetValueOrDefault(team) : null, towns.GetValueOrDefault(e.Id),
             overall.GetValueOrDefault(e.Id).Place, byGender.GetValueOrDefault(e.Id).Place, byClass.GetValueOrDefault(e.Id).Place,
             e.TimeMs is { } time ? race.Rounding.Round(time) : null, overall.GetValueOrDefault(e.Id).NeedsDecision)).OrderBy(o => o.Place ?? int.MaxValue).ThenBy(o => o.Entry.Number ?? int.MaxValue).ThenBy(o => o.Entry.Id)];
     }
@@ -148,5 +155,5 @@ internal sealed class RaceResults
     private static ResultListRow Row(RaceOutcome o, int? place) => new(
         o.Entry.Number, o.Runner?.FirstName, o.Runner?.LastName, o.Entry.BirthYear, o.Team, o.Entry.AgeClass, place, o.AgeClassPlace, o.TimeMs,
         // Without a runner the person was deleted.
-        HideName: o.Runner?.HideName ?? true, o.Runner?.Town);
+        HideName: o.Runner?.HideName ?? true, o.Town);
 }

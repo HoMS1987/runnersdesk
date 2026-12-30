@@ -32,7 +32,9 @@ public sealed class PostgresServer : IAsyncDisposable
         {
             if (_container is null)
             {
-                PostgreSqlContainer container = new PostgreSqlBuilder(Image).Build();
+                PostgreSqlContainer container = new PostgreSqlBuilder(Image)
+                    // The default of 100 is not enough for the pools of all tests that run at the same time.
+                    .WithCommand("-c", "max_connections=500").Build();
                 await container.StartAsync(cancellationToken);
                 _container = container;
             }
@@ -54,11 +56,13 @@ public sealed class PostgresServer : IAsyncDisposable
         command.CommandText = $"CREATE DATABASE {name}";
 #pragma warning restore CA2100
         await command.ExecuteNonQueryAsync(cancellationToken);
-        // Pooling off: idle connections of finished tests would otherwise use up the server's limit.
+        // With pooling, as in real use. Without it every query opens a connection, and Windows keeps the port of each closed one for minutes:
+        // after a few test runs in a row there was none left. Idle connections go after a second, so that finished tests do not use up the limit.
         return new NpgsqlConnectionStringBuilder(_container.GetConnectionString())
         {
             Database = name,
-            Pooling = false,
+            ConnectionIdleLifetime = 1,
+            ConnectionPruningInterval = 1,
         }.ConnectionString;
     }
 

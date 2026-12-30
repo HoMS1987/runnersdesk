@@ -173,6 +173,9 @@ namespace RunnersDesk.Server.Migrations.Postgres
                     b.Property<long?>("TimeMs")
                         .HasColumnType("bigint");
 
+                    b.Property<byte[]>("Town")
+                        .HasColumnType("bytea");
+
                     b.Property<bool>("WithoutScoring")
                         .HasColumnType("boolean");
 

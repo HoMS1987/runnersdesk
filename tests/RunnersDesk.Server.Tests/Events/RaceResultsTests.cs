@@ -21,21 +21,24 @@ public sealed class RaceResultsTests(PostgresServer postgres)
     private static readonly Dictionary<Guid, string> Teams = new() { [Guid.CreateVersion7()] = "SV Beispiel" };
 
     private readonly Dictionary<Guid, RunnerDetails> _people = [];
+    private readonly Dictionary<Guid, string> _towns = [];
 
     private static CancellationToken Token => TestContext.Current.CancellationToken;
 
     private RaceEntry Entry(int number, Gender? gender, string? ageClass, long? timeMs, RunnerStatus status = RunnerStatus.Regular, bool hidden = false, bool team = false)
     {
         Guid runner = Guid.CreateVersion7();
-        _people[runner] = new RunnerDetails($"Vor{number}", $"Nach{number}", HideName: hidden, Town: $"Ort{number}");
+        _people[runner] = new RunnerDetails($"Vor{number}", $"Nach{number}", HideName: hidden, Town: "Heute woanders");
+        Guid id = Guid.CreateVersion7();
+        _towns[id] = $"Ort{number}";
         return new RaceEntry
         {
-            Id = Guid.CreateVersion7(), RunnerId = runner, Number = number, Gender = gender, AgeClass = ageClass, TimeMs = timeMs, Status = status, BirthYear = 1980,
+            Id = id, RunnerId = runner, Number = number, Gender = gender, AgeClass = ageClass, TimeMs = timeMs, Status = status, BirthYear = 1980,
             TeamId = team ? Teams.Keys.Single() : null,
         };
     }
 
-    private RaceResults Results(IReadOnlyList<RaceEntry> entries, Race? race = null) => new(Event, race ?? new Race { Name = "10 km" }, entries, _people, Teams);
+    private RaceResults Results(IReadOnlyList<RaceEntry> entries, Race? race = null) => new(Event, race ?? new Race { Name = "10 km" }, entries, _people, Teams, _towns);
 
     /// <summary>Group heading, then place and number of each row.</summary>
     private static IEnumerable<string> Describe(ResultList list) =>
@@ -148,6 +151,7 @@ public sealed class RaceResultsTests(PostgresServer postgres)
     {
         RaceEntry deleted = Entry(1, Gender.Male, "M50", 1_000);
         deleted.Forget();
+        _towns.Remove(deleted.Id);
 
         ResultList list = Results([deleted, Entry(2, Gender.Male, "M50", 2_000, hidden: true), Entry(3, Gender.Male, "M50", 3_000, team: true)]).ToList(Choice(ResultListKind.Overall), Now);
 
