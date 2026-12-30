@@ -74,7 +74,7 @@ Jede Tabelle gehört einem Verein (`IClubOwned`, [ADR 0010](../adrs/0010-verein-
 
 | Was | Warum |
 |---|---|
-| Seiten im Programm | brauchen eine eigene Freigabe |
+| Seiten im Programm | kommen als Nächstes, zuerst als Skizze |
 | Startgeld, Kasse, Limit, Nachrückerliste | hängen von den Antworten der Vereine ab |
 | Stundenlauf | Frage 22 an die Vereine ist offen. Die Meldung bekommt später Runden und Reststrecke dazu |
 | Zeiten der Handys | Ein Tipp kennt heute weder Startnummer noch Wettbewerb. Das gehört zum Ablauf am Ziel |
@@ -90,19 +90,17 @@ Jede Tabelle gehört einem Verein (`IClubOwned`, [ADR 0010](../adrs/0010-verein-
 
 ## Review
 
-Am 30.12.2026 hat ein unabhängiger Prüfer (eine KI ohne Vorwissen aus dem Bau) Entwurf und Code gegen die Anforderungen gelesen. Keine Anforderung, auch nicht aus Stufe 2, wird vom Modell verhindert; Cup, Staffeln, Stundenlauf, Gebühren und mehrtägige Veranstaltungen brauchen nur zusätzliche Spalten oder Tabellen. Was er fand, ist eingearbeitet oder steht im nächsten Abschnitt.
+Am 30.12.2026 hat ein unabhängiger Prüfer (eine KI ohne Vorwissen aus dem Bau) Entwurf und Code gegen die Anforderungen gelesen. Keine Anforderung, auch nicht aus Stufe 2, wird vom Modell verhindert; Cup, Staffeln, Stundenlauf, Gebühren und mehrtägige Veranstaltungen brauchen nur zusätzliche Spalten oder Tabellen. Was er fand, ist eingearbeitet oder steht in den nächsten beiden Abschnitten.
+
+## Vorbereitet für die ersten Seiten
+
+- **Zwei Computer ändern denselben Läufer:** Jeder Läufer hat eine Versionsnummer. Wer eine veraltete Fassung speichert, bekommt eine Meldung, und nichts wird überschrieben.
+- **Zwei Computer lesen gleichzeitig ein:** Das Einlesen läuft nacheinander. Das zweite Mal sieht, wer schon da ist, und meldet doppelte Zeilen.
+- **Sicherung einspielen:** Wer nach der Sicherung gelöscht wurde, wird darin noch einmal gelöscht. Die Vermerke wandern mit, damit das auch bei einer noch älteren Sicherung gilt. Lässt sich die bisherige Datenbank nicht lesen, fehlt dieses Wissen; das steht dann im Protokoll. Auch eine versehentliche Löschung lässt sich so nicht über eine Sicherung zurückholen.
+- **Reste in der Datei:** SQLite überschreibt gelöschte und geänderte Werte (`secure_delete`). Bei PostgreSQL ist dafür der Betreiber zuständig.
+- **Startnummern (A-37):** Eine Meldung bekommt eine andere Nummer, oder zwei Meldungen tauschen ihre Nummern. Die Zeit bleibt bei der Meldung. Nach dem Abschluss geht beides nicht mehr.
 
 ## Für später
-
-Vor der ersten Seite, die Läufer ändert oder löscht:
-
-- **Zwei Computer ändern denselben Läufer:** Heute gewinnt, wer zuletzt speichert. Eine Versionsnummer je Zeile verhindert das.
-- **Zwei Computer lesen gleichzeitig dieselbe Datei ein:** Ohne Startnummern stünden alle doppelt da. Das Einlesen braucht eine Sperre je Veranstaltung.
-- **Sicherung einspielen:** Die gemerkten Löschungen müssen danach noch einmal angewendet werden (ADR 0019). Gespeichert werden sie schon.
-- **Reste in der Datei:** SQLite lässt den verschlüsselten Wert eines gelöschten Läufers in freien Stellen der Datei stehen (gemessen). Lesen kann ihn nur, wer den Vereinsschlüssel hat. Die Einstellung `secure_delete` überschreibt ihn.
-- **Startnummern tauschen (A-37):** geht nur in zwei Schritten innerhalb eines Vorgangs, weil die Datenbank jede Nummer sofort prüft.
-
-Außerdem:
 
 - **Ans Abschließen erinnern:** Verein und Wohnort in den Meldungen bleiben erst fest, wenn die Veranstaltung abgeschlossen ist. Vergisst der Verein das, ändert ein Umzug auch alte Listen. Die Seite soll nach dem Lauf daran erinnern.
 - **Ältere Veranstaltungen nachträglich einlesen (A-68):** Verein und Wohnort aus einer alten Datei würden heute die neueren überschreiben. Vor dem Einlesen alter Ergebnisse muss das nach Datum gehen.

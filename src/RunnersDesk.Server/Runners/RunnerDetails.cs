@@ -45,4 +45,18 @@ internal sealed record RunnerDetails(
 /// <summary>A runner together with the id.</summary>
 /// <param name="Id">Id of the runner.</param>
 /// <param name="Details">The runner in plain text.</param>
-internal sealed record StoredRunner(Guid Id, RunnerDetails Details);
+/// <param name="Version">Goes up with every change, see <see cref="Runner.Version"/>.</param>
+internal sealed record StoredRunner(Guid Id, RunnerDetails Details, int Version);
+
+/// <summary>What became of a change to a runner.</summary>
+internal enum RunnerUpdate
+{
+    /// <summary>It is stored.</summary>
+    Done,
+
+    /// <summary>There is no such runner, perhaps no longer.</summary>
+    Missing,
+
+    /// <summary>Somebody else has changed the runner in the meantime. Nothing was stored; the caller has to read again.</summary>
+    ChangedMeanwhile,
+}

@@ -70,7 +70,7 @@ public sealed class RunnerStoreTests(PostgresServer postgres)
     // A record writes all its values by default, and one careless log line would be enough.
     [Fact]
     public void ToString_NamesNobody() =>
-        $"{Full} {new StoredRunner(Guid.Empty, Full)}".Should().NotContainAny("aneta", "Muster", "1987", "example", "Probeweg");
+        $"{Full} {new StoredRunner(Guid.Empty, Full, 1)}".Should().NotContainAny("aneta", "Muster", "1987", "example", "Probeweg");
 
     // ADR 0009: without the key nothing in the file may name or reach a person.
     [Fact]
@@ -102,6 +102,77 @@ public sealed class RunnerStoreTests(PostgresServer postgres)
             SqliteConnection.ClearAllPools();
             File.Delete(file);
         }
+    }
+
+    // SQLite leaves deleted values in free places of the file. Encrypted or not, whoever was deleted should be gone.
+    [Fact]
+    public async Task DeleteOrUpdate_File_KeepsNothingOfTheOldValues()
+    {
+        string file = Path.Combine(Path.GetTempPath(), $"runnersdesk-{Guid.NewGuid():N}.db");
+        try
+        {
+            CurrentClub club = new();
+            using DataKey key = DataKey.Create();
+            DbContextOptions<RunnersDeskDbContext> options = new DbContextOptionsBuilder<RunnersDeskDbContext>().UseSqlite($"Data Source={file};Pooling=False").Options;
+            byte[] deleted, changed, kept;
+            await using (RunnersDeskDbContext db = new(options, club))
+            {
+                await db.Database.MigrateAsync(Token);
+                Club own = new() { Name = "Nord" };
+                db.Clubs.Add(own);
+                await db.SaveChangesAsync(Token);
+                club.ClubId = own.Id;
+                RunnerStore store = new(db, new ClubCipher(club, key), TimeProvider.System);
+                Guid anna = await store.AddAsync(Full, Token), kim = await store.AddAsync(new RunnerDetails("Kim", "Probe", Phone: "0123"), Token);
+                Dictionary<Guid, Runner> stored = await db.Runners.AsNoTracking().ToDictionaryAsync(r => r.Id, Token);
+                (deleted, changed) = (stored[anna].LastName, stored[kim].Phone!);
+                Contains(deleted).Should().BeTrue("the search has to be able to find something");
+                Contains(changed).Should().BeTrue();
+
+                await store.DeleteAsync(anna, Token);
+                await store.UpdateAsync(kim, 1, new RunnerDetails("Kim", "Probe", Phone: "4567"), Token);
+                kept = (await db.Runners.AsNoTracking().SingleAsync(Token)).LastName;
+            }
+
+            Contains(kept).Should().BeTrue();
+            Contains(deleted).Should().BeFalse();
+            Contains(changed).Should().BeFalse();
+            File.Exists(file + "-wal").Should().BeFalse("the log would hold the old values, too");
+        }
+        finally
+        {
+            foreach (string part in new[] { "", "-wal", "-shm" }) File.Delete(file + part);
+        }
+
+        // The database is open for some of the calls, so the file has to be shared.
+        bool Contains(byte[] value) => new[] { file, file + "-wal" }.Where(File.Exists).Any(name =>
+        {
+            using FileStream stream = new(name, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
+            using MemoryStream content = new();
+            stream.CopyTo(content);
+            return content.ToArray().AsSpan().IndexOf(value) >= 0;
+        });
+    }
+
+    // Two people have the same runner open. The second one to save must not undo what the first one did.
+    [Theory]
+    [InlineData(DatabaseSetup.Sqlite)]
+    [InlineData(DatabaseSetup.Postgres)]
+    public async Task Update_ChangedMeanwhile_StoresNothing(string type)
+    {
+        using RunnersDatabase database = await RunnersDatabase.CreateAsync(type, postgres);
+        await using ClubData one = database.Open(database.North), two = database.Open(database.North), three = database.Open(database.North);
+        Guid id = await one.Runners.AddAsync(Full, Token);
+        // This one has even loaded the row for changing, so only the database can notice.
+        await three.Db.Runners.SingleAsync(Token);
+
+        (await two.Runners.UpdateAsync(id, 1, Full with { Phone = "1" }, Token)).Should().Be(RunnerUpdate.Done);
+
+        (await one.Runners.UpdateAsync(id, 2, Full with { Phone = "2" }, Token)).Should().Be(RunnerUpdate.ChangedMeanwhile, "its row in memory is older");
+        (await three.Runners.UpdateAsync(id, 1, Full with { Phone = "3" }, Token)).Should().Be(RunnerUpdate.ChangedMeanwhile);
+        await using ClubData again = database.Open(database.North);
+        (await again.Runners.UpdateAsync(id, 1, Full with { Phone = "4" }, Token)).Should().Be(RunnerUpdate.ChangedMeanwhile);
+        (await again.Runners.GetAsync(id, Token)).Should().Be(new StoredRunner(id, Full with { Phone = "1" }, 2));
     }
 
     // The names of table and column are part of the encryption. Renaming one in the code would make all stored values unreadable, and no other test
@@ -156,12 +227,12 @@ public sealed class RunnerStoreTests(PostgresServer postgres)
             await south.Runners.AddAsync(new RunnerDetails("Kim", "Probe"), Token);
             (await south.Runners.ListAsync(Token)).Select(r => r.Details.LastName).Should().Equal("Probe");
             (await south.Runners.GetAsync(id, Token)).Should().BeNull();
-            (await south.Runners.UpdateAsync(id, new RunnerDetails("Kim", "Probe"), Token)).Should().BeFalse();
+            (await south.Runners.UpdateAsync(id, 1, new RunnerDetails("Kim", "Probe"), Token)).Should().Be(RunnerUpdate.Missing);
             (await south.Runners.DeleteAsync(id, Token)).Should().BeFalse();
         }
 
         await using ClubData again = database.Open(database.North);
-        (await again.Runners.ListAsync(Token)).Should().Equal(new StoredRunner(id, Full));
+        (await again.Runners.ListAsync(Token)).Should().Equal(new StoredRunner(id, Full, 1));
     }
 
     // Results tell what was true on race day. Only events that are not closed follow a change.
@@ -186,7 +257,7 @@ public sealed class RunnerStoreTests(PostgresServer postgres)
             await north.SetStateAsync(closed, RaceEventState.Closed);
             await north.SetStateAsync(open, RaceEventState.Running);
 
-            (await north.Runners.UpdateAsync(anna, new RunnerDetails("Anna", "Neuname", Gender.Female, 1977, TeamId: newTeam), Token)).Should().BeTrue();
+            (await north.Runners.UpdateAsync(anna, 1, new RunnerDetails("Anna", "Neuname", Gender.Female, 1977, TeamId: newTeam), Token)).Should().Be(RunnerUpdate.Done);
         }
 
         await using ClubData again = database.Open(database.North);

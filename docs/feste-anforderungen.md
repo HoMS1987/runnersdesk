@@ -1,6 +1,6 @@
 # Was unabhängig von den Vereinen feststeht
 
-Stand: 30.12.2026. Grundlage sind Regelwerke der Verbände, Gesetze und öffentliche Ausschreibungen. Die Vereine haben noch nicht geantwortet. Der Eigentümer hat am 30.12.2026 die Schritte 1 bis 3 der vorgeschlagenen Reihenfolge freigegeben.
+Stand: 30.12.2026. Grundlage sind Regelwerke der Verbände, Gesetze und öffentliche Ausschreibungen. Die Vereine haben noch nicht geantwortet. Der Eigentümer hat am 30.12.2026 die Schritte 1 bis 3 der vorgeschlagenen Reihenfolge freigegeben und danach die Regel aufgehoben, dass alles Weitere auf die Vereine wartet.
 
 ## Auf einen Blick
 
@@ -39,12 +39,12 @@ Die Zuordnung ist eine eigene Bewertung **[Einschätzung]**.
 
 ## Reihenfolge
 
-Schritt 1 bis 3 sind freigegeben **[E]**, 30.12.2026, und umgesetzt ([Datenmodell](specs/2026-12-30-datenmodell-design.md)). Schritt 4 braucht eine eigene Freigabe.
+Schritt 1 bis 3 sind freigegeben **[E]**, 30.12.2026, und umgesetzt ([Datenmodell](specs/2026-12-30-datenmodell-design.md)). Am selben Tag hat der Eigentümer auch die Regel aufgehoben, dass Seiten auf die Rückmeldung der Vereine warten: Gebaut wird zuerst, was am wenigsten davon abhängt **[E]**.
 
 1. **Altersklassen (A-22, A-23):** weitere Vorlagen und Höchststrecken für die Jugend als reine Daten. Einzelheiten in der [technischen Analyse](tech-analyse.md), Abschnitt 4.
 2. **Datenmodell ohne Seiten:** Verein und Team, Läufer, Veranstaltung, Wettbewerb, Meldung mit Startnummer und Status. Personendaten verschlüsselt, alle Tabellen mit Zuordnung zum Verein.
 3. **Verbinden, was es schon gibt:** eingelesene Datei → Meldungen → Zeiten → Plätze und Altersklassen → Ergebnisliste und Urkunden als PDF.
-4. **Seiten der Oberfläche** danach, mit eigener Freigabe. Beim Ablauf am Lauftag zählt die Rückmeldung der Vereine am meisten.
+4. **Seiten der Oberfläche** danach, zuerst für den ersten Testlauf: Veranstaltung anlegen, Dateien einlesen, Ergebnisliste und Urkunden holen. Beim Ablauf am Lauftag zählt die Rückmeldung der Vereine am meisten, er kommt deshalb später.
 
 Schritt 1 bis 3 entsprechen dem ersten Testlauf aus dem Vereinsdokument: Die Zeitnahme bleibt wie gewohnt, die Software übernimmt Meldungen, Auswertung und Ergebnisliste. Kommt vom Verein ein Zusatzwunsch, ist das meist ein weiteres Feld. Solange keine echten Daten gespeichert sind, lässt sich das Datenmodell ohne Risiko ändern.
 

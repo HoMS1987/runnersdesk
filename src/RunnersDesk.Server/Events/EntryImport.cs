@@ -20,6 +20,10 @@ internal sealed record ImportedEntry(int Line, Guid? EntryId, IReadOnlyList<RowP
 /// <param name="cipher">Encrypts with the key of the current club.</param>
 internal sealed class EntryImport(RunnersDeskDbContext db, RunnerStore runners, TeamStore teams, ClubCipher cipher)
 {
+    // One import at a time in the whole program (there is only one, ADR 0039). An import first looks who is there and saves at the end, so two at the
+    // same time would both add everybody. They take a second at most.
+    private static readonly SemaphoreSlim OneAtATime = new(1, 1);
+
     /// <summary>Stores all rows that can be used, or none if something goes wrong on the way.</summary>
     /// <remarks>
     /// <para>Everything is prepared in memory and saved in one go. SQLite lets only one write at a time, and the phones must not wait for a file.</para>
@@ -34,6 +38,20 @@ internal sealed class EntryImport(RunnersDeskDbContext db, RunnerStore runners, 
     /// <exception cref="ArgumentException">The event does not exist, or the race is not one of its races.</exception>
     /// <exception cref="InvalidOperationException">The event is closed.</exception>
     public async Task<IReadOnlyList<ImportedEntry>> ImportAsync(
+        Guid eventId, IReadOnlyList<ImportedRunner> rows, Guid? raceId, CancellationToken cancellationToken)
+    {
+        await OneAtATime.WaitAsync(cancellationToken).ConfigureAwait(false);
+        try
+        {
+            return await ImportAloneAsync(eventId, rows, raceId, cancellationToken).ConfigureAwait(false);
+        }
+        finally
+        {
+            OneAtATime.Release();
+        }
+    }
+
+    private async Task<IReadOnlyList<ImportedEntry>> ImportAloneAsync(
         Guid eventId, IReadOnlyList<ImportedRunner> rows, Guid? raceId, CancellationToken cancellationToken)
     {
         RaceEvent raceEvent = await db.RaceEvents.AsNoTracking().SingleOrDefaultAsync(e => e.Id == eventId, cancellationToken).ConfigureAwait(false)
@@ -139,8 +157,7 @@ internal sealed class EntryImport(RunnersDeskDbContext db, RunnerStore runners, 
     {
         if (known is null)
         {
-            RunnerDetails created = new(row.FirstName!, row.LastName!, row.Gender, row.BirthYear, row.BirthDate, team, row.Town);
-            return new StoredRunner(runners.Prepare(created), created);
+            return runners.Prepare(new RunnerDetails(row.FirstName!, row.LastName!, row.Gender, row.BirthYear, row.BirthDate, team, row.Town));
         }
 
         // People move and change their club, so the newer value counts. The others hardly change: a different one is more likely a typing mistake.
@@ -149,13 +166,14 @@ internal sealed class EntryImport(RunnersDeskDbContext db, RunnerStore runners, 
         {
             TeamId = team ?? old.TeamId, Town = row.Town ?? old.Town, Gender = old.Gender ?? row.Gender, BirthDate = old.BirthDate ?? row.BirthDate,
         };
-        if (updated != old && !await runners.PrepareUpdateAsync(known.Id, updated, day, cancellationToken).ConfigureAwait(false))
+        if (updated == old) return known;
+        if (await runners.PrepareUpdateAsync(known.Id, known.Version, updated, day, cancellationToken).ConfigureAwait(false) != RunnerUpdate.Done)
         {
-            // Deleted on another computer since the start of the import. Better nothing than an entry without a person.
-            throw new InvalidOperationException("A runner disappeared during the import.");
+            // Changed or deleted on another computer since the start of the import. Better nothing than half of it; the file can be imported again.
+            throw new InvalidOperationException("A runner was changed or deleted during the import.");
         }
 
-        return new StoredRunner(known.Id, updated);
+        return new StoredRunner(known.Id, updated, known.Version + 1);
     }
 
     /// <summary>

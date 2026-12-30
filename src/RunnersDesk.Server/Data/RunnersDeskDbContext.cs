@@ -99,6 +99,14 @@ public class RunnersDeskDbContext : DbContext
         return base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
     }
 
+    /// <inheritdoc />
+    protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
+    {
+        ArgumentNullException.ThrowIfNull(optionsBuilder);
+        // Here and not where the options are made, because backups and restoring make their own.
+        optionsBuilder.AddInterceptors(SecureDelete.Instance);
+    }
+
     /// <summary>Describes the tables; changes here need a new migration for each database (see README).</summary>
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -197,6 +205,8 @@ public class RunnersDeskDbContext : DbContext
         {
             // As text, for the same reasons as the type of an event.
             e.Property(x => x.Gender).HasConversion<string>();
+            // The database only changes a row that still has the version that was read.
+            e.Property(x => x.Version).IsConcurrencyToken();
             // Restrict: a team in use must not take its runners along or leave them without one.
             e.HasOne<Team>().WithMany().HasForeignKey(x => new { x.ClubId, x.TeamId }).HasPrincipalKey(x => new { x.ClubId, x.Id }).OnDelete(DeleteBehavior.Restrict);
         });

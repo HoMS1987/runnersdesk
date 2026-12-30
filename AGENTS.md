@@ -6,11 +6,14 @@ write it as one word with a capital R and D.
 
 ## Project status
 
-Requirements phase, with the technical frame started on 2026-12-21. The owner allowed the project frame (solution,
-build, CI) and a timing spike: phones record times offline and hand them to the laptop. On 2026-12-23 the owner also allowed three
-foundations that do not depend on the club's answers: the database foundation (SQLite and PostgreSQL, separation of
-clubs), the encryption of personal data and the age classes as pure calculation. On 2026-12-24 the owner allowed connecting phones by QR code (ADR 0040), backup and restore (ADR 0041), and the frame of the admin interface (ADR 0042). On the same day the owner also allowed rounding, places and duplicate times as pure calculation (ADR 0037), and step 1 of the sign-in: setup, sign-in and locking (ADR 0043, `docs/specs/2026-12-24-anmeldung-design.md`). On 2026-12-25 the owner also allowed step 2: users, new passwords and the settings for both. On the same day the owner also allowed step 1 of the start on Windows: symbol near the clock, one start per data folder and the permission of the firewall (ADR 0045, `docs/specs/2026-12-25-start-tray-installer-design.md`). On the same day the owner also allowed that the server hands out the Android app (ADR 0018) and step 2, the installer for Windows. Updates in the interface (step 3) need their own go-ahead. On 2026-12-29 the owner also allowed, in this order: result lists and certificates as PDF without a page in the program (`docs/specs/2026-12-30-pdf-design.md`), reading Excel and CSV files without storing anything (`docs/specs/2026-12-30-dateien-einlesen-design.md`), and step 3 of the sign-in. On 2026-12-30 the owner also allowed, in this order: more age class standards (ADR 0015), the domain data model without pages (club or team, runner, event, race, entry), after a short design the owner reads first, and joining the existing parts from an imported file to result list and certificates, still without pages (`docs/feste-anforderungen.md`). All three are built (ADR 0050, `docs/specs/2026-12-30-datenmodell-design.md`). Do not build other domain features
-or screens until the first club has reviewed the requirements and the owner gives the go-ahead.
+Building, before the feedback of the first clubs. Until 2026-12-30 every domain feature and page had to wait for that feedback and for a go-ahead of
+its own. On 2026-12-30 the owner lifted that rule. What applies instead:
+
+- **Order:** first what depends least on the answers of the clubs and is least likely to change much. `docs/feste-anforderungen.md` sorts the requirements by that. The finish line, fees, waiting list, hour run and cup come last, because there the answers decide.
+- **Pages are meant to last:** no throwaway code. They use the components and translations of the admin interface (ADR 0042, `docs/oberflaeche.md`), work with keyboard and screen reader, and have tests. The owner sees a sketch before a new page is built.
+- **Still the owner's decision:** releases, merges, making the repository public and updates in the interface (step 3 of `docs/specs/2026-12-25-start-tray-installer-design.md`).
+
+Built so far, without pages for runners and events: timing with phones, connecting by QR code (ADR 0040), backup and restore (ADR 0041), sign-in with users (ADR 0043), start and installer on Windows (ADR 0045), the Android app from the server (ADR 0018), PDFs (`docs/specs/2026-12-30-pdf-design.md`), reading files (`docs/specs/2026-12-30-dateien-einlesen-design.md`), and the data model with the way from a file to result list and certificates (ADR 0050, `docs/specs/2026-12-30-datenmodell-design.md`).
 
 All changes, whether code, documents or website, go through a branch and a pull request against `dev`. `main` holds
 releases only, and the website goes live from `dev` (ADR 0032). Identifiers, code comments and commit messages are English; texts in the user interface are

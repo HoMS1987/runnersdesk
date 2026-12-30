@@ -294,6 +294,10 @@ namespace RunnersDesk.Server.Migrations.Sqlite
                     b.Property<byte[]>("Town")
                         .HasColumnType("BLOB");
 
+                    b.Property<int>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("INTEGER");
+
                     b.HasKey("Id");
 
                     b.HasIndex("ClubId", "TeamId");
