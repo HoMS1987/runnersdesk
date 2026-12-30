@@ -70,7 +70,8 @@ internal sealed class EntryStore(RunnersDeskDbContext db, RunnerStore runners, C
         }
 
         int? old = entry.Number;
-        entry.Number = number;
+        // Chosen by somebody now, so undoing a file must not take it away.
+        (entry.Number, entry.NumberImportId) = (number, null);
         try
         {
             await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
@@ -103,7 +104,7 @@ internal sealed class EntryStore(RunnersDeskDbContext db, RunnerStore runners, C
         IDbContextTransaction all = await db.Database.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
         await using (all.ConfigureAwait(false))
         {
-            first.Number = null;
+            (first.Number, first.NumberImportId, second.NumberImportId) = (null, null, null);
             await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
             second.Number = forSecond;
             await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);

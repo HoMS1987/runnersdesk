@@ -1,0 +1,101 @@
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage;
+using RunnersDesk.Server.Data;
+using RunnersDesk.Server.Encryption;
+using RunnersDesk.Server.Runners;
+
+namespace RunnersDesk.Server.Events;
+
+/// <summary>A file that can still be undone.</summary>
+/// <param name="Id">Identifies it.</param>
+/// <param name="FileName">Its name.</param>
+/// <param name="ImportedAt">When it was taken over, in milliseconds since 1970 (UTC).</param>
+/// <param name="Entries">How many registrations came from it and are still there.</param>
+/// <param name="Numbers">How many start numbers it added to registrations that were there before.</param>
+public sealed record RegistrationImportView(Guid Id, string FileName, long ImportedAt, int Entries, int Numbers)
+{
+    /// <summary>Only the type, because the file name can name a person.</summary>
+    public override string ToString() => nameof(RegistrationImportView);
+}
+
+/// <summary>Finds and undoes files with registrations that were taken over. Storing them is the task of <see cref="EntryImport"/>.</summary>
+/// <param name="db">The database.</param>
+/// <param name="cipher">Decrypts with the key of the current club.</param>
+internal sealed class RegistrationImports(RunnersDeskDbContext db, ClubCipher cipher)
+{
+    /// <summary>The latest file of an event that can be undone.</summary>
+    /// <param name="eventId">The event.</param>
+    /// <param name="cancellationToken">Stops the work.</param>
+    /// <returns>Null if there is none, nothing of it is left, there are times already, or the event is closed.</returns>
+    public async Task<RegistrationImportView?> LastAsync(Guid eventId, CancellationToken cancellationToken)
+    {
+        if (await FindProblemAsync(eventId, cancellationToken).ConfigureAwait(false) is not null) return null;
+        RegistrationImport? last = await db.RegistrationImports.AsNoTracking()
+            .Where(i => i.EventId == eventId && db.Entries.Any(e => e.EventId == eventId && (e.ImportId == i.Id || e.NumberImportId == i.Id)))
+            .OrderByDescending(i => i.ImportedAt).FirstOrDefaultAsync(cancellationToken).ConfigureAwait(false);
+        if (last is null) return null;
+        return new RegistrationImportView(
+            last.Id, cipher.Decrypt(nameof(RunnersDeskDbContext.RegistrationImports), nameof(RegistrationImport.FileName), last.Id, last.FileName)!, last.ImportedAt,
+            await db.Entries.CountAsync(e => e.ImportId == last.Id, cancellationToken).ConfigureAwait(false),
+            await db.Entries.CountAsync(e => e.NumberImportId == last.Id, cancellationToken).ConfigureAwait(false));
+    }
+
+    /// <summary>
+    /// Removes the registrations of a file and takes back the start numbers it added. Whoever has no other registration and never agreed to being
+    /// remembered (A-34) is deleted as well, as with <see cref="Registrations.RemoveAsync"/>.
+    /// </summary>
+    /// <remarks>A club or town the file brought for somebody who was known before stays as it is.</remarks>
+    /// <param name="eventId">The event.</param>
+    /// <param name="importId">The file.</param>
+    /// <param name="cancellationToken">Stops the work.</param>
+    /// <returns>Null if it worked.</returns>
+    public async Task<RegistrationProblem?> UndoAsync(Guid eventId, Guid importId, CancellationToken cancellationToken)
+    {
+        await EntryImport.OneAtATime.WaitAsync(cancellationToken).ConfigureAwait(false);
+        try
+        {
+            RegistrationImport? import = await db.RegistrationImports.SingleOrDefaultAsync(i => i.Id == importId && i.EventId == eventId, cancellationToken).ConfigureAwait(false);
+            if (import is null) return RegistrationProblem.Unknown;
+            if (await FindProblemAsync(eventId, cancellationToken).ConfigureAwait(false) is { } problem) return problem;
+
+            // Asked before anything changes, because the queries only see what is stored.
+            List<Runner> people = await db.Runners.Where(r => r.AgreedOn == null && db.Entries.Any(e => e.RunnerId == r.Id && e.ImportId == importId)
+                && !db.Entries.Any(e => e.RunnerId == r.Id && e.ImportId != importId)).ToListAsync(cancellationToken).ConfigureAwait(false);
+            List<RaceEntry> entries = await db.Entries.Where(e => e.ImportId == importId).ToListAsync(cancellationToken).ConfigureAwait(false);
+            List<Guid> teams = [.. entries.Select(e => e.TeamId).OfType<Guid>().Distinct()];
+            foreach (RaceEntry entry in await db.Entries.Where(e => e.NumberImportId == importId).ToListAsync(cancellationToken).ConfigureAwait(false))
+            {
+                (entry.Number, entry.NumberImportId) = (null, null);
+            }
+
+            db.Entries.RemoveRange(entries);
+            db.Runners.RemoveRange(people);
+            db.RegistrationImports.Remove(import);
+
+            // Together or not at all.
+            IDbContextTransaction all = await db.Database.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
+            await using (all.ConfigureAwait(false))
+            {
+                await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+                // Names of clubs are not encrypted. If somebody took the wrong column for the club, they are the names of people, so those nobody
+                // needs go as well. One with several spellings is the work of somebody and stays.
+                await db.Teams.Where(t => teams.Contains(t.Id) && !db.Runners.Any(r => r.TeamId == t.Id) && !db.Entries.Any(e => e.TeamId == t.Id)
+                    && db.TeamSpellings.Count(s => s.TeamId == t.Id) == 1).ExecuteDeleteAsync(cancellationToken).ConfigureAwait(false);
+                await all.CommitAsync(cancellationToken).ConfigureAwait(false);
+            }
+
+            return null;
+        }
+        finally
+        {
+            EntryImport.OneAtATime.Release();
+        }
+    }
+
+    /// <summary>Why nothing in the event can be undone; null if it can.</summary>
+    private async Task<RegistrationProblem?> FindProblemAsync(Guid eventId, CancellationToken cancellationToken)
+    {
+        if (await db.RaceEvents.AnyAsync(e => e.Id == eventId && e.State == RaceEventState.Closed, cancellationToken).ConfigureAwait(false)) return RegistrationProblem.Closed;
+        return await db.Entries.AnyAsync(e => e.EventId == eventId && e.TimeMs != null, cancellationToken).ConfigureAwait(false) ? RegistrationProblem.HasTime : null;
+    }
+}

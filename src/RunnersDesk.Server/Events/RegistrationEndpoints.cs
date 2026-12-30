@@ -25,12 +25,6 @@ public sealed record RegistrationRequest(
 /// <summary>Registrations for the pages "Meldeliste" and "Meldung eintippen".</summary>
 internal static class RegistrationEndpoints
 {
-    /// <summary>Largest start number that is taken. More is a typing error, for example a phone number.</summary>
-    public const int LargestNumber = 999_999;
-
-    /// <summary>Longest name and town that is taken.</summary>
-    private const int LongestText = 200;
-
     private const string Prefix = "/api/events/{id:guid}/registrations";
 
     /// <summary>Maps the endpoints.</summary>
@@ -54,7 +48,8 @@ internal static class RegistrationEndpoints
             Answer(await registrations.RemoveAsync(id, entryId, withTime ?? false, ct).ConfigureAwait(false))).AllowSignedIn(Right.ManageRegistrations);
     }
 
-    private static IResult Answer(RegistrationProblem? problem) => problem switch
+    /// <summary>The answer for a change that worked or was refused.</summary>
+    internal static IResult Answer(RegistrationProblem? problem) => problem switch
     {
         null => Results.NoContent(),
         RegistrationProblem.Unknown => Results.NotFound(),
@@ -70,8 +65,8 @@ internal static class RegistrationEndpoints
     {
         (string? first, string? last, string? club, string? town, string? birth) = (Text(request.FirstName), Text(request.LastName), Text(request.Club), Text(request.Town), Text(request.Birth));
         (int Year, DateOnly? Date)? born = birth is null ? null : BirthText.Read(birth, Today(time));
-        bool valid = first is { Length: <= LongestText } && last is { Length: <= LongestText } && (club?.Length ?? 0) <= Team.NameMaxLength && (town?.Length ?? 0) <= LongestText
-            && request.Number is null or (> 0 and <= LargestNumber) && (birth is null || born is not null) && (request.Gender is not { } gender || Enum.IsDefined(gender));
+        bool valid = first is { Length: <= ImportedRunner.LongestText } && last is { Length: <= ImportedRunner.LongestText } && (club?.Length ?? 0) <= Team.NameMaxLength && (town?.Length ?? 0) <= ImportedRunner.LongestText
+            && request.Number is null or (> 0 and <= ImportedRunner.LargestNumber) && (birth is null || born is not null) && (request.Gender is not { } gender || Enum.IsDefined(gender));
         return valid ? new ImportedRunner(1, first, last, request.Gender, born?.Year, born?.Date, club, null, request.Number, [], town) : null;
     }
 

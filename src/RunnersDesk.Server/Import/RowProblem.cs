@@ -20,6 +20,9 @@ public enum RowProblemKind
 
     /// <summary>The event has no such race or start number.</summary>
     Unknown,
+
+    /// <summary>Another value is stored already, and that one stays.</summary>
+    Different,
 }
 
 /// <summary>Something to look at in a row.</summary>

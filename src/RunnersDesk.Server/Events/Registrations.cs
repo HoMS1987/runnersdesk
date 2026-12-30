@@ -152,6 +152,8 @@ internal sealed class Registrations(RunnersDeskDbContext db, EntryImport import,
 
             // What the club decided about equal times was about the other race.
             if (entry.RaceId != raceId) (entry.OrderAtSameTime, entry.SharedPlace) = (null, null);
+            // A number somebody has chosen stays when a file is undone.
+            if (entry.Number != typed.Number) entry.NumberImportId = null;
             (entry.RaceId, entry.Number) = (raceId, typed.Number);
             entry.CopyFrom(onRaceDay, raceEvent, race, cipher);
             await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
