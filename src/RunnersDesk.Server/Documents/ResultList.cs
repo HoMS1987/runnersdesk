@@ -63,7 +63,7 @@ public enum NameDisplay
 }
 
 /// <summary>One runner in a result list. Everything is already calculated.</summary>
-/// <param name="Number">The start number.</param>
+/// <param name="Number">The start number; null if none was given out.</param>
 /// <param name="FirstName">First name.</param>
 /// <param name="LastName">Last name.</param>
 /// <param name="Year">Year of birth; null if unknown.</param>
@@ -73,9 +73,10 @@ public enum NameDisplay
 /// <param name="AgeClassPlace">Place in the age class.</param>
 /// <param name="TimeMs">Running time, already rounded by <see cref="RoundingRule"/>.</param>
 /// <param name="HideName">Leaves out name, year and club of this one person, for example of a child (A-69) or after its data were deleted (A-87).</param>
+/// <param name="Town">Town the runner lives in; only shown with <see cref="ResultList.TownWithoutClub"/>.</param>
 public sealed record ResultListRow(
-    int Number, string? FirstName, string? LastName, int? Year, string? Club, string? AgeClass, int? Place, int? AgeClassPlace,
-    long? TimeMs, bool HideName = false);
+    int? Number, string? FirstName, string? LastName, int? Year, string? Club, string? AgeClass, int? Place, int? AgeClassPlace,
+    long? TimeMs, bool HideName = false, string? Town = null);
 
 /// <summary>A part of a result list with its own places.</summary>
 /// <param name="Rows">The runners in the order of the list.</param>
@@ -100,6 +101,8 @@ public sealed record UnplacedRunner(ResultListRow Runner, RunnerStatus Status);
 /// <param name="Names">How much of the names to show.</param>
 /// <param name="Tenths">Whether times show tenths of a second.</param>
 /// <param name="CreatedAt">Local time for the footer, so people can tell a newer print from an older one.</param>
+/// <param name="TownWithoutClub">Whether the column for the club shows the town of runners without a club, as the DLO wants it for road races.</param>
 public sealed record ResultList(
     string Event, string Race, string? Location, DateOnly Day, ResultListKind Kind, IReadOnlyList<ResultListGroup> Groups,
-    IReadOnlyList<UnplacedRunner> Unplaced, IReadOnlyList<ResultListColumn> Columns, NameDisplay Names, bool Tenths, DateTime CreatedAt);
+    IReadOnlyList<UnplacedRunner> Unplaced, IReadOnlyList<ResultListColumn> Columns, NameDisplay Names, bool Tenths, DateTime CreatedAt,
+    bool TownWithoutClub = false);

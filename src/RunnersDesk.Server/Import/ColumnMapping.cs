@@ -26,6 +26,9 @@ public enum ImportField
     /// <summary>Club or running group.</summary>
     Club,
 
+    /// <summary>Town the runner lives in.</summary>
+    Town,
+
     /// <summary>The race within the event, for example 10 km.</summary>
     Race,
 
@@ -57,6 +60,7 @@ public sealed record ColumnMapping(int FirstRow, IReadOnlyDictionary<ImportField
         (ImportField.Gender, ["geschlecht", "geschl", "sex", "gender", "mw", "wm", "mwd", "plec"]),
         (ImportField.Birth, ["geburtsdatum", "gebdatum", "geburtstag", "dateofbirth", "birthdate", "birthday", "dob", "dataurodzenia", "jahrgang", "jahrg", "jg", "geburtsjahr", "gebjahr", "geboren", "yearofbirth", "birthyear", "yob", "born", "rokurodzenia", "rocznik"]),
         (ImportField.Club, ["verein", "vereinsname", "vereinort", "vereinlaufgruppe", "laufgruppe", "team", "teamname", "mannschaft", "club", "klub", "druzyna"]),
+        (ImportField.Town, ["wohnort", "ort", "stadt", "town", "city", "miejscowosc", "miasto"]),
         (ImportField.Race, ["wettbewerb", "wettkampf", "bewerb", "strecke", "distanz", "disziplin", "lauf", "race", "distance", "dystans", "bieg"]),
         (ImportField.Number, ["startnummer", "startnr", "stnr", "snr", "bib", "bibnumber", "bibno", "startnumber", "numerstartowy", "nrstartowy", "nr", "nummer", "number", "no"]),
         (ImportField.Time, ["zeit", "laufzeit", "endzeit", "zielzeit", "bruttozeit", "uhrzeit", "nettozeit", "time", "finishtime", "racetime", "guntime", "chiptime", "czas"]),

@@ -14,9 +14,10 @@ namespace RunnersDesk.Server.Import;
 /// <param name="Race">The race as the file calls it.</param>
 /// <param name="Number">Start number.</param>
 /// <param name="Problems">What to look at. The value concerned is null, except for duplicates and guessed names.</param>
+/// <param name="Town">Town the runner lives in.</param>
 public sealed record ImportedRunner(
     int Line, string? FirstName, string? LastName, Gender? Gender, int? BirthYear, DateOnly? BirthDate, string? Club, string? Race, int? Number,
-    IReadOnlyList<RowProblem> Problems)
+    IReadOnlyList<RowProblem> Problems, string? Town = null)
 {
     /// <summary>Words with which a last name begins, for example "von der Heide".</summary>
     private static readonly string[] Particles = ["von", "vom", "van", "zu", "zum", "zur", "de", "del", "della", "der", "den", "di", "da", "dos", "du", "la", "le", "ten", "ter", "af", "av"];
@@ -72,9 +73,9 @@ public sealed record ImportedRunner(
             {
                 problems.Add(new RowProblem(ImportField.Number, RowProblemKind.Duplicate, start.ToString(CultureInfo.InvariantCulture), numbers[start]));
             }
-            // Club and race are taken over as they are; there is nothing about them that could be wrong here.
+            // Club, race and town are taken over as they are; there is nothing about them that could be wrong here.
             string? club = row.Text(columns[ImportField.Club]), race = row.Text(columns[ImportField.Race]);
-            runners.Add(new ImportedRunner(row.Line, first, last, gender, birth?.Year, birth?.Date, club, race, number, problems));
+            runners.Add(new ImportedRunner(row.Line, first, last, gender, birth?.Year, birth?.Date, club, race, number, problems, row.Text(columns[ImportField.Town])));
 
             // Reads one value of the row with the given function and notes a problem if it is missing or cannot be understood.
             T? Value<T>(ImportField field, Func<string, T?> read, bool mayBeMissing = false) where T : struct

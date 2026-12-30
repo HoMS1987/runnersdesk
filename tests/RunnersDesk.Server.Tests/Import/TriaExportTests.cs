@@ -31,7 +31,7 @@ public sealed class TriaExportTests
             """);
 
         runners.Should().ContainSingle().Which.Should().BeEquivalentTo(
-            new ImportedRunner(10, "Anna", "Müller", Gender.Female, 1961, null, "SV Beispiel", "10 km", 17, []));
+            new ImportedRunner(10, "Anna", "Müller", Gender.Female, 1961, null, "SV Beispiel", "10 km", 17, [], "Musterstadt"));
     }
 
     /// <summary>Result lists come one below the other, each with titles and headings, sometimes with other columns.</summary>

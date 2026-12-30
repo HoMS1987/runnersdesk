@@ -62,6 +62,25 @@ public sealed class ResultListPdfTests
             .And.Contain("Jürgen Größling").And.Contain("1989").And.Contain("Lauftreff");
     }
 
+    // DLO for road races: the club, or the town for whoever has none.
+    [Fact]
+    public void Create_TownWithoutClub_ShowsItOnlyForRunnersWithoutClub()
+    {
+        ResultList list = List(NameDisplay.Full, Anna with { Town = "Annastadt" }, Ben with { Club = null, Town = "Bendorf" }) with { TownWithoutClub = true };
+
+        Words(Text(list)).Should().Contain("Verein/Ort").And.Contain("Bendorf").And.NotContain("Annastadt");
+        Words(Text(list, English)).Should().Contain("Club/Town");
+        Words(Text(list with { TownWithoutClub = false })).Should().NotContain("Verein/Ort").And.NotContain("Bendorf").And.Contain("Verein");
+    }
+
+    [Fact]
+    public void Create_TownOfHiddenPerson_StaysAway()
+    {
+        ResultListRow hidden = Ben with { Club = null, Town = "Bendorf", HideName = true };
+
+        Words(Text(List(NameDisplay.Full, Anna, hidden) with { TownWithoutClub = true })).Should().NotContain("Bendorf").And.Contain("1:02:04");
+    }
+
     [Fact]
     public void Create_ChosenColumns_AreTheOnlyOnes()
     {

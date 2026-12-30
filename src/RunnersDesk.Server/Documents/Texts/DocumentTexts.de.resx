@@ -9,6 +9,7 @@
   <data name="ColumnName" xml:space="preserve"><value>Name</value></data>
   <data name="ColumnYear" xml:space="preserve"><value>Jg.</value></data>
   <data name="ColumnClub" xml:space="preserve"><value>Verein</value></data>
+  <data name="ColumnClubOrTown" xml:space="preserve"><value>Verein/Ort</value></data>
   <data name="ColumnAgeClass" xml:space="preserve"><value>AK</value></data>
   <data name="ColumnAgeClassPlace" xml:space="preserve"><value>Platz AK</value></data>
   <data name="ColumnTime" xml:space="preserve"><value>Zeit</value></data>
