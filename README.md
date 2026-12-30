@@ -142,25 +142,32 @@ At the first start the page asks for the name of the club, a user name and a pas
 ```toml
 [server]
 mode = "server"
+# Optional: the first page asks for it, also before a backup is restored on an empty server. Without effect once the club is set up.
+setup_password = "choose your own"
 ```
+
+A server takes passwords only over HTTPS (ADR 0049), so it needs a reverse proxy with a certificate in front of it. Set `ASPNETCORE_FORWARDEDHEADERS_ENABLED=true`, so that RunnersDesk learns from the proxy (`X-Forwarded-Proto`, `X-Forwarded-For`) which protocol and address the browser used. It then believes every sender, so only the proxy may reach its port. Phones that are connected keep sending their times in any case.
+
+After ten wrong passwords or keys the next attempt has to wait a minute, on a laptop as well. Nobody is locked out for good, and attempts of strangers do not slow down browsers somebody has signed in on before.
 
 ### Container
 
 The image for a server is built from `build/container` (ADR 0039). A release will publish it as
-`ghcr.io/homs1987/runnersdesk:<version>`; there is none yet. It has a sign-in, but does not insist on HTTPS
-and does not slow down guessing yet, so run it only in a network you trust, never open to the internet.
+`ghcr.io/homs1987/runnersdesk:<version>`; there is none yet. It needs a reverse proxy that ends HTTPS, because it takes no passwords
+without (see above). For the internet, set a setup password before the first start.
 
 ```
-docker run -d --name runnersdesk -p 5080:5080 -v runnersdesk:/data ghcr.io/homs1987/runnersdesk:<version>
+docker run -d --name runnersdesk -p 127.0.0.1:5080:5080 -v runnersdesk:/data ghcr.io/homs1987/runnersdesk:<version>
 ```
 
-- Whoever opens the page first sets up the club, so do that right after the first start.
+- Whoever opens the page first sets up the club, so do that right after the first start, or set
+  `RUNNERSDESK_SERVER__SETUP_PASSWORD` before.
 - Keep `/data` in a volume, also with PostgreSQL. The server runs as user 1654, which must be allowed to write there.
 - For PostgreSQL set `RUNNERSDESK_DATABASE__TYPE=postgresql` and `RUNNERSDESK_DATABASE__CONNECTION` (see above). The server
   waits about a minute for a database that is still starting.
 - `/health/live` tells whether the server runs, `/health/ready` whether it reaches the database as well.
-- Behind a reverse proxy that ends HTTPS, set `ASPNETCORE_FORWARDEDHEADERS_ENABLED=true`, so that the server knows the
-  original protocol and client address. It then believes every sender, so only the proxy may reach its port.
+- The image already sets `ASPNETCORE_FORWARDEDHEADERS_ENABLED=true`. Only the proxy may reach the port, so the command
+  above opens it only for the computer itself.
 - Run one instance only.
 
 To build and test it yourself with Docker and the APK of a CI run, after `npm ci` in both interfaces (Bash with `curl` and `jq`):
@@ -176,8 +183,8 @@ bash build/container/test-image.sh runnersdesk:test <version>
 `charts/runnersdesk` installs the server on Kubernetes with PostgreSQL. It uses the `common` library of TrueCharts
 (ADR 0014) and needs the CloudNativePG operator in the cluster. Set your own database password
 (`dependencies.postgresql.depconfig.password`) before the first start,
-with letters and digits only. As long as the sign-in is not made for the internet (see above), do not give it
-an ingress that is reachable from the internet. CI installs the chart into a throwaway cluster on every full run.
+with letters and digits only. It needs an ingress with HTTPS; if that can be reached from the internet, set the setup
+password first (see `values.yaml`). CI installs the chart into a throwaway cluster on every full run.
 
 ### Browser tests
 

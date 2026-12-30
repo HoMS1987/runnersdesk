@@ -9,16 +9,15 @@ namespace RunnersDesk.Server.SignIn;
 /// moment; nobody is ever locked out for good, and phones and timing never come here.
 /// </summary>
 /// <remarks>
-/// Each browser, person or address has a stock of attempts that fills up again by itself. A wrong one uses one up. Strangers
-/// also share one stock, because an address can be one of many or, without a proxy that names it, made up. Browsers somebody has signed in on
-/// before have their own, so a stranger cannot keep the club out. In memory only: a restart fills every stock, which nobody outside can cause.
+/// Each person or address has a stock of attempts that fills up again by itself. A wrong one uses one up. Strangers also share one stock, because an address can be one of many or, without a proxy that names it, made up. Browsers somebody has signed in on
+/// before count for that person, so a stranger cannot keep the club out. In memory only: a restart fills every stock, which nobody outside can cause.
 /// </remarks>
 /// <param name="time">Clock.</param>
 /// <param name="mode">Knows who sits at the laptop.</param>
 /// <param name="logger">Says when the brake begins to work.</param>
 internal sealed class GuessBrake(TimeProvider time, ServerMode mode, ILogger<GuessBrake> logger)
 {
-    /// <summary>Wrong attempts in a row for one browser, person or address before each has to wait.</summary>
+    /// <summary>Wrong attempts in a row for one person or address before each has to wait.</summary>
     public const int OwnAttempts = 10;
 
     /// <summary>The same for all strangers together.</summary>
@@ -32,7 +31,7 @@ internal sealed class GuessBrake(TimeProvider time, ServerMode mode, ILogger<Gue
 
     private const string Strangers = "strangers";
 
-    // By browser, person or address. Only what is not full is kept. Strangers cannot fill the memory, because each entry of theirs costs an attempt from
+    // By person or address. Only what is not full is kept. Strangers cannot fill the memory, because each entry of theirs costs an attempt from
     // the shared stock.
     private readonly Dictionary<string, Stock> _stocks = [];
     private readonly Lock _lock = new();
@@ -104,8 +103,8 @@ internal sealed class GuessBrake(TimeProvider time, ServerMode mode, ILogger<Gue
     }
 
     private static string[] KeysOf(HttpContext http, Visitor visitor) =>
-        visitor.Session is { } session ? [$"person {session.UserId}"]
-        : visitor.IsKnown ? [$"browser {Sessions.Hash(http.Request.Cookies[SignInCookies.KnownBrowser]!)}"]
+        // Not the browser itself: every sign-in makes it a new one, and with an own password somebody could get new attempts for others like that.
+        visitor.PersonId is { } person ? [$"person {person}"]
         : [$"address {Network(http.Connection.RemoteIpAddress)}", Strangers];
 
     /// <summary>The address; for IPv6 only the part that belongs to one connection, because every device can choose the rest itself.</summary>

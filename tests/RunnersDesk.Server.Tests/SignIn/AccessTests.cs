@@ -577,7 +577,7 @@ public sealed class AccessTests : IDisposable
         using IServiceScope scope = _factory.Services.CreateScope();
         Accounts accounts = ActivatorUtilities.CreateInstance<Accounts>(scope.ServiceProvider, (RunnersDeskDbContext)db, club);
 
-        Func<Task<bool>> act = () => accounts.IsKnownBrowserAsync(Sessions.NewKey(), Token);
+        Func<Task<Guid?>> act = () => accounts.FindKnownPersonAsync(Sessions.NewKey(), Token);
 
         await act.Should().ThrowAsync<InvalidOperationException>();
     }

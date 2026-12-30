@@ -46,6 +46,9 @@ internal sealed class Visitor
     /// <summary>Whether the browser is known or the visitor sits at the laptop.</summary>
     public bool IsKnown { get; set; }
 
+    /// <summary>Who is signed in, or has signed in on this browser before; null for a stranger and at the laptop.</summary>
+    public Guid? PersonId { get; set; }
+
     /// <summary>The session; null if nobody is signed in on this browser.</summary>
     public Session? Session { get; set; }
 }
@@ -171,9 +174,14 @@ internal static class Access
             services.GetRequiredService<CurrentClub>().ClubId = session.ClubId;
         }
 
-        visitor.IsKnown = visitor.Session is not null || services.GetRequiredService<ServerMode>().IsAtLaptop(http)
-            || (http.Request.Cookies[SignInCookies.KnownBrowser] is { Length: > 0 } key
-                && await InDatabaseAsync(http, a => a.IsKnownBrowserAsync(key, http.RequestAborted)).ConfigureAwait(false));
+        visitor.PersonId = visitor.Session?.UserId;
+        visitor.IsKnown = visitor.Session is not null || services.GetRequiredService<ServerMode>().IsAtLaptop(http);
+        if (!visitor.IsKnown && http.Request.Cookies[SignInCookies.KnownBrowser] is { Length: > 0 } key)
+        {
+            visitor.PersonId = await InDatabaseAsync(http, a => a.FindKnownPersonAsync(key, http.RequestAborted)).ConfigureAwait(false);
+            visitor.IsKnown = visitor.PersonId is not null;
+        }
+
         return visitor;
     }
 
@@ -182,7 +190,7 @@ internal static class Access
             && await accounts.AreDamagedAsync(http.RequestAborted).ConfigureAwait(false))
         || (exemption.HasFlag(Exemption.NoData) && !await accounts.HasDataAsync(http.RequestAborted).ConfigureAwait(false));
 
-    private static async Task<bool> InDatabaseAsync(HttpContext http, Func<Accounts, Task<bool>> question)
+    private static async Task<T> InDatabaseAsync<T>(HttpContext http, Func<Accounts, Task<T>> question)
     {
         using IDisposable inside = await http.RequestServices.GetRequiredService<DatabaseGate>().EnterAsync(http.RequestAborted).ConfigureAwait(false);
         return await question(http.RequestServices.GetRequiredService<Accounts>()).ConfigureAwait(false);

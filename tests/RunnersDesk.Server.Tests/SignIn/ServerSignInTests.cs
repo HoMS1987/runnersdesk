@@ -16,6 +16,7 @@ namespace RunnersDesk.Server.Tests.SignIn;
 public sealed class ServerSignInTests : IDisposable
 {
     private const string SetupPasswordText = "Zwölf grüne Äpfel";
+    private const string KimsPassword = "kims sehr langes passwort";
     private const string Stranger = "192.0.2.66";
     private const string Office = "192.0.2.20";
 
@@ -80,6 +81,21 @@ public sealed class ServerSignInTests : IDisposable
         using HttpResponseMessage answer = await phone.PostAsJsonAsync("/api/timing/events", new { events = Array.Empty<object>() }, Token);
 
         answer.StatusCode.Should().Be(HttpStatusCode.OK);
+    }
+
+    /// <summary>A computer that was known before the server insisted on HTTPS has a cookie that also goes over HTTP.</summary>
+    [Fact]
+    public async Task OverHttp_AKnownComputerStillFollowsTheTimes()
+    {
+        (WebApplicationFactory<Program> server, _) = Start();
+        using HttpClient office = server.CreateClient().OverHttps();
+        using HttpResponseMessage setup = await office.PostSetupAsync();
+        using HttpClient locked = server.Server.CreateClient();
+        locked.DefaultRequestHeaders.Add("Cookie", setup.Headers.GetValues("Set-Cookie").Single(c => c.StartsWith(SignInCookies.KnownBrowser, StringComparison.Ordinal)).Split(';')[0]);
+        (await locked.GetStateAsync()).Should().Be("Locked");
+
+        (await SendAsync(locked, "POST /hubs/timing/negotiate?negotiateVersion=1")).Should().Be(HttpStatusCode.OK);
+        (await SendAsync(locked, "POST /api/session")).Should().Be(HttpStatusCode.Forbidden);
     }
 
     /// <summary>Behind a reverse proxy the server only knows from its headers that the browser used HTTPS.</summary>
@@ -247,15 +263,17 @@ public sealed class ServerSignInTests : IDisposable
         await FailAsync(strangers.From("203.0.113.1"), 1);
     }
 
-    /// <summary>Ten attempts for each known browser, and none for the next one.</summary>
+    /// <summary>Ten attempts for each person, whose browser it was, and none for the next one.</summary>
     [Fact]
     public async Task Guessing_OnAKnownBrowser_HasToWaitAsWell()
     {
         (WebApplicationFactory<Program> server, _) = await StartWithClubAsync();
         using HttpClient known = server.CreateClient().OverHttps().From(Office);
         await known.SignInAsync();
+        await server.Services.AddUserAsync("Kim", KimsPassword, ["Registration"]);
         using HttpClient other = server.CreateClient().OverHttps().From(Office);
-        await other.SignInAsync();
+        using HttpResponseMessage kim = await other.PostSignInAsync("Kim", KimsPassword);
+        kim.StatusCode.Should().Be(HttpStatusCode.NoContent);
         foreach (HttpClient client in new[] { known, other })
         {
             using HttpResponseMessage locked = await client.DeleteAsync(new Uri("/api/session", UriKind.Relative), Token);
@@ -285,6 +303,27 @@ public sealed class ServerSignInTests : IDisposable
         await another.SignInAsync();
         await FailAsync(stranger, 1);
         (await StatusAsync(stranger, "wrong")).Should().Be(HttpStatusCode.TooManyRequests);
+    }
+
+    /// <summary>Every sign-in makes a browser a new one. That must not give a member new attempts for the password of somebody else.</summary>
+    [Fact]
+    public async Task Guessing_ByAMember_GoesOnCountingAfterEachSignIn()
+    {
+        (WebApplicationFactory<Program> server, _) = await StartWithClubAsync();
+        await server.Services.AddUserAsync("Kim", KimsPassword, ["Registration"]);
+        int guesses = 0;
+        for (int round = 0; round < 5; round++)
+        {
+            using HttpClient kim = server.CreateClient().OverHttps().From($"198.51.100.{round}");
+            using HttpResponseMessage own = await kim.PostSignInAsync("Kim", KimsPassword);
+            own.StatusCode.Should().Be(HttpStatusCode.NoContent);
+            for (int i = 0; i < 5; i++)
+            {
+                guesses += await StatusAsync(kim, "wrong") == HttpStatusCode.Unauthorized ? 1 : 0;
+            }
+        }
+
+        guesses.Should().Be(GuessBrake.OwnAttempts);
     }
 
     /// <summary>With IPv6 everybody has more addresses than there are stocks.</summary>
