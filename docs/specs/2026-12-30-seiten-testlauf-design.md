@@ -91,17 +91,18 @@ Noch nicht auf der Seite: die Zuordnung der Spalten für das nächste Mal merken
 
 ## Startnummern vergeben
 
-Beim Bauen festgelegt, alles **[V]**, soweit es nicht oben entschieden ist:
+Entschieden am 31.12.2026: **[E]** für die ersten vier Punkte und dafür, dass sich eine Vergabe zurücknehmen lässt. Der Rest ist **[V]**.
 
 - **Weg dorthin:** Solange jemandem eine Nummer fehlt, bietet die Meldeliste „Startnummern vergeben“ als nächsten Schritt an. Außerdem lässt sie sich auf Meldungen ohne Nummer einschränken.
 - **Vorschlag für die erste Nummer:** Hat der Wettbewerb schon Nummern, geht es nach der höchsten weiter. Sonst beginnt er beim nächsten Hunderter, z. B. 1, 101 und 201. So sind die Wettbewerbe unterscheidbar, und für Nachmeldungen bleibt Platz.
 - **Vergebene Nummern:** Sie werden übersprungen, und die Seite nennt ihre Zahl. Überschneiden sich zwei Wettbewerbe, lässt sich nichts vergeben.
 - **Leeres Feld:** Der Wettbewerb bekommt keine Nummern, z. B. ein Lauf für Kinder.
+- **Zurücknehmen:** Die Meldeliste bietet es für die letzte Vergabe an, danach für die davor, in einer Reihe mit den eingelesenen Dateien. Das geht, solange es keine Zeiten gibt. Nummern, die vorher da waren oder die inzwischen jemand geändert hat, bleiben. Die Rückfrage warnt, falls die Nummern schon ausgegeben sind.
 - **Beispiele:** Die Seite zeigt die erste und die letzte Person je Wettbewerb. Gespeichert wird genau das, was sie berechnet hat, alles oder nichts.
 - **Zwei Computer:** Hat inzwischen jemand eine Nummer vergeben oder eine Meldung entfernt, wird nichts gespeichert. Die Seite zeigt den neuen Stand, und man prüft noch einmal.
 - **Danach:** Es geht zurück zur Meldeliste. Sobald es die Übersicht der Veranstaltung gibt, führt der Weg dorthin.
 
-Noch nicht auf der Seite: ein Vorrat gedruckter Nummern mit Lücken (A-36) und das Zurücknehmen einer ganzen Vergabe. Eine einzelne Nummer lässt sich in der Meldeliste ändern oder löschen.
+Noch nicht auf der Seite: ein Vorrat gedruckter Nummern mit Lücken (A-36). Eine einzelne Nummer lässt sich in der Meldeliste ändern oder löschen.
 
 ## Beim Weiterbauen beachten
 

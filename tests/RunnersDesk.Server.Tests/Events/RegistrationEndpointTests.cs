@@ -418,6 +418,46 @@ public abstract class RegistrationEndpointTests(PostgresServer? postgres) : Club
         (await ListAsync(other)).Single().Number.Should().BeNull();
     }
 
+    // A wrong first number is only noticed in the list. What was there before, what somebody has typed since, and other events stay.
+    [Fact]
+    public async Task StartNumbers_GivenOutTogether_AreTakenBackTogether()
+    {
+        (Guid id, Guid big, Guid small) = await AddEventAsync();
+        (Guid other, Guid otherRace, _) = await AddEventAsync("Osterlauf");
+        await AddAsync(other, new { raceId = otherRace, firstName = "Mia", lastName = "Muster" });
+        await GiveAsync(other, ((await ListAsync(other)).Single(), 1));
+        foreach ((string first, Guid race, int? number) in new[] { ("Anna", big, (int?)null), ("Kim", big, null), ("Ole", big, 2), ("Pia", small, null) })
+        {
+            await AddAsync(id, new { raceId = race, firstName = first, lastName = "Test", number });
+        }
+
+        (await SendAsync("GET", Last(id))).Status.Should().Be(HttpStatusCode.NoContent);
+        Dictionary<string, Answer> list = (await ListAsync(id)).ToDictionary(a => a.FirstName!);
+        await GiveAsync(id, (list["Anna"], 11), (list["Kim"], 12));
+        await GiveAsync(id, (list["Pia"], 101));
+        Dictionary<string, Answer> given = (await ListAsync(id)).ToDictionary(a => a.FirstName!);
+        await ChangeAsync(id, given["Kim"], new { raceId = big, firstName = "Kim", lastName = "Test", number = 77 });
+
+        Given second = (await Alex.GetFromJsonAsync<Given>(Last(id), Token))!;
+        second.Should().BeEquivalentTo(new { FileName = (string?)null, Entries = 0, Numbers = 1 });
+        (await SendAsync("DELETE", $"/api/events/{id}/imports/{second.Id}")).Should().Be((HttpStatusCode.NoContent, ""));
+        (await NumbersAsync()).Should().BeEquivalentTo([("Anna", (int?)11), ("Kim", 77), ("Ole", 2), ("Pia", null)]);
+
+        Given earlier = (await Alex.GetFromJsonAsync<Given>(Last(id), Token))!;
+        earlier.Numbers.Should().Be(1);
+        (await SendAsync("DELETE", $"/api/events/{id}/imports/{earlier.Id}")).Should().Be((HttpStatusCode.NoContent, ""));
+        (await NumbersAsync()).Should().BeEquivalentTo([("Anna", (int?)null), ("Kim", 77), ("Ole", 2), ("Pia", null)]);
+        (await SendAsync("GET", Last(id))).Status.Should().Be(HttpStatusCode.NoContent);
+        // Another desk that still shows the number must not bring it back.
+        (await ChangeAsync(id, given["Anna"], new { raceId = big, firstName = "Anna", lastName = "Test", number = 11 })).Should().Be((HttpStatusCode.Conflict, """{"reason":"ChangedMeanwhile"}"""));
+        (await ListAsync(other)).Single().Number.Should().Be(1);
+
+        static string Last(Guid eventId) => $"/api/events/{eventId}/imports/last";
+        async Task<IEnumerable<(string?, int?)>> NumbersAsync() => (await ListAsync(id)).Select(a => (a.FirstName, a.Number));
+    }
+
+    private sealed record Given(Guid Id, string? FileName, int Entries, int Numbers);
+
     private Task<(HttpStatusCode Status, string Body)> GiveAsync(Guid eventId, params (Answer Entry, int Number)[] numbers) =>
         SendAsync("POST", $"/api/events/{eventId}/start-numbers", JsonSerializer.Serialize(numbers.Select(n => new { entryId = n.Entry.Id, number = n.Number })));
 

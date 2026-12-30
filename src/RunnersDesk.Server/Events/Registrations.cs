@@ -172,9 +172,10 @@ internal sealed class Registrations(RunnersDeskDbContext db, EntryImport import,
     /// <summary>Gives start numbers to registrations without one, all or none. The numbers are chosen by the page, so what somebody saw there is what is stored.</summary>
     /// <param name="eventId">The event.</param>
     /// <param name="numbers">The number for each registration; no number twice.</param>
+    /// <param name="at">Now, in milliseconds since 1970 (UTC). What was given out last is taken back first.</param>
     /// <param name="cancellationToken">Stops the work.</param>
     /// <returns>Null if it worked.</returns>
-    public async Task<RegistrationProblem?> GiveNumbersAsync(Guid eventId, IReadOnlyDictionary<Guid, int> numbers, CancellationToken cancellationToken)
+    public async Task<RegistrationProblem?> GiveNumbersAsync(Guid eventId, IReadOnlyDictionary<Guid, int> numbers, long at, CancellationToken cancellationToken)
     {
         await EntryImport.OneAtATime.WaitAsync(cancellationToken).ConfigureAwait(false);
         try
@@ -190,7 +191,14 @@ internal sealed class Registrations(RunnersDeskDbContext db, EntryImport import,
             // Removed at another desk, or it has got a number there. That one may be on a bib already and stays.
             if (chosen.Count != numbers.Count || chosen.Exists(e => e.Number is not null)) return RegistrationProblem.ChangedMeanwhile;
 
-            foreach (RaceEntry entry in chosen) entry.Number = numbers[entry.Id];
+            // Remembered like a file, so that RegistrationImports can take the numbers back.
+            Guid id = Guid.CreateVersion7();
+            db.RegistrationImports.Add(new RegistrationImport
+            {
+                Id = id, EventId = eventId, ImportedAt = at,
+                FileName = cipher.Encrypt(nameof(RunnersDeskDbContext.RegistrationImports), nameof(RegistrationImport.FileName), id, "")!,
+            });
+            foreach (RaceEntry entry in chosen) (entry.Number, entry.NumberImportId) = (numbers[entry.Id], id);
             await runners.TouchAsync(eventId, chosen.Select(e => e.RunnerId).OfType<Guid>().ToHashSet(), cancellationToken).ConfigureAwait(false);
             await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
             return null;

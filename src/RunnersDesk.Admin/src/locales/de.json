@@ -487,7 +487,21 @@
     "done": "{count} Startnummer ist vergeben. | {count} Startnummern sind vergeben.",
     "changed": "Inzwischen hat sich an einem anderen Computer etwas geändert. Es ist noch keine Nummer vergeben. Prüfe die Nummern noch einmal.",
     "closed": "Die Veranstaltung wurde inzwischen abgeschlossen oder gelöscht. Deshalb hat sich nichts geändert.",
-    "failed": "Das hat nicht geklappt. Bitte versuche es noch einmal."
+    "failed": "Das hat nicht geklappt. Bitte versuche es noch einmal.",
+    "undo": {
+      "last": "Startnummern vergeben",
+      "when": "{when}: {content}",
+      "open": "Vergabe zurücknehmen",
+      "title": "Vergabe zurücknehmen?",
+      "numbers": "{count} Startnummer wird wieder gelöscht. Nummern, die schon vorher da waren oder die jemand danach geändert hat, bleiben. | {count} Startnummern werden wieder gelöscht. Nummern, die schon vorher da waren oder die jemand danach geändert hat, bleiben.",
+      "warning": "Sind die Nummern schon ausgegeben, nimm sie nicht zurück. Sonst landen die Zeiten später bei den falschen Personen.",
+      "confirm": "Zurücknehmen",
+      "done": "Die Startnummern sind zurückgenommen.",
+      "refused": {
+        "HasTime": "Es gibt inzwischen Zeiten. Deshalb lassen sich die Nummern nicht mehr gemeinsam zurücknehmen. Einzelne kannst du weiter ändern.",
+        "Closed": "Die Veranstaltung wurde inzwischen abgeschlossen. Deshalb hat sich nichts geändert."
+      }
+    }
   },
   "when": {
     "today": "heute, {time}",

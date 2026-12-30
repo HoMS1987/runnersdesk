@@ -487,7 +487,21 @@
     "done": "{count} start number is given out. | {count} start numbers are given out.",
     "changed": "Something has changed on another computer in the meantime. No number is given out yet. Please check the numbers again.",
     "closed": "The event has been closed or deleted in the meantime, so nothing has changed.",
-    "failed": "That did not work. Please try again."
+    "failed": "That did not work. Please try again.",
+    "undo": {
+      "last": "Start numbers given out",
+      "when": "{when}: {content}",
+      "open": "Take the numbers back",
+      "title": "Take the numbers back?",
+      "numbers": "{count} start number will be removed again. Numbers that were there before or that somebody has changed since then stay. | {count} start numbers will be removed again. Numbers that were there before or that somebody has changed since then stay.",
+      "warning": "If the numbers have been handed out already, do not take them back. Otherwise the times end up with the wrong people.",
+      "confirm": "Take back",
+      "done": "The start numbers are taken back.",
+      "refused": {
+        "HasTime": "There are times by now, so the numbers cannot be taken back together any more. You can still change single ones.",
+        "Closed": "The event has been closed in the meantime, so nothing has changed."
+      }
+    }
   },
   "when": {
     "today": "today, {time}",

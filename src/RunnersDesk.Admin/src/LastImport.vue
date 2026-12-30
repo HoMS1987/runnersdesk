@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** Says above the list which file was taken over last, and undoes it as long as there are no times. */
+/** Says above the list which file was taken over last, or that start numbers were given out, and undoes it as long as there are no times. */
 import { computed, ref, useTemplateRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import AppIcon from './AppIcon.vue'
@@ -12,7 +12,8 @@ import { useSession } from './session'
 /** Answer of GET …/imports/last. */
 interface Import {
   id: string
-  fileName: string
+  /** Null if start numbers were given out without a file. */
+  fileName: string | null
   /** Milliseconds since 1970. */
   importedAt: number
   /** Registrations that came from it and are still there. */
@@ -62,6 +63,9 @@ const content = computed(() => {
   return new Intl.ListFormat(locale.value).format(parts)
 })
 
+/** Where the texts for undoing are: a file and numbers without one need different words. */
+const texts = computed(() => (last.value?.fileName == null ? 'startNumbers.undo' : 'import.undo'))
+
 const rowsDialog = useTemplateRef('rowsDialog')
 const undoDialog = useTemplateRef('undoDialog')
 const problem = ref('')
@@ -77,10 +81,10 @@ async function undo(): Promise<void> {
   problem.value = ''
   try {
     const refusal = await refusalOf(await fetch(`/api/events/${props.eventId}/imports/${last.value!.id}`, { method: 'DELETE' }))
-    if (refusal && refusal !== 'Unknown') problem.value = `import.undo.refused.${refusal === 'HasTime' ? 'HasTime' : 'Closed'}`
+    if (refusal && refusal !== 'Unknown') problem.value = `${texts.value}.refused.${refusal === 'HasTime' ? 'HasTime' : 'Closed'}`
     else {
       // Unknown: somebody else was faster, and it is undone as wanted.
-      const text = t('import.undo.done', { file: last.value!.fileName })
+      const text = t(`${texts.value}.done`, { file: last.value!.fileName ?? '' })
       undoDialog.value?.close()
       emit('undone', text)
     }
@@ -94,9 +98,9 @@ async function undo(): Promise<void> {
 <template>
   <div v-if="last" class="last">
     <AppIcon name="done" :size="18" />
-    <span class="text"><strong>{{ last.fileName }}</strong> {{ t('import.last', { when: when(last.importedAt), content }) }}</span>
+    <span class="text"><strong>{{ last.fileName ?? t('startNumbers.undo.last') }}</strong> {{ t(last.fileName === null ? 'startNumbers.undo.when' : 'import.last', { when: when(last.importedAt), content }) }}</span>
     <button v-if="leftOut.length" type="button" class="quiet" aria-haspopup="dialog" @click="rowsDialog?.showModal()">{{ t('import.showLeftOut', { count: n(leftOut.length) }, leftOut.length) }}</button>
-    <button type="button" class="quiet" aria-haspopup="dialog" @click="ask">{{ t('import.undo.open') }}</button>
+    <button type="button" class="quiet" aria-haspopup="dialog" @click="ask">{{ t(`${texts}.open`) }}</button>
 
     <dialog ref="rowsDialog" class="wide" aria-labelledby="left-out-title">
       <!-- Has the focus first, because the button is below the rows and would scroll them away. -->
@@ -106,13 +110,14 @@ async function undo(): Promise<void> {
       <div class="form-actions"><button type="button" @click="rowsDialog?.close()">{{ t('frame.close') }}</button></div>
     </dialog>
     <dialog ref="undoDialog" aria-labelledby="undo-title">
-      <h2 id="undo-title">{{ t('import.undo.title') }}</h2>
+      <h2 id="undo-title">{{ t(`${texts}.title`) }}</h2>
       <p v-if="problem" role="alert">{{ t(problem) }}</p>
-      <p v-if="last.entries">{{ t('import.undo.entries', { count: n(last.entries), file: last.fileName }, last.entries) }}</p>
-      <p v-if="last.numbers">{{ t('import.undo.numbers', { count: n(last.numbers) }, last.numbers) }}</p>
+      <p v-if="last.entries">{{ t('import.undo.entries', { count: n(last.entries), file: last.fileName ?? '' }, last.entries) }}</p>
+      <p v-if="last.numbers">{{ t(`${texts}.numbers`, { count: n(last.numbers) }, last.numbers) }}</p>
+      <p v-if="last.fileName === null">{{ t('startNumbers.undo.warning') }}</p>
       <p v-if="last.entries">{{ t('import.undo.people') }}</p>
       <div class="form-actions">
-        <button type="button" class="primary" :disabled="busy" @click="undo">{{ t('import.undo.confirm') }}</button>
+        <button type="button" class="primary" :disabled="busy" @click="undo">{{ t(`${texts}.confirm`) }}</button>
         <!-- Has the focus first, so that Enter by habit changes nothing. -->
         <button type="button" autofocus @click="undoDialog?.close()">{{ t('frame.cancel') }}</button>
       </div>

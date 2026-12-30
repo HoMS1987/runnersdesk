@@ -177,6 +177,11 @@ public sealed partial class TimingBrowserTests
         await Expect(page.GetByRole(AriaRole.Row).Filter(new() { HasText = "Öhm, Özlem" })).ToContainTextAsync("20");
         await Expect(page.GetByRole(AriaRole.Row).Filter(new() { HasText = "Probe, Kim" })).ToContainTextAsync("21");
         await Expect(page.GetByRole(AriaRole.Link, new() { Name = "Startnummern vergeben" })).ToHaveCountAsync(0);
+
+        await page.GetByRole(AriaRole.Button, new() { Name = "Vergabe zurücknehmen" }).ClickAsync();
+        await page.GetByRole(AriaRole.Dialog).GetByRole(AriaRole.Button, new() { Name = "Zurücknehmen" }).ClickAsync();
+        await Expect(page.GetByLabel("Nur ohne Startnummer (2)")).ToBeVisibleAsync();
+        await Expect(page.GetByRole(AriaRole.Link, new() { Name = "Startnummern vergeben" })).ToBeVisibleAsync();
     }
 
     /// <summary>Registers somebody without a start number for the first race.</summary>

@@ -102,6 +102,11 @@ public sealed partial class TimingBrowserTests
         await page.GetByLabel("Erste Nummer für Halbmarathon").FillAsync("0");
         await Expect(page.Locator(".invalid")).ToBeVisibleAsync();
         barriers.AddRange(await FindBarriersAsync(page, "wrong number"));
+        await page.GetByLabel("Erste Nummer für Halbmarathon").FillAsync("20");
+        await page.GetByRole(AriaRole.Button, new() { Name = "Nummern vergeben" }).ClickAsync();
+        await page.GetByRole(AriaRole.Button, new() { Name = "Vergabe zurücknehmen" }).ClickAsync();
+        await Expect(page.GetByRole(AriaRole.Dialog)).ToBeVisibleAsync();
+        barriers.AddRange(await FindBarriersAsync(page, "taking numbers back"));
 
         await page.GotoAsync(server.BaseAddress.ToString());
         await page.GetByRole(AriaRole.Button, new() { Name = "Menü" }).ClickAsync();

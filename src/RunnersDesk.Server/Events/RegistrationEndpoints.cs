@@ -52,12 +52,12 @@ internal static class RegistrationEndpoints
                 ? Answer(await registrations.ChangeAsync(id, entryId, request.Version, request.RaceId, typed, ct).ConfigureAwait(false))
                 : Refuse(request, time)).AllowSignedIn(Right.ManageRegistrations);
 
-        app.MapPost("/api/events/{id:guid}/start-numbers", async (Guid id, IReadOnlyList<StartNumber> numbers, Registrations registrations, CancellationToken ct) =>
+        app.MapPost("/api/events/{id:guid}/start-numbers", async (Guid id, IReadOnlyList<StartNumber> numbers, Registrations registrations, TimeProvider time, CancellationToken ct) =>
         {
             Dictionary<Guid, int> chosen = [];
             HashSet<int> seen = [];
             bool valid = numbers.Count > 0 && numbers.All(n => n is { Number: > 0 and <= ImportedRunner.LargestNumber } && seen.Add(n.Number) && chosen.TryAdd(n.EntryId, n.Number));
-            return valid ? Answer(await registrations.GiveNumbersAsync(id, chosen, ct).ConfigureAwait(false)) : Results.BadRequest();
+            return valid ? Answer(await registrations.GiveNumbersAsync(id, chosen, time.GetUtcNow().ToUnixTimeMilliseconds(), ct).ConfigureAwait(false)) : Results.BadRequest();
         }).WithMetadata(new RequestSizeLimitAttribute(MaxNumbersBytes)).AllowSignedIn(Right.ManageRegistrations);
 
         // withTime=true says that whoever asks was told about the time.

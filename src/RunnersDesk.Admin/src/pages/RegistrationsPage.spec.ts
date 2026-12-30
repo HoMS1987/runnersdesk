@@ -396,6 +396,34 @@ describe('RegistrationsPage', () => {
     expect(question.text()).not.toContain('Startnummer')
   })
 
+  it('takes back start numbers that were given out together', async () => {
+    last = { id: 'g1', fileName: null, importedAt: new Date(2027, 8, 1, 9, 7).getTime(), entries: 0, numbers: 4 }
+    const page = await open()
+    expect(page.get('.last .text').text()).toBe('Startnummern vergeben 01.09.2027, 09:07: 4 Startnummern')
+    expect(page.get('.last > button').text()).toBe('Vergabe zurücknehmen')
+    await page.get('.last > button').trigger('click')
+    const text = page.get('dialog[aria-labelledby="undo-title"]').text()
+    expect(text).toContain('4 Startnummern werden wieder gelöscht.')
+    expect(text).toContain('Sind die Nummern schon ausgegeben')
+    expect(text).not.toContain('Datei')
+    last = null
+    await button(page, 'Zurücknehmen').trigger('click')
+    await flushPromises()
+    expect(sent).toEqual([['DELETE /api/events/e1/imports/g1', undefined]])
+    expect(page.text()).toContain('Die Startnummern sind zurückgenommen.')
+    expect(page.find('.last').exists()).toBe(false)
+  })
+
+  it('says why the start numbers cannot be taken back any more', async () => {
+    last = { id: 'g1', fileName: null, importedAt: 0, entries: 0, numbers: 4 }
+    const page = await open()
+    reply = () => json({ reason: 'HasTime' }, 409)
+    await page.get('.last > button').trigger('click')
+    await button(page, 'Zurücknehmen').trigger('click')
+    await flushPromises()
+    expect(page.get('dialog[aria-labelledby="undo-title"] [role="alert"]').text()).toContain('nicht mehr gemeinsam zurücknehmen')
+  })
+
   it('offers neither a file nor undoing to somebody who only sees the list', async () => {
     last = { id: 'i1', fileName: 'herbst.xlsx', importedAt: 0, entries: 3, numbers: 0 }
     const page = await open(['SeeEvents', 'SeeRegistrations'])
