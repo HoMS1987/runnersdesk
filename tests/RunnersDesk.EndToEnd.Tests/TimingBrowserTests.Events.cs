@@ -99,7 +99,7 @@ public sealed partial class TimingBrowserTests
         await page.GetByRole(AriaRole.Button, new() { Name = "Ändern: Test, Özlem" }).ClickAsync();
         await Expect(page.GetByLabel("Jahrgang oder Geburtsdatum")).ToHaveValueAsync("03.10.1987");
         await page.GetByLabel("Geschlecht").SelectOptionAsync("weiblich");
-        await page.GetByLabel("Startnummer").FillAsync("12");
+        await page.GetByLabel("Startnummer", new() { Exact = true }).FillAsync("12");
         await page.Keyboard.PressAsync("Enter");
         await Expect(page.GetByRole(AriaRole.Row).Filter(new() { HasText = "Test, Özlem" })).ToContainTextAsync("W40");
 
