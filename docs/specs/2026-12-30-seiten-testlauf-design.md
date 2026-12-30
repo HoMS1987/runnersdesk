@@ -73,17 +73,17 @@ Noch nicht auf den Seiten: die Zustimmung zum Merken (A-34), der Filter nach feh
 
 ## Meldungen einlesen
 
-Beim Bauen festgelegt, alles **[V]**:
+Beim Bauen festgelegt, **[V]**, wo nichts anderes steht:
 
-- **Wo die Datei liegt:** nur im Arbeitsspeicher des Browsers. Der Server bekommt sie für jeden Schritt neu und legt sie nirgends ab. Gespeichert werden am Ende die Meldungen, der Dateiname (verschlüsselt) und der Zeitpunkt.
+- **Wo die Datei liegt [E]:** nur im Arbeitsspeicher des Browsers. Der Server bekommt sie für jeden Schritt neu und legt sie nirgends ab. Gespeichert werden am Ende die Meldungen, der Dateiname (verschlüsselt) und der Zeitpunkt.
 - **Eine Logik:** Vorschau und Übernehmen rechnen mit demselben Code. Die Vorschau speichert nur nicht.
 - **Spalten:** Die Seite zeigt zu jeder Spalte, was sie bedeutet, und bis zu drei Beispiele. Stehen Vor- und Nachname in einer Spalte, zeigt sie, wie die Namen getrennt werden. Jede Bedeutung gibt es nur einmal; wer sie neu vergibt, erfährt, welche Spalte sie verloren hat.
 - **Blatt, Buchstaben, Überschriften:** Diese Fragen erscheinen nur, wenn es etwas zu wählen gibt.
 - **Unbekannter oder fehlender Wettbewerb:** Der Verein kann ihn einem vorhandenen Wettbewerb zuordnen. Sonst werden diese Zeilen nicht übernommen.
 - **Schon gemeldet:** Die Meldung bleibt, wie sie ist. Nur eine leere Startnummer wird ergänzt. Steht in der Datei eine andere Nummer, bleibt die gespeicherte, und die Seite sagt das.
-- **Rückgängig machen:** Die Meldeliste bietet es für die zuletzt eingelesene Datei an, danach für die davor. Entfernt werden ihre Meldungen und die von ihr ergänzten Startnummern, dazu Vereine, die sonst niemand braucht. Eine Nummer, die inzwischen jemand geändert hat, bleibt.
-- **Nicht übernommene Zeilen:** Sie lassen sich in der Meldeliste ansehen, bis die Seite neu geladen wird. Gespeichert werden sie nicht.
-- **Gesperrter Computer:** Datei und Auswahl bleiben im Arbeitsspeicher. Wer danach wieder auf „Datei einlesen“ geht, macht dort weiter. Meldet sich jemand anderes an, ist die Datei vergessen.
+- **Rückgängig machen [E]:** Die Meldeliste bietet es für die zuletzt eingelesene Datei an, danach für die davor. Entfernt werden ihre Meldungen und die von ihr ergänzten Startnummern, dazu Vereine, die sonst niemand braucht. Eine Nummer, die inzwischen jemand geändert hat, bleibt.
+- **Nicht übernommene Zeilen [E]:** Sie lassen sich in der Meldeliste ansehen, bis die Seite neu geladen wird. Gespeichert werden sie nicht.
+- **Gesperrter Computer [E]:** Datei und Auswahl bleiben im Arbeitsspeicher. Wer danach wieder auf „Datei einlesen“ geht, macht dort weiter. Meldet sich jemand anderes an, ist die Datei vergessen.
 - **Grenzen:** Namen, Vereine und Orte haben höchstens 200 Zeichen, Startnummern höchstens sechs Ziffern, wie beim Eintippen. Die Vorschau listet höchstens 1.000 Zeilen auf.
 - **Dauer:** Bei 1.500 erfundenen Meldungen brauchte die Vorschau auf dem Entwicklungsrechner rund 1 Sekunde, das Übernehmen mit SQLite knapp 3 (gemessen am 30.12.2026).
 
