@@ -27,6 +27,7 @@ Accepted
 ## Konsequenzen
 
 - Jede Modelländerung braucht zwei Migrationen. Ein Test schlägt an, wenn eine fehlt.
+- Ein Update muss auch nach einem Stromausfall weiterlaufen. Baut EF Core bei SQLite eine Tabelle neu auf, etwa für einen Fremdschlüssel, braucht es dafür mehrere Transaktionen. Solche Schritte schreiben wir von Hand in eine. Ein Test bricht das Update nach jedem Befehl ab.
 - Wer nach einem Update zur alten Version zurückkehrt, verliert, was seit dem Update erfasst wurde.
 - Die Kopien enthalten Personendaten (verschlüsselt, sobald es sie gibt) und werden mit den übrigen Sicherungen aufgeräumt ([ADR 0041](0041-sicherung-als-gepruefte-kopie.md)).
 - Der Schutz richtet sich gegen Versehen im eigenen Code. Rohes SQL, das nicht über eine gefilterte Abfrage läuft, und `IgnoreQueryFilters` umgehen den Filter, Massenänderungen umgehen die Prüfung beim Schreiben. Beides gehört in jedem Review angesehen.

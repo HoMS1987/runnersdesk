@@ -1,4 +1,6 @@
+using System.Data.Common;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Migrations;
 using RunnersDesk.Server.Data;
@@ -70,6 +72,51 @@ public sealed class MigrationTests(PostgresServer postgres)
         (await db.Events.SingleAsync(Token)).Should().BeEquivalentTo(new { Seq = 7L, MonoTs = 1.5, WallTs = 2.5, ReceivedAt = 3.5 });
     }
 
+    // A power cut can end the program between any two commands. The next start must then finish the update, whichever command was the
+    // last one. Newer migrations are covered as well, because the update always goes up to the latest one.
+    [Fact]
+    public async Task Migrate_SqliteInterruptedAfterAnyCommand_FinishesNextTime()
+    {
+        const string schema = "SELECT group_concat(sql, char(10)) AS Value FROM (SELECT sql FROM sqlite_master WHERE name NOT LIKE '\\_\\_EF%' ESCAPE '\\' ORDER BY name)";
+        string? complete = null;
+        // Zero stands for an update without interruption, which shows how many commands there are.
+        for (int last = 0, commands = 1; last <= commands; last++)
+        {
+            using TestDatabase database = await TestDatabase.CreateAsync(DatabaseSetup.Sqlite, postgres);
+            await using (RunnersDeskDbContext old = Open(database, DatabaseSetup.Sqlite))
+            {
+                await old.GetService<IMigrator>().MigrateAsync("20261230141323_AddRunnerVersion", Token);
+                await old.Database.ExecuteSqlRawAsync(
+                    """
+                    INSERT INTO Clubs (Id, Name) VALUES ('019B0000-0000-7000-8000-000000000001', 'SV Musterdorf');
+                    INSERT INTO RaceEvents (Id, ClubId, Name, Day, AgeClasses, State)
+                    VALUES ('019B0000-0000-7000-8000-000000000002', '019B0000-0000-7000-8000-000000000001', 'Herbstlauf', '2027-10-09', 'DLV', 'Planned');
+                    INSERT INTO Races (Id, ClubId, EventId, Name, Position, Surface, WithoutScoring, Rounding_Mode, Rounding_Precision)
+                    VALUES ('019B0000-0000-7000-8000-000000000003', '019B0000-0000-7000-8000-000000000001', '019B0000-0000-7000-8000-000000000002', '10 km', 0, 'Road', 0, 'Up', 'Second');
+                    INSERT INTO Entries (Id, ClubId, EventId, RaceId, Number, TimeMs, Status, WithoutScoring)
+                    VALUES ('019B0000-0000-7000-8000-000000000004', '019B0000-0000-7000-8000-000000000001', '019B0000-0000-7000-8000-000000000002', '019B0000-0000-7000-8000-000000000003', 48, 2562000, 'Finished', 0);
+                    """, Token);
+            }
+
+            PowerCut cut = new(last);
+            DbContextOptionsBuilder<RunnersDeskDbContext> options = new(database.Options<RunnersDeskDbContext>());
+            await using (RunnersDeskDbContext interrupted = new(options.AddInterceptors(cut).Options, new CurrentClub()))
+            {
+                Func<Task> update = () => DatabaseSetup.MigrateAsync(interrupted, Token);
+                if (last > 0) await update.Should().ThrowAsync<PowerCutException>();
+                else await update();
+            }
+
+            await using RunnersDeskDbContext db = Open(database, DatabaseSetup.Sqlite);
+            Func<Task> again = () => DatabaseSetup.MigrateAsync(db, Token);
+            await again.Should().NotThrowAsync("the update was interrupted after command {0}: {1}", last, cut.Last);
+            (await db.Entries.IgnoreQueryFilters().Select(e => new { e.Number, e.TimeMs }).SingleAsync(Token)).Should().Be(new { Number = (int?)48, TimeMs = (long?)2_562_000 });
+            string found = await db.Database.SqlQueryRaw<string>(schema).SingleAsync(Token);
+            (complete ??= found).Should().Be(found);
+            if (last == 0) commands = cut.Seen;
+        }
+    }
+
     // Who has used the browsers was not noted before, so everybody of the club counts, and nobody of another club.
     [Theory]
     [InlineData(DatabaseSetup.Sqlite, "20261224213151_AddSignIn")]
@@ -109,4 +156,25 @@ public sealed class MigrationTests(PostgresServer postgres)
         // As the database compares them when one of the two is removed.
         (await db.KnownBrowsers.IgnoreQueryFilters().AnyAsync(b => b.UserIds.Contains(kim), Token)).Should().BeTrue();
     }
+
+    /// <summary>Ends an update after one of its commands.</summary>
+    /// <param name="after">The number of the command, counted from 1; 0 for never.</param>
+    private sealed class PowerCut(int after) : DbCommandInterceptor
+    {
+        /// <summary>How many commands have run.</summary>
+        public int Seen { get; private set; }
+
+        /// <summary>The last command.</summary>
+        public string? Last { get; private set; }
+
+        /// <inheritdoc />
+        public override ValueTask<int> NonQueryExecutedAsync(DbCommand command, CommandExecutedEventData eventData, int result, CancellationToken cancellationToken = default)
+        {
+            Last = command.CommandText;
+            return ++Seen == after ? throw new PowerCutException() : ValueTask.FromResult(result);
+        }
+    }
+
+    /// <summary>Stands for the end of the program.</summary>
+    private sealed class PowerCutException : Exception;
 }
