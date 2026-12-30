@@ -94,12 +94,12 @@ public sealed class TextTableTests
     [InlineData("a\0b")]
     public void Read_NoTable_SaysOtherFormat(string content) => ExcelTableTests.Problem(Encoding.UTF8.GetBytes(content)).Should().Be(TableProblem.OtherFormat);
 
-    /// <summary>LibreOffice saves such files unless told otherwise.</summary>
+    /// <summary>Word documents and many other files are archives as well.</summary>
     [Fact]
-    public void Read_OpenDocument_SaysOtherFormat()
+    public void Read_OtherArchive_SaysOtherFormat()
     {
         using MemoryStream file = new();
-        using (ZipArchive zip = new(file, ZipArchiveMode.Create, leaveOpen: true)) zip.CreateEntry("mimetype");
+        using (ZipArchive zip = new(file, ZipArchiveMode.Create, leaveOpen: true)) zip.CreateEntry("bild.png");
 
         ExcelTableTests.Problem(file.ToArray()).Should().Be(TableProblem.OtherFormat);
     }
