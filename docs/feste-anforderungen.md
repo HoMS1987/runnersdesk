@@ -1,6 +1,6 @@
 # Was unabhängig von den Vereinen feststeht
 
-Stand: 30.12.2026. Grundlage sind Regelwerke der Verbände, Gesetze und öffentliche Ausschreibungen. Die Vereine haben noch nicht geantwortet. Freigegeben ist damit nichts, darüber entscheidet der Eigentümer.
+Stand: 30.12.2026. Grundlage sind Regelwerke der Verbände, Gesetze und öffentliche Ausschreibungen. Die Vereine haben noch nicht geantwortet. Der Eigentümer hat am 30.12.2026 die Schritte 1 bis 3 der vorgeschlagenen Reihenfolge freigegeben.
 
 ## Auf einen Blick
 
@@ -9,8 +9,8 @@ Stand: 30.12.2026. Grundlage sind Regelwerke der Verbände, Gesetze und öffentl
 - 38 hängen wirklich von den Antworten ab, vor allem der Ablauf am Ziel, die Kasse und der Cup.
 - 31 betreffen Technik, Anmeldung und Betrieb. Über sie entscheidet der Eigentümer, nicht der Verein.
 - Die Deutsche Leichtathletik-Ordnung schreibt vor, was in einem Ergebnisprotokoll steht. Daraus ergeben sich die Pflichtangaben fast von selbst.
-- Neu gefunden: Bei Läufern ohne Verein verlangt sie den Wohnort. Den nennt unsere Anforderung A-06 bisher nicht.
-- Weitere Altersklassen sind geklärt für die Schweiz und internationale Masters-Wettkämpfe. Für Polen und Österreich reicht eine neutrale Vorlage mit Zehn-Jahres-Klassen.
+- Bei Läufern ohne Verein verlangt sie den Wohnort. Er steht deshalb seit dem 30.12.2026 als freiwillige Angabe in A-06 **[E]**.
+- Weitere Altersklassen sind geklärt für die Schweiz und internationale Masters-Wettkämpfe. Für viele Läufe in Polen passt eine neutrale Vorlage mit Zehn-Jahres-Klassen.
 
 ## Was die Regelwerke vorgeben
 
@@ -37,7 +37,9 @@ Die DLO gilt für angemeldete Läufe. Ob die Vereine ihre Läufe anmelden, fragt
 
 Die Zuordnung ist eine eigene Bewertung **[Einschätzung]**.
 
-## Vorschlag für die Reihenfolge **[V]**
+## Reihenfolge
+
+Schritt 1 bis 3 sind freigegeben **[E]**, 30.12.2026. Schritt 4 braucht eine eigene Freigabe.
 
 1. **Altersklassen (A-22, A-23):** weitere Vorlagen und Höchststrecken für die Jugend als reine Daten. Einzelheiten in der [technischen Analyse](tech-analyse.md), Abschnitt 4.
 2. **Datenmodell ohne Seiten:** Verein und Team, Läufer, Veranstaltung, Wettbewerb, Meldung mit Startnummer und Status. Personendaten verschlüsselt, alle Tabellen mit Zuordnung zum Verein.
@@ -45,6 +47,8 @@ Die Zuordnung ist eine eigene Bewertung **[Einschätzung]**.
 4. **Seiten der Oberfläche** danach, mit eigener Freigabe. Beim Ablauf am Lauftag zählt die Rückmeldung der Vereine am meisten.
 
 Schritt 1 bis 3 entsprechen dem ersten Testlauf aus dem Vereinsdokument: Die Zeitnahme bleibt wie gewohnt, die Software übernimmt Meldungen, Auswertung und Ergebnisliste. Kommt vom Verein ein Zusatzwunsch, ist das meist ein weiteres Feld. Solange keine echten Daten gespeichert sind, lässt sich das Datenmodell ohne Risiko ändern.
+
+Ob jemand Preise in der Gesamt- und in der Altersklassenwertung bekommen kann, regelt jeder Verein selbst. Weder die DLO noch die Schweizer Wettkampfordnung sagt dazu etwas. Eine Anforderung wird daraus nicht **[E]**, 30.12.2026.
 
 ## Quellen
 

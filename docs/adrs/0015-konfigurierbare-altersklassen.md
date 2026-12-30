@@ -26,8 +26,14 @@ Umsetzung der DLV-Vorlage (2026-12-23), am Original der DLO vom 25.07.2026 gepr�
 - Die DLO nennt keine letzte Masters-Klasse. Die Vorlage endet mit „100 und älter“.
 - Die Kategorie „nicht-binär“ empfiehlt die DLO ohne Klassennamen. Die Kürzel mit `NB` sind unsere Wahl, ebenso `MHK` und `WHK` für die Hauptklasse.
 - Mitgelieferte Klassen tragen nur ein Kürzel, keinen Text. Die Anzeige übersetzt es, denn die Oberfläche ist Deutsch und Englisch (A-95). Eigene Klassen behalten den Namen, den der Verein eintippt, in jeder Sprache.
-- Höchststrecken gibt es bisher nur für U 8, U 10 und U 12 (2, 3 und 5 km Straße, Empfehlung im Anhang der DLO). Die Tabelle für die Jugend ist am 30.12.2026 am Original geprüft ([Technische Analyse](../tech-analyse.md), Abschnitt 4.1), aber noch nicht umgesetzt. Eine zu lange Strecke führt nur zu einem Hinweis.
+- Höchststrecken auf der Straße gibt es für U 8 bis U 20 ([Technische Analyse](../tech-analyse.md), Abschnitt 4.1), für die Jugend seit dem 2026-12-30. Eine zu lange Strecke führt nur zu einem Hinweis.
 - Zählt der Wettkampftag und ist nur der Jahrgang bekannt, fragt die Software nur dann nach dem Geburtsdatum, wenn es die Klasse ändert.
+
+Weitere Vorlagen, freigegeben vom Eigentümer am 2026-12-30:
+
+- **Swiss Athletics** nach der WO 2026, **WMA** nach den Regeln vom Oktober 2026 und **Zehn-Jahres-Klassen** ohne Verband dahinter. Belege stehen in der [Technischen Analyse](../tech-analyse.md), Abschnitt 4.
+- Für Österreich gibt es keine Vorlage, weil das Regelwerk des ÖLV nicht zu finden war.
+- Nicht-binäre Klassen ergänzen wir auch bei Swiss Athletics und den Zehn-Jahres-Klassen **[V]**. Die WMA kennt nur Frauen und Männer, dort bleibt es dabei **[V]**.
 
 ## Konsequenzen
 

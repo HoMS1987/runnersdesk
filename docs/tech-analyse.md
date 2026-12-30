@@ -25,7 +25,7 @@ Grundlage sind `docs/anforderungen.md`, `docs/marktanalyse.md` und `docs/feature
   Rückmeldung per Vibration.
 - Offen bleibt die wichtigste Frage für die Zeitnahme: wie iPhones und Handys ohne App eine sichere Verbindung zum
   Laptop bekommen.
-- Altersklassen sind konfigurierbare Standards. Vorgeschlagen sind vier Vorlagen: DLV, Swiss Athletics, WMA und neutrale
+- Altersklassen sind konfigurierbare Standards. Mitgeliefert werden vier Vorlagen: DLV, Swiss Athletics, WMA und neutrale
   Zehn-Jahres-Klassen (Abschnitt 4.4.2). Urkunden sind ein Hintergrund mit platzierten Feldern (Abschnitt 5).
 - Risiken und die Fragen, die inzwischen als ADR entschieden sind, stehen in Abschnitt 7.
 
@@ -368,18 +368,20 @@ Quelle: [WMA Competition and Technical Rules, Oktober 2026](https://world-master
 
 - Der früher gelesene Bieg Miodobrania wertet ab 50 in Fünf-Jahres-Schritten ([vereine-und-cups.md](vereine-und-cups.md)).
 - Welches Alter zählt, sagt nur Malanów ausdrücklich: das Geburtsjahr. Die [Polnischen Masters-Meisterschaften über 5 km](https://www.polmaratonpraski.pl/regulamin-mistrzostw-polski-masters/) richten sich nach Tag, Monat und Jahr der Geburt, wie die WMA.
-- Drei der Ausschreibungen (Łódź, Lublin, Biegi Uliczne) schließen Preise in Gesamt- und Altersklassenwertung zugleich aus. Das ist bei uns noch keine Anforderung.
+- Drei der Ausschreibungen (Łódź, Lublin, Biegi Uliczne) schließen Preise in Gesamt- und Altersklassenwertung zugleich aus. Das regelt jeder Verein selbst, eine Anforderung wird daraus nicht (Eigentümer, 30.12.2026).
 
-#### 4.4.2 Folgerung für die mitgelieferten Vorlagen [V]
+#### 4.4.2 Folgerung für die mitgelieferten Vorlagen
+
+Vom Eigentümer freigegeben und umgesetzt am 30.12.2026.
 
 | Vorlage | Stichtag | Klassen |
 |---|---|---|
-| DLV (vorhanden) | Kalenderjahr | wie bisher, dazu Höchststrecken für U 14 bis U 20 |
+| DLV | Kalenderjahr | wie zuvor, dazu Höchststrecken für U 14 bis U 20 |
 | Swiss Athletics | Kalenderjahr | WO 2026 mit U 23 und Höchststrecken |
 | WMA | Wettkampftag | ab 35 bis 100+, sonst keine Klasse |
 | Zehn-Jahres-Klassen | Kalenderjahr | 16–19, 20–29, 30–39 … 70 und älter, ohne Namen eines Verbands |
 
-Damit lassen sich auch Läufe in Österreich und Polen abbilden, ohne eine Regel zu behaupten, die nicht belegt ist. Abweichungen legt der Verein in einer Kopie fest (A-23). Der vorhandene Programmteil kann alle vier abbilden, nötig sind nur Daten und Tests.
+Damit lassen sich auch Läufe in Österreich und Polen abbilden, ohne eine Regel zu behaupten, die nicht belegt ist. Abweichungen legt der Verein in einer Kopie fest (A-23). Klassen für Kinderläufe fehlen in der Zehn-Jahres-Vorlage, weil sie in den gelesenen Ausschreibungen zu unterschiedlich sind.
 
 ### 4.5 Datenmodell-Skizze (konfigurierbarer Standard) [Einschätzung]
 
@@ -473,7 +475,7 @@ Wichtige Entscheidungen im Modell:
 8. **Datenbank im Server-Modus:** nur SQLite oder zusätzlich PostgreSQL.
 9. **Desktop-Hülle:** keine in Stufe 1 (Empfehlung) vs. Tauri/Photino.
 10. **Plattform-Reihenfolge:** Windows zuerst, macOS nur notarisiert, Linux über Docker/Tarball.
-11. **Altersklassen-Vorlagen:** welche Standards mitgeliefert werden (Vorschlag vom 30.12.2026 in Abschnitt 4.4.2).
+11. **Altersklassen-Vorlagen:** welche Standards mitgeliefert werden entschieden am 30.12.2026, Abschnitt 4.4.2.
 
 ### 7.3 Nächste Prüfschritte (Recherche bzw. Feldtest)
 
