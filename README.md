@@ -8,7 +8,7 @@
 Software that helps small clubs plan and run road-running events: runner management, bib assignment, timing, results
 and certificates.
 
-Status: early development, not ready for real events. Timing with phones, sign-in and backup work; pages for runners, events and results are still missing. Work happens on the `dev` branch. The placeholder page for
+Status: early development, not ready for real events. Timing with phones, sign-in and backup work, and events with their registrations can be prepared; pages for times and results are still missing. Work happens on the `dev` branch. The placeholder page for
 runnersdesk.com is in [`website/`](website/).
 
 ## Development

@@ -1,3 +1,4 @@
+using System.Text;
 using Microsoft.Playwright;
 using static Microsoft.Playwright.Assertions;
 
@@ -111,6 +112,55 @@ public sealed partial class TimingBrowserTests
         await page.ReloadAsync();
         await Expect(names).ToHaveTextAsync(["Muster-Beispielhausen, Anna Katharina", "Probe, Kim"]);
     }
+
+    // Only a real browser hands over a file. Locking takes the page away, and half the work must not be lost with it.
+    [Fact]
+    public async Task RegistrationFile_IsCheckedTakenOverAndUndone()
+    {
+        (RunningServer server, string _) = await StartServerAsync();
+        IPage page = await OpenLaptopAsync(server);
+        string list = await AddEventAsync(page, server) + "/registrations";
+        await page.GotoAsync(new Uri(server.BaseAddress, list).ToString());
+        await page.GetByRole(AriaRole.Link, new() { Name = "Datei einlesen" }).ClickAsync();
+        await page.Locator("input[type=file]").SetInputFilesAsync(PeopleFile());
+        await Expect(page.GetByLabel("Bedeutung der Spalte Jg.")).ToHaveValueAsync("Birth");
+        await Expect(page.GetByRole(AriaRole.Heading, new() { Level = 1 })).ToBeFocusedAsync();
+        // The club of the file is not wanted here.
+        await page.GetByLabel("Bedeutung der Spalte Verein").SelectOptionAsync("Nicht übernehmen");
+        await page.GetByRole(AriaRole.Button, new() { Name = "Weiter: prüfen" }).ClickAsync();
+        await page.GetByLabel("„Halber“ in der Datei bedeutet").SelectOptionAsync("Halbmarathon");
+        await Expect(page.GetByRole(AriaRole.Button, new() { Name = "2 Meldungen übernehmen" })).ToBeVisibleAsync();
+
+        await page.GetByRole(AriaRole.Button, new() { Name = "Sperren", Exact = true }).ClickAsync();
+        await Expect(page.GetByText("Probe")).ToHaveCountAsync(0);
+        await UnlockAsync(page);
+        await page.GetByRole(AriaRole.Link, new() { Name = "Veranstaltungen" }).ClickAsync();
+        await page.Locator("tbody a").First.ClickAsync();
+        await page.GetByRole(AriaRole.Link, new() { Name = "Anmeldung" }).ClickAsync();
+        await page.GetByRole(AriaRole.Link, new() { Name = "Datei einlesen" }).ClickAsync();
+        await page.GetByRole(AriaRole.Button, new() { Name = "2 Meldungen übernehmen" }).ClickAsync();
+
+        ILocator names = page.Locator("tbody tr td:nth-child(2)");
+        await Expect(page.GetByRole(AriaRole.Main)).ToContainTextAsync("meldungen.csv eingelesen heute");
+        await Expect(names).ToHaveTextAsync(["Muster-Beispielhausen, Anna Katharina", "Probe, Kim", "Test, Özlem"]);
+        await Expect(page.GetByText("SV Musterdorf")).ToHaveCountAsync(0);
+
+        await page.GetByRole(AriaRole.Button, new() { Name = "Einlesen rückgängig machen" }).ClickAsync();
+        // Enter by habit must not undo anything.
+        await Expect(page.GetByRole(AriaRole.Button, new() { Name = "Abbrechen" })).ToBeFocusedAsync();
+        await page.GetByRole(AriaRole.Button, new() { Name = "Rückgängig machen", Exact = true }).ClickAsync();
+        await Expect(page.GetByRole(AriaRole.Main)).ToContainTextAsync("ist rückgängig gemacht");
+        await page.ReloadAsync();
+        await Expect(names).ToHaveTextAsync(["Muster-Beispielhausen, Anna Katharina"]);
+    }
+
+    /// <summary>A file with two people, one of them without a year of birth, in a race the event has under another name.</summary>
+    private static FilePayload PeopleFile() => new()
+    {
+        Name = "meldungen.csv",
+        MimeType = "text/csv",
+        Buffer = Encoding.UTF8.GetBytes("Vorname;Name;Jg.;Geschlecht;Verein;Lauf;Nr.\nKim;Probe;1990;m;SV Musterdorf;Halber;1001\nÖzlem;Test;;w;SV Musterdorf;Halber;1002\n"),
+    };
 
     /// <summary>Creates an event with two races and a registration, whose long names must not make a page wider.</summary>
     /// <param name="page">A page on which somebody is signed in.</param>

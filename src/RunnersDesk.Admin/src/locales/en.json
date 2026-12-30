@@ -63,11 +63,15 @@
     },
     "registrations": {
       "title": "Registrations",
-      "help": "Everybody who is registered. The search finds names, clubs, towns and race numbers. With “Change” you correct a registration or remove it. A change of the name also counts for the other registrations of this person."
+      "help": "Everybody who is registered. The search finds names, clubs, towns and race numbers. With “Change” you correct a registration or remove it. A change of the name also counts for the other registrations of this person. If importing a file was a mistake, undo it here. That works as long as there are no times."
     },
     "newRegistration": {
       "title": "Type a registration",
       "help": "For registrations on paper, by phone or on race day. The Enter key saves, and you go straight on with the next one. For somebody who runs two distances, type two registrations. RunnersDesk recognises the person by name and year of birth. The race number can follow later."
+    },
+    "registrationFile": {
+      "title": "Import registrations",
+      "help": "Take over a list from Excel, LibreOffice or a registration portal. First RunnersDesk shows what it has recognised in the columns. Then you see the rows with something missing or twice. Nothing is saved before the last button. You can import the same file again later: nobody is added twice."
     },
     "timing": {
       "title": "Timing",
@@ -230,7 +234,7 @@
     "loadFailed": "The registrations could not be loaded.",
     "noRaces": "The event needs at least one race first.",
     "toPrepare": "Go to “Prepare”",
-    "none": "No registration yet. Type the first one.",
+    "none": "No registration yet. Import a file or type the first one.",
     "noneReading": "No registration yet.",
     "search": "Search",
     "allRaces": "All",
@@ -294,6 +298,162 @@
       "AlreadyEntered": "This person is registered for this race already. If it is somebody else, enter the full date of birth for both.",
       "ChangedMeanwhile": "This person has been changed at another computer in the meantime. Close this window and open them again to see the current state.",
       "Unknown": "This registration or its race does not exist any more."
+    }
+  },
+  "import": {
+    "open": "Import a file",
+    "steps": {
+      "file": "Step 1 of 2: choose a file",
+      "columns": "Step 1 of 2: are the columns right?",
+      "check": "Step 2 of 2: nothing is saved yet."
+    },
+    "fileTitle": "File with the registrations",
+    "fileHint": "Excel, LibreOffice or CSV, for example from a registration portal. The file itself stays as it is.",
+    "choose": "Choose a file",
+    "chooseOther": "Another file",
+    "rows": "{count} row | {count} rows",
+    "sheet": "Sheet",
+    "letters": "Letters in the file",
+    "letterSets": {
+      "Western": "Western Europe, for example German",
+      "CentralEuropean": "Central Europe, for example Polish and Czech"
+    },
+    "lettersHint": "Change this only if names below look wrong.",
+    "hasHeadings": "The first row has headings",
+    "columnsKnown": "RunnersDesk has recognised the columns. Change only what is wrong.",
+    "columnsUnknown": "RunnersDesk does not know these headings. Choose the meaning of every column you need.",
+    "withoutNumbers": "There are no start numbers; they can be added later.",
+    "withoutClass": "Without year of birth and gender there is no age class.",
+    "moved": "“{field}” now means this column and no longer “{column}”.",
+    "columnsTable": "Columns of the file",
+    "column": "Column in the file",
+    "columnNumber": "Column {number}",
+    "meaning": "Meaning",
+    "meaningOf": "Meaning of the column {column}",
+    "samples": "How it is read",
+    "ignore": "Leave out",
+    "fields": {
+      "FirstName": "First name",
+      "LastName": "Last name",
+      "FullName": "First name last name",
+      "FullNameLastFirst": "Last name first name",
+      "Birth": "Year or date of birth",
+      "Gender": "Gender",
+      "Club": "Club",
+      "Town": "Town",
+      "Race": "Race",
+      "Number": "Start number"
+    },
+    "split": "First name {first}, last name {last}",
+    "toCheck": "Next: check",
+    "back": "Back",
+    "counts": {
+      "added": "will be added | will be added",
+      "numbers": "gets its start number from the file | get their start number from the file",
+      "present": "is registered already and stays as it is | are registered already and stay as they are",
+      "skipped": "will not be added | will not be added",
+      "notable": "is worth a look | are worth a look"
+    },
+    "nothing": "There is nothing to add in this file.",
+    "racesTitle": "Unknown races",
+    "raceMeans": "“{text}” in the file means",
+    "withoutRace": "Rows without a race belong to",
+    "moreRaces": "There are {count} more unknown races. Is the race really in this column? “Back” leads to the columns.",
+    "look": "Worth a look",
+    "firstOnly": "Only the first {count} rows are shown.",
+    "line": "Row",
+    "problem": "What stands out",
+    "result": "Result",
+    "noName": "no name",
+    "takeOver": "Add {count} registration | Add {count} registrations",
+    "addNumbers": "Add {count} start number | Add {count} start numbers",
+    "done": "The file is imported: {added} added, {skipped} not.",
+    "outcome": {
+      "skipped": "Will not be added",
+      "stays": "Stays as it is",
+      "without": "Will be added without {what}",
+      "new": "Will be added as a new person",
+      "asIs": "Will be added like this"
+    },
+    "without": {
+      "ageClass": "age class",
+      "number": "start number",
+      "club": "club",
+      "town": "town"
+    },
+    "problems": {
+      "FirstName": {
+        "Missing": "The first name is missing.",
+        "Invalid": "This name is too long: “{text}”."
+      },
+      "LastName": {
+        "Missing": "The last name is missing.",
+        "Invalid": "This name is too long: “{text}”.",
+        "Duplicate": "Is in row {line} already."
+      },
+      "FullName": {
+        "Missing": "The name is missing.",
+        "Invalid": "“{text}” is not a complete name.",
+        "NameSplitGuessed": "First name “{first}”, last name “{last}”: is that right?"
+      },
+      "Birth": {
+        "Missing": "The year of birth is missing.",
+        "Invalid": "“{text}” is neither a year nor a date of birth.",
+        "PossibleDuplicate": "Perhaps twice: there is a {text} already."
+      },
+      "Gender": {
+        "Missing": "The gender is missing.",
+        "Invalid": "“{text}” is not a known gender."
+      },
+      "Club": {
+        "Invalid": "This name of a club is too long: “{text}”."
+      },
+      "Town": {
+        "Invalid": "This town is too long: “{text}”."
+      },
+      "Race": {
+        "Missing": "There is no race.",
+        "Unknown": "There is no race “{text}”."
+      },
+      "Number": {
+        "Invalid": "“{text}” is not a start number.",
+        "Duplicate": "The start number {text} is in row {line} already.",
+        "DuplicateStored": "Somebody else has the start number {text} already.",
+        "Different": "The file says start number {text}. Another one is registered, and that one stays."
+      }
+    },
+    "refused": {
+      "Empty": "{file} is empty.",
+      "Unreadable": "{file} is damaged. Open it in Excel or LibreOffice, save it again and choose it once more.",
+      "Protected": "{file} is protected with a password. Open it in Excel, remove the password, save it and choose it once more.",
+      "TooLarge": "{file} is too large for a list of registrations. Is it the right file?",
+      "OtherFormat": "{file} is not a table. Open it in Excel or LibreOffice, save it as an Excel file (.xlsx) and choose that one.",
+      "NotOpened": "{file} cannot be opened. Is it still open in another program? Close it there and choose it once more.",
+      "NoName": "The name is still missing. Choose “First name” and “Last name”, or “First name last name” if both are in one column.",
+      "Closed": "The event has been closed in the meantime, so nothing has changed.",
+      "ChangedMeanwhile": "Somebody has just changed a person on another computer. Nothing is saved. Please try again.",
+      "Unknown": "This event does not exist any more.",
+      "failed": "That did not work, and nothing is lost. Please try again."
+    },
+    "last": "imported {when}: {content}",
+    "entries": "{count} registration | {count} registrations",
+    "numbers": "{count} start number | {count} start numbers",
+    "showLeftOut": "Show the row that was not added | Show the {count} rows that were not added",
+    "leftOut": "Not added",
+    "leftOutHint": "Correct the file and import it again. Nobody is added twice, and missing start numbers are filled in.",
+    "undo": {
+      "open": "Undo the import",
+      "title": "Undo the import?",
+      "entries": "{count} registration from {file} will be removed. | {count} registrations from {file} will be removed.",
+      "numbers": "{count} start number will be removed again from a registration that was there before. | {count} start numbers will be removed again from registrations that were there before.",
+      "people": "This also deletes the data of everybody who has no other registration and has not agreed that the club remembers them.",
+      "confirm": "Undo",
+      "done": "The import of {file} is undone. The file on your computer has not changed.",
+      "failed": "That did not work. Please try again.",
+      "refused": {
+        "HasTime": "There are times by now, so the import cannot be undone any more. You can still remove single registrations.",
+        "Closed": "The event has been closed in the meantime, so nothing has changed."
+      }
     }
   },
   "when": {
