@@ -26,7 +26,7 @@ Umsetzung der DLV-Vorlage (2026-12-23), am Original der DLO vom 25.07.2026 gepr�
 - Die DLO nennt keine letzte Masters-Klasse. Die Vorlage endet mit „100 und älter“.
 - Die Kategorie „nicht-binär“ empfiehlt die DLO ohne Klassennamen. Die Kürzel mit `NB` sind unsere Wahl, ebenso `MHK` und `WHK` für die Hauptklasse.
 - Mitgelieferte Klassen tragen nur ein Kürzel, keinen Text. Die Anzeige übersetzt es, denn die Oberfläche ist Deutsch und Englisch (A-95). Eigene Klassen behalten den Namen, den der Verein eintippt, in jeder Sprache.
-- Höchststrecken gibt es bisher nur für U 8, U 10 und U 12 (2, 3 und 5 km Straße, Empfehlung im Anhang der DLO). Die Tabelle für die Jugend war aus dem PDF nicht sicher zu lesen und ist noch zu prüfen. Eine zu lange Strecke führt nur zu einem Hinweis.
+- Höchststrecken gibt es bisher nur für U 8, U 10 und U 12 (2, 3 und 5 km Straße, Empfehlung im Anhang der DLO). Die Tabelle für die Jugend ist am 30.12.2026 am Original geprüft ([Technische Analyse](../tech-analyse.md), Abschnitt 4.1), aber noch nicht umgesetzt. Eine zu lange Strecke führt nur zu einem Hinweis.
 - Zählt der Wettkampftag und ist nur der Jahrgang bekannt, fragt die Software nur dann nach dem Geburtsdatum, wenn es die Klasse ändert.
 
 ## Konsequenzen

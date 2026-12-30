@@ -415,8 +415,8 @@ Quellen: [tech-analyse.md](../tech-analyse.md), Abschnitt 3.3.
 
 - Konfigurierbare Altersklassen-Standards mit Stichtagsregel (Kalenderjahr oder Wettkampftag),
   Grenzen und Distanzbeschränkungen **[E]**.
-- Mitgelieferte Vorlagen: DLV nach DLO (Stand 25.07.2026) sicher; Swiss Running, WMA; ÖLV erst
-  nach Beschaffung des Regelwerks **[V]**.
+- Mitgelieferte Vorlagen: DLV nach DLO (Stand 25.07.2026), Swiss Athletics, WMA und neutrale Zehn-Jahres-Klassen, keine
+  eigene für den ÖLV **[V]** ([technische Analyse](../tech-analyse.md), Abschnitt 4.4.2).
 - Vereine können Vorlagen kopieren und eigene Standards anlegen **[E]**.
 - Jede Veranstaltung speichert einen Snapshot des verwendeten Standards **[V]**.
 - Cups legen einen Standard fest; Läufe eines Cups mit abweichendem Standard erzeugen eine Warnung
@@ -655,7 +655,7 @@ Wie im Projekt workoutcalendar **[E]**:
 
 8. Feldtest mit 3 bis 4 Handys (iOS Safari, Android Chrome, Samsung Internet): Erreichbarkeit,
    Bildschirmsperre, Erhalt der IndexedDB-Daten.
-9. ÖLV-Regelwerk. Die Rundungsregel ist geprüft ([handzeitnahme.md](../handzeitnahme.md)).
+9. ÖLV-Regelwerk: am 30.12.2026 nicht gefunden, für die Vorlagen nicht mehr nötig **[V]**. Die Rundungsregel ist geprüft ([handzeitnahme.md](../handzeitnahme.md)).
 10. SignPath-Voraussetzungen im Detail.
 11. Datenschutzkonzept vor dem ersten Einsatz mit echten Daten rechtlich prüfen lassen, inkl.
     Verantwortung beim Cup (Art. 26 DSGVO) und Körpergewicht beim Gewichtslauf (Art. 9 DSGVO).

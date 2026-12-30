@@ -24,6 +24,7 @@ German and English (A-95) and belong in translation files, so other code returns
 | `docs/adrs/` | Architecture decisions |
 | `docs/specs/2026-12-18-gesamtdesign-design.md` | Overall design |
 | `docs/anforderungen-verein.md` | Requirements for the club, with stages |
+| `docs/feste-anforderungen.md` | Which requirements do not depend on the answers of the clubs, with sources |
 | `docs/vereine-und-cups.md` | Clubs, rules of two race series (cup test cases), Poland |
 | `docs/tria-analyse.md` | Analysis of Tria and TriaZeit, the software the first club uses |
 | `docs/handzeitnahme.md` | Research: athletics rules for hand timing, rounding, places, compared with the design |
