@@ -33,8 +33,7 @@ Komptendorf, die Kommunikation beim LC Cottbus.
 | SV Wacker Komptendorf | Komptendorfer Waldlauf, Spremberger Stauseelauf (Klein Döbbern) | eigene Webseite |
 | LC Cottbus | Cottbuser Oktoberlauf | eigene Webseite, Fußgelenk-Transponder |
 
-Weißwasser und Bad Muskau richten keinen Cup-Lauf aus, siehe nächster Abschnitt. Im Endstand Laufen 2026
-kommt die „Laufbewegung Weißwasser“ aber als Verein eines Teilnehmers vor.
+Weißwasser und Bad Muskau richten keinen Cup-Lauf aus, siehe nächster Abschnitt.
 
 ### Regeln
 
@@ -64,8 +63,7 @@ in einem Laufkalender mit der Seite des SachsenEnergie Läufer-Cups verknüpft, 
 - Walken: nur Kilometerpunkte, drei Altersklassen (0–39, 40–59, 60+)
 - Bei Punktgleichheit entscheiden die Zahl der Teilnahmen, dann die besseren Platzierungen
 
-Einschätzung: Als Nutzer der Zeitnahme sind diese Läufe eher keine ersten Kandidaten, weil sie
-größer sind und einen Dienstleister haben. Als Beispiel für andere Cup-Regeln sind sie wertvoll.
+Als Beispiel für andere Cup-Regeln sind diese Läufe wertvoll.
 
 ## Mögliche weitere Anforderungen
 
@@ -96,8 +94,7 @@ Teilnehmenden. Auswertung und Urkundendruck müssen also direkt nach dem Zielein
 - In der Grenzregion gibt es schon Berührungspunkte: Der „Bieg bez Granic“ führt durch Gubin und
   Guben und wird laut Laufkalender von einem Gubiner Verein und beiden Städten ausgerichtet, mit
   elektronischer Zeitmessung. Beim Schlossparklauf Bad Muskau müssen Teilnehmende der langen
-  Strecken wegen möglicher Grenzkontrollen einen Ausweis mitführen. Der LTSV hat eine Seite für
-  ausländische Läufer, ihr Inhalt ist aber deutsch.
+  Strecken wegen möglicher Grenzkontrollen einen Ausweis mitführen.
 - Es gibt mehrere Anbieter für Online-Anmeldung und Zeitmessung, z. B. Superczas, B4Sport und
   Competit (laut Suchergebnis 0,5 pro Teilnehmer im Basistarif, Währung und Stand ungeprüft).
 - Genauer gelesen wurde eine Ausschreibung, der Bieg Miodobrania 2024 in Myszyniec, ausgerichtet von
@@ -141,10 +138,8 @@ Folgerung für die Oberfläche: Mit 22 Läufern pro Handy reichen zwei Handys f�
 
 ## Offene Fragen
 
-- Wie arbeiten die übrigen fünf Cup-Ausrichter heute, und wer rechnet den Cup-Stand?
-- Was ist der „AusdauerCup Spree-Neiße“ auf der LTSV-Seite (Endstände bis 2024), und wird er
-  fortgeführt? Er könnte die gesuchte Jahresrangliste sein.
-- Wie viele polnische Läufer nehmen an den Läufen des LTSV teil?
+- Wie rechnen Ausrichter von Cups heute den Stand?
+- Wie viele polnische Läufer nehmen an Läufen in der Grenzregion teil?
 
 ## Quellen
 
@@ -161,15 +156,3 @@ Folgerung für die Oberfläche: Mit 22 Läufern pro Handy reichen zwei Handys f�
 - [SachsenEnergie Läufer-Cup: Regelwerk](https://oberlausitzer-laeufercup.de/regelwerk/)
 - [Bieg bez Granic](https://running.life/pl/wydarzenie/bieg-bez-granic-gubin)
 - [Bieg Miodobrania 2024](https://superczas.pl/miodobranie2024/userfiles/events/504/regulamin_bieg-miodobrania-ku_owskiego-2024_pl.pdf), [Superczas](https://superczas.pl/oferta), [B4Sport](https://b4sportonline.pl/organizator/), [Competit](https://competit.pl/en/)
-
-## Zusätzliche Fragen an den LTSV
-
-Das Anforderungsdokument ist vereinsneutral, die Fragen stehen dort allgemein formuliert. Nur den
-LTSV betreffen:
-
-- Ist mit der Jahresrangliste der AusdauerCup Spree-Neiße gemeint (zu Frage 6)?
-- Die Ergebnislisten stammen offenbar aus Tria. Welche Version läuft auf welchem Rechner?
-- Was funktioniert mit Tria gut und soll so bleiben, was ist umständlich?
-- Kommen die Zeiten aus TriaZeit, oder werden sie von Hand eingetragen?
-- Warum wird der Cup in Excel gerechnet und nicht mit der Serienfunktion von Tria?
-- Gibt es einen Beispiel-Export aus Tria mit erfundenen Daten, um den Import zu entwickeln?

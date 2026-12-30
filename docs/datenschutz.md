@@ -3,7 +3,7 @@
 Stand: 19.12.2026. Recherche als Grundlage für Anforderungen und Design, **keine Rechtsberatung**.
 Vor dem ersten Einsatz mit echten Daten sollte der Verein das Konzept prüfen lassen, z. B. über den
 Landessportbund oder die Aufsichtsbehörde. Eine Aussage der Landesbeauftragten für den Datenschutz
-in Brandenburg (zuständig für den LTSV) zu Ergebnislisten wurde nicht gefunden.
+in Brandenburg zu Ergebnislisten wurde nicht gefunden.
 
 ## Auf einen Blick
 
