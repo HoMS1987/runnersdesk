@@ -54,7 +54,8 @@ public sealed partial class TimingBrowserTests
         await page.GetByRole(AriaRole.Button, new() { Name = "Hilfe zu dieser Seite" }).ClickAsync();
         barriers.AddRange(await FindBarriersAsync(page, "help"));
 
-        barriers.Should().BeEmpty();
+        // As one text, because the message for a list names only its first item.
+        string.Join("\n", barriers).Should().BeEmpty();
     }
 
     [Fact]
@@ -75,7 +76,8 @@ public sealed partial class TimingBrowserTests
         await Expect(page.Locator(".log textarea")).ToBeVisibleAsync();
         barriers.AddRange(await FindBarriersAsync(page, "log"));
 
-        barriers.Should().BeEmpty();
+        // As one text, because the message for a list names only its first item.
+        string.Join("\n", barriers).Should().BeEmpty();
     }
 
     // Everything on the way of a time works with the keyboard, which is also how switches and voice control press things.
