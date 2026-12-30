@@ -192,11 +192,11 @@ public sealed class AccessTests : IDisposable
     public async Task Server_KnowsNoLaptopAndWantsLongerPasswords()
     {
         await using ServerFactory server = new(settings: new Dictionary<string, string> { [ServerMode.Key] = "server" });
-        using HttpClient client = server.CreateClient();
+        using HttpClient client = server.CreateClient().OverHttps();
         using HttpResponseMessage refused = await client.PostSetupAsync(password: "vierzehn-lang");
         refused.StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity);
         await client.SetUpClubAsync();
-        using HttpClient other = server.CreateClient();
+        using HttpClient other = server.CreateClient().OverHttps();
 
         (await other.GetStateAsync()).Should().Be("SignedOut");
         (await SendAsync(other, "GET /api/timing/join-code")).Should().Be(HttpStatusCode.Unauthorized);
@@ -577,7 +577,7 @@ public sealed class AccessTests : IDisposable
         using IServiceScope scope = _factory.Services.CreateScope();
         Accounts accounts = ActivatorUtilities.CreateInstance<Accounts>(scope.ServiceProvider, (RunnersDeskDbContext)db, club);
 
-        Func<Task<bool>> act = () => accounts.IsKnownBrowserAsync(Sessions.NewKey(), Token);
+        Func<Task<Guid?>> act = () => accounts.FindKnownPersonAsync(Sessions.NewKey(), Token);
 
         await act.Should().ThrowAsync<InvalidOperationException>();
     }

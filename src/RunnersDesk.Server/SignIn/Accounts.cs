@@ -313,22 +313,25 @@ internal sealed class Accounts(
         }
     }
 
-    /// <summary>Whether somebody has signed in on the browser before.</summary>
+    /// <summary>Who has signed in on the browser before; with several people the first one.</summary>
     /// <param name="key">The key from the cookie.</param>
     /// <param name="cancellationToken">Cancels the request.</param>
-    public async Task<bool> IsKnownBrowserAsync(string key, CancellationToken cancellationToken)
+    /// <returns>The person; null if the browser is unknown.</returns>
+    public async Task<Guid?> FindKnownPersonAsync(string key, CancellationToken cancellationToken)
     {
         (string hash, long oldest) = (Sessions.Hash(key), OldestSignIn);
         try
         {
             // Asked before a club is chosen; the key is random and belongs to one club only.
-            return await db.KnownBrowsers.IgnoreQueryFilters([RunnersDeskDbContext.ClubFilter])
-                .AnyAsync(b => b.KeyHash == hash && b.SignedInAt >= oldest, cancellationToken).ConfigureAwait(false);
+            KnownBrowser? browser = await db.KnownBrowsers.IgnoreQueryFilters([RunnersDeskDbContext.ClubFilter]).AsNoTracking()
+                .FirstOrDefaultAsync(b => b.KeyHash == hash && b.SignedInAt >= oldest, cancellationToken).ConfigureAwait(false);
+            // A browser goes together with its last person.
+            return browser?.UserIds.FirstOrDefault();
         }
         catch (Exception e) when (IsDamage(e))
         {
             // Otherwise the page could not even say that the database is damaged.
-            return false;
+            return null;
         }
     }
 

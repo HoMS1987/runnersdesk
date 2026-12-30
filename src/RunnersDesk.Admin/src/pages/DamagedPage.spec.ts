@@ -38,7 +38,7 @@ describe('DamagedPage', () => {
     notice.value = ''
     session.value = {
       state: 'Damaged', club: null, user: null, tasks: [], rights: [], needsRecoveryKey: false, asksForName: false,
-      minimumPasswordLength: 8, requiredCharacters: [], mayConnectDevices: false, passwordIsExposed: false, canQuit: false, canRestore: true,
+      minimumPasswordLength: 8, requiredCharacters: [], mayConnectDevices: false, passwordIsExposed: false, canQuit: false, canRestore: true, needsHttps: false, asksForSetupPassword: false,
     }
   })
 

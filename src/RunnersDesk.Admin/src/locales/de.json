@@ -91,6 +91,9 @@
     },
     "forgot": {
       "title": "Passwort vergessen"
+    },
+    "https": {
+      "title": "Hier fehlt die sichere Verbindung"
     }
   },
   "overview": {
@@ -397,7 +400,8 @@
     "failed": "Die Anmeldung hat nicht geklappt. Ist der Server erreichbar?",
     "exposed": "Diese Verbindung ist nicht verschlüsselt. Wer im selben WLAN ist, könnte das Passwort mitlesen. Sicher ist es direkt an dem Computer, auf dem RunnersDesk läuft.",
     "phones": "Verbundene Handys nehmen auch ohne Anmeldung weiter Zeiten.",
-    "forgot": "Passwort vergessen?"
+    "forgot": "Passwort vergessen?",
+    "tooMany": "Das waren zu viele Versuche. Bitte warte eine Minute und versuche es dann noch einmal."
   },
   "setup": {
     "step": "Schritt {step} von 2",
@@ -409,7 +413,9 @@
     "restore": "Aus Sicherung wiederherstellen …",
     "restoredWithoutClub": "Stand „{name}“ ist wiederhergestellt. Er stammt von vor der Anmeldung, lege deshalb noch den Verein an.",
     "restoreFailed": "Das Wiederherstellen ist fehlgeschlagen. Bitte noch einmal versuchen.",
-    "failed": "Das hat nicht geklappt. Ist der Server erreichbar?"
+    "failed": "Das hat nicht geklappt. Ist der Server erreichbar?",
+    "setupPassword": "Einrichtungspasswort",
+    "setupPasswordHint": "Es steht in den Einstellungen des Servers. Du brauchst es nur dieses eine Mal, auch zum Wiederherstellen."
   },
   "password": {
     "change": "Passwort ändern",
@@ -450,7 +456,8 @@
       "Unchanged": "Das ist dein bisheriges Passwort. Bitte wähle ein anderes.",
       "WrongPassword": "Das bisherige Passwort stimmt nicht.",
       "Mistyped": "In diesem Schlüssel steckt ein Tippfehler. Bitte vergleiche ihn mit dem Ausdruck.",
-      "Outdated": "Dieser Schlüssel gehört nicht zu diesem Verein, oder es gibt inzwischen einen neueren. Schau bitte nach dem neuesten Ausdruck."
+      "Outdated": "Dieser Schlüssel gehört nicht zu diesem Verein, oder es gibt inzwischen einen neueren. Schau bitte nach dem neuesten Ausdruck.",
+      "WrongSetupPassword": "Das Einrichtungspasswort stimmt nicht. Frag bitte die Person, die den Server betreut."
     }
   },
   "invite": {
@@ -498,5 +505,12 @@
     "sheetTitle": "RunnersDesk: Schlüssel für den Notfall, {club}",
     "sheetUse": "Damit lassen sich die Namen in RunnersDesk öffnen, wenn niemand im Verein mehr ein Passwort weiß.",
     "sheetKeep": "Wie einen Haustürschlüssel aufbewahren: bei den Vereinsunterlagen, nicht am Computer. Gilt erst, wenn er in RunnersDesk bestätigt ist. Erst dann sind frühere Schlüssel ungültig."
+  },
+  "https": {
+    "lead": "Diese Verbindung ist nicht verschlüsselt, andere könnten ein Passwort mitlesen. Deshalb nimmt dieser Server hier keines an.",
+    "open": "Sicher öffnen (https)",
+    "otherwise": "Klappt das nicht, frag bitte die Person, die den Server betreut. RunnersDesk braucht dort eine Adresse, die mit https:// beginnt.",
+    "address": "Öffne RunnersDesk bitte über die Adresse, die mit https:// beginnt. Kennst du sie nicht, frag die Person, die den Server betreut.",
+    "hidden": "Dein Browser benutzt https://, aber RunnersDesk erfährt davon nichts. Das kann nur die Person beheben, die den Server betreut: Vor RunnersDesk läuft ein Reverse Proxy. Er muss X-Forwarded-Proto mitsenden, und RunnersDesk braucht die Einstellung ASPNETCORE_FORWARDEDHEADERS_ENABLED=true."
   }
 }

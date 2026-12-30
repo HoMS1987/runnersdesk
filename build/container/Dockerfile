@@ -13,6 +13,9 @@ COPY --chown=1654:1654 data /data
 WORKDIR /app
 # A container is a server that nobody sits at (design "Anmeldung"): longer passwords, and no computer is known without a sign-in.
 ENV RUNNERSDESK_SERVER__MODE=server
+# The server takes passwords only over HTTPS, which a reverse proxy in front of the container has to provide (ADR 0049). Only its headers tell
+# the original protocol and the address of the caller, so without this nobody could sign in.
+ENV ASPNETCORE_FORWARDEDHEADERS_ENABLED=true
 # ASPNETCORE_HTTP_PORTS comes from the base image and would only cause a warning, because the server sets its own port.
 ENV RUNNERSDESK_DATA=/data ASPNETCORE_HTTP_PORTS=
 EXPOSE 5080

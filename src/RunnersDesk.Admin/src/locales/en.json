@@ -91,6 +91,9 @@
     },
     "forgot": {
       "title": "Forgotten password"
+    },
+    "https": {
+      "title": "The secure connection is missing here"
     }
   },
   "overview": {
@@ -397,7 +400,8 @@
     "failed": "Signing in did not work. Can the server be reached?",
     "exposed": "This connection is not encrypted. Somebody in the same Wi-Fi could read the password. It is safe directly at the computer RunnersDesk runs on.",
     "phones": "Connected phones keep taking times without a sign-in.",
-    "forgot": "Forgotten your password?"
+    "forgot": "Forgotten your password?",
+    "tooMany": "Those were too many attempts. Please wait a minute and try again."
   },
   "setup": {
     "step": "Step {step} of 2",
@@ -409,7 +413,9 @@
     "restore": "Restore from a backup …",
     "restoredWithoutClub": "“{name}” has been restored. It is from before there was a sign-in, so please set up the club as well.",
     "restoreFailed": "Restoring failed. Please try again.",
-    "failed": "That did not work. Can the server be reached?"
+    "failed": "That did not work. Can the server be reached?",
+    "setupPassword": "Setup password",
+    "setupPasswordHint": "It is in the settings of the server. You need it only this once, also for restoring."
   },
   "password": {
     "change": "Change password",
@@ -450,7 +456,8 @@
       "Unchanged": "This is your current password. Please choose another one.",
       "WrongPassword": "The current password is wrong.",
       "Mistyped": "There is a typing error in this key. Please compare it with the printed sheet.",
-      "Outdated": "This key does not belong to this club, or there is a newer one by now. Please look for the newest printed sheet."
+      "Outdated": "This key does not belong to this club, or there is a newer one by now. Please look for the newest printed sheet.",
+      "WrongSetupPassword": "The setup password is wrong. Please ask the person who looks after the server."
     }
   },
   "invite": {
@@ -498,5 +505,12 @@
     "sheetTitle": "RunnersDesk: emergency key, {club}",
     "sheetUse": "It opens the names in RunnersDesk if nobody in the club knows a password any more.",
     "sheetKeep": "Keep it like the key to a front door: with the papers of the club, not at the computer. It only works once it has been confirmed in RunnersDesk. Only then do earlier keys stop working."
+  },
+  "https": {
+    "lead": "This connection is not encrypted, so others could read a password. That is why this server takes none here.",
+    "open": "Open securely (https)",
+    "otherwise": "If that does not work, please ask the person who looks after the server. RunnersDesk needs an address there that starts with https://.",
+    "address": "Please open RunnersDesk with the address that starts with https://. If you do not know it, ask the person who looks after the server.",
+    "hidden": "Your browser uses https://, but RunnersDesk does not learn about it. Only the person who looks after the server can solve that: there is a reverse proxy in front of RunnersDesk. It has to send X-Forwarded-Proto, and RunnersDesk needs the setting ASPNETCORE_FORWARDEDHEADERS_ENABLED=true."
   }
 }

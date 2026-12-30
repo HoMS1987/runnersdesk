@@ -13,6 +13,8 @@ const { session, reload } = useSession()
 /** Takes over the state of the old computer. */
 const { restoring, refused, restoreFile } = useRestore()
 
+/** The password from the settings of the server. */
+const setupPassword = ref('')
 const club = ref('')
 const user = ref('')
 const password = ref('')
@@ -21,15 +23,16 @@ const busy = ref(false)
 const problem = ref('')
 
 /** Puts the cursor into the first field. */
-const vFocus = { mounted: (input: HTMLElement) => input.focus() }
+const vFocus = { mounted: (input: HTMLElement, { value }: { value: boolean }) => value && input.focus() }
 
 async function setUp(): Promise<void> {
   if (busy.value || restoring.value) return
   busy.value = true
   problem.value = refused.value = ''
   try {
-    const response = await send('POST', '/api/setup', { club: club.value, user: user.value, password: password.value })
-    if (response.status === 422) problem.value = await refusal(response)
+    const response = await send('POST', '/api/setup', { club: club.value, user: user.value, password: password.value, ...(session.value?.asksForSetupPassword ? { setupPassword: setupPassword.value } : {}) })
+    const secret = await refusal(response)
+    if (secret) problem.value = secret
     // 409: somebody else was faster; the page for signing in says the rest.
     else if (response.ok || response.status === 409) await reload()
     else throw new Error(`HTTP ${response.status}`)
@@ -41,7 +44,7 @@ async function setUp(): Promise<void> {
 
 function restore(event: Event): void {
   problem.value = ''
-  void restoreFile(event)
+  void restoreFile(event, session.value?.asksForSetupPassword ? setupPassword.value : undefined)
 }
 
 const problemText = computed(() => (problem.value ? t(problem.value, { minimum: session.value?.minimumPasswordLength }) : refused.value))
@@ -54,8 +57,13 @@ const problemText = computed(() => (problem.value ? t(problem.value, { minimum: 
     <form class="stacked" @submit.prevent="setUp">
       <p v-if="session?.passwordIsExposed" class="note">{{ t('signIn.exposed') }}</p>
       <p v-if="problemText" role="alert">{{ problemText }}</p>
+      <template v-if="session?.asksForSetupPassword">
+        <label for="setup-password">{{ t('setup.setupPassword') }}</label>
+        <input id="setup-password" v-model="setupPassword" v-focus="true" type="password" autocomplete="off" aria-describedby="setup-password-hint" required />
+        <p id="setup-password-hint" class="hint">{{ t('setup.setupPasswordHint') }}</p>
+      </template>
       <label for="club">{{ t('setup.club') }}</label>
-      <input id="club" v-model="club" v-focus type="text" name="organization" autocomplete="organization" maxlength="200" required />
+      <input id="club" v-model="club" v-focus="!session?.asksForSetupPassword" type="text" name="organization" autocomplete="organization" maxlength="200" required />
       <label for="user">{{ t('signIn.user') }}</label>
       <input id="user" v-model="user" type="text" name="username" autocomplete="username" autocapitalize="off" spellcheck="false" maxlength="100" aria-describedby="user-hint" required />
       <p id="user-hint" class="hint">{{ t('setup.userHint') }}</p>

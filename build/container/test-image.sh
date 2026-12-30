@@ -48,9 +48,11 @@ tap='{"events":[{"id":"01a29992-1111-7000-8000-0000aaaaaaaa","deviceId":"01a2999
   || fail "the server took a time from a phone that has not joined"
 # In a container nobody is known without a sign-in, and passwords need 15 characters.
 [ "$(code /api/timing/join-code)" = 401 ] || fail "a stranger sees the code for joining"
-sign_in() { # <path> <json>
-  curl -sS -o /dev/null -m 30 -w '%{http_code}' -b "$cookies" -c "$cookies" -H 'Content-Type: application/json' -d "$2" "$(url "$1")"
+# Like a reverse proxy that ends HTTPS. curl keeps the secure cookies, because the address is this computer.
+sign_in() { # <path> <json> [protocol]
+  curl -sS -o /dev/null -m 30 -w '%{http_code}' -b "$cookies" -c "$cookies" -H "X-Forwarded-Proto: ${3:-https}" -H 'Content-Type: application/json' -d "$2" "$(url "$1")"
 }
+[ "$(sign_in /api/setup '{"club":"SV Musterdorf","user":"Alex","password":"warmer tee am ziel"}' http)" = 403 ] || fail "the server took a password without HTTPS"
 [ "$(sign_in /api/setup '{"club":"SV Musterdorf","user":"Alex","password":"warmer tee"}')" = 422 ] || fail "the server took a short password"
 [ "$(sign_in /api/setup '{"club":"SV Musterdorf","user":"Alex","password":"warmer tee am ziel"}')" = 204 ] || fail "setting up the club failed"
 # Joins like the Android app, which gets its key in the answer.

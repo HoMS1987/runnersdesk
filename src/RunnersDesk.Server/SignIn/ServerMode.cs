@@ -34,6 +34,12 @@ internal sealed record ServerMode(bool IsServer)
     /// <param name="http">The request.</param>
     public bool IsAtLaptop(HttpContext http) => !IsServer && IsSameComputer(http.Connection) && IsOwnName(http.Request.Host.Host);
 
+    /// <summary>Whether a request arrives readable for others where passwords need HTTPS. A laptop in the network of a club has no certificate,
+    /// so there it is only a warning.</summary>
+    /// <remarks>Also for requests from the same computer: that can be a reverse proxy which does not tell the original protocol.</remarks>
+    /// <param name="request">The request.</param>
+    public bool LacksHttps(HttpRequest request) => IsServer && !request.IsHttps;
+
     /// <summary>Whether the request comes from the computer the server runs on.</summary>
     /// <remarks>Without an address the request comes from inside the process, which only happens in tests.</remarks>
     /// <param name="connection">The connection of the request.</param>
