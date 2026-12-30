@@ -14,7 +14,7 @@ korrigierbar, **[O]** = offen.
 ## Auf einen Blick
 
 - RunnersDesk richtet sich an kleine Vereine mit Läufen von 50 bis 500 Teilnehmenden, meist ohne Chip-Zeitmessung und
-  mit Ehrenamtlichen; erste Testpartner sind der LTSV Forst und die Ausrichter des Cups Spree-Neiße
+  mit Ehrenamtlichen; erste Testpartner sollen kleine Vereine aus der Region sein
   **[E]** (Abschnitt 1).
 - Stufe 1 wickelt die eigenen Läufe eines Vereins ab, Stufe 2 bringt die Cupwertung über mehrere Ausrichter
   **[E]** (Abschnitt 2).
@@ -40,8 +40,8 @@ kosten Gebühren pro Teilnehmer bzw. verlangen Hardware (RACE RESULT) oder sind 
 Sportarten zugeschnitten (Ready2Race: Regatten).
 
 Ziel ist eine Software, die für viele kleine Vereine attraktiv ist **[E]**. Erste Nutzer und
-Testpartner sind der LTSV Forst 1990 e.V. (rund 11 Läufe pro Jahr, 140 bis 180 Teilnehmende) und
-die Ausrichter des Sparkassen Lauf- und Walking-Cups Spree-Neiße **[E]**. Später können beliebige
+Testpartner sollen kleine Vereine aus der Region sein, die mehrere Läufe im Jahr ausrichten oder an einem Cup
+teilnehmen **[E]**. Zugesagt hat noch keiner. Später können beliebige
 Vereine sie nutzen **[E]**.
 
 Finanzierung offen (kostenlos mit Spenden, kleiner Betrag, Abo, bezahltes Hosting). Eine kleine
@@ -558,12 +558,12 @@ Lösung **[V]**: Ausleihe pro Veranstaltung (Check-out/Check-in).
   als PDF für die Vereinskasse **[E]**.
 - **Vereinsmeldung (Stufe 2) [E]:** Eine Person meldet mehrere Teilnehmende gemeinsam an.
 - Eigene Online-Anmeldung später **[V]**.
-- Wie die Voranmeldung beim LTSV heute läuft, ist offen **[O]**.
+- Wie die Voranmeldung bei den Vereinen heute läuft, ist offen **[O]**.
 
 ### 6.11.1 Startnummern
 
-- **Vorhandene gedruckte Nummern bleiben der Normalfall** **[E]**. Nach Erinnerung des Eigentümers werden sie beim
-  LTSV bei der Anmeldung zugewiesen und ausgegeben, die Bestätigung steht aus **[O]**.
+- **Vorhandene gedruckte Nummern bleiben der Normalfall** **[E]**. Nach Erinnerung des Eigentümers werden sie bei der
+  Anmeldung zugewiesen und ausgegeben, die Bestätigung steht aus **[O]**.
 - Der Verein hinterlegt seinen Nummernvorrat als Bereiche, Lücken sind erlaubt, z. B. `1–80, 85–200`. Pro
   Wettbewerb ist ein eigener Bereich möglich, aber nicht nötig **[V]**.
 - Bei der Ausgabe schlägt die Software die nächste freie Nummer vor, oder die Helfer tippen die Nummer ein, die sie
@@ -628,7 +628,7 @@ Wie im Projekt workoutcalendar **[E]**:
   Frontend-Tests, E2E mit Playwright, Lizenzprüfung der Abhängigkeiten **[V]**.
 - ADRs in `docs/adrs/` für alle Entscheidungen dieses Dokuments.
 - Testinstallation auf dem Heimserver für Präsentation und Feldtest **[E]**.
-- **Kein Zieltermin [E].** Bevor programmiert wird, prüft der LTSV die Anforderungen **[E]**.
+- **Kein Zieltermin [E].** Ein Verein sollte die Anforderungen prüfen, bevor programmiert wird; diese Regel hat der Eigentümer am 30.12.2026 aufgehoben **[E]**.
 - Reihenfolge **[V]**: zuerst ein schmaler Durchstich (Import, Nachmeldung, manuelle
   Erfassung, PDF-Ergebnisliste, Windows), dann die Zeitnahme mit Handys, danach Urkunden, Installer, Docker/Helm, Ausleihe,
   macOS.
@@ -644,8 +644,7 @@ Wie im Projekt workoutcalendar **[E]**:
    teilten oder dieselben Läufer doppelt stoppten. Welche Zeit bei doppelter Messung gilt, regelt
    seit 23.12.2026 [ADR 0037](../adrs/0037-zeiten-runden-und-plaetze.md).
 4. Netzwerk am Ziel: WLAN, Hotspot, Mobilfunkempfang?
-5. Wie entsteht die Jahresrangliste des LTSV heute (Punkte, Zeiten, Anzahl Läufe)? Ist es der
-   „AusdauerCup Spree-Neiße“ von der Webseite?
+5. Wie entsteht eine Jahresrangliste heute (Punkte, Zeiten, Anzahl Läufe)?
 
 ### Vom Eigentümer zu entscheiden
 

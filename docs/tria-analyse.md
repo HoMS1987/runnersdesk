@@ -9,8 +9,8 @@ Webseiten und die GitHub-Repositories. Die Programme wurden nicht installiert od
   (`.trz`).
 - Sichtbar weiterentwickelt werden sie nicht: Die letzte Version ist von 2018, der Entwickler ist verstorben, das Team
   hinter triazeit.de sucht Unterstützung.
-- Bei der Auswertung ist Tria stark und kostenlos; Schwächen sind Zeitnahme nur am Windows-Rechner, Word und Excel als
-  Voraussetzung und fehlende Cup-Regeln.
+- Bei der Auswertung ist Tria stark und kostenlos; anders als geplant sind Zeitnahme nur am Windows-Rechner, Word und Excel als
+  Voraussetzung und nicht beschriebene Regeln regionaler Cups.
 - Neun Ideen aus Tria sind beschlossen und stehen in Design und Vereinsdokument, darunter der Import von Text- und
   CSV-Dateien mit fertiger Zuordnung für TriaZeit (Abschnitt „Übernahme“).
 - RunnersDesk ist eine eigenständige Lösung und führt Tria nicht weiter (entschieden am 19.12.2026).
@@ -47,7 +47,7 @@ Daten über eine Textdatei aus (`.trz`: Startnummer, Tabulator, Uhrzeit).
 
 **Kaum, zumindest nicht sichtbar.** Es gibt einen Betreiber mit Absicht, aber keine neue Version.
 
-- Der Entwickler Gerhard Selten ist verstorben (triazeit.de, „Über uns“).
+- Der Entwickler ist verstorben (triazeit.de, „Über uns“).
 - Der Quellcode steht seit Juli 2018 unter GPL-3.0 auf GitHub. Letzter Commit und letzte Version (Tria
   11.5.8, TriaZeit 5.4) sind vom Oktober 2018. Keine Issues, ein Fork ohne eigene Änderungen.
 - Das Team hinter triazeit.de möchte die Programme „pflegen und wenn möglich weiterentwickeln“ und sucht
@@ -59,9 +59,9 @@ Daten über eine Textdatei aus (`.trz`: Startnummer, Tabulator, Uhrzeit).
 
 Offen ist, ob das Team intern an einer neuen Version arbeitet.
 
-## Wie ernst ist die Konkurrenz?
+## Vergleich mit unserem Plan
 
-Bei der **Auswertung** ist Tria stark und kostenlos. Schwächen aus Sicht eines kleinen Vereins:
+Bei der **Auswertung** ist Tria stark und kostenlos. Unterschiede aus Sicht eines kleinen Vereins, nach den Handbüchern:
 
 | Punkt | Tria/TriaZeit | Unser Plan |
 |---|---|---|
@@ -72,9 +72,7 @@ Bei der **Auswertung** ist Tria stark und kostenlos. Schwächen aus Sicht eines 
 | Läufer über Jahre | je Veranstaltung oder Serie eine Datei | gemeinsame Läuferdatei |
 | Datenschutz | im Handbuch nicht beschrieben | Verschlüsselung, Rollen, Löschen |
 | Systeme | Windows | Windows, später macOS, Linux, Server |
-| Cup Spree-Neiße | Kilometerpunkte und Teamwertung nach Teilnehmerzahl nicht beschrieben | als Regeln vorgesehen |
-
-Der letzte Punkt könnte erklären, warum der Cup in Excel gerechnet wird (Vermutung).
+| Regeln regionaler Cups | Kilometerpunkte und Teamwertung nach Teilnehmerzahl nicht beschrieben | als Regeln vorgesehen |
 
 ## Was für uns sinnvoll ist
 

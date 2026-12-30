@@ -8,7 +8,7 @@ oder App-Store-Einträgen und sind nicht durch eigene Tests geprüft.
 - Für die Kernfunktionen ist der Markt gut besetzt; RACE RESULT ist im deutschsprachigen Raum der De-facto-Standard.
 - Kostenlos sind die Lösungen für kleine Vereine meist nur mit Einschränkung: mit eigener Hardware, mit eigenem Server
   oder für sehr wenige Läufer.
-- Tria ist beim ersten Verein sehr wahrscheinlich im Einsatz und die Messlatte für die Auswertung (Abschnitt „Tria und
+- Tria ist bei Vereinen in der Region im Einsatz und die Messlatte für die Auswertung (Abschnitt „Tria und
   TriaZeit“).
 - Mögliche Lücken sind Einfachheit ohne Hardware, Daten lokal beim Verein, Cupwertung über mehrere Läufe und einfache
   Urkunden; sie sind noch nicht gegen die Produkte geprüft.
@@ -47,10 +47,10 @@ Teilnehmende, ehrenamtliche Helfer, oft keine Chip-Zeitmessung, kleines oder kei
 
 ### Tria und TriaZeit
 
-Kostenlose Windows-Programme für Auswertung (Tria) und Zeitnahme (TriaZeit), Quellcode unter GPL-3.0. Der
-LTSV nutzt Tria sehr wahrscheinlich: Drei geprüfte Ergebnislisten aus 2026 tragen Namen und Logo. Die
+Kostenlose Windows-Programme für Auswertung (Tria) und Zeitnahme (TriaZeit), Quellcode unter GPL-3.0. Vereine
+in der Region nutzen Tria sehr wahrscheinlich: Drei geprüfte Ergebnislisten aus 2026 tragen Namen und Logo. Die
 letzte Version ist von 2018, der Entwickler ist verstorben. Ein Nachfolgeteam möchte die Programme pflegen.
-Damit ist Tria beim LTSV die Messlatte für die Auswertung. Einzelheiten: [tria-analyse.md](tria-analyse.md).
+Damit ist Tria die Messlatte für die Auswertung. Einzelheiten: [tria-analyse.md](tria-analyse.md).
 
 ## Abgleich mit den Anforderungen
 

@@ -386,7 +386,7 @@ Damit lassen sich auch Läufe in Österreich und Polen abbilden, ohne eine Regel
 ### 4.5 Datenmodell-Skizze (konfigurierbarer Standard) [Einschätzung]
 
 ```
-AgeClassStandard                      -- z. B. "DLV/DLO 2026", "WMA", "Swiss Running", "Vereinsregel LTSV"
+AgeClassStandard                      -- z. B. "DLV/DLO 2026", "WMA", "Swiss Running", "Vereinsregel"
   id, name, version, validFrom, source (URL), isBuiltIn
   ageReference : CalendarYear | EventDate | FixedDate(MM-DD)
   needsFullBirthDate : bool           -- true nur bei EventDate/FixedDate (DSGVO-Datensparsamkeit)

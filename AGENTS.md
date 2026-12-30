@@ -26,7 +26,7 @@ German and English (A-95) and belong in translation files, so other code returns
 | `docs/anforderungen-verein.md` | Requirements for the club, with stages |
 | `docs/feste-anforderungen.md` | Which requirements do not depend on the answers of the clubs, with sources |
 | `docs/vereine-und-cups.md` | Clubs, rules of two race series (cup test cases), Poland |
-| `docs/tria-analyse.md` | Analysis of Tria and TriaZeit, the software the first club uses |
+| `docs/tria-analyse.md` | Analysis of Tria and TriaZeit, software used by clubs in the region |
 | `docs/handzeitnahme.md` | Research: athletics rules for hand timing, rounding, places, compared with the design |
 | `docs/https-im-lokalen-netz.md` | Research: secure context for phones in the local network, the owner's QR-code-only requirement |
 | `docs/datenschutz.md` | Data protection: legal basis, retention periods |
