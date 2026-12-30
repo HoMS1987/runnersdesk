@@ -59,15 +59,15 @@ Noch nicht auf der Seite, obwohl die Datenbank es kennt oder eine Anforderung es
 
 ## Meldeliste und Meldung eintippen
 
-Beim Bauen festgelegt, alles **[V]**:
+Beim Bauen festgelegt:
 
-- **Wer was darf:** Alle Angemeldeten sehen die Meldeliste. Eintippen, ändern und entfernen dürfen Meldestelle und Vereinsverwaltung. Die Auswertung sieht die Liste ohne Änderungsmöglichkeit, ebenso alle bei einer abgeschlossenen Veranstaltung.
-- **Ein Weg für alles:** Eine getippte Meldung läuft durch dieselbe Logik wie eine eingelesene. Personen werden also in beiden Fällen gleich wiedererkannt.
-- **Vorschläge beim Eintippen:** Die Seite schlägt nur Personen vor, die in dieser Veranstaltung schon gemeldet sind, zum Beispiel für eine zweite Strecke. Läufer aus früheren Veranstaltungen kommen dazu, sobald eine Seite deren Zustimmung festhalten kann (A-34).
-- **Änderung am Namen:** Sie gilt für die Person, also auch für ihre anderen Meldungen. Verein und Ort gelten für den Lauftag.
-- **Zwei Computer:** Hat inzwischen jemand anderes dieselbe Person geändert, wird nichts überschrieben. Die Seite bittet, die Meldung neu zu öffnen.
-- **Entfernte Meldung und Sicherung:** Wird die Person mit ihrer letzten Meldung gelöscht, entsteht kein Vermerk über gelöschte Läufer. Eine ältere Sicherung bringt sie also zurück. Anders ist es, wenn jemand die Löschung seiner Daten verlangt (ADR 0019).
-- **Erinnerung an die Sicherung:** Sie erscheint jetzt auch, sobald es eine Veranstaltung gibt, nicht erst mit dem ersten verbundenen Gerät.
+- **Wer was darf [E]:** Alle Angemeldeten sehen die Meldeliste. Eintippen, ändern und entfernen dürfen Meldestelle und Vereinsverwaltung. Die Auswertung sieht die Liste ohne Änderungsmöglichkeit, ebenso alle bei einer abgeschlossenen Veranstaltung.
+- **Ein Weg für alles [V]:** Eine getippte Meldung läuft durch dieselbe Logik wie eine eingelesene. Personen werden also in beiden Fällen gleich wiedererkannt.
+- **Vorschläge beim Eintippen [E]:** Die Seite schlägt nur Personen vor, die in dieser Veranstaltung schon gemeldet sind, zum Beispiel für eine zweite Strecke. Läufer aus früheren Veranstaltungen kommen dazu, sobald eine Seite deren Zustimmung festhalten kann (A-34).
+- **Änderung am Namen [V]:** Sie gilt für die Person, also auch für ihre anderen Meldungen. Verein und Ort gelten für den Lauftag.
+- **Zwei Computer [V]:** Hat inzwischen jemand anderes dieselbe Person geändert, wird nichts überschrieben. Die Seite bittet, die Meldung neu zu öffnen.
+- **Entfernte Meldung und Sicherung [E]:** Wird die Person mit ihrer letzten Meldung gelöscht, entsteht kein Vermerk über gelöschte Läufer. Eine ältere Sicherung bringt sie also zurück. Anders ist es, wenn jemand die Löschung seiner Daten verlangt (ADR 0019).
+- **Erinnerung an die Sicherung [E]:** Sie erscheint jetzt auch, sobald es eine Veranstaltung gibt, nicht erst mit dem ersten verbundenen Gerät.
 
 Noch nicht auf den Seiten: die Zustimmung zum Merken (A-34), der Filter nach fehlender Startnummer, das Sortieren über die Spalten und eine andere Schreibweise für einen Verein, den es schon gibt.
 
