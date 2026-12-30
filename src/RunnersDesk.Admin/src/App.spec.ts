@@ -686,6 +686,63 @@ describe('App, signing in', () => {
   })
 
   // Proves the way of an invited person (design "Anmeldung", "Benutzer").
+  it.each([
+    ['NewClub', '/'],
+    ['SignedOut', '/'],
+    ['SignedOut', '/forgot'],
+    ['Locked', '/invite#abc'],
+  ] as const)('asks for no password where the server takes none (%s at %s)', async (state, address) => {
+    current = without(state, { needsHttps: true })
+    stubServer()
+
+    const { app } = await open(address)
+
+    expect(app.get('h1').text()).toBe('Hier fehlt die sichere Verbindung')
+    expect(document.title).toContain('Hier fehlt die sichere Verbindung')
+    expect(app.find('input').exists()).toBe(false)
+    expect(sent).toEqual([])
+  })
+
+  it('still shows the times on a locked computer without HTTPS, but cannot unlock it', async () => {
+    current = without('Locked', { needsHttps: true })
+    stubServer()
+
+    const { app } = await open('/timing')
+
+    expect(app.get('h1').text()).toBe('Zeitnahme')
+    expect(app.find('#password').exists()).toBe(false)
+    expect(app.text()).toContain('Deshalb nimmt dieser Server hier keines an.')
+  })
+
+  it.each([
+    ['http:', '', 'https://lauf.example/invite#abc', 'Klappt das nicht'],
+    // Without a proxy there is no HTTPS on the port of the server.
+    ['http:', '5080', null, 'die mit https:// beginnt. Kennst du sie nicht'],
+    ['https:', '', null, 'ASPNETCORE_FORWARDEDHEADERS_ENABLED=true'],
+  ])('says what helps at an address with %s and port „%s“', async (protocol, port, link, text) => {
+    current = without('SignedOut', { needsHttps: true })
+    stubServer()
+    vi.stubGlobal('location', { protocol, port, href: `${protocol}//lauf.example${port && ':' + port}/invite#abc` })
+
+    const { app } = await open()
+    vi.unstubAllGlobals()
+
+    expect(app.find('a.primary').exists() ? app.get('a.primary').attributes('href') : null).toBe(link)
+    expect(app.text()).toContain(text)
+  })
+
+  it('says that somebody has to wait after too many attempts', async () => {
+    current = without('SignedOut')
+    statuses['POST /api/session'] = 429
+    stubServer()
+    const { app } = await open()
+
+    await app.get('form').trigger('submit')
+    await flushPromises()
+
+    expect(app.get('[role="alert"]').text()).toContain('Bitte warte eine Minute')
+  })
+
   it.each(['SignedOut', 'Locked'] as const)('lets an invited person choose a password on a browser that is %s', async (state) => {
     stubServer()
     current = without(state)

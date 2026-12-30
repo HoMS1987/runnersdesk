@@ -58,8 +58,9 @@ kubectl rollout status deployment/test-runnersdesk --timeout=5m || fail "the ser
 connect
 # Forwarding makes this script look as if it ran beside the server. The image must not take that for the laptop at the finish line.
 [ "$(curl -s -o /dev/null -w '%{http_code}' http://localhost:5097/api/timing/join-code)" = 401 ] || fail "a stranger sees the code for joining"
+# Like the ingress, which ends HTTPS. curl keeps the secure cookies, because the address is this computer.
 sign_in() { # <path> <json>
-  curl -sS -o /dev/null -m 30 -w '%{http_code}' -b "$cookies" -c "$cookies" -H 'Content-Type: application/json' -d "$2" "http://localhost:5097$1"
+  curl -sS -o /dev/null -m 30 -w '%{http_code}' -H 'X-Forwarded-Proto: https' -b "$cookies" -c "$cookies" -H 'Content-Type: application/json' -d "$2" "http://localhost:5097$1"
 }
 [ "$(sign_in /api/setup '{"club":"SV Musterdorf","user":"Alex","password":"warmer tee am ziel"}')" = 204 ] || fail "setting up the club failed"
 tap='{"events":[{"id":"01a29992-1111-7000-8000-0000aaaaaaaa","deviceId":"01a29992-2222-7000-8000-0000bbbbbbbb",

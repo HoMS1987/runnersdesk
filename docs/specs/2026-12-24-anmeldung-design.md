@@ -4,13 +4,14 @@ Stand: 25.12.2026. **[E]** = vom Eigentümer entschieden, **[V]** = Vorschlag, *
 
 ## Auf einen Blick
 
-- Der Eigentümer hat den Entwurf am 24.12.2026 angenommen. Umgesetzt sind Schritt 1 (Einrichten, Anmelden, Sperren) und Schritt 2 (Benutzer, neue Passwörter und die Regeln dafür). Offen ist Schritt 3.
+- Der Eigentümer hat den Entwurf am 24.12.2026 angenommen. Umgesetzt sind alle drei Schritte, zuletzt am 30.12.2026 der Schutz für einen Server ([ADR 0049](../adrs/0049-server-nur-ueber-https-mit-bremse.md)).
 - Beim ersten Start legt der Verein seinen Namen, die erste Person und ein Passwort an und druckt einen Schlüssel für den Notfall.
 - Wer nicht angemeldet ist, sieht nur die Anmeldeseite. Sicherungen, Einstellungen und der QR-Code sind damit geschützt.
 - Ein Computer, an dem sich schon jemand angemeldet hat, bleibt bekannt: Ist er gesperrt, läuft die Zeitnahme weiter, nur die Namen fehlen.
 - Handys merken von alldem nichts, sie behalten ihren Zugang über den QR-Code **[E]**.
 - Zum Zeitnehmen braucht niemand einen Benutzer. Für alles andere lädt die Vereinsverwaltung Personen per Link oder QR-Code ein und gibt ihnen Aufgaben wie „Meldestelle“ **[E]**.
 - Auf einem Server richtet ein, wer zuerst kommt, wie bei anderen Programmen auch. Wer das absichern will, legt in der Konfiguration ein Einrichtungspasswort fest.
+- Ein Server nimmt Passwörter nur über HTTPS. Wer zu oft falsch rät, muss warten, wird aber nie ausgesperrt.
 - Umgesetzt wird in drei Schritten: erst Einrichten, Anmelden und Sperren, dann Benutzer, zuletzt die Besonderheiten eines Servers im Internet.
 
 ## Ziel
@@ -174,15 +175,28 @@ Wer die Seite zuerst öffnet, richtet den Verein ein, genau wie am Laptop **[E]*
 
 - **Risiko:** Ist der Server schon aus dem Internet erreichbar, könnte ein Fremder schneller sein. Verloren geht dabei nichts, denn die Datenbank ist noch leer: Der Betreiber sieht statt der Einrichtung die Anmeldeseite, leert die Datenbank und fängt neu an. Anders ist es bei einem Server, der vor dem Update schon genutzt wurde: Dort lägen Zeiten offen, deshalb gehört das Einrichtungspasswort vor dem Update gesetzt.
 - **Einrichtungspasswort, freiwillig:** Steht in der Konfiguration `setup_password` im Abschnitt `[server]` oder die Umgebungsvariable `RUNNERSDESK_SERVER__SETUP_PASSWORD`, fragt die erste Seite zusätzlich danach. Das gilt auch für „Aus Sicherung wiederherstellen“. Nach dem Einrichten ist der Wert wirkungslos und kann weg.
+- **Falsches Einrichtungspasswort [V]:** Die Seite sagt es, und die Bremse zählt mit. Leerzeichen am Anfang und Ende sind egal. Ist es gesetzt, gilt es auch im Laptop-Betrieb. Sind Geräte und Zeiten schon da, aber kein Verein, wird es ebenso verlangt.
 - **Es ist nicht das Passwort der ersten Person.** Dieses wählt sie selbst. Sonst stünde ein gültiges Passwort dauerhaft in einer Datei, und niemand bekäme den Notfallschlüssel zu sehen.
-- **Hinweis:** Solange nichts eingerichtet ist und kein Einrichtungspasswort gesetzt ist, steht im Protokoll des Servers eine Warnung. Die Anleitung empfiehlt, zuerst im eigenen Netz einzurichten oder das Passwort zu setzen.
+- **Hinweis:** Solange nichts eingerichtet ist und kein Einrichtungspasswort gesetzt ist, steht bei jedem Start eine Warnung im Protokoll des Servers. Die Anleitung empfiehlt, zuerst im eigenen Netz einzurichten oder das Passwort zu setzen.
 - **HTTPS:** Weil ein Server Passwörter nur über HTTPS annimmt, gilt das auch für das Einrichten im eigenen Netz. Ohne HTTPS sagt die Seite, was zu tun ist.
+- **Die Seite ohne HTTPS [V]:** Steht in der Adresse kein Port, führt ein Knopf auf dieselbe Seite mit https://. Benutzt der Browser schon HTTPS und nur der Server weiß es nicht, nennt sie die fehlende Einstellung. Ein bekannter, gesperrter Computer sieht auch ohne HTTPS die Zeiten, kann aber nicht entsperrt werden.
 
 So machen es andere: [Nextcloud](https://hub.docker.com/_/nextcloud) und [Paperless-ngx](https://docs.paperless-ngx.com/configuration/) übernehmen Name und Passwort der ersten Person auf Wunsch aus der Konfiguration. [Portainer](https://docs.portainer.io/faqs/installing/i-just-installed-portainer-but-i-cant-access-the-ui-how-do-i-fix-this) lässt den ersten Besucher einrichten, schließt aber nach fünf Minuten und muss dann neu gestartet werden.
+
+## Bremse gegen Durchprobieren
+
+Sie gilt am Laptop und auf dem Server für jedes Passwort, den Notfallschlüssel und das Einrichtungspasswort. Handys und die Zeitnahme berührt sie nie. Begründung und Alternativen stehen in [ADR 0049](../adrs/0049-server-nur-ueber-https-mit-bremse.md).
+
+- **Zehn Fehlversuche sind frei, danach geht jede Minute einer [V].** Die Meldung bittet, eine Minute zu warten. Ein Tippfehler im Notfallschlüssel zählt nicht, weil der Schlüssel ihn selbst verrät.
+- **Niemand wird ausgesperrt [V]:** Wer angemeldet ist oder an einem bekannten Browser sitzt, zählt als Person für sich. Wer von außen rät, hält sie nicht auf.
+- **Alle Fremden zusammen [V]** haben 60 Fehlversuche, danach alle zwei Sekunden einen. Während eines Angriffs von vielen Adressen aus kann es deshalb dauern, bis sich jemand an einem neuen Computer anmelden kann.
+- **Direkt am Laptop** bremst nichts, denn wer davorsitzt, hätte ohnehin Zugriff auf die Dateien **[V]**.
+- **Offen [O]:** Soll die Vereinsverwaltung sehen, dass jemand rät? Bisher steht es nur im Protokoll des Servers.
 
 ## Grenzen
 
 - **Ohne HTTPS kann im selben WLAN jemand das Passwort mitlesen,** wenn man sich von einem anderen Computer oder Tablet aus anmeldet. Am Laptop ist das erlaubt, mit einem deutlichen Hinweis auf der Anmeldeseite; ein Server lehnt es ab **[E]**, 24.12.2026. Wer direkt am Laptop sitzt, hat das Problem nicht, dort verlässt nichts den Rechner. Handys brauchen kein Passwort.
+- Einen Server darf man nur über seinen Reverse Proxy erreichen. Ist sein Port auch direkt offen, kann jemand HTTPS und Adresse vortäuschen. Dann bremst nur noch die gemeinsame Grenze für Fremde.
 - Wer den Laptop stiehlt, kann Passwörter ohne Wartezeit durchprobieren. Dagegen hilft nur ein gutes Passwort ([ADR 0036](../adrs/0036-verfahren-der-verschluesselung.md)).
 - Wer an einem gesperrten Laptop sitzt, sieht Startnummern und Zeiten, kann je nach Einstellung ein Handy verbinden und später auch einen Start auslösen. Das ist gewollt **[E]**: Eine verlorene Zeit wiegt schwerer.
 
@@ -201,9 +215,9 @@ So machen es andere: [Nextcloud](https://hub.docker.com/_/nextcloud) und [Paperl
 
 1. **Einrichten, Anmelden, Sperren:** Schloss und Menü in der Kopfzeile, alle Adressen geschützt, Notfallschlüssel, Laptop oder Server. Danach kann niemand Fremdes mehr an die Sicherungen.
 2. **Benutzer:** einladen, Aufgaben mit Erklärung, Schalter für neue Handys, Passwort ändern, vergessenes Passwort und Notfallschlüssel einlösen, eigene Regeln für Passwörter.
-3. **Server:** Einrichtungspasswort, Anmelden nur über HTTPS, Bremse gegen Durchprobieren, Einstellungen in Image und Chart. Dieser Schritt muss fertig sein, bevor ein Server aus dem Internet erreichbar ist.
+3. **Server:** Einrichtungspasswort, Anmelden nur über HTTPS, Bremse gegen Durchprobieren, Einstellungen in Image und Chart. Dieser Schritt muss fertig sein, bevor ein Server aus dem Internet erreichbar ist. Umgesetzt am 30.12.2026. Image und Chart sind noch nicht mit Docker geprüft **[O]**, das macht erst der nächste volle Lauf der CI.
 
-Jeder Schritt ist ein eigener PR, Schritt 2 sind zwei: zuerst Benutzer und Passwörter, dann der Schalter und die Passwortregeln. Bis Schritt 3 bleibt RunnersDesk im vertrauten Netz, auch auf dem Cluster.
+Jeder Schritt ist ein eigener PR, Schritt 2 sind zwei: zuerst Benutzer und Passwörter, dann der Schalter und die Passwortregeln. Bis Schritt 3 veröffentlicht ist, bleibt RunnersDesk im vertrauten Netz, auch auf dem Cluster.
 
 ## Entscheidungen
 

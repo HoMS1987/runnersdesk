@@ -15,6 +15,17 @@ internal static partial class SignInLog
     [LoggerMessage(Level = LogLevel.Warning, Message = "A sign-in from {Address} was refused")]
     public static partial void Refused(ILogger logger, IPAddress? address);
 
+    /// <summary>Records that wrong attempts have used up the stock; the next ones have to wait.</summary>
+    /// <param name="logger">The logger to write to.</param>
+    /// <param name="address">Where the last one came from.</param>
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Too many wrong passwords or keys, the last one from {Address}. Further attempts have to wait")]
+    public static partial void Slowed(ILogger logger, IPAddress? address);
+
+    /// <summary>Warns that whoever opens the page first owns the server.</summary>
+    /// <param name="logger">The logger to write to.</param>
+    [LoggerMessage(Level = LogLevel.Warning, Message = "No club is set up yet, and whoever opens the page first can do it. Set 'setup_password' in the section [server] or RUNNERSDESK_SERVER__SETUP_PASSWORD if strangers can reach this server")]
+    public static partial void SetupIsOpen(ILogger logger);
+
     /// <summary>Records that a recovery key was confirmed; an earlier one no longer works.</summary>
     [LoggerMessage(Level = LogLevel.Information, Message = "The recovery key was confirmed")]
     public static partial void RecoveryKeySaved(ILogger logger);

@@ -33,7 +33,7 @@ beforeEach(() => {
   notice.value = ''
   session.value = {
     state: 'NewClub', club: null, user: null, tasks: [], rights: [], needsRecoveryKey: false, asksForName: false,
-    minimumPasswordLength: 8, requiredCharacters: [], mayConnectDevices: false, passwordIsExposed: false, canQuit: false, canRestore: true,
+    minimumPasswordLength: 8, requiredCharacters: [], mayConnectDevices: false, passwordIsExposed: false, canQuit: false, canRestore: true, needsHttps: false, asksForSetupPassword: false,
   }
 })
 
@@ -148,6 +148,42 @@ describe('SetupPage', () => {
     expect(page.get('[role="alert"]').text()).toContain(text)
     expect(reload).not.toHaveBeenCalled()
     expect(notice.value).toBe('')
+  })
+
+  it('asks for the setup password first and sends it along', async () => {
+    session.value!.asksForSetupPassword = true
+    const fetched = answer(422, { reason: 'WrongSetupPassword' })
+    const page = await open(SetupPage)
+    expect(document.activeElement?.id).toBe('setup-password')
+    await page.get('#setup-password').setValue('zwölf Äpfel')
+
+    await page.get('form').trigger('submit')
+    await flushPromises()
+
+    expect(JSON.parse(fetched.mock.calls[0][1].body as string)).toMatchObject({ setupPassword: 'zwölf Äpfel' })
+    expect(page.get('[role="alert"]').text()).toContain('Das Einrichtungspasswort stimmt nicht.')
+
+    await choose(page)
+
+    expect(fetched.mock.calls[1][1].headers).toEqual({ 'X-Setup-Password': 'zw%C3%B6lf%20%C3%84pfel' })
+    expect(page.get('[role="alert"]').text()).toContain('Das Einrichtungspasswort stimmt nicht.')
+  })
+
+  it('asks for no setup password if the server has none', async () => {
+    expect((await open(SetupPage)).find('#setup-password').exists()).toBe(false)
+    expect(document.activeElement?.id).toBe('club')
+  })
+
+  it('says that somebody has to wait after too many attempts', async () => {
+    answer(429)
+    const page = await open(SetupPage)
+
+    await page.get('form').trigger('submit')
+    await flushPromises()
+    expect(page.get('[role="alert"]').text()).toContain('zu viele Versuche')
+
+    await choose(page)
+    expect(page.get('[role="alert"]').text()).toContain('zu viele Versuche')
   })
 
   it('offers no restoring where there is something to lose', async () => {

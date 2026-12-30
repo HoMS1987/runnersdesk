@@ -50,7 +50,8 @@ async function save(): Promise<void> {
   problem.value = ''
   try {
     const response = await send('PUT', '/api/password', { current: current.value, password: password.value })
-    if (response.status === 422) problem.value = await refusal(response)
+    const refused = await refusal(response)
+    if (refused) problem.value = refused
     else if (!response.ok) throw new Error(`HTTP ${response.status}`)
     else {
       dialog.value?.close()

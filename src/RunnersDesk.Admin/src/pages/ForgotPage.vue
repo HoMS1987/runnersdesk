@@ -34,7 +34,8 @@ async function request(method: 'POST' | 'PUT', body: object, done: (response: Re
   problem.value = ''
   try {
     const response = await send(method, '/api/recovery', { key: key.value, ...body })
-    if (response.status === 422) problem.value = await refusal(response)
+    const refused = await refusal(response)
+    if (refused) problem.value = refused
     else if (!response.ok) throw new Error(`HTTP ${response.status}`)
     else await done(response)
   } catch {

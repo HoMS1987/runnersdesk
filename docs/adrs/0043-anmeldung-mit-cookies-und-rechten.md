@@ -31,6 +31,6 @@ Bisher konnte jeder, der die Hauptseite erreicht, Sicherungen herunterladen und 
 - Nach einem Neustart meldet sich jeder neu an. Die Zeitnahme läuft bis dahin weiter.
 - Es gibt nur eine Instanz des Servers, denn die Anmeldungen liegen in ihrem Arbeitsspeicher. Das galt schon vorher ([ADR 0039](0039-container-image-fuer-den-server.md)).
 - Eine vergessene Regel fällt sofort auf, weil die Adresse dann nicht funktioniert.
-- Ohne HTTPS kann im selben WLAN jemand ein Passwort mitlesen. Die Anmeldeseite weist darauf hin. Dass ein Server das ablehnt, folgt mit Schritt 3 des Entwurfs.
+- Ohne HTTPS kann im selben WLAN jemand ein Passwort mitlesen. Die Anmeldeseite weist darauf hin. Ein Server lehnt das seit dem 30.12.2026 ab ([ADR 0049](0049-server-nur-ueber-https-mit-bremse.md)).
 
 Siehe auch: [ADR 0009](0009-verschluesselung-der-personendaten.md), [ADR 0040](0040-zugang-der-handys-per-qr-code.md)
