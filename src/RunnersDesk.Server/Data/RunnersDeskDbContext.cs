@@ -1,6 +1,8 @@
 using System.Reflection;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.ChangeTracking;
+using RunnersDesk.Server.Events;
+using RunnersDesk.Server.Runners;
 using RunnersDesk.Server.SignIn;
 using RunnersDesk.Server.Timing;
 
@@ -58,6 +60,24 @@ public class RunnersDeskDbContext : DbContext
 
     /// <summary>What identifies this database to the phones; exactly one row.</summary>
     public DbSet<Installation> Installations => Set<Installation>();
+
+    /// <summary>Clubs, running groups and teams that runners start for.</summary>
+    public DbSet<Team> Teams => Set<Team>();
+
+    /// <summary>All ways to write the names of the teams.</summary>
+    public DbSet<TeamSpelling> TeamSpellings => Set<TeamSpelling>();
+
+    /// <summary>The runners; names and contact data are encrypted. Use <see cref="RunnerStore"/>.</summary>
+    public DbSet<Runner> Runners => Set<Runner>();
+
+    /// <summary>The events of the clubs.</summary>
+    public DbSet<RaceEvent> RaceEvents => Set<RaceEvent>();
+
+    /// <summary>The races of the events.</summary>
+    public DbSet<Race> Races => Set<Race>();
+
+    /// <summary>Who takes part in which race.</summary>
+    public DbSet<RaceEntry> Entries => Set<RaceEntry>();
 
     /// <summary>The current club. EF Core reads it for each query, so the filter follows a change.</summary>
     private Guid? CurrentClubId => _currentClub.ClubId;
@@ -142,6 +162,9 @@ public class RunnersDeskDbContext : DbContext
 
         modelBuilder.Entity<Installation>(e => e.Property(x => x.Id).ValueGeneratedNever());
 
+        ConfigureRunners(modelBuilder);
+        ConfigureEvents(modelBuilder);
+
         // Last, so that it reaches every entity registered above and in derived contexts.
         MethodInfo configure = typeof(RunnersDeskDbContext).GetMethod(
             nameof(ConfigureClubOwned), System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!;
@@ -150,6 +173,68 @@ public class RunnersDeskDbContext : DbContext
         {
             configure.MakeGenericMethod(type).Invoke(this, [modelBuilder]);
         }
+    }
+
+    /// <summary>Describes teams and runners.</summary>
+    private static void ConfigureRunners(ModelBuilder modelBuilder)
+    {
+        modelBuilder.Entity<Team>(e => e.Property(x => x.Name).HasMaxLength(Team.NameMaxLength));
+
+        modelBuilder.Entity<TeamSpelling>(e =>
+        {
+            e.Property(x => x.Text).HasMaxLength(Team.NameMaxLength);
+            // Longer than the name: some characters become several when they are made comparable.
+            e.Property(x => x.Key).HasMaxLength(Team.NameMaxLength * 18);
+            e.HasIndex(x => new { x.ClubId, x.Key }).IsUnique();
+            e.HasOne<Team>().WithMany().HasForeignKey(x => x.TeamId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<Runner>(e =>
+        {
+            // As text, for the same reasons as the type of an event.
+            e.Property(x => x.Gender).HasConversion<string>();
+            // Restrict: a team in use must not take its runners along or leave them without one.
+            e.HasOne<Team>().WithMany().HasForeignKey(x => x.TeamId).OnDelete(DeleteBehavior.Restrict);
+        });
+    }
+
+    /// <summary>Describes events, races and entries.</summary>
+    private static void ConfigureEvents(ModelBuilder modelBuilder)
+    {
+        modelBuilder.Entity<RaceEvent>(e =>
+        {
+            e.Property(x => x.Name).HasMaxLength(RaceEvent.TextMaxLength);
+            e.Property(x => x.Location).HasMaxLength(RaceEvent.TextMaxLength);
+            e.Property(x => x.State).HasConversion<string>();
+            e.Property(x => x.AgeClasses).HasConversion<AgeClassStandardJson>();
+        });
+
+        modelBuilder.Entity<Race>(e =>
+        {
+            e.Property(x => x.Name).HasMaxLength(RaceEvent.TextMaxLength);
+            e.Property(x => x.Surface).HasConversion<string>();
+            e.Property(x => x.AgeClasses).HasConversion<AgeClassStandardJson>();
+            e.ComplexProperty(x => x.Rounding, rounding =>
+            {
+                rounding.Property(r => r.Mode).HasConversion<string>();
+                rounding.Property(r => r.Precision).HasConversion<string>();
+            });
+            e.HasOne<RaceEvent>().WithMany().HasForeignKey(x => x.EventId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<RaceEntry>(e =>
+        {
+            // One number for one entry in the whole event, because all races finish at the same line (A-37). Empty numbers do not count.
+            e.HasIndex(x => new { x.EventId, x.Number }).IsUnique();
+            e.Property(x => x.Status).HasConversion<string>();
+            e.Property(x => x.StatusReason).HasMaxLength(RaceEntry.ReasonMaxLength);
+            e.Property(x => x.Gender).HasConversion<string>();
+            // Both columns together, so that an entry can never name one event and a race of another.
+            e.HasOne<Race>().WithMany().HasForeignKey(x => new { x.RaceId, x.EventId }).HasPrincipalKey(x => new { x.Id, x.EventId }).OnDelete(DeleteBehavior.Cascade);
+            // Restrict: only RunnerStore deletes runners, and it also clears year and team here.
+            e.HasOne<Runner>().WithMany().HasForeignKey(x => x.RunnerId).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne<Team>().WithMany().HasForeignKey(x => x.TeamId).OnDelete(DeleteBehavior.Restrict);
+        });
     }
 
     /// <summary>Gives one club-owned entity its key, the link to the club and the filter.</summary>
