@@ -191,7 +191,7 @@ Sie gilt am Laptop und auf dem Server für jedes Passwort, den Notfallschlüssel
 - **Niemand wird ausgesperrt [V]:** Wer angemeldet ist oder an einem bekannten Browser sitzt, zählt als Person für sich. Wer von außen rät, hält sie nicht auf.
 - **Alle Fremden zusammen [E]** haben 60 Fehlversuche, danach alle zwei Sekunden einen. Während eines Angriffs von vielen Adressen aus kann es deshalb dauern, bis sich jemand an einem neuen Computer anmelden kann.
 - **Direkt am Laptop** bremst nichts, denn wer davorsitzt, hätte ohnehin Zugriff auf die Dateien **[V]**.
-- **Dass jemand rät, steht vorerst nur im Protokoll des Servers [E]**, 30.12.2026. Später könnte die Vereinsverwaltung das Protokoll in der Oberfläche ansehen ([Feature-Ideen](../feature-ideen.md), Abschnitt K).
+- **Dass jemand rät, steht vorerst nur im Protokoll des Servers [E]**, 30.12.2026. Später könnte das Betreiberkonto das Protokoll in der Oberfläche ansehen ([Feature-Ideen](../feature-ideen.md), Abschnitt K).
 
 ## Grenzen
 

@@ -199,10 +199,12 @@ Gedanke des Eigentümers, notiert am 29.12.2026, noch nicht beschlossen: Fehlen 
 
 ### K. Spätere Idee: Protokoll in der Oberfläche ansehen
 
-Gedanke des Eigentümers, notiert am 30.12.2026, noch nicht beschlossen: Die Vereinsverwaltung, und nur sie, sieht das Protokoll des Programms direkt in der Oberfläche. Heute steht es nur in Dateien, auf einem Server in der Ausgabe des Containers.
+Gedanke des Eigentümers, notiert am 30.12.2026, noch nicht beschlossen: Wer den Server betreibt, sieht das Protokoll des Programms direkt in der Oberfläche. Heute steht es nur in Dateien, auf einem Server in der Ausgabe des Containers.
+
+- **Für wen:** eher für das Betreiberkonto als für die Vereinsverwaltung. Das Protokoll gilt für den ganzen Server und enthält auch IP-Adressen; bei mehreren Vereinen dürfte keiner die Einträge der anderen sehen. Das Betreiberkonto ist im [Gesamtdesign](specs/2026-12-18-gesamtdesign-design.md) schon vorgesehen, gehört zu keinem Verein und kann keine Personendaten öffnen. Gebaut ist es noch nicht.
 
 - **Nutzen:** Man sieht zum Beispiel, ob jemand Passwörter durchprobiert, und kann bei einem Fehler nachschauen, ohne Dateien zu suchen.
-- **Offen:** wie weit zurück, welche Einträge für Ehrenamtliche verständlich sind, und was mit mehreren Vereinen auf einem Server geschieht. Das Protokoll gilt für den ganzen Server, ein Verein dürfte Einträge der anderen nicht sehen.
+- **Offen:** wie weit zurück, und wer das Protokoll am Laptop sieht. Dort gibt es kein Betreiberkonto, und der Verein betreibt das Programm selbst.
 
 ## Mögliche Positionierung
 
