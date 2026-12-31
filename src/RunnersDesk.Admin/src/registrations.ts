@@ -174,6 +174,25 @@ export function byName(language: string): (a: Registration, b: Registration) => 
     (a.number ?? 0) - (b.number ?? 0)
 }
 
+/** A registration somebody has begun to type. */
+interface TypedRegistration {
+  eventId: string
+  /** Who is typing it. */
+  user: string | null
+  input: RegistrationInput
+}
+// Only in the memory of this window, for the same reason as the file with registrations (registrationFile.ts).
+let typed: TypedRegistration | null = null
+/** Remembers what somebody has typed so far, for example while the computer is locked; null to forget it. */
+export function keepTyped(registration: TypedRegistration | null): void {
+  typed = registration
+}
+/** What this person has typed for this event. Somebody else's is forgotten. */
+export function keptTyped(eventId: string, user: string | null): RegistrationInput | null {
+  if (typed && typed.user !== user) typed = null
+  return typed?.eventId === eventId ? typed.input : null
+}
+
 /** Whether somebody still needs a start number. A deleted person does not. */
 export const needsNumber = (r: Registration) => r.number === null && r.lastName !== null
 /**

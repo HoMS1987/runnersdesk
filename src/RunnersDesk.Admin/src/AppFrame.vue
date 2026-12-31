@@ -36,7 +36,7 @@ const props = defineProps<{
 const { t, te, d } = useI18n()
 const route = useRoute()
 const router = useRouter()
-const { session, failed: sessionFailed, reload: reloadSession, can } = useSession()
+const { session, failed: sessionFailed, notice, reload: reloadSession, can } = useSession()
 const locked = computed(() => session.value?.state === 'Locked')
 const { theme, toggle } = useTheme()
 const { overview, clockAhead, disconnected } = provideTiming(props.connect, reloadSession)
@@ -135,6 +135,8 @@ async function end(path: '/api/session' | '/api/known-browser'): Promise<void> {
   try {
     const response = await fetch(path, { method: 'DELETE' })
     if (!response.ok) throw new Error(`HTTP ${response.status}`)
+    // It can name somebody.
+    notice.value = ''
     await reloadSession()
   } catch {
     // Whoever walks away now would leave everything open.
@@ -151,11 +153,28 @@ async function unlock(): Promise<void> {
   unlockDialog.value?.showModal()
 }
 
+/** Who was signed in last. While the computer is locked, nobody is. */
+let lastUser: string | null = null
+/** The page that locking has taken away, and from whom. */
+let left: { address: string; user: string | null } | null = null
+// Unlocking leads the same person back to it, unless that person has gone on to another page meanwhile.
+watch(
+  () => session.value?.user ?? null,
+  (user) => {
+    if (user === null) return
+    lastUser = user
+    if (left?.user === user && route.path === '/') void router.replace(left.address)
+    left = null
+  },
+  { immediate: true },
+)
 // Locking, or somebody else's restored backup, can take away the page that is open.
 watch(
   () => route.meta.right !== undefined && !can(route.meta.right),
   (forbidden) => {
-    if (forbidden) void router.replace('/')
+    if (!forbidden) return
+    if (locked.value) left = { address: route.fullPath, user: lastUser }
+    void router.replace('/')
   },
   { immediate: true },
 )
@@ -256,7 +275,8 @@ watch(
     <!-- Otherwise the last numbers would stay and look as if nobody crossed the line any more. -->
     <p v-if="failed || disconnected || sessionFailed" class="away" role="alert">{{ t('status.retrying') }}</p>
     <p v-if="status?.settingsError" role="alert">{{ t('status.settingsError', { message: status.settingsError }) }}</p>
-    <RouterView />
+    <!-- A new page for another event: what somebody has chosen for one must not end up in the other. -->
+    <RouterView :key="String(route.params.event)" />
   </main>
 
   <!-- The browser closes it by itself on Escape and on a click elsewhere. -->

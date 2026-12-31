@@ -104,8 +104,8 @@ async function give(): Promise<void> {
     const response = await send('POST', `/api/events/${event.value!.id}/start-numbers`, numbers)
     const refusal = await refusalOf(response)
     if (!refusal) {
-      notice.value = t('startNumbers.done', { count: n(numbers.length) }, numbers.length)
       await router.push(`/events/${event.value!.id}`)
+      notice.value = t('startNumbers.done', { count: n(numbers.length) }, numbers.length)
       return
     }
     problem.value = refusal === 'Closed' || refusal === 'Unknown' ? 'startNumbers.closed' : 'startNumbers.changed'

@@ -1108,6 +1108,54 @@ describe('App, signing in', () => {
     expect(router.currentRoute.value.path).toBe('/')
   })
 
+  it('leads back to the page after unlocking, but only the same person who has not gone on', async () => {
+    stubServer()
+    effects['DELETE /api/session'] = () => (current = without('Locked'))
+    const { app, router } = await open('/events/e1/prepare?only=number')
+    const lockAndUnlock = async (user: string, meanwhile?: string) => {
+      await app.get('button[aria-label="Sperren"]').trigger('click')
+      await flushPromises()
+      expect(router.currentRoute.value.path).toBe('/')
+      if (meanwhile) await router.push(meanwhile)
+      current = session({ user })
+      window.dispatchEvent(new Event('focus'))
+      await flushPromises()
+    }
+
+    await lockAndUnlock('Alex')
+    expect(router.currentRoute.value.fullPath).toBe('/events/e1/prepare?only=number')
+    await lockAndUnlock('Alex', '/timing')
+    expect(router.currentRoute.value.path).toBe('/timing')
+    await router.push('/events/e1/prepare')
+    await lockAndUnlock('Robin')
+    expect(router.currentRoute.value.path).toBe('/')
+  })
+
+  // Otherwise it covers the fields of the next page, and on a locked computer it could name somebody.
+  it('takes a message away with its page and when somebody locks', async () => {
+    stubServer()
+    const { app, router } = await open('/events/e1/prepare')
+    const say = async () => {
+      await app.findAll('button').find((one) => one.text() === 'Veranstaltung löschen')!.trigger('click')
+      await app.findAll('dialog[open] button').find((one) => one.text() === 'Löschen')!.trigger('click')
+      await flushPromises()
+    }
+    await say()
+    // The message about the change that has led to this page.
+    expect(router.currentRoute.value.path).toBe('/events')
+    expect(app.get('.message').text()).toContain('„Herbstlauf 2027“ ist gelöscht.')
+    await router.push('/timing')
+    expect(app.find('.message').exists()).toBe(false)
+
+    await router.push('/events/e1/prepare')
+    await flushPromises()
+    await say()
+    effects['DELETE /api/session'] = () => (current = without('Locked'))
+    await app.get('button[aria-label="Sperren"]').trigger('click')
+    await flushPromises()
+    expect(app.find('.message').exists()).toBe(false)
+  })
+
   it('hides the event when somebody locks', async () => {
     stubServer()
     effects['DELETE /api/session'] = () => (current = without('Locked'))

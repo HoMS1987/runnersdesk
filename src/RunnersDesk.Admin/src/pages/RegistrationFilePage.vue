@@ -203,10 +203,10 @@ async function takeOver(): Promise<void> {
   const { importId } = done
   const rows = done.rows.filter((row) => row.outcome === 'Skipped')
   keepLeftOut(importId ? { eventId: event.value!.id, importId, fileName: file.value!.name, user: user.value, rows } : null)
-  notice.value = t('import.done', { added: n(done.added), skipped: n(done.skipped) })
   // The page for preparing the event says how many registrations there are.
   void reloadEvent()
   await router.push(list.value)
+  notice.value = t('import.done', { added: n(done.added), skipped: n(done.skipped) })
 }
 /** Forgets the file when somebody cancels. */
 function giveUp(): void {
@@ -237,7 +237,7 @@ watch(
     </div>
     <div v-if="event" class="buttons">
       <button v-if="check" type="button" @click="toColumns">{{ t('import.back') }}</button>
-      <RouterLink :to="list" class="button" @click="giveUp">{{ t('frame.cancel') }}</RouterLink>
+      <RouterLink :to="list" class="button" @click="giveUp">{{ t(editable ? 'frame.cancel' : 'registrations.toList') }}</RouterLink>
       <button v-if="check && action && editable" type="button" class="primary" :disabled="busy || outdated" @click="takeOver">
         {{ action }}
       </button>
