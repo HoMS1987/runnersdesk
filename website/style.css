@@ -80,6 +80,10 @@ section { max-width: 34rem; }
 }
 .lead { font-size: 1.3rem; font-weight: 650; line-height: 1.35; margin-bottom: .4rem; }
 
+ul { padding-left: 1.2em; }
+li + li { margin-top: .35rem; }
+li::marker { color: var(--accent); }
+
 @media (min-width: 48rem) {
   .text { grid-template-columns: 1fr 1fr; column-gap: 4rem; }
   h1 { grid-column: 1 / -1; }
