@@ -125,7 +125,7 @@ internal static class BackupEndpoints
         }
 
         // The largest body any endpoint behind this takes: a file with registrations. Who may send one was checked before.
-        const int largest = ImportEndpoints.MaxUploadBytes;
+        const int largest = UploadedTable.MaxBytes;
         http.Request.EnableBuffering((int)Math.Min(http.Request.ContentLength ?? largest, largest));
         await http.Request.Body.CopyToAsync(Stream.Null, http.RequestAborted).ConfigureAwait(false);
         http.Request.Body.Position = 0;
