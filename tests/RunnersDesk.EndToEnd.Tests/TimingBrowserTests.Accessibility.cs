@@ -162,6 +162,15 @@ public sealed partial class TimingBrowserTests
         await Expect(page.Locator("dialog[open] .invalid")).ToBeVisibleAsync();
         barriers.AddRange(await FindBarriersAsync(page, "disqualify"));
 
+        await page.GotoAsync(new Uri(server.BaseAddress, open + "/closing").ToString());
+        await page.GetByRole(AriaRole.Button, new() { Name = "Veranstaltung abschließen" }).ClickAsync();
+        barriers.AddRange(await FindBarriersAsync(page, "close"));
+        await page.GetByRole(AriaRole.Dialog).Locator("button.primary").ClickAsync();
+        await Expect(page.GetByRole(AriaRole.Heading, new() { Name = "Doch noch ein Fehler?" })).ToBeVisibleAsync();
+        barriers.AddRange(await FindBarriersAsync(page, "closed"));
+        await page.GetByRole(AriaRole.Button, new() { Name = "Wieder öffnen" }).ClickAsync();
+        barriers.AddRange(await FindBarriersAsync(page, "reopen"));
+
         await page.GotoAsync(server.BaseAddress.ToString());
         await page.GetByRole(AriaRole.Button, new() { Name = "Menü" }).ClickAsync();
         barriers.AddRange(await FindBarriersAsync(page, "menu"));

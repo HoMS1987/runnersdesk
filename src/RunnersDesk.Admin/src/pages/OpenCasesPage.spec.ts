@@ -19,6 +19,7 @@ const autumn: EventView = {
   state: 'Planned',
   ageClasses: 'DLV',
   ageClassChoices: ['DLV'],
+  closedAt: null,
   races: [race('r1', '10 km'), race('r2', '5 km')],
 }
 const person = (id: string, number: number | null, lastName: string | null, more: Partial<Case> = {}): Case => ({

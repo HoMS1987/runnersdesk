@@ -216,6 +216,9 @@ namespace RunnersDesk.Server.Migrations.Postgres
                         .IsRequired()
                         .HasColumnType("text");
 
+                    b.Property<long?>("ClosedAt")
+                        .HasColumnType("bigint");
+
                     b.Property<Guid>("ClubId")
                         .HasColumnType("uuid");
 

@@ -23,6 +23,10 @@ public sealed record NewEventAnswer(Guid Id);
 /// <param name="AgeClasses">Name of the new age classes, one of <see cref="EventView.AgeClassChoices"/>.</param>
 public sealed record EventRequest(string? Name, DateOnly? Day, string? Location, string? AgeClasses);
 
+/// <summary>Body of POST /api/events/{id}/close.</summary>
+/// <param name="OpenCases">How many open cases the page has shown.</param>
+public sealed record ClosingRequest(int OpenCases);
+
 /// <summary>Body for adding and changing a race.</summary>
 /// <param name="Name">Its name.</param>
 /// <param name="DistanceMeters">Its length; null if it is not known.</param>
@@ -59,6 +63,7 @@ internal static class EventEndpoints
         builder.Services.AddScoped<TimeFiles>();
         builder.Services.AddScoped<OpenCases>();
         builder.Services.AddScoped<ResultStore>();
+        builder.Services.AddScoped<EventClosing>();
         builder.Services.AddScoped<TimeImport>();
     }
 
@@ -99,6 +104,14 @@ internal static class EventEndpoints
 
         app.MapDelete(Prefix + "/{id:guid}", async (Guid id, RaceEventStore events, CancellationToken ct) =>
             Answer(await events.DeleteAsync(id, ct).ConfigureAwait(false))).AllowSignedIn(Right.ManageEvents);
+
+        // Whoever looks after the results knows when they are right.
+        app.MapPost(Prefix + "/{id:guid}/close", async (Guid id, ClosingRequest request, EventClosing closing, CancellationToken ct) =>
+            Answer(await closing.CloseAsync(id, request.OpenCases, ct).ConfigureAwait(false))).AllowSignedIn(Right.ManageTimes);
+
+        // Printed lists may no longer be right after this, so only the administration does it.
+        app.MapPost(Prefix + "/{id:guid}/reopen", async (Guid id, EventClosing closing, CancellationToken ct) =>
+            Answer(await closing.ReopenAsync(id, ct).ConfigureAwait(false))).AllowSignedIn(Right.ManageEvents);
 
         app.MapPost(Prefix + "/{id:guid}/races", async (Guid id, RaceRequest request, RaceEventStore events, CancellationToken ct) =>
             Read(request) is { } race ? Answer(await events.AddRaceAsync(id, race, ct).ConfigureAwait(false)) : Results.BadRequest()).AllowSignedIn(Right.ManageEvents);

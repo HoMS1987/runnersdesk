@@ -30,7 +30,7 @@ Jede Tabelle gehört einem Verein (`IClubOwned`, [ADR 0010](../adrs/0010-verein-
 |---|---|---|
 | Verein oder Laufgruppe | `Team`, `TeamSpelling` | Name, dazu alle bekannten Schreibweisen, auch die übliche (A-09). Jede gibt es im Verein nur einmal, darauf achtet die Datenbank |
 | Läufer | `Runner` | **geheim:** Vorname, Nachname, Geburtsdatum, Wohnort, Anschrift, E-Mail, Telefon, Nationalität. **Lesbar:** Jahrgang, Geschlecht, Team, „ohne Namen führen“ (A-69), Datum der Zustimmung (A-34) |
-| Veranstaltung | `RaceEvent` | Name, Tag, Ort, Kopie des Altersklassen-Standards, Zustand (geplant, läuft, abgeschlossen) |
+| Veranstaltung | `RaceEvent` | Name, Tag, Ort, Kopie des Altersklassen-Standards, Zustand (geplant, läuft, abgeschlossen), Zeitpunkt des Abschlusses |
 | Wettbewerb | `Race` | Name, Reihenfolge, Strecke, Straße oder Bahn, Rundung, geplanter Start, Zielschluss, ohne Wertung (A-18), eigene Altersklassen, z. B. fürs Walking (A-25) |
 | Meldung | `RaceEntry` | **geheim:** Wohnort am Lauftag, Grund für den Status, z. B. bei einer Disqualifikation. **Lesbar:** Läufer, Wettbewerb, Startnummer, Status (A-57), ohne Wertung, Kopie von Jahrgang, Geschlecht, Team und Altersklasse, genaue Zeit, Entscheidung des Vereins bei gleicher Zeit (A-111) |
 | Eingelesene Datei | `RegistrationImport` | **geheim:** Dateiname. **Lesbar:** Veranstaltung und Zeitpunkt. Jede Meldung merkt sich, aus welcher Datei sie und ihre Startnummer kamen, damit sich das Einlesen rückgängig machen lässt. Eine Vergabe von Startnummern steht hier ebenso, mit leerem Dateinamen |
@@ -104,6 +104,5 @@ Am 30.12.2026 hat ein unabhängiger Prüfer (eine KI ohne Vorwissen aus dem Bau)
 
 ## Für später
 
-- **Ans Abschließen erinnern:** Verein und Wohnort in den Meldungen bleiben erst fest, wenn die Veranstaltung abgeschlossen ist. Vergisst der Verein das, ändert ein Umzug auch alte Listen. Die Seite soll nach dem Lauf daran erinnern.
 - **Ältere Veranstaltungen nachträglich einlesen (A-68):** Verein und Wohnort aus einer alten Datei würden heute die neueren überschreiben. Vor dem Einlesen alter Ergebnisse muss das nach Datum gehen.
 - **Zeiten ersetzen:** Ein vom Verein festgelegter gemeinsamer Platz bleibt dabei bestehen. Die Seite soll darauf hinweisen, wenn die Zeiten danach nicht mehr gleich sind.

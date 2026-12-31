@@ -86,7 +86,7 @@ const last = () => sent.at(-1)!
 describe('TimeFilePage', () => {
   beforeEach(() => {
     stored = {
-      id: 'e1', name: 'Herbstlauf', day: '2027-10-09', location: null, state: 'Planned', ageClasses: 'DLV', ageClassChoices: ['DLV'],
+      id: 'e1', name: 'Herbstlauf', day: '2027-10-09', location: null, state: 'Planned', ageClasses: 'DLV', ageClassChoices: ['DLV'], closedAt: null,
       races: [race('r1', '10 km'), race('r2', '5 km')],
     }
     sent = []

@@ -1,11 +1,11 @@
 # Seiten für den ersten Testlauf
 
-Stand: 31.12.2026, im Bau. **[E]** = vom Eigentümer entschieden, **[V]** = Vorschlag, **[O]** = offen. Der Eigentümer hat die Skizzen der Seiten am 30.12.2026 angenommen; Reihenfolge und Aufteilung können sich beim Bauen noch ändern.
+Stand: 31.12.2026, alle Seiten gebaut. **[E]** = vom Eigentümer entschieden, **[V]** = Vorschlag, **[O]** = offen. Der Eigentümer hat die Skizzen der Seiten am 30.12.2026 angenommen; Reihenfolge und Aufteilung können sich beim Bauen noch ändern.
 
 ## Auf einen Blick
 
 - Beim ersten Testlauf bleibt die Zeitnahme wie gewohnt. Die Software übernimmt Meldungen, Auswertung, Ergebnisliste und Urkunden.
-- Elf Seiten führen von der neuen Veranstaltung bis zum Abschluss. Gebaut sind die ersten zehn, von „Veranstaltungen“ bis „Ergebnisse“ (Abschnitt „Stand der Seiten“).
+- Elf Seiten führen von der neuen Veranstaltung bis zum Abschluss. Alle sind gebaut (Abschnitt „Stand der Seiten“).
 - Meldungen lassen sich aus einer Datei einlesen oder einzeln eintippen **[E]**.
 - Vor jedem Einlesen zeigt eine Vorschau, was passiert. Gespeichert wird erst mit „Übernehmen“ **[E]**.
 - Eine abgeschlossene Veranstaltung ändert sich nicht mehr. Die Vereinsverwaltung kann sie nach einer Rückfrage wieder öffnen **[E]**.
@@ -26,7 +26,7 @@ Stand: 31.12.2026, im Bau. **[E]** = vom Eigentümer entschieden, **[V]** = Vors
 | Zeiten einlesen | Datei mit Startnummern und Zeiten | gebaut |
 | Offene Fälle klären | fehlende und gleiche Zeiten, Disqualifikation | gebaut |
 | Ergebnisse | Listen und Urkunden als PDF, jemanden disqualifizieren | gebaut |
-| Abschluss | abschließen und wieder öffnen | Skizze |
+| Abschluss | abschließen und wieder öffnen | gebaut |
 
 ## Entscheidungen vom 30.12.2026
 
@@ -116,7 +116,7 @@ Beim Bauen festgelegt, **[V]**, wo nichts anderes steht:
 
 - **Nach dem Lauf:** Sobald es Zeiten gibt, nennt die Seite die Personen ohne Zeit, danach die Auswertung. Fehlende Startnummern sind dann kein nächster Schritt mehr, sie stehen unter „Noch offen“.
 
-Der Schritt „Auswertung“ führt zur Seite „Ergebnisse“.
+Der Schritt „Auswertung“ führt zur Seite „Ergebnisse“. Ab dem Tag nach dem Lauf nennt die Übersicht stattdessen den Abschluss, damit ihn niemand vergisst: Bis dahin ändert ein Umzug oder ein anderer Verein die Ergebnisse noch. Die Ergebnisse bleiben daneben erreichbar.
 
 ## Zeiten einlesen
 
@@ -153,12 +153,12 @@ Beim Bauen festgelegt, alles **[V]**:
 
 ## Ergebnisse
 
-Beim Bauen festgelegt, alles **[V]**:
+Beim Bauen festgelegt, **[V]**, wo nichts anderes steht:
 
 - **Was die Seite zeigt:** Plätze und Zeiten eines Wettbewerbs, zuerst eines mit Wertung. Über der Tabelle steht, was noch zu klären ist, mit dem Weg dorthin.
 - **Gleiche Zeit ohne Entscheidung:** Der Platz ist „offen“, auf der Seite und in der PDF bleibt er leer. Offen ist er nur dort, wo es darauf ankommt: Eine Frau und ein Mann mit gleicher Zeit haben trotzdem beide ihren Platz in der eigenen Wertung.
 - **Ergebnisliste:** gesamt, nach Geschlecht oder nach Altersklasse. Die Skizze nannte zusätzlich „Nach Altersklasse und Geschlecht“. Beim DLV sind die Altersklassen schon nach Geschlecht getrennt, deshalb fehlt diese Auswahl.
-- **Kinder und Jugendliche ausblenden (A-69):** Ein Schalter, anfangs aus. Es gilt der Tag der Veranstaltung. Ist nur der Jahrgang bekannt, zählt das ganze Jahr des 18. Geburtstags noch dazu. Ohne Jahrgang kann RunnersDesk das nicht erkennen, dann nennt die Seite die Anzahl.
+- **Kinder und Jugendliche ausblenden (A-69):** Ein Schalter, anfangs aus **[E]**, 31.12.2026. Es gilt der Tag der Veranstaltung. Ist nur der Jahrgang bekannt, zählt das ganze Jahr des 18. Geburtstags noch dazu. Ohne Jahrgang kann RunnersDesk das nicht erkennen, dann nennt die Seite die Anzahl.
 - **Urkunden:** für alle im Ziel oder die ersten drei gesamt, je Geschlecht oder je Altersklasse. Können bei gleicher Zeit noch mehrere Dritte werden, bekommen alle davon eine Urkunde. Die Urkunde sagt, worin der Platz gilt, zum Beispiel „Altersklasse W40“ oder „Gesamtwertung“.
 - **Teilnahmeurkunde:** Das ist die Auswahl „Kein Platz“ statt einer eigenen Vorlage wie in der Skizze. In einem Wettbewerb ohne Wertung ist es die einzige Art, und eine Ergebnisliste gibt es dort nicht.
 - **Jemanden disqualifizieren:** Ein Knopf über der Tabelle öffnet die Auswahl der Person. Ein Knopf in jeder Zeile würde die Tabelle verbreitern und wäre schnell versehentlich gedrückt. Den Grund zeigt nur die Seite „Offene Fälle klären“, denn die Ergebnisse sehen mehr Personen.
@@ -167,3 +167,14 @@ Beim Bauen festgelegt, alles **[V]**:
 - **Zeiten neu einlesen:** Dafür steht „Zeiten“ links in der Navigation, einen eigenen Knopf wie in der Skizze gibt es nicht.
 
 Noch nicht auf der Seite: Spalten wählen und Vereinslogo (A-62), eigene Urkundenvorlage (A-64), Farbe des Vereins (A-67). Bis dahin haben die PDFs das Blau von RunnersDesk.
+
+## Abschluss
+
+Beim Bauen festgelegt, **[V]**, wo nichts anderes steht:
+
+- **Wer was darf:** Abschließen können die Auswertung und die Vereinsverwaltung, wieder öffnen nur die Vereinsverwaltung **[E]**. Andere lesen dort „Das macht die Vereinsverwaltung“.
+- **Offene Fälle [E]:** Die Seite zählt sie je Wettbewerb auf und führt zu „Offene Fälle klären“. Abschließen geht trotzdem, die Rückfrage nennt dann die Anzahl und die Folge.
+- **Was danach fest ist [E]:** Die Rückfrage nennt Zeiten und Entscheidungen, Meldungen und Startnummern, Vereine, Wohnorte und Altersklassen in den Ergebnissen sowie Name, Tag, Ort und Wettbewerbe.
+- **Zwei Computer:** Sind inzwischen mehr oder weniger Fälle offen als angezeigt, schließt RunnersDesk nicht ab. Die Rückfrage nennt die neue Anzahl, und man bestätigt noch einmal. Wird gleichzeitig eingelesen oder eine Meldung gespeichert, wartet der Abschluss.
+- **Zeitpunkt:** Die Seite zeigt, seit wann die Veranstaltung abgeschlossen ist. Öffnet sie jemand wieder, wird der Zeitpunkt gelöscht. Ab ihm zählt später die Frist für die Uhrabgleiche ([ADR 0019](../adrs/0019-einfaches-loeschkonzept.md)), die heute noch nichts löscht.
+- **Danach:** Ergebnislisten und Urkunden lassen sich weiter erstellen. Das Icon oben links läuft einmal ein (`docs/erscheinungsbild.md`).

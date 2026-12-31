@@ -138,6 +138,10 @@
     "results": {
       "title": "Results",
       "help": "Here you see the places and times of each race. At the top you create result lists to put up and certificates as PDF. RunnersDesk asks first what they should look like. As long as something is open, it says so above the list."
+    },
+    "closing": {
+      "title": "Closing",
+      "help": "Close the event as soon as the results are right. After that nothing about it changes any more, even if somebody moves or changes clubs later. Result lists and certificates can still be created. If you find a mistake after all, the club administration can reopen the event."
     }
   },
   "overview": {
@@ -296,6 +300,11 @@
       "cases": {
         "title": "Settle open cases",
         "action": "Settle open cases"
+      },
+      "closing": {
+        "title": "Closing",
+        "hint": "Close the event when the results are right. Only then do they stay as they are.",
+        "action": "To the closing"
       }
     },
     "open": "Still open",
@@ -1169,6 +1178,39 @@
     "runner": "{number}: {name}",
     "whoMissing": "Choose who it is about.",
     "disqualify": "Disqualify",
-    "disqualified": "{name} is disqualified. You can change this under “Settle open cases”."
+    "disqualified": "{name} is disqualified. You can change this under “Settle open cases”.",
+    "toClosing": "Next: closing"
+  },
+  "closing": {
+    "lead": "Close the event when the results are right.",
+    "effect": "After that the results stay as they are, even if somebody moves or changes clubs later.",
+    "close": "Close event",
+    "withoutTimes": "Nobody has a time yet.",
+    "withoutTime": "{race}: {count} person without a time | {race}: {count} people without a time",
+    "contradicting": "{race}: {count} person counts as not started but has a time | {race}: {count} people count as not started but have a time",
+    "sameTime": "{race}: {count} people with the same time {time}, their order is open",
+    "question": "Close “{name}”?",
+    "stillOpen": "{count} case is still open. People without a time will be missing in the result list. With an equal time, the place will be missing. | {count} cases are still open. People without a time will be missing in the result list. With an equal time, the place will be missing.",
+    "fixed": "After that these can no longer be changed:",
+    "fixedParts": {
+      "times": "Times and decisions, for example “gave up”",
+      "registrations": "Registrations and start numbers",
+      "people": "Clubs, towns and age classes in the results",
+      "event": "Name, day, place and races"
+    },
+    "canReopen": "The club administration can reopen the event.",
+    "confirm": "Close",
+    "confirmAnyway": "Close anyway",
+    "closed": "“{name}” is closed.",
+    "closedAt": "Closed: {when}",
+    "stillPossible": "The results are final. You can still create result lists and certificates.",
+    "mistake": "Found a mistake after all?",
+    "mistakeHint": "After reopening, everything can be changed again.",
+    "reopen": "Reopen",
+    "reopenQuestion": "Reopen “{name}”?",
+    "reopenEffect": "After that times and registrations can be changed again. Lists and certificates printed before may then differ. Close the event again after the correction.",
+    "reopened": "“{name}” is open again.",
+    "changedMeanwhile": "Something has changed in the meantime. Please check again what is open.",
+    "failed": "That did not work, and nothing has changed. Please try again."
   }
 }

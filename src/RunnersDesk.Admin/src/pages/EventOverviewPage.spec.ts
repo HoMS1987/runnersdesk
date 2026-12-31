@@ -89,7 +89,13 @@ const openItems = (page: Page) =>
 
 // Proves that the page names the step that is really next, and that nothing optional stands in the way of it.
 describe('EventOverviewPage', () => {
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
   beforeEach(() => {
+    // Long before the event, whose next step depends on the day.
+    vi.setSystemTime(new Date('2027-10-01T12:00:00'))
     keepLeftOutTimes(null)
     stored = {
       id: 'e1',
@@ -99,6 +105,7 @@ describe('EventOverviewPage', () => {
       state: 'Planned',
       ageClasses: 'DLV',
       ageClassChoices: ['DLV'],
+      closedAt: null,
       races: [race('r1', '10 km'), race('r2', 'Bambinilauf', true)],
     }
     list = [person({}), person({ id: 'b', number: 2, lastName: 'Probe' })]
@@ -212,6 +219,27 @@ describe('EventOverviewPage', () => {
     expect(ways(await open([...desk, 'ManageTimes']))[0]).toEqual(['Entscheidungen ändern', '/events/e1/times/open'])
     expect(current(page)).toEqual(['Auswertung'])
     expect(steps(page)[2]).toEqual(['Lauftag', '2 Zeiten'])
+  })
+
+  it('goes on to the closing from the day after the race on', async () => {
+    list = [person({ hasTime: true })]
+    vi.setSystemTime(new Date('2027-10-09T23:59:59'))
+    expect(heading(await open([...desk, 'ManageTimes']))).toBe('Als Nächstes: Auswertung')
+    vi.setSystemTime(new Date('2027-10-10T00:00:00'))
+    const page = await open([...desk, 'ManageTimes'])
+    expect(heading(page)).toBe('Als Nächstes: Abschluss')
+    expect(ways(page)).toEqual([
+      ['Zu den Ergebnissen', '/events/e1/results'],
+      ['Zum Abschluss', '/events/e1/closing'],
+    ])
+    expect(current(page)).toEqual(['Abschluss'])
+    // The registration desk cannot close it, but may still print a certificate.
+    const other = await open()
+    expect(other.get('.next > strong').text()).toBe('Das macht die Auswertung.')
+    expect(ways(other)).toEqual([['Zu den Ergebnissen', '/events/e1/results']])
+    // What is still open comes first, no matter how late it is.
+    list.push(person({ id: 'b', number: 2 }))
+    expect(heading(await open())).toBe('Als Nächstes: Offene Fälle klären')
   })
 
   it('lists what is missing without holding up race day, and leads to exactly these people', async () => {

@@ -141,6 +141,10 @@ const openCases = computed(() => {
         <RouterLink v-if="next.key === 'raceDay' && can('SeeRegistrations')" :to="`${base}/registrations`" class="button">
           {{ t('registrations.toList') }}
         </RouterLink>
+        <!-- Somebody may still need a certificate. -->
+        <RouterLink v-if="next.key === 'closing' && can('SeeRegistrations')" :to="`${base}/results`" class="button">
+          {{ t('eventOverview.next.results.action') }}
+        </RouterLink>
         <!-- A decision can be wrong, so there is a way back to it. -->
         <RouterLink v-if="next.key === 'results' && can('ManageTimes')" :to="`${base}/times/open`" class="button">
           {{ t('eventOverview.decisions') }}

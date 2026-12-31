@@ -211,6 +211,9 @@ namespace RunnersDesk.Server.Migrations.Sqlite
                         .IsRequired()
                         .HasColumnType("TEXT");
 
+                    b.Property<long?>("ClosedAt")
+                        .HasColumnType("INTEGER");
+
                     b.Property<Guid>("ClubId")
                         .HasColumnType("TEXT");
 

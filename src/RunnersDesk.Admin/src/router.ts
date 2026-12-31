@@ -1,5 +1,6 @@
 import { createRouter, createWebHistory, type Router, type RouterHistory } from 'vue-router'
 import BackupsPage from './pages/BackupsPage.vue'
+import ClosingPage from './pages/ClosingPage.vue'
 import EventOverviewPage from './pages/EventOverviewPage.vue'
 import EventsPage from './pages/EventsPage.vue'
 import ForgotPage from './pages/ForgotPage.vue'
@@ -24,7 +25,7 @@ import type { Right } from './session'
 declare module 'vue-router' {
   interface RouteMeta {
     /** Key of the page below `pages` in the translations: its title and its help text. */
-    page: 'overview' | 'events' | 'eventOverview' | 'prepare' | 'registrations' | 'newRegistration' | 'registrationFile' | 'startNumbers' | 'timeFile' | 'openCases' | 'results' | 'timing' | 'backups' | 'retention' | 'recovery' | 'users' | 'rules' | 'invite' | 'forgot'
+    page: 'overview' | 'events' | 'eventOverview' | 'prepare' | 'registrations' | 'newRegistration' | 'registrationFile' | 'startNumbers' | 'timeFile' | 'openCases' | 'results' | 'closing' | 'timing' | 'backups' | 'retention' | 'recovery' | 'users' | 'rules' | 'invite' | 'forgot'
     /** What the person must be allowed to see the page; without it everybody may who sees the interface. */
     right?: Right
     /** The page needs no sign-in and appears without the frame. */
@@ -52,6 +53,7 @@ export function createAppRouter(history: RouterHistory = createWebHistory()): Ro
       { path: '/events/:event/times/file', component: TimeFilePage, meta: { page: 'timeFile', right: 'ManageTimes' } },
       { path: '/events/:event/times/open', component: OpenCasesPage, meta: { page: 'openCases', right: 'ManageTimes' } },
       { path: '/events/:event/results', component: ResultsPage, meta: { page: 'results', right: 'SeeRegistrations' } },
+      { path: '/events/:event/closing', component: ClosingPage, meta: { page: 'closing', right: 'ManageTimes' } },
       { path: '/timing', component: TimingPage, meta: { page: 'timing' } },
       {
         path: '/settings',
