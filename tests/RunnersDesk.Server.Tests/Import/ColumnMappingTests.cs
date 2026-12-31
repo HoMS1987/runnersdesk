@@ -69,6 +69,18 @@ public sealed class ColumnMappingTests
         });
     }
 
+    // "Team" says the race here. Without "Verein" it would be recognised as the club further down.
+    [Fact]
+    public void DataRows_ChosenColumnRecognisedAsSomethingElseBelow_KeepsTheChosenMeaning()
+    {
+        TableSheet sheet = TextTableTests.Read("Name;Verein;Team\nKim;SV;Staffel\nName;Team\nAnna;Staffel");
+        ColumnMapping chosen = new(1, new Dictionary<ImportField, int> { [ImportField.FullName] = 0, [ImportField.Club] = 1, [ImportField.Race] = 2 });
+
+        ColumnMapping below = chosen.DataRows(sheet)[1].Mapping;
+
+        below.Columns.Should().BeEquivalentTo(new Dictionary<ImportField, int> { [ImportField.FullName] = 0, [ImportField.Race] = 1 });
+    }
+
     private static string Suggest(string text)
     {
         ColumnMapping mapping = ColumnMapping.Suggest(TextTableTests.Read(text));
