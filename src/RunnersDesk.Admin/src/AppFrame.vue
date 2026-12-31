@@ -213,7 +213,17 @@ watch(
   </header>
 
   <nav :aria-label="t('frame.navigation')">
-    <RouterLink v-if="inEvent" :to="`/events/${route.params.event}/prepare`"><AppIcon name="prepare" />{{ t('pages.prepare.title') }}</RouterLink>
+    <template v-if="inEvent">
+      <RouterLink :to="`/events/${route.params.event}/prepare`"><AppIcon name="prepare" />{{ t('pages.prepare.title') }}</RouterLink>
+      <!-- Stands for all pages about registrations, so it is the current one on each of them. -->
+      <RouterLink
+        v-if="can('SeeRegistrations')"
+        :to="`/events/${route.params.event}/registrations`"
+        :aria-current="route.path.includes('/registrations') ? 'page' : undefined"
+      >
+        <AppIcon name="list" />{{ t('frame.registration') }}
+      </RouterLink>
+    </template>
     <template v-else>
       <RouterLink to="/"><AppIcon name="overview" />{{ t('pages.overview.title') }}</RouterLink>
       <RouterLink v-if="can('SeeEvents')" to="/events"><AppIcon name="events" />{{ t('pages.events.title') }}</RouterLink>

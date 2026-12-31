@@ -489,7 +489,7 @@ public sealed class ServerSignInTests : IDisposable
     private static async Task<HttpStatusCode> SendAsync(HttpClient client, string endpoint)
     {
         string[] parts = endpoint.Split(' ');
-        string path = parts[1].Replace("{id:guid}", Guid.Empty.ToString(), StringComparison.Ordinal).Replace("{raceId:guid}", Guid.Empty.ToString(), StringComparison.Ordinal).Replace("{number:int}", "1", StringComparison.Ordinal);
+        string path = parts[1].Replace("{id:guid}", Guid.Empty.ToString(), StringComparison.Ordinal).Replace("{raceId:guid}", Guid.Empty.ToString(), StringComparison.Ordinal).Replace("{entryId:guid}", Guid.Empty.ToString(), StringComparison.Ordinal).Replace("{number:int}", "1", StringComparison.Ordinal);
         using HttpRequestMessage request = new(new HttpMethod(parts[0]), path) { Content = JsonContent.Create(new { }) };
         using HttpResponseMessage response = await client.SendAsync(request, Token);
         return response.StatusCode;

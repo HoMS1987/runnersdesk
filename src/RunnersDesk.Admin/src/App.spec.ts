@@ -28,7 +28,7 @@ function backups(over: Record<string, unknown> = {}) {
 /** What the server says about this browser; by default somebody who runs the club. */
 function session(over: Record<string, unknown> = {}) {
   return {
-    state: 'SignedIn', club: 'SV Musterdorf', user: 'Alex', tasks: ['Administration'], rights: ['ManageDevices', 'SeeBackups', 'ManageBackups', 'ManageUsers', 'SeeEvents', 'ManageEvents'],
+    state: 'SignedIn', club: 'SV Musterdorf', user: 'Alex', tasks: ['Administration'], rights: ['ManageDevices', 'SeeBackups', 'ManageBackups', 'ManageUsers', 'SeeEvents', 'ManageEvents', 'SeeRegistrations', 'ManageRegistrations'],
     needsRecoveryKey: false, asksForName: false, minimumPasswordLength: 8, requiredCharacters: [], mayConnectDevices: true, passwordIsExposed: false, canRestore: false, ...over,
   }
 }
@@ -72,6 +72,7 @@ function stubServer(statusAnswer: () => Promise<Response> = () => answer(status)
     if (url === '/api/backups') return answer(backupState)
     if (url === '/api/events') return answer([])
     if (url === '/api/events/e1') return answer(autumnRun)
+    if (url === '/api/events/e1/registrations') return answer([])
     if (url === '/api/users') return answer({ users: [], tasks: ['Registration', 'Results', 'Administration'] })
     return asked()
   }))
@@ -1054,8 +1055,8 @@ describe('App, signing in', () => {
     await flushPromises()
 
     expect(router.currentRoute.value.path).toBe('/events/e1/prepare')
-    expect(app.findAll('header ~ nav a').map((link) => link.text())).toEqual(['Vorbereiten'])
-    expect(app.get('nav [aria-current="page"]').text()).toBe('Vorbereiten')
+    expect(app.findAll('header ~ nav a').map((link) => link.text())).toEqual(['Vorbereiten', 'Anmeldung'])
+    expect(app.findAll('nav [aria-current="page"]').map((link) => link.text())).toEqual(['Vorbereiten'])
     expect(app.get('header a.event').text()).toBe('Herbstlauf 2027')
     expect(document.title).toBe('Vorbereiten – RunnersDesk')
 
@@ -1064,6 +1065,26 @@ describe('App, signing in', () => {
 
     expect(router.currentRoute.value.path).toBe('/events')
     expect(app.find('header a.event').exists()).toBe(false)
+  })
+
+  it('marks the registrations on the left on each of their pages', async () => {
+    stubServer()
+    const { app, router } = await open('/events/e1/registrations')
+    for (const page of ['/events/e1/registrations', '/events/e1/registrations/new']) {
+      await router.push(page)
+      await flushPromises()
+      expect(app.findAll('nav [aria-current="page"]').map((link) => link.text())).toEqual(['Anmeldung'])
+    }
+  })
+
+  it('keeps the page for typing away from somebody who only sees registrations', async () => {
+    stubServer()
+    current = session({ tasks: ['Results'], rights: ['SeeEvents', 'SeeRegistrations'] })
+    const { router } = await open('/events/e1/registrations')
+    expect(router.currentRoute.value.path).toBe('/events/e1/registrations')
+    await router.push('/events/e1/registrations/new')
+    await flushPromises()
+    expect(router.currentRoute.value.path).toBe('/')
   })
 
   it('hides the event when somebody locks', async () => {

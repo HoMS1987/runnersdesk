@@ -37,10 +37,10 @@ public sealed partial class TimingBrowserTests
         await TimingApi.WaitForTapsAsync(server, 1);
 
         IPage page = await OpenLaptopAsync(server);
-        string prepare = await AddEventAsync(page, server) + "/prepare";
+        string open = await AddEventAsync(page, server), prepare = open + "/prepare", registrations = open + "/registrations";
         foreach ((string path, string sign) in new[]
         {
-            ("", "main h2"), ("events", "tbody tr"), (prepare, "tbody tr"), ("timing", "tbody tr"), ("settings/users", ".rows button"), ("settings/users/rules", "form"), ("settings/backup", "main h2"),
+            ("", "main h2"), ("events", "tbody tr"), (prepare, "tbody tr"), (registrations, "tbody tr"), (registrations + "/new", "form"), ("timing", "tbody tr"), ("settings/users", ".rows button"), ("settings/users/rules", "form"), ("settings/backup", "main h2"),
             ("settings/backup/retention", "form"), ("settings/backup/recovery-key", "main button"), ("forgot", "form"), ("invite", "h1"),
         })
         {
@@ -56,6 +56,22 @@ public sealed partial class TimingBrowserTests
         await page.Keyboard.PressAsync("Enter");
         await Expect(page.Locator(".invalid")).ToBeVisibleAsync();
         barriers.AddRange(await FindBarriersAsync(page, "race"));
+
+        await page.GotoAsync(new Uri(server.BaseAddress, registrations).ToString());
+        await page.GetByRole(AriaRole.Button, new() { Name = "Ändern: Muster-Beispielhausen, Anna Katharina" }).ClickAsync();
+        await page.GetByLabel("Vorname").FillAsync("");
+        await page.Keyboard.PressAsync("Enter");
+        await Expect(page.Locator(".invalid").First).ToBeVisibleAsync();
+        barriers.AddRange(await FindBarriersAsync(page, "registration"));
+        await page.GetByRole(AriaRole.Button, new() { Name = "Meldung entfernen" }).ClickAsync();
+        await Expect(page.GetByRole(AriaRole.Button, new() { Name = "Abbrechen" })).ToBeFocusedAsync();
+        barriers.AddRange(await FindBarriersAsync(page, "remove"));
+
+        await page.GotoAsync(new Uri(server.BaseAddress, registrations + "/new").ToString());
+        await page.GetByLabel("Vorname").FillAsync("Anna");
+        await page.GetByLabel("Nachname").FillAsync("Muster");
+        await Expect(page.GetByText("Schon in dieser Veranstaltung")).ToBeVisibleAsync();
+        barriers.AddRange(await FindBarriersAsync(page, "known"));
 
         await page.GotoAsync(server.BaseAddress.ToString());
         await page.GetByRole(AriaRole.Button, new() { Name = "Menü" }).ClickAsync();

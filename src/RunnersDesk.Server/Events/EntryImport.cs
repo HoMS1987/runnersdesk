@@ -20,9 +20,10 @@ internal sealed record ImportedEntry(int Line, Guid? EntryId, IReadOnlyList<RowP
 /// <param name="cipher">Encrypts with the key of the current club.</param>
 internal sealed class EntryImport(RunnersDeskDbContext db, RunnerStore runners, TeamStore teams, ClubCipher cipher)
 {
-    // One import at a time in the whole program (there is only one, ADR 0039). An import first looks who is there and saves at the end, so two at the
-    // same time would both add everybody. They take a second at most.
-    private static readonly SemaphoreSlim OneAtATime = new(1, 1);
+    // One at a time in the whole program (there is only one, ADR 0039): an import, or a single registration that Registrations adds, changes or
+    // removes. Both first look who is there and save at the end, so two at the same time could add the same person twice. A single one takes only
+    // a moment, a file with 1,500 rows a few seconds.
+    internal static readonly SemaphoreSlim OneAtATime = new(1, 1);
 
     /// <summary>Stores all rows that can be used, or none if something goes wrong on the way.</summary>
     /// <remarks>
@@ -51,7 +52,8 @@ internal sealed class EntryImport(RunnersDeskDbContext db, RunnerStore runners, 
         }
     }
 
-    private async Task<IReadOnlyList<ImportedEntry>> ImportAloneAsync(
+    /// <summary>The same as <see cref="ImportAsync"/> for a caller who holds <see cref="OneAtATime"/>.</summary>
+    internal async Task<IReadOnlyList<ImportedEntry>> ImportAloneAsync(
         Guid eventId, IReadOnlyList<ImportedRunner> rows, Guid? raceId, CancellationToken cancellationToken)
     {
         RaceEvent raceEvent = await db.RaceEvents.AsNoTracking().SingleOrDefaultAsync(e => e.Id == eventId, cancellationToken).ConfigureAwait(false)

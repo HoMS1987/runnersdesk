@@ -5,7 +5,7 @@ Stand: 30.12.2026, im Bau. **[E]** = vom Eigentümer entschieden, **[V]** = Vors
 ## Auf einen Blick
 
 - Beim ersten Testlauf bleibt die Zeitnahme wie gewohnt. Die Software übernimmt Meldungen, Auswertung, Ergebnisliste und Urkunden.
-- Elf Seiten führen von der neuen Veranstaltung bis zum Abschluss. Gebaut sind „Veranstaltungen“ und „Vorbereiten“ (Abschnitt „Stand der Seiten“).
+- Elf Seiten führen von der neuen Veranstaltung bis zum Abschluss. Gebaut sind „Veranstaltungen“, „Vorbereiten“, „Meldeliste“ und „Meldung eintippen“ (Abschnitt „Stand der Seiten“).
 - Meldungen lassen sich aus einer Datei einlesen oder einzeln eintippen **[E]**.
 - Vor jedem Einlesen zeigt eine Vorschau, was passiert. Gespeichert wird erst mit „Übernehmen“ **[E]**.
 - Eine abgeschlossene Veranstaltung ändert sich nicht mehr. Die Vereinsverwaltung kann sie nach einer Rückfrage wieder öffnen **[E]**.
@@ -19,8 +19,8 @@ Stand: 30.12.2026, im Bau. **[E]** = vom Eigentümer entschieden, **[V]** = Vors
 | Veranstaltungen | alle Läufe des Vereins, neue anlegen | gebaut |
 | Vorbereiten | Name, Tag, Ort, Altersklassen, Wettbewerbe | gebaut |
 | Meldungen einlesen | Datei wählen, Spalten zuordnen, prüfen, übernehmen | Skizze |
-| Meldeliste | alle Meldungen, ändern und entfernen | Skizze |
-| Meldung eintippen | einzelne Meldungen ohne Datei | Skizze |
+| Meldeliste | alle Meldungen, ändern und entfernen | gebaut |
+| Meldung eintippen | einzelne Meldungen ohne Datei | gebaut |
 | Startnummern vergeben | fehlende Nummern je Wettbewerb | Skizze |
 | Übersicht | nächster Schritt und was noch offen ist | Skizze |
 | Zeiten einlesen | Datei mit Startnummern und Zeiten | Skizze |
@@ -38,6 +38,9 @@ Stand: 30.12.2026, im Bau. **[E]** = vom Eigentümer entschieden, **[V]** = Vors
 - **Abschließen [E]:** Die Seite nennt alles, was danach fest ist, und zählt die offenen Fälle auf.
 - **Meldung eintippen [E]:** Pflicht sind nur Wettbewerb und Name. Vorschläge bekannter Läufer gibt es nur mit deren Zustimmung (A-34). „Speichern und nächste“ behält den Wettbewerb. Doppelte Personen und vergebene Nummern meldet die Seite vor dem Speichern. Startgeld und „bezahlt“ kommen später (A-31, A-32).
 - **Veranstaltung löschen [E]:** Das geht mit einer Rückfrage, nur durch die Vereinsverwaltung und nur ohne Meldungen. Eine abgeschlossene Veranstaltung muss man vorher wieder öffnen **[V]**.
+- **Meldung mit Zeit entfernen [E]:** Die Seite warnt vorher ausdrücklich, dass die Zeit und das Ergebnis verloren gehen.
+- **Letzte Meldung entfernen [E]:** Hat die Person keine andere Meldung und nie zugestimmt, dass der Verein sie sich merkt, werden auch ihre Angaben gelöscht. Die Rückfrage sagt das. Dasselbe gilt, wenn jemand ein Einlesen rückgängig macht.
+- **Zwei Schritte [E]:** Zuerst kommen Meldeliste und „Meldung eintippen“, danach das Einlesen aus einer Datei.
 - **Fehlendes Recht [E]:** Statt „Weiter“ steht dort zum Beispiel „Das macht die Auswertung“.
 
 ## Veranstaltungen und Vorbereiten
@@ -53,6 +56,20 @@ Beim Bauen festgelegt, alles **[V]**:
 - **Ablauf links:** In einer Veranstaltung zeigt die Navigation nur deren Seiten, der Name oben führt zurück zu allen. Bis es die Übersicht der Veranstaltung gibt, bleibt außerhalb die bisherige „Übersicht“ mit ihren Hinweisen zu Geräten und Sicherungen.
 
 Noch nicht auf der Seite, obwohl die Datenbank es kennt oder eine Anforderung es verlangt: Zielschluss (A-12), Läufe auf der Bahn und andere Rundung (A-110), eigene Altersklassen für einen Wettbewerb (A-25) und das Vorjahr als Vorlage (A-10).
+
+## Meldeliste und Meldung eintippen
+
+Beim Bauen festgelegt:
+
+- **Wer was darf [E]:** Alle Angemeldeten sehen die Meldeliste. Eintippen, ändern und entfernen dürfen Meldestelle und Vereinsverwaltung. Die Auswertung sieht die Liste ohne Änderungsmöglichkeit, ebenso alle bei einer abgeschlossenen Veranstaltung.
+- **Ein Weg für alles [V]:** Eine getippte Meldung läuft durch dieselbe Logik wie eine eingelesene. Personen werden also in beiden Fällen gleich wiedererkannt.
+- **Vorschläge beim Eintippen [E]:** Die Seite schlägt nur Personen vor, die in dieser Veranstaltung schon gemeldet sind, zum Beispiel für eine zweite Strecke. Läufer aus früheren Veranstaltungen kommen dazu, sobald eine Seite deren Zustimmung festhalten kann (A-34).
+- **Änderung am Namen [V]:** Sie gilt für die Person, also auch für ihre anderen Meldungen. Verein und Ort gelten für den Lauftag.
+- **Zwei Computer [V]:** Hat inzwischen jemand anderes dieselbe Person geändert, wird nichts überschrieben. Die Seite bittet, die Meldung neu zu öffnen.
+- **Entfernte Meldung und Sicherung [E]:** Wird die Person mit ihrer letzten Meldung gelöscht, entsteht kein Vermerk über gelöschte Läufer. Eine ältere Sicherung bringt sie also zurück. Anders ist es, wenn jemand die Löschung seiner Daten verlangt (ADR 0019).
+- **Erinnerung an die Sicherung [E]:** Sie erscheint jetzt auch, sobald es eine Veranstaltung gibt, nicht erst mit dem ersten verbundenen Gerät.
+
+Noch nicht auf den Seiten: die Zustimmung zum Merken (A-34), der Filter nach fehlender Startnummer, das Sortieren über die Spalten und eine andere Schreibweise für einen Verein, den es schon gibt.
 
 ## Beim Weiterbauen beachten
 

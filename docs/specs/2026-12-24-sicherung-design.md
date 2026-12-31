@@ -48,7 +48,7 @@ Die Seite „Sicherungen“ steht in den Einstellungen im Bereich „Sicherung�
 
 **USB-Stick:** Anstecken, „Auf Stick kopieren“ antippen, fertig. Das Programm erstellt dafür eine frische Sicherung und prüft die Kopie auf dem Stick. Bei mehreren Sticks gibt es eine Auswahl. Ist die Seite nicht am Laptop selbst geöffnet, bleibt „Herunterladen“.
 
-**Erinnerung:** Sie erscheint, wenn sich seit der letzten Kopie etwas geändert hat und diese älter als 30 Tage ist **[E]**. Gibt es noch keine Kopie, erscheint sie, sobald ein Gerät verbunden ist. Vorher gibt es nichts, was eine Kopie lohnt. Später kommt der Abschluss einer Veranstaltung als Anlass dazu **[E]**. Sie steht in der Übersicht und unterbricht nichts.
+**Erinnerung:** Sie erscheint, wenn sich seit der letzten Kopie etwas geändert hat und diese älter als 30 Tage ist **[E]**. Gibt es noch keine Kopie, erscheint sie, sobald ein Gerät verbunden ist oder es eine Veranstaltung gibt **[E]**. Vorher gibt es nichts, was eine Kopie lohnt. Später kommt der Abschluss einer Veranstaltung als Anlass dazu **[E]**. Sie steht in der Übersicht und unterbricht nichts.
 
 **Wiederherstellen:** Das Programm zeigt, von wann die Sicherung ist, und fragt nach. Danach sichert es den aktuellen Stand und tauscht die Daten aus. Das dauert meist weniger als eine Sekunde, bei sehr großen Datenbanken einige Sekunden. Wer sich vertan hat, stellt die eben angelegte Sicherung wieder her.
 

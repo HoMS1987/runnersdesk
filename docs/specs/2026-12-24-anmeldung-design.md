@@ -138,7 +138,7 @@ Sie stehen mit dem Schalter für neue Handys auf der Seite „Passwörter und Sp
 
 ## Wer was darf
 
-Diese Tabelle zeigt den Zugriff nach Schritt 1 und 2. Die Unterschiede zwischen Meldestelle und Auswertung kommen mit deren Seiten.
+Diese Tabelle zeigt den Zugriff nach Schritt 1 und 2. Die Unterschiede zwischen Meldestelle und Auswertung kommen mit deren Seiten. Den ersten gibt es bei den Meldungen: Die Meldestelle trägt sie ein und ändert sie, die Auswertung sieht sie nur ([Entwurf zu den Seiten](2026-12-30-seiten-testlauf-design.md)).
 
 
 | | Unbekannter Browser | Bekannter Computer, gesperrt | Angemeldet | Vereinsverwaltung |

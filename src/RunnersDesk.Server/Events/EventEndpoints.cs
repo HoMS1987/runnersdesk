@@ -52,6 +52,9 @@ internal static class EventEndpoints
         builder.Services.AddScoped<RunnerStore>();
         builder.Services.AddScoped<EntryStore>();
         builder.Services.AddScoped<RaceEventStore>();
+        builder.Services.AddScoped<TeamStore>();
+        builder.Services.AddScoped<EntryImport>();
+        builder.Services.AddScoped<Registrations>();
     }
 
     /// <summary>Maps the endpoints.</summary>
