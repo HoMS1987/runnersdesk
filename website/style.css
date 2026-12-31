@@ -105,8 +105,10 @@ h2 {
   color: var(--primary);
   font-size: 1.3rem;
   font-weight: 650;
-  margin-bottom: 1.5rem;
+  margin-bottom: .3rem;
 }
+
+.caption { margin-bottom: 1.5rem; }
 
 /* The collage fades out at its edges and stays blurred, so it reads as a glimpse, not a finished design */
 .collage {
@@ -137,8 +139,8 @@ h2 {
 
 .desk {
   width: 34rem;
-  left: 22%;
-  top: 5%;
+  left: 25%;
+  top: 7%;
   transform: rotate(-2deg);
   filter: blur(1px);
 }
@@ -150,62 +152,44 @@ h2 {
 .steps { display: grid; grid-template-columns: repeat(4, 1fr); gap: .4rem; margin: .5rem 0 1.2rem; }
 .steps span { padding: .5rem .6rem; border-radius: .5rem; background: var(--quiet); font-weight: 650; }
 
-/* The thick frame and the speaker make it a phone at first sight */
+/* The thick frame and the speaker make it a phone at first sight. It is cut off at the bottom like the rest. */
 .phone {
-  width: 14.5rem;
-  height: 23rem;
+  width: 16rem;
+  height: 27rem;
   left: 5%;
-  top: 12%;
+  top: 9%;
   padding: .7rem .9rem;
-  transform: rotate(-6deg);
+  transform: rotate(-5deg);
   border: .5rem solid color-mix(in srgb, var(--text) 72%, var(--background));
   border-radius: 2.2rem;
   filter: blur(.7px);
 }
 
-.phone .tap { padding: 2.6rem 0; }
-.phone .row { gap: .4rem; font-size: .8rem; }
-.phone .chip { padding-inline: .4rem; font-size: .7rem; }
-.speaker { width: 3.2rem; height: .4rem; margin: 0 auto 1.4rem; border-radius: .2rem; background: var(--line); }
+.phone .bar { display: block; }
+.speaker { width: 3.2rem; height: .4rem; margin: 0 auto .8rem; border-radius: .2rem; background: var(--line); }
+.clock { display: flex; gap: .6rem; align-items: center; margin-bottom: .8rem; font-size: 1.1rem; }
+.clock .bar { width: 2.5rem; margin: 0; }
 
-/* Start numbers, some of them given out */
-.tiles {
-  display: grid;
-  grid-template-columns: repeat(4, 3.2rem);
-  gap: .4rem;
-  left: 33%;
-  bottom: 5%;
-  transform: rotate(4deg);
-  filter: blur(1px);
-}
-
-.tiles span {
-  display: grid;
-  place-items: center;
-  height: 2.6rem;
-  border-radius: .5rem;
-  background: var(--line);
-  font-weight: 650;
-}
-
-.tiles .done { background: var(--primary); color: var(--background); }
+/* Runners in sight: a tap on a start number takes the time */
+.tiles, .keys { display: grid; grid-template-columns: repeat(3, 1fr); gap: .4rem; }
+.tiles b, .keys b { display: grid; place-items: center; height: 2.8rem; border-radius: .5rem; }
+.tiles b { background: var(--primary); color: var(--background); font-size: 1.15rem; }
+.keys { margin-top: .9rem; }
+.keys b { border: 1px solid var(--line); font-weight: 650; }
 
 .tap {
-  background: var(--accent);
-  color: #fff;
-  font-weight: 800;
-  font-size: 1.6rem;
+  margin: .9rem 0;
+  padding: .7rem 0;
+  border: 2px solid var(--primary);
+  border-radius: .7rem;
+  color: var(--primary);
+  font-weight: 700;
   text-align: center;
-  border-radius: .8rem;
-  padding: 1.1rem 0;
-  margin: .8rem 0;
 }
 
-.row { display: flex; gap: .6rem; align-items: center; margin: .45rem 0; white-space: nowrap; }
-.row .bar { flex: 1; margin: 0; }
-.chip { margin-left: auto; padding: .1rem .5rem; border-radius: 1rem; background: var(--line); min-width: 3rem; min-height: 1.1rem; }
+.row { display: flex; gap: .8rem; align-items: center; margin: .5rem 0; white-space: nowrap; }
+.row .bar { width: 2.5rem; margin: 0 0 0 auto; }
 .faint { opacity: .6; }
-.fainter { opacity: .3; }
 
 .list {
   width: 21rem;
@@ -253,8 +237,7 @@ footer a, section a {
   .desk { left: 0; }
   .collage { height: 34rem; }
   .phone { left: 3%; top: 17%; }
-  .tiles { left: auto; right: 1%; bottom: 4%; z-index: 1; }
-  .certificate { display: none; }
+  .certificate { right: 0; bottom: 3%; width: 10rem; }
 }
 
 @media (prefers-reduced-motion: no-preference) {
