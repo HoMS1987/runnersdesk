@@ -177,7 +177,8 @@ describe('ResultsPage', () => {
     vi.stubGlobal('fetch', (url: string) =>
       url.includes('/r0/') ? new Promise((resolve) => (late = () => resolve(json(results.r0)))) : usual(url))
     await click(page, 'Bambini')
-    expect(rows(page)).toEqual([])
+    expect(lead(page)).toBe('')
+    expect(buttons(page)).toEqual([])
     await click(page, '5/2 km')
     late()
     await flushPromises()
@@ -203,6 +204,8 @@ describe('ResultsPage', () => {
   })
 
   it('asks for the list as chosen and saves it', async () => {
+    // The name of a deleted person never shows, so nobody has to look after it.
+    results.r1!.push(result('g', 20, null, { timeMs: 3_000_000, place: 4, birthYear: null }))
     const page = await open()
     await click(page, 'Ergebnisliste (PDF)')
     await submit(page)
@@ -273,7 +276,12 @@ describe('ResultsPage', () => {
 
   it('disqualifies somebody with a time and shows the new places', async () => {
     results.r1!.push(result('d', 8, 'Fehlt'), result('g', 20, null, { timeMs: 3_000_000, place: 4 }))
+    results.r1!.push(result('x', 21, 'Raus', { timeMs: 3_100_000, status: 'Disqualified' }))
     const page = await open()
+    await click(page, 'Jemanden disqualifizieren')
+    await page.get('#disqualify-who').setValue('b')
+    await click(page, 'Abbrechen')
+    // Somebody chosen before must not be disqualified by an Enter now.
     await click(page, 'Jemanden disqualifizieren')
     expect(dialog(page).get('h2').text()).toBe('Disqualifizieren: 10 km')
     // By number, and only those with a time.
@@ -295,8 +303,6 @@ describe('ResultsPage', () => {
     expect(notice.value).toBe('Kim Erste ist disqualifiziert. Unter „Offene Fälle klären“ lässt sich das ändern.')
     expect(rows(page).map((row) => row[0])).toEqual(['1', '–'])
     expect(document.activeElement?.tagName).toBe('H1')
-    await click(page, 'Jemanden disqualifizieren')
-    expect(page.get<HTMLSelectElement>('#disqualify-who').element.value).toBe('')
   })
 
   it('writes down no reason about a deleted person', async () => {
