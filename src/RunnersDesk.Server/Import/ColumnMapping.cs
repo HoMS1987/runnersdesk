@@ -88,7 +88,7 @@ public sealed record ColumnMapping(int FirstRow, IReadOnlyDictionary<ImportField
 
     /// <summary>
     /// The rows with data, each with the mapping that holds for it. Some programs, such as Tria, write several lists into one file, each with titles and
-    /// headings. Those are left out, and headings with other columns bring their own mapping.
+    /// headings. Those are left out, and headings with other columns bring their own mapping, in which what somebody has chosen still holds.
     /// </summary>
     internal IReadOnlyList<(TableRow Row, ColumnMapping Mapping)> DataRows(TableSheet sheet)
     {
@@ -110,9 +110,44 @@ public sealed record ColumnMapping(int FirstRow, IReadOnlyDictionary<ImportField
             // The titles directly above the headings are only known now.
             while (rows.Count > 0 && rows[^1].Row.Cells.Count == 1) rows.RemoveAt(rows.Count - 1);
             // From here on the columns of this list hold. The headings themselves are not added.
-            current = same ? this : new ColumnMapping(0, columns);
+            current = same ? this : new ColumnMapping(0, KeepChoice(headings!, row, columns));
         }
         return rows;
+    }
+
+    /// <summary>
+    /// What somebody has chosen for the first list holds for the other lists of the file as well. If "Nettozeit" counts there, it must not silently
+    /// become "Zeit" further down.
+    /// </summary>
+    /// <param name="headings">The headings of the first list, to which this mapping belongs.</param>
+    /// <param name="others">The headings of another list.</param>
+    /// <param name="recognised">What was recognised in them.</param>
+    /// <returns>The columns of the other list. A chosen one it does not have is missing, so that its values are reported and not guessed.</returns>
+    private Dictionary<ImportField, int> KeepChoice(TableRow headings, TableRow others, Dictionary<ImportField, int> recognised)
+    {
+        Dictionary<ImportField, int> suggested = Recognise(headings);
+        List<string> texts = [.. others.Cells.Select(Simplify)];
+        Dictionary<ImportField, int> columns = new(recognised);
+        foreach (ImportField field in Enum.GetValues<ImportField>())
+        {
+            int? chosen = this[field];
+            int? before = suggested.TryGetValue(field, out int column) ? column : null;
+            // Nobody has changed anything here, so what was recognised is as good as in the first list.
+            if (chosen == before) continue;
+
+            columns.Remove(field);
+            // Somebody does not want this field at all.
+            if (chosen is not { } index || index >= headings.Cells.Count) continue;
+            string text = Simplify(headings.Cells[index]);
+            int found = text.Length > 0 ? texts.IndexOf(text) : -1;
+            if (found < 0) continue;
+
+            // A column has only one meaning, and the chosen one wins over the recognised one.
+            foreach (ImportField other in columns.Where(c => c.Value == found).Select(c => c.Key).ToList()) columns.Remove(other);
+            columns[field] = found;
+        }
+
+        return columns;
     }
 
     /// <summary>Which meanings the texts of a row have if it is taken for headings. For a row with data that is hardly ever any.</summary>

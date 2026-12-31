@@ -60,6 +60,21 @@ public sealed class ImportedTimeTests
         times[2].Problems.Should().BeEmpty();
     }
 
+    // One file with a list for each race, whose headings differ. Somebody has chosen the net time, and that has to count for all of them.
+    [Theory]
+    [InlineData("Nr;Zeit;Nettozeit", 2_880_000, 1_200_000)]
+    [InlineData("Nr;Nettozeit;Zeit", 2_880_000, 1_260_000)]
+    [InlineData("Nr;Zeit;Schnitt", 2_880_000, null)]
+    public void Read_ChosenColumn_HoldsForOtherHeadingsBelow(string headings, int first, int? second)
+    {
+        TableSheet sheet = TextTableTests.Read($"Nr;AK;Zeit;Nettozeit\n1;M40;48:42;48:00\n{headings}\n2;21:00;20:00");
+        ColumnMapping chosen = new(1, new Dictionary<ImportField, int> { [ImportField.Number] = 0, [ImportField.Time] = 3 });
+
+        IReadOnlyList<ImportedTime> times = ImportedTime.Read(sheet, chosen, ImportedTimeKind.RaceTime);
+
+        times.Select(time => (time.Number, time.TimeMs)).Should().Equal((1, first), (2, second));
+    }
+
     [Fact]
     public void Read_NoColumnForTheTime_IsRefused()
     {
