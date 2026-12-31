@@ -35,7 +35,9 @@ const emit = defineEmits<{
 const { t, n, locale } = useI18n()
 const { when } = useWhen()
 const { session } = useSession()
+/** The file that can be undone; null if there is none. */
 const last = ref<Import | null>(null)
+/** Its rows that were not taken over, as long as this window remembers them. */
 const leftOut = computed(() => (last.value ? keptLeftOut(last.value.id, session.value?.user ?? null) : []))
 
 /** Counts loads so a slow, older answer cannot overwrite a newer one. */
@@ -58,7 +60,9 @@ watch(() => [props.eventId, props.version], load, { immediate: true })
 const content = computed(() => {
   if (!last.value) return ''
   const { entries, numbers } = last.value
-  const parts = [entries > 0 && t('import.entries', { count: n(entries) }, entries), numbers > 0 && t('import.numbers', { count: n(numbers) }, numbers)].filter((part) => part !== false)
+  const parts: string[] = []
+  if (entries > 0) parts.push(t('import.entries', { count: n(entries) }, entries))
+  if (numbers > 0) parts.push(t('import.numbers', { count: n(numbers) }, numbers))
   return new Intl.ListFormat(locale.value).format(parts)
 })
 
@@ -66,19 +70,23 @@ const rowsDialog = useTemplateRef('rowsDialog')
 const undoDialog = useTemplateRef('undoDialog')
 const problem = ref('')
 const busy = ref(false)
+/** Asks before the file is undone. */
 function ask(): void {
   problem.value = ''
   undoDialog.value?.showModal()
 }
 
+/** Undoes the file after somebody has confirmed the question. */
 async function undo(): Promise<void> {
   if (busy.value) return
   busy.value = true
   problem.value = ''
   try {
-    const refusal = await refusalOf(await fetch(`/api/events/${props.eventId}/imports/${last.value!.id}`, { method: 'DELETE' }))
-    if (refusal && refusal !== 'Unknown') problem.value = `import.undo.refused.${refusal === 'HasTime' ? 'HasTime' : 'Closed'}`
-    else {
+    const response = await fetch(`/api/events/${props.eventId}/imports/${last.value!.id}`, { method: 'DELETE' })
+    const refusal = await refusalOf(response)
+    if (refusal && refusal !== 'Unknown') {
+      problem.value = `import.undo.refused.${refusal === 'HasTime' ? 'HasTime' : 'Closed'}`
+    } else {
       // Unknown: somebody else was faster, and it is undone as wanted.
       const text = t('import.undo.done', { file: last.value!.fileName })
       undoDialog.value?.close()
@@ -94,8 +102,12 @@ async function undo(): Promise<void> {
 <template>
   <div v-if="last" class="last">
     <AppIcon name="done" :size="18" />
-    <span class="text"><strong>{{ last.fileName }}</strong> {{ t('import.last', { when: when(last.importedAt), content }) }}</span>
-    <button v-if="leftOut.length" type="button" class="quiet" aria-haspopup="dialog" @click="rowsDialog?.showModal()">{{ t('import.showLeftOut', { count: n(leftOut.length) }, leftOut.length) }}</button>
+    <span class="text">
+      <strong>{{ last.fileName }}</strong> {{ t('import.last', { when: when(last.importedAt), content }) }}
+    </span>
+    <button v-if="leftOut.length" type="button" class="quiet" aria-haspopup="dialog" @click="rowsDialog?.showModal()">
+      {{ t('import.showLeftOut', { count: n(leftOut.length) }, leftOut.length) }}
+    </button>
     <button type="button" class="quiet" aria-haspopup="dialog" @click="ask">{{ t('import.undo.open') }}</button>
 
     <dialog ref="rowsDialog" class="wide" aria-labelledby="left-out-title">
@@ -103,12 +115,16 @@ async function undo(): Promise<void> {
       <h2 id="left-out-title" tabindex="-1" autofocus>{{ t('import.leftOut') }}</h2>
       <RowProblems :rows="leftOut" :label="t('import.leftOut')" />
       <p>{{ t('import.leftOutHint') }}</p>
-      <div class="form-actions"><button type="button" @click="rowsDialog?.close()">{{ t('frame.close') }}</button></div>
+      <div class="form-actions">
+        <button type="button" @click="rowsDialog?.close()">{{ t('frame.close') }}</button>
+      </div>
     </dialog>
     <dialog ref="undoDialog" aria-labelledby="undo-title">
       <h2 id="undo-title">{{ t('import.undo.title') }}</h2>
       <p v-if="problem" role="alert">{{ t(problem) }}</p>
-      <p v-if="last.entries">{{ t('import.undo.entries', { count: n(last.entries), file: last.fileName }, last.entries) }}</p>
+      <p v-if="last.entries">
+        {{ t('import.undo.entries', { count: n(last.entries), file: last.fileName }, last.entries) }}
+      </p>
       <p v-if="last.numbers">{{ t('import.undo.numbers', { count: n(last.numbers) }, last.numbers) }}</p>
       <p v-if="last.entries">{{ t('import.undo.people') }}</p>
       <div class="form-actions">
