@@ -29,14 +29,17 @@ export interface EventBackupPlugin {
 }
 
 /**
- * One line of the backup file: the event as JSON plus a line break.
+ * One line of the backup file: the event as JSON between two line breaks.
+ *
+ * @remarks The first one ends a line that was cut off while it was written, for example by an empty battery. Without it the next event would be
+ * appended to that fragment, and both would be lost. Empty lines are skipped when reading.
  *
  * @remarks Only the wire fields and the server are written, named one by one, so the changing upload `status` and any extra
  * property never reach the append-only file.
  */
 export function toBackupLine(e: BackedUpEvent): string {
   const { id, deviceId, timeBase, seq, type, monoTs, wallTs, payload, server } = e
-  return JSON.stringify({ id, deviceId, timeBase, seq, type, monoTs, wallTs, payload, server }) + '\n'
+  return '\n' + JSON.stringify({ id, deviceId, timeBase, seq, type, monoTs, wallTs, payload, server }) + '\n'
 }
 
 /** True if `value` has every field of a {@link BackedUpEvent} with the right type. */
