@@ -344,7 +344,7 @@ watch(
           <li><strong>{{ n(check.withoutTime) }}</strong> {{ t('times.counts.withoutTime', check.withoutTime) }}</li>
         </ul>
       </div>
-      <button v-if="problem && !needed && !check" type="button" @click="checkAgain">{{ t('times.checkAgain') }}</button>
+      <button v-if="problem && !needed && !check" type="button" @click="checkAgain">{{ t('import.checkAgain') }}</button>
       <template v-if="check">
         <p v-if="!count">{{ t('times.nothing') }}</p>
         <label v-if="check.different || choices.replace" class="note replace">

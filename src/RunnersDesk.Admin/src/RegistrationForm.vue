@@ -50,6 +50,13 @@ const invalid = computed(() => ({
   birth: unreadBirth.value !== null && unreadBirth.value === input.value.birth,
   number: (checked.value || leftNumber.value === input.value.number) && !isNumberOrEmpty(input.value.number),
 }))
+/** The person has a time and is about to go to another race. */
+const takesTimeAlong = computed(() => props.changed?.hasTime === true && input.value.raceId !== props.changed.raceId)
+/** Id of the text that belongs to the race; undefined if there is none. */
+const raceHintId = computed(() => {
+  if (invalid.value.race) return 'registration-race-hint'
+  return takesTimeAlong.value ? 'registration-race-time' : undefined
+})
 /** Who else has the typed start number. */
 const owner = computed(() => {
   const text = input.value.number.trim()
@@ -145,12 +152,14 @@ async function save(button = ''): Promise<void> {
           id="registration-race"
           v-model="input.raceId"
           :aria-invalid="invalid.race"
-          :aria-describedby="invalid.race ? 'registration-race-hint' : undefined"
+          :aria-describedby="raceHintId"
         >
           <option value="" disabled>{{ t('registrations.chooseRace') }}</option>
           <option v-for="race in races" :key="race.id" :value="race.id">{{ race.name }}</option>
         </select>
         <p v-if="invalid.race" id="registration-race-hint" class="hint invalid">{{ t('registrations.raceMissing') }}</p>
+        <!-- Always there, because it has to be read out after another race was chosen. -->
+        <p id="registration-race-time" class="hint" aria-live="polite">{{ takesTimeAlong ? t('registrations.timeStays') : '' }}</p>
       </div>
       <div>
         <label for="registration-first">{{ t('registrations.firstName') }}</label>

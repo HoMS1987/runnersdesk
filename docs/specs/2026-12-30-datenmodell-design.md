@@ -75,7 +75,7 @@ Jede Tabelle gehört einem Verein (`IClubOwned`, [ADR 0010](../adrs/0010-verein-
 
 | Was | Warum |
 |---|---|
-| Seiten im Programm | kommen als Nächstes, zuerst als Skizze |
+| Seiten im Programm | entstehen nach und nach, Stand im [Entwurf der Seiten](2026-12-30-seiten-testlauf-design.md) |
 | Startgeld, Kasse, Limit, Nachrückerliste | hängen von den Antworten der Vereine ab |
 | Stundenlauf | Frage 22 an die Vereine ist offen. Die Meldung bekommt später Runden und Reststrecke dazu |
 | Zeiten der Handys | Ein Tipp kennt heute weder Startnummer noch Wettbewerb. Das gehört zum Ablauf am Ziel |
@@ -106,5 +106,3 @@ Am 30.12.2026 hat ein unabhängiger Prüfer (eine KI ohne Vorwissen aus dem Bau)
 - **Ans Abschließen erinnern:** Verein und Wohnort in den Meldungen bleiben erst fest, wenn die Veranstaltung abgeschlossen ist. Vergisst der Verein das, ändert ein Umzug auch alte Listen. Die Seite soll nach dem Lauf daran erinnern.
 - **Ältere Veranstaltungen nachträglich einlesen (A-68):** Verein und Wohnort aus einer alten Datei würden heute die neueren überschreiben. Vor dem Einlesen alter Ergebnisse muss das nach Datum gehen.
 - **Zeiten ersetzen:** Ein vom Verein festgelegter gemeinsamer Platz bleibt dabei bestehen. Die Seite soll darauf hinweisen, wenn die Zeiten danach nicht mehr gleich sind.
-- Die Erinnerung an die Sicherung erscheint heute erst, wenn ein Gerät verbunden war. Sobald eine Seite Läufer speichert, muss sie auch deshalb erscheinen.
-- Eine Vorschau vor dem Übernehmen zeigt die gemeldeten Probleme. Sie kommt mit der Seite.

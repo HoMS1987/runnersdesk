@@ -41,7 +41,7 @@ Voranmeldungen (A-30), Läuferdaten (A-08) und Zeiten anderer Programme (A-54) s
 - Bekannt sind übliche deutsche, englische und polnische Überschriften für Vorname, Nachname, ganzer Name, Geschlecht, Jahrgang oder Geburtsdatum, Verein, Strecke, Startnummer und Zeit. Groß- und Kleinschreibung, Punkte und Leerzeichen sind egal.
 - Gesucht wird in den ersten 20 Zeilen, denn oft steht der Name der Veranstaltung darüber.
 - Passen mehrere Spalten, gewinnt die genauere: das Geburtsdatum vor dem Jahrgang, die „Startnummer“ vor „Nr.“.
-- **Mehrere Listen untereinander**, wie Tria sie schreibt: Wiederholte Überschriften und die Titel direkt darüber werden übersprungen. Hat eine weitere Liste andere Spalten, gelten ab dort deren Überschriften.
+- **Mehrere Listen untereinander**, wie Tria sie schreibt: Wiederholte Überschriften und die Titel direkt darüber werden übersprungen. Hat eine weitere Liste andere Spalten, gelten ab dort deren Überschriften. Was der Verein selbst gewählt hat, zum Beispiel „Nettozeit“, gilt auch dort. Fehlt diese Spalte, wird das bei jeder Zeile gemeldet und nicht geraten.
 - Ohne bekannte Überschriften gibt es keinen Vorschlag, dann ordnet der Verein selbst zu.
 
 ## Läufer

@@ -171,6 +171,23 @@ public sealed class DataDirectoryLockTests : IDisposable
         await reader;
     }
 
+    /// <summary>Otherwise the directory would stay taken until the program has ended.</summary>
+    [Fact]
+    public void Dispose_WhileThePortCannotBeDeleted_GivesTheDirectoryBackAnyway()
+    {
+        string path = Path.Combine(_directory, "runnersdesk.port");
+        DataDirectoryLock first = DataDirectoryLock.TryTake(_directory)!;
+        first.Announce(5123);
+        // Windows then answers with the same error as for a file that somebody else is just deleting. Linux deletes it anyway.
+        File.SetAttributes(path, FileAttributes.ReadOnly);
+
+        first.Dispose();
+
+        if (File.Exists(path)) File.SetAttributes(path, FileAttributes.Normal);
+        using DataDirectoryLock? second = DataDirectoryLock.TryTake(_directory);
+        second.Should().NotBeNull();
+    }
+
     /// <summary>Has the file with the port open from now on, for a while.</summary>
     private Task ReadPortFileAsync(TimeSpan duration)
     {

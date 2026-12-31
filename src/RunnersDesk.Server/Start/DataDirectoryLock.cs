@@ -146,9 +146,10 @@ public sealed class DataDirectoryLock : IDisposable
         {
             File.Delete(Path.Combine(Directory, PortFile));
         }
-        catch (IOException)
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
-            // Somebody reads it right now. The next start deletes it.
+            // Somebody has it open right now; Windows has both errors for that. The next start deletes it. Nothing may come out of here, because
+            // the directory would then stay taken.
         }
     }
 

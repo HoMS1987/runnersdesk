@@ -147,7 +147,9 @@ function sampleOf(sample: string): string {
   return isDate && locale.value === 'de' ? sample.split('-').reverse().join('.') : sample
 }
 
-/** Goes on to the rows. */
+/** Something was chosen after the last answer. Taking over the file would then do something else than the page shows. */
+const outdated = ref(false)
+/** Goes on to the rows, or checks them once more. */
 async function toCheck(): Promise<void> {
   if (!hasName.value) {
     problem.value = 'NoName'
@@ -157,6 +159,7 @@ async function toCheck(): Promise<void> {
   const answer = await ask<CheckView>('/check', file.value!, choices.value)
   if (!answer) return
   check.value = answer
+  outdated.value = false
   keep()
   await toTop()
 }
@@ -174,9 +177,12 @@ const raceOf = (text: string) => choices.value.races.find((race) => race.text ==
 async function setRace(text: string, raceId: string): Promise<void> {
   const others = choices.value.races.filter((race) => race.text !== text)
   choices.value.races = raceId ? [...others, { text, raceId }] : others
+  outdated.value = true
   keep()
   const answer = await ask<CheckView>('/check', file.value!, choices.value)
-  if (answer) check.value = answer
+  if (!answer) return
+  check.value = answer
+  outdated.value = false
 }
 
 /** What the button does; empty if there is nothing to take over. */
@@ -190,7 +196,7 @@ const action = computed(() => {
 
 /** Stores the registrations and returns to the list. */
 async function takeOver(): Promise<void> {
-  if (busy.value) return
+  if (busy.value || outdated.value) return
   const done = await ask<CheckView>('', file.value!, choices.value)
   if (!done) return
   keepOpenFile(null)
@@ -232,7 +238,7 @@ watch(
     <div v-if="event" class="buttons">
       <button v-if="check" type="button" @click="toColumns">{{ t('import.back') }}</button>
       <RouterLink :to="list" class="button" @click="giveUp">{{ t('frame.cancel') }}</RouterLink>
-      <button v-if="check && action && editable" type="button" class="primary" :disabled="busy" @click="takeOver">
+      <button v-if="check && action && editable" type="button" class="primary" :disabled="busy || outdated" @click="takeOver">
         {{ action }}
       </button>
       <button v-else-if="view && !check && editable" type="button" class="primary" :disabled="busy" @click="toCheck">
@@ -252,6 +258,7 @@ watch(
   </template>
   <template v-else-if="editable">
     <p v-if="problem" role="alert">{{ t(`import.refused.${problem}`, { file: problemFile }) }}</p>
+    <button v-if="check && outdated && !busy" type="button" @click="toCheck">{{ t('import.checkAgain') }}</button>
 
     <div v-if="!view" class="choose">
       <h2>{{ t('import.fileTitle') }}</h2>

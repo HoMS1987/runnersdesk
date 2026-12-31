@@ -14,7 +14,7 @@ type Field = 'name' | 'day' | 'location' | 'ageClasses'
 const fields: readonly Field[] = ['name', 'day', 'location', 'ageClasses']
 
 const { t, n } = useI18n()
-const { can } = useSession()
+const { can, notice } = useSession()
 const { event, problem: missing, reload } = useEvent()
 const editable = useEditable(event, () => can('ManageEvents'))
 
@@ -41,6 +41,8 @@ watch(
 
 /** One change after the other, so that the last one typed is also the last one stored. */
 let queue = Promise.resolve()
+/** The text that waits to be stored for each field of an event. Leaving a field reports it twice, as changed and as left. */
+const waiting = new Map<string, string>()
 
 /**
  * Saves one field if it holds something new.
@@ -57,22 +59,37 @@ function save(field: Field, typing = false): void {
     invalid.value = field
     return
   }
-  queue = queue.then(() => store(id, field, text))
+  const key = `${id}/${field}`
+  if (waiting.get(key) === text) return
+  waiting.set(key, text)
+  queue = queue.then(async () => {
+    await store(id, field, text)
+    // Something newer for this field still waits.
+    if (waiting.get(key) === text) waiting.delete(key)
+  })
 }
 
 async function store(id: string, field: Field, text: string): Promise<void> {
-  // Somebody has gone on to another event, or the change before has already brought this value.
-  if (event.value?.id !== id || text === textOf(event.value, field)) return
+  // Somebody may have left while an earlier change was on its way. This one still has to be stored.
+  const isOpen = () => event.value?.id === id
+  // The change before has already brought this value.
+  if (isOpen() && text === textOf(event.value!, field)) return
   problem.value = message.value = ''
   try {
     const response = await send('PATCH', `/api/events/${id}`, { [field]: text })
     const reason = await refusedBecause(response)
     if (!reason && !response.ok) throw new Error(`HTTP ${response.status}`)
+    if (!isOpen()) {
+      if (reason) notice.value = t(`prepare.refused.${reason}`)
+      return
+    }
     await reload()
     if (reason) problem.value = `prepare.refused.${reason}`
     else message.value = t('prepare.saved', { what: t(`prepare.${field}`) })
   } catch {
-    problem.value = 'prepare.saveFailed'
+    // Without the page only the frame can still say it.
+    if (isOpen()) problem.value = 'prepare.saveFailed'
+    else notice.value = t('prepare.saveFailed')
   }
 }
 

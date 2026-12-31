@@ -238,8 +238,8 @@ The libraries of the Android project appear in "Über RunnersDesk" only after `.
 Settings live in `runnersdesk.toml` in the data directory (ADR 0024). While developing that is `.data/` in the
 repository, which Git ignores.
 
-Visual Studio's Test Explorer lists both the .NET and the Vitest tests. `npm run test:watch` in an interface folder
-reruns its tests on every change.
+Visual Studio's Test Explorer lists the .NET tests. It does not support Vitest 5 yet, so the tests of the interfaces run on
+the command line: `npm test` in an interface folder runs them once, `npm run test:watch` on every change.
 
 ## Releases
 

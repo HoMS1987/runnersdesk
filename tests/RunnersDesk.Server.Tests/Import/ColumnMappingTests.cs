@@ -54,6 +54,33 @@ public sealed class ColumnMappingTests
         Suggest(string.Concat(Enumerable.Repeat("x\n", 20)) + "Name;Verein").Should().Be("0: ");
     }
 
+    // The column with remarks is a club for this person, and the one with the town is nothing.
+    [Fact]
+    public void DataRows_OtherHeadingsBelow_FollowWhatWasChosenAndRecogniseTheRest()
+    {
+        TableSheet sheet = TextTableTests.Read("Name;Ort;Info;Nr\nKim;Musterdorf;SV;1\nNr;Info;Ort;Verein;Jg;Name\n2;TV;Dorf;x;1990;Anna");
+        ColumnMapping chosen = new(1, new Dictionary<ImportField, int> { [ImportField.FullName] = 0, [ImportField.Club] = 2, [ImportField.Number] = 3 });
+
+        ColumnMapping below = chosen.DataRows(sheet)[1].Mapping;
+
+        below.Columns.Should().BeEquivalentTo(new Dictionary<ImportField, int>
+        {
+            [ImportField.FullName] = 5, [ImportField.Club] = 1, [ImportField.Number] = 0, [ImportField.Birth] = 4,
+        });
+    }
+
+    // "Team" says the race here. Without "Verein" it would be recognised as the club further down.
+    [Fact]
+    public void DataRows_ChosenColumnRecognisedAsSomethingElseBelow_KeepsTheChosenMeaning()
+    {
+        TableSheet sheet = TextTableTests.Read("Name;Verein;Team\nKim;SV;Staffel\nName;Team\nAnna;Staffel");
+        ColumnMapping chosen = new(1, new Dictionary<ImportField, int> { [ImportField.FullName] = 0, [ImportField.Club] = 1, [ImportField.Race] = 2 });
+
+        ColumnMapping below = chosen.DataRows(sheet)[1].Mapping;
+
+        below.Columns.Should().BeEquivalentTo(new Dictionary<ImportField, int> { [ImportField.FullName] = 0, [ImportField.Race] = 1 });
+    }
+
     private static string Suggest(string text)
     {
         ColumnMapping mapping = ColumnMapping.Suggest(TextTableTests.Read(text));
