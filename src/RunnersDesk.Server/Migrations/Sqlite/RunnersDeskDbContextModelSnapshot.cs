@@ -140,8 +140,14 @@ namespace RunnersDesk.Server.Migrations.Sqlite
                     b.Property<string>("Gender")
                         .HasColumnType("TEXT");
 
+                    b.Property<Guid?>("ImportId")
+                        .HasColumnType("TEXT");
+
                     b.Property<int?>("Number")
                         .HasColumnType("INTEGER");
+
+                    b.Property<Guid?>("NumberImportId")
+                        .HasColumnType("TEXT");
 
                     b.Property<int?>("OrderAtSameTime")
                         .HasColumnType("INTEGER");
@@ -175,6 +181,10 @@ namespace RunnersDesk.Server.Migrations.Sqlite
                         .HasColumnType("INTEGER");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("ClubId", "ImportId");
+
+                    b.HasIndex("ClubId", "NumberImportId");
 
                     b.HasIndex("ClubId", "RunnerId");
 
@@ -223,6 +233,32 @@ namespace RunnersDesk.Server.Migrations.Sqlite
                     b.HasKey("Id");
 
                     b.ToTable("RaceEvents");
+                });
+
+            modelBuilder.Entity("RunnersDesk.Server.Events.RegistrationImport", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("ClubId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("EventId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<byte[]>("FileName")
+                        .IsRequired()
+                        .HasColumnType("BLOB");
+
+                    b.Property<long>("ImportedAt")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ClubId", "EventId");
+
+                    b.ToTable("RegistrationImports");
                 });
 
             modelBuilder.Entity("RunnersDesk.Server.Runners.DeletedRunner", b =>
@@ -578,6 +614,18 @@ namespace RunnersDesk.Server.Migrations.Sqlite
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
+                    b.HasOne("RunnersDesk.Server.Events.RegistrationImport", null)
+                        .WithMany()
+                        .HasForeignKey("ClubId", "ImportId")
+                        .HasPrincipalKey("ClubId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("RunnersDesk.Server.Events.RegistrationImport", null)
+                        .WithMany()
+                        .HasForeignKey("ClubId", "NumberImportId")
+                        .HasPrincipalKey("ClubId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("RunnersDesk.Server.Runners.Runner", null)
                         .WithMany()
                         .HasForeignKey("ClubId", "RunnerId")
@@ -604,6 +652,22 @@ namespace RunnersDesk.Server.Migrations.Sqlite
                         .WithMany()
                         .HasForeignKey("ClubId")
                         .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("RunnersDesk.Server.Events.RegistrationImport", b =>
+                {
+                    b.HasOne("RunnersDesk.Server.Data.Club", null)
+                        .WithMany()
+                        .HasForeignKey("ClubId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("RunnersDesk.Server.Events.RaceEvent", null)
+                        .WithMany()
+                        .HasForeignKey("ClubId", "EventId")
+                        .HasPrincipalKey("ClubId", "Id")
+                        .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });
 

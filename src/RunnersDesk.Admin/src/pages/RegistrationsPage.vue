@@ -4,6 +4,7 @@ import { computed, ref, useTemplateRef, type ComponentPublicInstance } from 'vue
 import { useI18n } from 'vue-i18n'
 import DataTable from '../DataTable.vue'
 import { useEditable, useEvent } from '../events'
+import LastImport from '../LastImport.vue'
 import RegistrationDialog from '../RegistrationDialog.vue'
 import { listName, plain, useRegistrations, type Registration } from '../registrations'
 import { useSession } from '../session'
@@ -83,9 +84,15 @@ async function changed(text: string, removed: boolean): Promise<void> {
         {{ t('registrations.count', { races: counts, count: n(registrations.length) }, registrations.length) }}
       </p>
     </div>
-    <RouterLink v-if="editable && races.length" ref="addLink" :to="`/events/${event!.id}/registrations/new`" class="button primary">
-      {{ t('pages.newRegistration.title') }}
-    </RouterLink>
+    <div v-if="editable && races.length" class="buttons">
+      <!-- The file is the way to begin; after that most people are added one by one. -->
+      <RouterLink :to="`/events/${event!.id}/registrations/file`" class="button" :class="{ primary: registrations?.length === 0 }">
+        {{ t('import.open') }}
+      </RouterLink>
+      <RouterLink ref="addLink" :to="`/events/${event!.id}/registrations/new`" class="button" :class="{ primary: registrations?.length }">
+        {{ t('pages.newRegistration.title') }}
+      </RouterLink>
+    </div>
   </div>
   <template v-if="missing">
     <p role="alert">{{ t(`prepare.${missing}`) }}</p>
@@ -98,6 +105,8 @@ async function changed(text: string, removed: boolean): Promise<void> {
       <p role="alert">{{ t('registrations.loadFailed') }}</p>
       <button type="button" class="retry" @click="reload">{{ t('events.retry') }}</button>
     </template>
+    <!-- After the list, so that both say the same and it is asked once. -->
+    <LastImport v-if="editable && registrations" :event-id="event.id" :version="registrations" @undone="changed($event, true)" />
     <template v-if="!races.length">
       <p class="muted">{{ t('registrations.noRaces') }}</p>
       <RouterLink :to="`/events/${event.id}/prepare`" class="button">{{ t('registrations.toPrepare') }}</RouterLink>
@@ -173,7 +182,10 @@ async function changed(text: string, removed: boolean): Promise<void> {
 
 <style scoped>
 /* In a narrow window it stands right above the first field. */
-.heading > .button {
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
   margin-bottom: 1rem;
 }
 .filter {

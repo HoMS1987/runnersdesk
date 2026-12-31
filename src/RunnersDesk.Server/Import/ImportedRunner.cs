@@ -19,6 +19,12 @@ public sealed record ImportedRunner(
     int Line, string? FirstName, string? LastName, Gender? Gender, int? BirthYear, DateOnly? BirthDate, string? Club, string? Race, int? Number,
     IReadOnlyList<RowProblem> Problems, string? Town = null)
 {
+    /// <summary>Largest start number that is taken. More is a mistake, for example a phone number.</summary>
+    internal const int LargestNumber = 999_999;
+
+    /// <summary>Longest first name, last name and town that is taken, in characters. For a club it is <see cref="Runners.Team.NameMaxLength"/>.</summary>
+    internal const int LongestText = 200;
+
     /// <summary>Words with which a last name begins, for example "von der Heide".</summary>
     private static readonly string[] Particles = ["von", "vom", "van", "zu", "zum", "zur", "de", "del", "della", "der", "den", "di", "da", "dos", "du", "la", "le", "ten", "ter", "af", "av"];
 
@@ -55,6 +61,13 @@ public sealed record ImportedRunner(
         {
             List<RowProblem> problems = [];
             (string? first, string? last) = Name(row, columns, problems);
+            if (first?.Length > LongestText || last?.Length > LongestText)
+            {
+                // Nobody is called that; the column has something else in it.
+                problems.Add(new RowProblem(ImportField.LastName, RowProblemKind.Invalid, $"{first} {last}"));
+                (first, last) = (null, null);
+            }
+
             // Each value is read on its own, so that one bad value does not cost the others.
             Gender? gender = Value(ImportField.Gender, ReadGender);
             (int Year, DateOnly? Date)? birth = Value(ImportField.Birth, text => BirthText.Read(text, today));
@@ -76,9 +89,17 @@ public sealed record ImportedRunner(
             {
                 problems.Add(new RowProblem(ImportField.Number, RowProblemKind.Duplicate, start.ToString(CultureInfo.InvariantCulture), numbers[start]));
             }
-            // Club, race and town are taken over as they are; there is nothing about them that could be wrong here.
-            string? club = row.Text(columns[ImportField.Club]), race = row.Text(columns[ImportField.Race]);
-            runners.Add(new ImportedRunner(row.Line, first, last, gender, birth?.Year, birth?.Date, club, race, number, problems, row.Text(columns[ImportField.Town])));
+            // Club and race are taken over as they are. EntryImport looks at them, because it knows the clubs and races that are there.
+            string? club = row.Text(columns[ImportField.Club]);
+            string? race = row.Text(columns[ImportField.Race]);
+            string? town = row.Text(columns[ImportField.Town]);
+            if (town?.Length > LongestText)
+            {
+                problems.Add(new RowProblem(ImportField.Town, RowProblemKind.Invalid, town));
+                town = null;
+            }
+
+            runners.Add(new ImportedRunner(row.Line, first, last, gender, birth?.Year, birth?.Date, club, race, number, problems, town));
 
             // Reads one value of the row with the given function and notes a problem if it is missing or cannot be understood.
             T? Value<T>(ImportField field, Func<string, T?> read, bool mayBeMissing = false) where T : struct
@@ -100,7 +121,7 @@ public sealed record ImportedRunner(
 
     /// <summary>Reads a start number; null if the text is none.</summary>
     internal static int? ReadNumber(string text) =>
-        int.TryParse(text, NumberStyles.None, CultureInfo.InvariantCulture, out int number) && number > 0 ? number : null;
+        int.TryParse(text, NumberStyles.None, CultureInfo.InvariantCulture, out int number) && number is > 0 and <= LargestNumber ? number : null;
 
     /// <summary>Reads a gender; null if the word is unknown.</summary>
     private static Gender? ReadGender(string text)

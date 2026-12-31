@@ -82,6 +82,9 @@ public class RunnersDeskDbContext : DbContext
     /// <summary>Who takes part in which race.</summary>
     public DbSet<RaceEntry> Entries => Set<RaceEntry>();
 
+    /// <summary>Which files with registrations were taken over.</summary>
+    public DbSet<RegistrationImport> RegistrationImports => Set<RegistrationImport>();
+
     /// <summary>The current club. EF Core reads it for each query, so the filter follows a change.</summary>
     private Guid? CurrentClubId => _currentClub.ClubId;
 
@@ -236,6 +239,9 @@ public class RunnersDeskDbContext : DbContext
             e.HasOne<RaceEvent>().WithMany().HasForeignKey(x => new { x.ClubId, x.EventId }).HasPrincipalKey(x => new { x.ClubId, x.Id }).OnDelete(DeleteBehavior.Cascade);
         });
 
+        modelBuilder.Entity<RegistrationImport>(e =>
+            e.HasOne<RaceEvent>().WithMany().HasForeignKey(x => new { x.ClubId, x.EventId }).HasPrincipalKey(x => new { x.ClubId, x.Id }).OnDelete(DeleteBehavior.Cascade));
+
         modelBuilder.Entity<RaceEntry>(e =>
         {
             // One number for one entry in the whole event, because all races finish at the same line (A-37). Empty numbers do not count.
@@ -249,6 +255,9 @@ public class RunnersDeskDbContext : DbContext
             // Restrict: only RunnerStore deletes runners, and it also clears year and team here.
             e.HasOne<Runner>().WithMany().HasForeignKey(x => new { x.ClubId, x.RunnerId }).HasPrincipalKey(x => new { x.ClubId, x.Id }).OnDelete(DeleteBehavior.Restrict);
             e.HasOne<Team>().WithMany().HasForeignKey(x => new { x.ClubId, x.TeamId }).HasPrincipalKey(x => new { x.ClubId, x.Id }).OnDelete(DeleteBehavior.Restrict);
+            // Restrict: emptying the link would also empty the club, which is part of it. RegistrationImports takes the entries away first.
+            e.HasOne<RegistrationImport>().WithMany().HasForeignKey(x => new { x.ClubId, x.ImportId }).HasPrincipalKey(x => new { x.ClubId, x.Id }).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne<RegistrationImport>().WithMany().HasForeignKey(x => new { x.ClubId, x.NumberImportId }).HasPrincipalKey(x => new { x.ClubId, x.Id }).OnDelete(DeleteBehavior.Restrict);
         });
     }
 

@@ -73,6 +73,7 @@ function stubServer(statusAnswer: () => Promise<Response> = () => answer(status)
     if (url === '/api/events') return answer([])
     if (url === '/api/events/e1') return answer(autumnRun)
     if (url === '/api/events/e1/registrations') return answer([])
+    if (url === '/api/events/e1/imports/last') return new Response(null, { status: 204 })
     if (url === '/api/users') return answer({ users: [], tasks: ['Registration', 'Results', 'Administration'] })
     return asked()
   }))
@@ -1070,7 +1071,7 @@ describe('App, signing in', () => {
   it('marks the registrations on the left on each of their pages', async () => {
     stubServer()
     const { app, router } = await open('/events/e1/registrations')
-    for (const page of ['/events/e1/registrations', '/events/e1/registrations/new']) {
+    for (const page of ['/events/e1/registrations', '/events/e1/registrations/new', '/events/e1/registrations/file']) {
       await router.push(page)
       await flushPromises()
       expect(app.findAll('nav [aria-current="page"]').map((link) => link.text())).toEqual(['Anmeldung'])

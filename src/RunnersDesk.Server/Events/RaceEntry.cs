@@ -65,6 +65,12 @@ public sealed class RaceEntry : IClubOwned
     /// <summary>Which runners share a place by decision of the club, see <see cref="RunnerResult.SharedPlace"/>.</summary>
     public Guid? SharedPlace { get; set; }
 
+    /// <summary>The file this entry came from; null if somebody typed it.</summary>
+    public Guid? ImportId { get; set; }
+
+    /// <summary>The file that added the start number to an entry that was there before; null once somebody has changed the number.</summary>
+    public Guid? NumberImportId { get; set; }
+
     /// <summary>Takes over what the result needs from the runner and works out the age class.</summary>
     /// <param name="runner">The runner as stored.</param>
     /// <param name="raceEvent">The event of the entry.</param>

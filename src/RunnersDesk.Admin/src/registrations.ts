@@ -122,7 +122,7 @@ export function birthOf({ birthDate, birthYear }: Registration, language: string
 /** Whether the text is empty or a start number the server takes. */
 export function isNumberOrEmpty(text: string): boolean {
   const number = text.trim()
-  // At most six digits, as LargestNumber in RegistrationEndpoints.cs.
+  // At most six digits, as LargestNumber in ImportedRunner.cs.
   return number === '' || (/^\d{1,6}$/.test(number) && Number(number) > 0)
 }
 

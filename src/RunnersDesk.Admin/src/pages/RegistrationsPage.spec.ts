@@ -4,7 +4,9 @@ import { defineComponent, h, ref } from 'vue'
 import { createMemoryHistory, createRouter } from 'vue-router'
 import { provideEvent, type EventView } from '../events'
 import type { Registration } from '../registrations'
+import { keepLeftOut } from '../registrationFile'
 import { sessionKey, type Right } from '../session'
+import { provideTiming } from '../timing'
 import RegistrationsPage from './RegistrationsPage.vue'
 
 enableAutoUnmount(afterEach)
@@ -29,17 +31,26 @@ let sent: [string, unknown][]
 let reply: () => Response
 /** Status of the answer with the registrations. */
 let loading: number
+/** The file that can still be undone, and how often the page has asked for it. */
+let last: Record<string, unknown> | null
+let lastAsked: number
 
 async function open(rights: Right[] = ['SeeEvents', 'SeeRegistrations', 'ManageRegistrations']) {
   vi.stubGlobal('fetch', vi.fn(async (url: string, init?: RequestInit) => {
+    if (url === '/api/timing/events') return json({ taps: [], devices: [], now: Date.now() })
+    if (url.endsWith('/imports/last')) {
+      lastAsked++
+      return last ? json(last) : new Response(null, { status: 204 })
+    }
     if (!init) return url.endsWith('/registrations') ? json(list, loading) : json(stored)
     sent.push([`${init.method} ${url}`, init.body ? JSON.parse(init.body as string) : undefined])
     return reply()
   }))
-  const session = { session: ref(null), notice: ref(''), can: (right: Right) => rights.includes(right) }
+  const session = { session: ref({ user: 'Alex' }), notice: ref(''), can: (right: Right) => rights.includes(right) }
   const router = createRouter({ history: createMemoryHistory(), routes: [{ path: '/:rest(.*)*', component: { render: () => null } }] })
-  // The frame around the page loads the event.
-  const Frame = defineComponent({ setup: () => (provideEvent(() => 'e1'), () => h(RegistrationsPage)) })
+  // The frame around the page loads the event and knows the clock of the server.
+  const hub = { on: () => {}, onreconnecting: () => {}, onreconnected: () => {}, onclose: () => {}, start: () => Promise.resolve(), stop: () => Promise.resolve() }
+  const Frame = defineComponent({ setup: () => (provideTiming(() => hub), provideEvent(() => 'e1'), () => h(RegistrationsPage)) })
   const page = mount(Frame, { attachTo: document.body, global: { plugins: [router], provide: { [sessionKey as symbol]: session } } })
   await flushPromises()
   return page
@@ -67,6 +78,9 @@ describe('RegistrationsPage', () => {
     list = structuredClone(people)
     sent = []
     loading = 200
+    last = null
+    lastAsked = 0
+    keepLeftOut(null)
     reply = () => new Response(null, { status: 204 })
   })
 
@@ -79,7 +93,8 @@ describe('RegistrationsPage', () => {
       ['7', 'Gelöschte Person', '', '', 'W40', '5 km', 'Entfernen'],
     ])
     expect(page.get('.lead').text()).toBe('4 Meldungen: 10 km 2, 5 km 2')
-    expect(page.get('a.primary').attributes('href')).toBe('/events/e1/registrations/new')
+    expect(page.findAll('a.primary').map((link) => link.attributes('href'))).toEqual(['/events/e1/registrations/new'])
+    expect(page.find('.last').exists()).toBe(false)
   })
 
   it.each([
@@ -294,5 +309,82 @@ describe('RegistrationsPage', () => {
     await flushPromises()
     expect(page.find('[role="alert"]').exists()).toBe(false)
     expect(names(page)).toHaveLength(4)
+  })
+
+  it('begins with a file as long as nobody is registered', async () => {
+    list = []
+    const page = await open()
+    expect(page.findAll('a.primary').map((link) => link.attributes('href'))).toEqual(['/events/e1/registrations/file'])
+    expect(page.text()).toContain('Lies eine Datei ein oder tippe die erste ein.')
+  })
+
+  it('shows the last file and what was left out of it', async () => {
+    last = { id: 'i1', fileName: 'herbst.xlsx', importedAt: new Date(2027, 8, 1, 9, 7).getTime(), entries: 2, numbers: 1 }
+    const skipped = (line: number, lastName: string) => ({ line, firstName: 'Kim', lastName, outcome: 'Skipped' as const, problems: [{ field: 'Race' as const, kind: 'Missing' as const, text: null, otherLine: null }] })
+    keepLeftOut({ importId: 'i1', user: 'Alex', rows: [skipped(7, 'Probe'), skipped(9, 'Muster')] })
+    const page = await open()
+    expect(page.get('.last .text').text()).toBe('herbst.xlsx eingelesen 01.09.2027, 09:07: 2 Meldungen und 1 Startnummer')
+    expect(lastAsked).toBe(1)
+
+    await page.findAll('.last button').find((b) => b.text() === 'Die 2 nicht übernommenen ansehen')!.trigger('click')
+    expect(page.get<HTMLDialogElement>('dialog.wide').element.open).toBe(true)
+    expect(page.findAll('dialog.wide tbody tr').map((row) => row.findAll('td').map((cell) => cell.text()))).toEqual([['7', 'Kim Probe', 'Es steht kein Wettbewerb dabei.'], ['9', 'Kim Muster', 'Es steht kein Wettbewerb dabei.']])
+  })
+
+  it.each([
+    ['another file', 'i2', 'Alex'],
+    ['somebody else', 'i1', 'Kim'],
+  ])('does not show what was left out for %s', async (_, importId, user) => {
+    last = { id: 'i1', fileName: 'herbst.xlsx', importedAt: 0, entries: 2, numbers: 0 }
+    keepLeftOut({ importId, user, rows: [{ line: 7, firstName: 'Kim', lastName: 'Probe', outcome: 'Skipped', problems: [] }] })
+    const page = await open()
+    expect(page.findAll('.last > button').map((b) => b.text())).toEqual(['Einlesen rückgängig machen'])
+  })
+
+  it('undoes the last file after a question', async () => {
+    last = { id: 'i1', fileName: 'herbst.xlsx', importedAt: 0, entries: 3, numbers: 1 }
+    const page = await open()
+    await page.get('.last > button').trigger('click')
+    const text = page.get('dialog[aria-labelledby="undo-title"]').text()
+    expect(text).toContain('3 Meldungen aus herbst.xlsx werden entfernt.')
+    expect(text).toContain('1 Startnummer wird bei einer vorhandenen Meldung wieder gelöscht.')
+    expect(text).toContain('nicht zugestimmt')
+    expect(sent).toEqual([])
+
+    list = [anna]
+    last = null
+    await button(page, 'Rückgängig machen').trigger('click')
+    await flushPromises()
+
+    expect(sent).toEqual([['DELETE /api/events/e1/imports/i1', undefined]])
+    expect(names(page)).toEqual(['Muster, Anna'])
+    expect(page.find('.last').exists()).toBe(false)
+    expect(page.text()).toContain('Das Einlesen von herbst.xlsx ist rückgängig gemacht.')
+    expect((document.activeElement as HTMLElement).textContent).toBe('Meldung eintippen')
+  })
+
+  it.each([
+    [409, { reason: 'HasTime' }, 'Es gibt inzwischen Zeiten.'],
+    [409, { reason: 'Closed' }, 'wurde inzwischen abgeschlossen'],
+    [500, {}, 'Das hat nicht geklappt.'],
+  ])('keeps the question open and says why undoing did not work (%i %j)', async (status, body, expected) => {
+    last = { id: 'i1', fileName: 'herbst.xlsx', importedAt: 0, entries: 3, numbers: 0 }
+    reply = () => json(body, status)
+    const page = await open()
+    await page.get('.last > button').trigger('click')
+    await button(page, 'Rückgängig machen').trigger('click')
+    await flushPromises()
+    const question = page.get<HTMLDialogElement>('dialog[aria-labelledby="undo-title"]')
+    expect(question.element.open).toBe(true)
+    expect(question.get('[role="alert"]').text()).toContain(expected)
+    expect(question.text()).not.toContain('Startnummer')
+  })
+
+  it('offers neither a file nor undoing to somebody who only sees the list', async () => {
+    last = { id: 'i1', fileName: 'herbst.xlsx', importedAt: 0, entries: 3, numbers: 0 }
+    const page = await open(['SeeEvents', 'SeeRegistrations'])
+    expect(page.findAll('.heading a')).toEqual([])
+    expect(page.find('.last').exists()).toBe(false)
+    expect(lastAsked).toBe(0)
   })
 })

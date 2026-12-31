@@ -63,11 +63,15 @@
     },
     "registrations": {
       "title": "Meldeliste",
-      "help": "Hier stehen alle, die gemeldet sind. Die Suche findet Namen, Vereine, Orte und Startnummern. Mit „Ändern“ verbesserst du eine Meldung oder entfernst sie. Eine Änderung am Namen gilt auch für die anderen Meldungen dieser Person."
+      "help": "Hier stehen alle, die gemeldet sind. Die Suche findet Namen, Vereine, Orte und Startnummern. Mit „Ändern“ verbesserst du eine Meldung oder entfernst sie. Eine Änderung am Namen gilt auch für die anderen Meldungen dieser Person. Hast du dich beim Einlesen einer Datei vertan, machst du es hier rückgängig. Das geht, solange es keine Zeiten gibt."
     },
     "newRegistration": {
       "title": "Meldung eintippen",
       "help": "Für Meldungen auf Papier, per Telefon oder am Lauftag. Die Eingabetaste speichert, danach geht es gleich mit der nächsten Meldung weiter. Läuft jemand zwei Strecken, tippe zwei Meldungen ein. RunnersDesk erkennt die Person am Namen und Jahrgang wieder. Die Startnummer kann auch später kommen."
+    },
+    "registrationFile": {
+      "title": "Meldungen einlesen",
+      "help": "Hier übernimmst du eine Liste aus Excel, LibreOffice oder einem Meldeportal. Zuerst zeigt RunnersDesk, was es in den Spalten erkannt hat. Danach siehst du die Zeilen, bei denen etwas fehlt oder doppelt ist. Gespeichert wird erst mit dem letzten Knopf. Du kannst dieselbe Datei später noch einmal einlesen: Wer schon gemeldet ist, wird nicht doppelt angelegt."
     },
     "timing": {
       "title": "Zeitnahme",
@@ -230,7 +234,7 @@
     "loadFailed": "Die Meldungen konnten nicht geladen werden.",
     "noRaces": "Zuerst braucht die Veranstaltung mindestens einen Wettbewerb.",
     "toPrepare": "Zum Vorbereiten",
-    "none": "Noch keine Meldung. Tippe die erste ein.",
+    "none": "Noch keine Meldung. Lies eine Datei ein oder tippe die erste ein.",
     "noneReading": "Noch keine Meldung.",
     "search": "Suchen",
     "allRaces": "Alle",
@@ -294,6 +298,162 @@
       "AlreadyEntered": "Diese Person ist für diesen Wettbewerb schon gemeldet. Ist es jemand anderes, trage bei beiden das vollständige Geburtsdatum ein.",
       "ChangedMeanwhile": "Diese Person wurde inzwischen an einem anderen Computer geändert. Schließe das Fenster und öffne sie noch einmal, dann siehst du den neuen Stand.",
       "Unknown": "Diese Meldung oder ihren Wettbewerb gibt es nicht mehr."
+    }
+  },
+  "import": {
+    "open": "Datei einlesen",
+    "steps": {
+      "file": "Schritt 1 von 2: Datei auswählen",
+      "columns": "Schritt 1 von 2: Stimmen die Spalten?",
+      "check": "Schritt 2 von 2: Noch ist nichts gespeichert."
+    },
+    "fileTitle": "Datei mit den Meldungen",
+    "fileHint": "Excel, LibreOffice oder CSV, zum Beispiel aus einem Meldeportal. Die Datei selbst wird nicht verändert.",
+    "choose": "Datei auswählen",
+    "chooseOther": "Andere Datei",
+    "rows": "{count} Zeile | {count} Zeilen",
+    "sheet": "Blatt",
+    "letters": "Buchstaben in der Datei",
+    "letterSets": {
+      "Western": "Westeuropa, zum Beispiel deutsch",
+      "CentralEuropean": "Mitteleuropa, zum Beispiel polnisch und tschechisch"
+    },
+    "lettersHint": "Nur ändern, wenn Namen unten falsch aussehen.",
+    "hasHeadings": "Die erste Zeile enthält Überschriften",
+    "columnsKnown": "RunnersDesk hat die Spalten erkannt. Ändere nur, was nicht passt.",
+    "columnsUnknown": "RunnersDesk kennt diese Überschriften nicht. Wähle bei jeder wichtigen Spalte, was sie bedeutet.",
+    "withoutNumbers": "Startnummern sind keine dabei, sie lassen sich später eintragen.",
+    "withoutClass": "Ohne Jahrgang und Geschlecht gibt es keine Altersklasse.",
+    "moved": "„{field}“ gilt jetzt für diese Spalte und nicht mehr für „{column}“.",
+    "columnsTable": "Spalten der Datei",
+    "column": "Spalte in der Datei",
+    "columnNumber": "Spalte {number}",
+    "meaning": "Bedeutung",
+    "meaningOf": "Bedeutung der Spalte {column}",
+    "samples": "So wird es gelesen",
+    "ignore": "Nicht übernehmen",
+    "fields": {
+      "FirstName": "Vorname",
+      "LastName": "Nachname",
+      "FullName": "Vorname Nachname",
+      "FullNameLastFirst": "Nachname Vorname",
+      "Birth": "Jahrgang oder Geburtsdatum",
+      "Gender": "Geschlecht",
+      "Club": "Verein",
+      "Town": "Wohnort",
+      "Race": "Wettbewerb",
+      "Number": "Startnummer"
+    },
+    "split": "Vorname {first}, Nachname {last}",
+    "toCheck": "Weiter: prüfen",
+    "back": "Zurück",
+    "counts": {
+      "added": "wird übernommen | werden übernommen",
+      "numbers": "bekommt ihre Startnummer aus der Datei | bekommen ihre Startnummer aus der Datei",
+      "present": "ist schon gemeldet und bleibt, wie sie ist | sind schon gemeldet und bleiben, wie sie sind",
+      "skipped": "wird nicht übernommen | werden nicht übernommen",
+      "notable": "solltest du dir ansehen | solltest du dir ansehen"
+    },
+    "nothing": "In dieser Datei ist nichts zu übernehmen.",
+    "racesTitle": "Unbekannte Wettbewerbe",
+    "raceMeans": "„{text}“ in der Datei bedeutet",
+    "withoutRace": "Zeilen ohne Wettbewerb gehören zu",
+    "moreRaces": "Es gibt noch {count} weitere unbekannte Wettbewerbe. Steht der Wettbewerb wirklich in dieser Spalte? Mit „Zurück“ kommst du zu den Spalten.",
+    "look": "Zum Ansehen",
+    "firstOnly": "Hier stehen nur die ersten {count} Zeilen.",
+    "line": "Zeile",
+    "problem": "Was auffällt",
+    "result": "Folge",
+    "noName": "ohne Namen",
+    "takeOver": "{count} Meldung übernehmen | {count} Meldungen übernehmen",
+    "addNumbers": "{count} Startnummer ergänzen | {count} Startnummern ergänzen",
+    "done": "Die Datei ist eingelesen: {added} übernommen, {skipped} nicht.",
+    "outcome": {
+      "skipped": "Wird nicht übernommen",
+      "stays": "Bleibt, wie sie ist",
+      "without": "Wird ohne {what} übernommen",
+      "new": "Wird als neue Person übernommen",
+      "asIs": "Wird so übernommen"
+    },
+    "without": {
+      "ageClass": "Altersklasse",
+      "number": "Startnummer",
+      "club": "Verein",
+      "town": "Wohnort"
+    },
+    "problems": {
+      "FirstName": {
+        "Missing": "Der Vorname fehlt.",
+        "Invalid": "Dieser Name ist zu lang: „{text}“."
+      },
+      "LastName": {
+        "Missing": "Der Nachname fehlt.",
+        "Invalid": "Dieser Name ist zu lang: „{text}“.",
+        "Duplicate": "Steht schon in Zeile {line}."
+      },
+      "FullName": {
+        "Missing": "Der Name fehlt.",
+        "Invalid": "„{text}“ ist kein vollständiger Name.",
+        "NameSplitGuessed": "Vorname „{first}“, Nachname „{last}“: Stimmt das?"
+      },
+      "Birth": {
+        "Missing": "Der Jahrgang fehlt.",
+        "Invalid": "„{text}“ ist kein Jahrgang und kein Geburtsdatum.",
+        "PossibleDuplicate": "Vielleicht doppelt: {text} gibt es schon."
+      },
+      "Gender": {
+        "Missing": "Das Geschlecht fehlt.",
+        "Invalid": "„{text}“ ist kein bekanntes Geschlecht."
+      },
+      "Club": {
+        "Invalid": "Dieser Vereinsname ist zu lang: „{text}“."
+      },
+      "Town": {
+        "Invalid": "Dieser Wohnort ist zu lang: „{text}“."
+      },
+      "Race": {
+        "Missing": "Es steht kein Wettbewerb dabei.",
+        "Unknown": "Den Wettbewerb „{text}“ gibt es nicht."
+      },
+      "Number": {
+        "Invalid": "„{text}“ ist keine Startnummer.",
+        "Duplicate": "Die Startnummer {text} steht schon in Zeile {line}.",
+        "DuplicateStored": "Die Startnummer {text} hat schon jemand anderes.",
+        "Different": "In der Datei steht die Startnummer {text}. Gemeldet ist eine andere, und die bleibt."
+      }
+    },
+    "refused": {
+      "Empty": "In {file} steht nichts.",
+      "Unreadable": "{file} ist beschädigt. Öffne die Datei in Excel oder LibreOffice, speichere sie neu und wähle sie noch einmal aus.",
+      "Protected": "{file} ist mit einem Passwort geschützt. Öffne die Datei in Excel, entferne das Passwort, speichere sie und wähle sie noch einmal aus.",
+      "TooLarge": "{file} ist zu groß für eine Liste mit Meldungen. Ist es die richtige Datei?",
+      "OtherFormat": "{file} ist keine Tabelle. Öffne die Datei in Excel oder LibreOffice, speichere sie als Excel-Datei (.xlsx) und wähle diese aus.",
+      "NotOpened": "{file} lässt sich nicht öffnen. Ist die Datei noch in einem anderen Programm offen? Schließe sie dort und wähle sie noch einmal aus.",
+      "NoName": "Es fehlt noch der Name. Wähle „Vorname“ und „Nachname“, oder „Vorname Nachname“, wenn beides in einer Spalte steht.",
+      "Closed": "Die Veranstaltung wurde inzwischen abgeschlossen. Deshalb hat sich nichts geändert.",
+      "ChangedMeanwhile": "Gerade hat jemand an einem anderen Computer eine Person geändert. Es ist nichts gespeichert. Versuche es bitte noch einmal.",
+      "Unknown": "Diese Veranstaltung gibt es nicht mehr.",
+      "failed": "Das hat nicht geklappt, und es ist nichts verloren. Bitte versuche es noch einmal."
+    },
+    "last": "eingelesen {when}: {content}",
+    "entries": "{count} Meldung | {count} Meldungen",
+    "numbers": "{count} Startnummer | {count} Startnummern",
+    "showLeftOut": "Die nicht übernommene Zeile ansehen | Die {count} nicht übernommenen ansehen",
+    "leftOut": "Nicht übernommen",
+    "leftOutHint": "Verbessere die Datei und lies sie noch einmal ein. Wer schon gemeldet ist, wird nicht doppelt angelegt, und fehlende Startnummern werden ergänzt.",
+    "undo": {
+      "open": "Einlesen rückgängig machen",
+      "title": "Einlesen rückgängig machen?",
+      "entries": "{count} Meldung aus {file} wird entfernt. | {count} Meldungen aus {file} werden entfernt.",
+      "numbers": "{count} Startnummer wird bei einer vorhandenen Meldung wieder gelöscht. | {count} Startnummern werden bei vorhandenen Meldungen wieder gelöscht.",
+      "people": "Gelöscht werden auch die Angaben aller Personen, die keine andere Meldung haben und nicht zugestimmt haben, dass sich der Verein ihre Daten merkt.",
+      "confirm": "Rückgängig machen",
+      "done": "Das Einlesen von {file} ist rückgängig gemacht. Die Datei auf deinem Computer ist unverändert.",
+      "failed": "Das hat nicht geklappt. Bitte versuche es noch einmal.",
+      "refused": {
+        "HasTime": "Es gibt inzwischen Zeiten. Deshalb lässt sich das Einlesen nicht mehr rückgängig machen. Einzelne Meldungen kannst du weiter entfernen.",
+        "Closed": "Die Veranstaltung wurde inzwischen abgeschlossen. Deshalb hat sich nichts geändert."
+      }
     }
   },
   "when": {

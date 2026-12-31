@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.SignalR;
 using Microsoft.EntityFrameworkCore;
 using RunnersDesk.Server.Data;
+using RunnersDesk.Server.Events;
 using RunnersDesk.Server.Settings;
 using RunnersDesk.Server.SignIn;
 using RunnersDesk.Server.Start;
@@ -123,7 +124,9 @@ internal static class BackupEndpoints
             return;
         }
 
-        http.Request.EnableBuffering((int)Math.Min(http.Request.ContentLength ?? TimingEndpoints.MaxUploadBytes, TimingEndpoints.MaxUploadBytes));
+        // The largest body any endpoint behind this takes: a file with registrations. Who may send one was checked before.
+        const int largest = ImportEndpoints.MaxUploadBytes;
+        http.Request.EnableBuffering((int)Math.Min(http.Request.ContentLength ?? largest, largest));
         await http.Request.Body.CopyToAsync(Stream.Null, http.RequestAborted).ConfigureAwait(false);
         http.Request.Body.Position = 0;
     }

@@ -4,7 +4,7 @@ Stand: 30.12.2026. **[E]** = vom Eigentümer entschieden, **[V]** = Vorschlag, *
 
 ## Auf einen Blick
 
-- Der Server kann Läufer und Zeiten aus Dateien von Excel und LibreOffice und aus Textdateien (CSV) lesen; er speichert dabei nichts, und im Programm gibt es dafür noch keine Seite **[E]**.
+- Der Server kann Läufer und Zeiten aus Dateien von Excel und LibreOffice und aus Textdateien (CSV) lesen. Für Meldungen gibt es dazu eine Seite, für Zeiten noch nicht.
 - Trennzeichen, Umlaute und Überschriften erkennt die Software selbst. Die Zuordnung der Spalten ist ein Vorschlag, den der Verein später ändern kann.
 - Was unklar oder falsch ist, steht mit Zeilennummer und Grund dabei. Eine schlechte Zeile hält die anderen nicht auf.
 - Aus „48:42“ machen Excel und LibreOffice 48 Stunden. Die Software versteht es trotzdem als 48 Minuten und 42 Sekunden **[E]**.
@@ -17,7 +17,7 @@ Voranmeldungen (A-30), Läuferdaten (A-08) und Zeiten anderer Programme (A-54) s
 
 ## Nicht-Ziele
 
-- Keine Seite, keine Adresse, keine Tabellen in der Datenbank. Was mit den gelesenen Zeilen geschieht, steht im [Entwurf zum Datenmodell](2026-12-30-datenmodell-design.md).
+- Keine Seite, keine Adresse, keine Tabellen in der Datenbank. Die Seite für Meldungen beschreibt der [Entwurf zu den Seiten](2026-12-30-seiten-testlauf-design.md). Was mit den gelesenen Zeilen geschieht, steht im [Entwurf zum Datenmodell](2026-12-30-datenmodell-design.md).
 - Kein Vergleich mit schon gespeicherten Läufern und keine Entscheidung, was übernommen wird.
 - Kein Export nach Excel (A-08) und keine Ergebnisse für den Cup (A-75).
 - Den Wohnort liest der Baustein seit dem 30.12.2026. E-Mail, Anschrift und Nationalität liest er noch nicht. Sie sind freiwillige Angaben (A-06) und kommen mit der Läuferdatei dazu **[V]**.
@@ -50,6 +50,7 @@ Voranmeldungen (A-30), Läuferdaten (A-08) und Zeiten anderer Programme (A-54) s
 - **Geschlecht (A-07):** w, m, d und die ausgeschriebenen Wörter. Das polnische „k“ gilt als weiblich.
 - **Jahrgang oder Geburtsdatum:** Zwei Ziffern meinen das letzte passende Jahr, „61“ also 1961 und „15“ 2015 **[E]**, 30.12.2026. Bei „3/10/1961“ gilt der Tag zuerst. Unmögliche und künftige Angaben werden gemeldet.
 - **Doppelte:** Kommt dieselbe Person (Name und Jahrgang) oder Startnummer noch einmal vor, nennt die spätere Zeile die erste.
+- **Grenzen [V]:** Namen, Vereine und Orte über 200 Zeichen und Startnummern über 999.999 gelten als Fehler, denn eintippen ließen sie sich auch nicht.
 - **Brauchbar** ist eine Zeile mit Vor- und Nachname. Alles andere lässt sich nachtragen **[V]**. Eine fehlende Startnummer ist kein Problem, sie wird oft erst später vergeben.
 
 ## Zeiten
@@ -68,7 +69,7 @@ Voranmeldungen (A-30), Läuferdaten (A-08) und Zeiten anderer Programme (A-54) s
 - **[O]** Überschriften der Anmeldeportale, die Vereine nutzen. Fehlende Wörter lassen sich leicht ergänzen; bis dahin ordnet der Verein die Spalte selbst zu.
 - **[O]** Eine echte Datei aus Tria. Der Aufbau stammt aus dem Quellcode von 2018 ([Analyse](../tria-analyse.md), Abschnitt „Aufbau der Exporte“). Eine eigene Zuordnung für Tria ist danach nicht nötig, die Überschriften werden erkannt.
 - **[O]** Das „X“ beim Geschlecht: Bei Tria heißt es gemischt (Staffeln), sonst meist divers. Der Baustein liest divers.
-- Mit der Seite kommen: Vorschau, Ändern und Merken der Zuordnung, Startzeit und Versatz bei Uhrzeiten, Schutz vor doppeltem Einlesen (ADR 0020).
+- Mit der Seite für Zeiten kommen: Vorschau und Ändern der Zuordnung, Startzeit und Versatz bei Uhrzeiten, Schutz vor doppeltem Einlesen (ADR 0020). Das Merken der Zuordnung ist für beide Seiten offen.
 
 ## Geprüft
 

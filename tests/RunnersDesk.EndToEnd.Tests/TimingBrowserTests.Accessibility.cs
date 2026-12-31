@@ -73,6 +73,24 @@ public sealed partial class TimingBrowserTests
         await Expect(page.GetByText("Schon in dieser Veranstaltung")).ToBeVisibleAsync();
         barriers.AddRange(await FindBarriersAsync(page, "known"));
 
+        await page.GotoAsync(new Uri(server.BaseAddress, registrations + "/file").ToString());
+        await Expect(page.GetByRole(AriaRole.Heading, new() { Name = "Datei mit den Meldungen" })).ToBeVisibleAsync();
+        barriers.AddRange(await FindBarriersAsync(page, "file"));
+        await page.Locator("input[type=file]").SetInputFilesAsync(PeopleFile());
+        await page.GetByLabel("Bedeutung der Spalte Verein").SelectOptionAsync("Wohnort");
+        await page.GetByLabel("Bedeutung der Spalte Lauf").SelectOptionAsync("Verein");
+        await page.GetByLabel("Bedeutung der Spalte Verein").SelectOptionAsync("Verein");
+        await Expect(page.Locator(".moved")).ToBeVisibleAsync();
+        barriers.AddRange(await FindBarriersAsync(page, "columns"));
+        await page.GetByLabel("Bedeutung der Spalte Lauf").SelectOptionAsync("Wettbewerb");
+        await page.GetByRole(AriaRole.Button, new() { Name = "Weiter: prüfen" }).ClickAsync();
+        await Expect(page.Locator(".races")).ToBeVisibleAsync();
+        barriers.AddRange(await FindBarriersAsync(page, "rows"));
+        await page.GetByLabel("„Halber“ in der Datei bedeutet").SelectOptionAsync("Halbmarathon");
+        await page.GetByRole(AriaRole.Button, new() { Name = "2 Meldungen übernehmen" }).ClickAsync();
+        await page.GetByRole(AriaRole.Button, new() { Name = "Einlesen rückgängig machen" }).ClickAsync();
+        barriers.AddRange(await FindBarriersAsync(page, "undo"));
+
         await page.GotoAsync(server.BaseAddress.ToString());
         await page.GetByRole(AriaRole.Button, new() { Name = "Menü" }).ClickAsync();
         barriers.AddRange(await FindBarriersAsync(page, "menu"));

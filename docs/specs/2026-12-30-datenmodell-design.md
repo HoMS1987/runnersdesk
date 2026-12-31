@@ -4,7 +4,7 @@ Stand: 30.12.2026, umgesetzt. **[E]** = vom Eigentümer entschieden, **[V]** = V
 
 ## Auf einen Blick
 
-- Fünf neue Bereiche in der Datenbank: Verein/Team, Läufer, Veranstaltung, Wettbewerb und Meldung. Dazu kommt ein Vermerk über gelöschte Läufer. Die Seiten dazu entstehen seit dem 30.12.2026 ([Entwurf zu den Seiten](2026-12-30-seiten-testlauf-design.md)).
+- Fünf neue Bereiche in der Datenbank: Verein/Team, Läufer, Veranstaltung, Wettbewerb und Meldung. Dazu kommen Vermerke über gelöschte Läufer und über eingelesene Dateien. Die Seiten dazu entstehen seit dem 30.12.2026 ([Entwurf zu den Seiten](2026-12-30-seiten-testlauf-design.md)).
 - Namen und Kontaktdaten stehen nur einmal, beim Läufer, und sind verschlüsselt. Einzige Ausnahme ist der Wohnort.
 - Jahrgang, Geschlecht, Team, Wohnort und Altersklasse merkt sich zusätzlich jede Meldung. Ein späterer Vereinswechsel oder Umzug ändert so keine alten Ergebnisse.
 - Eine Startnummer gibt es je Veranstaltung nur einmal; darauf achtet die Datenbank selbst.
@@ -33,6 +33,7 @@ Jede Tabelle gehört einem Verein (`IClubOwned`, [ADR 0010](../adrs/0010-verein-
 | Veranstaltung | `RaceEvent` | Name, Tag, Ort, Kopie des Altersklassen-Standards, Zustand (geplant, läuft, abgeschlossen) |
 | Wettbewerb | `Race` | Name, Reihenfolge, Strecke, Straße oder Bahn, Rundung, geplanter Start, Zielschluss, ohne Wertung (A-18), eigene Altersklassen, z. B. fürs Walking (A-25) |
 | Meldung | `RaceEntry` | **geheim:** Wohnort am Lauftag, Grund für den Status, z. B. bei einer Disqualifikation. **Lesbar:** Läufer, Wettbewerb, Startnummer, Status (A-57), ohne Wertung, Kopie von Jahrgang, Geschlecht, Team und Altersklasse, genaue Zeit, Entscheidung des Vereins bei gleicher Zeit (A-111) |
+| Eingelesene Datei | `RegistrationImport` | **geheim:** Dateiname. **Lesbar:** Veranstaltung und Zeitpunkt. Jede Meldung merkt sich, aus welcher Datei sie und ihre Startnummer kamen, damit sich das Einlesen rückgängig machen lässt |
 | Gelöschte Läufer | `DeletedRunner` | nur die frühere Kennung und der Zeitpunkt, damit eine alte Sicherung die Person nicht zurückbringt (ADR 0019) |
 
 ## Regeln
@@ -59,11 +60,11 @@ Jede Tabelle gehört einem Verein (`IClubOwned`, [ADR 0010](../adrs/0010-verein-
 
 ### Beim Bauen festgelegt **[V]**
 
-- **Gleiche Datei noch einmal:** Wer schon im Wettbewerb steht, wird gemeldet und bleibt, wie er ist. Neue kommen dazu. Dafür erkennt die Software Personen derselben Veranstaltung auch ohne Zustimmung, denn ohne deren Daten gäbe es die Veranstaltung nicht.
+- **Gleiche Datei noch einmal:** Wer schon im Wettbewerb steht, wird gemeldet und bleibt, wie er ist. Nur eine leere Startnummer wird aus der Datei ergänzt **[E]**. Neue kommen dazu. Dafür erkennt die Software Personen derselben Veranstaltung auch ohne Zustimmung, denn ohne deren Daten gäbe es die Veranstaltung nicht.
 - **Bekannte Läufer:** Verein und Wohnort aus der Datei gelten als neuer. Geschlecht und Geburtsdatum werden nur ergänzt, denn eine Abweichung ist dort eher ein Tippfehler. Gibt es zwei Bekannte mit gleichem Namen und Jahrgang, wird keiner von beiden genommen und eine Meldung „vielleicht doppelt“ ausgegeben. Ergebnisse früherer Veranstaltungen bleiben dabei unverändert, auch wenn niemand sie abgeschlossen hat.
 - **Anderes Geburtsdatum:** Gleicher Name und Jahrgang, aber verschiedene Geburtsdaten sind verschiedene Personen. Fehlt ein Jahrgang oder unterscheidet sich nur das Geburtsdatum, kommt eine Meldung „vielleicht doppelt“.
 - **Doppelte Startnummer in den Meldungen:** Die Meldung wird ohne Nummer gespeichert, damit niemand verloren geht.
-- **Unbekannter Wettbewerb:** Die Zeile wird nicht übernommen, denn ein geratener Wettbewerb ergäbe falsche Plätze.
+- **Unbekannter Wettbewerb:** Die Zeile wird nicht übernommen, solange der Verein sie keinem Wettbewerb zuordnet, denn ein geratener Wettbewerb ergäbe falsche Plätze.
 - **Alles oder nichts:** Eine Datei wird in einem Zug gespeichert. 1.000 Zeilen brauchten im Test auf dem Entwicklungsrechner knapp eine Sekunde.
 - **Mehrere Zeiten zu einer Nummer:** Keine davon wird übernommen. Eine schon gespeicherte Zeit ersetzt nur, wer das ausdrücklich verlangt, z. B. nach einer falschen Startzeit.
 - **Uhrzeiten statt Laufzeiten (TriaZeit):** Dafür braucht es den tatsächlichen Start je Wettbewerb. Der geplante Start wird nie verwendet.

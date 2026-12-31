@@ -210,6 +210,8 @@ internal sealed class Registrations(
                 entry.SharedPlace = null;
             }
 
+            // A number somebody has chosen stays when a file is undone.
+            if (entry.Number != typed.Number) entry.NumberImportId = null;
             entry.RaceId = raceId;
             entry.Number = typed.Number;
             // After PrepareUpdateAsync, which has filled this registration with the values of the person.

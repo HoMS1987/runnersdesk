@@ -33,12 +33,6 @@ public sealed record RegistrationRequest(
 /// <summary>Registrations for the pages "Meldeliste" and "Meldung eintippen".</summary>
 internal static class RegistrationEndpoints
 {
-    /// <summary>Largest start number that is taken. More is a typing error, for example a phone number.</summary>
-    public const int LargestNumber = 999_999;
-
-    /// <summary>Longest first name, last name and town that is taken, in characters. For a club it is <see cref="Team.NameMaxLength"/>.</summary>
-    private const int LongestText = 200;
-
     private const string Prefix = "/api/events/{id:guid}/registrations";
 
     /// <summary>Maps the endpoints.</summary>
@@ -74,7 +68,7 @@ internal static class RegistrationEndpoints
     }
 
     /// <summary>The answer after storing, changing or removing: 204 if it worked, otherwise the reason.</summary>
-    private static IResult Answer(RegistrationProblem? problem) => problem switch
+    internal static IResult Answer(RegistrationProblem? problem) => problem switch
     {
         null => Results.NoContent(),
         RegistrationProblem.Unknown => Results.NotFound(),
@@ -98,11 +92,11 @@ internal static class RegistrationEndpoints
         string? last = Text(request.LastName);
         string? club = Text(request.Club);
         string? town = Text(request.Town);
-        if (first is null || first.Length > LongestText) return null;
-        if (last is null || last.Length > LongestText) return null;
+        if (first is null || first.Length > ImportedRunner.LongestText) return null;
+        if (last is null || last.Length > ImportedRunner.LongestText) return null;
         if (club?.Length > Team.NameMaxLength) return null;
-        if (town?.Length > LongestText) return null;
-        if (request.Number is < 1 or > LargestNumber) return null;
+        if (town?.Length > ImportedRunner.LongestText) return null;
+        if (request.Number is < 1 or > ImportedRunner.LargestNumber) return null;
         // JSON may also contain the number of a gender, and any number would be taken.
         if (request.Gender is { } gender && !Enum.IsDefined(gender)) return null;
 
