@@ -261,6 +261,8 @@
     "times": "noch keine Zeiten | {count} Zeit | {count} Zeiten",
     "withoutTime": "{count} Person in der Wertung hat noch keine Zeit. | {count} Personen in der Wertung haben noch keine Zeit.",
     "afterTimes": "nach den Zeiten",
+    "nothingOpen": "nichts offen",
+    "final": "steht fest",
     "atTheEnd": "zum Schluss",
     "closed": "abgeschlossen",
     "stages": {

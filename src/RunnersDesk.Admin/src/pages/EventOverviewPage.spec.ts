@@ -218,6 +218,7 @@ describe('EventOverviewPage', () => {
     expect(ways(page)).toEqual([['Zu den Ergebnissen', '/events/e1/results']])
     expect(ways(await open([...desk, 'ManageTimes']))[0]).toEqual(['Entscheidungen ändern', '/events/e1/times/open'])
     expect(current(page)).toEqual(['Auswertung'])
+    expect(steps(page)[3]).toEqual(['Auswertung', 'nichts offen'])
     expect(steps(page)[2]).toEqual(['Lauftag', '2 Zeiten'])
   })
 
@@ -389,7 +390,10 @@ describe('EventOverviewPage', () => {
     expect(page.find('.next').exists()).toBe(false)
     expect(openItems(page)).toEqual([])
     expect(current(page)).toEqual(['Abschluss'])
-    expect(steps(page).at(-1)).toEqual(['Abschluss', 'abgeschlossen'])
+    expect(steps(page).slice(-2)).toEqual([
+      ['Auswertung', 'steht fest'],
+      ['Abschluss', 'abgeschlossen'],
+    ])
   })
 
   it('names no step while the registrations are missing, and tries again', async () => {

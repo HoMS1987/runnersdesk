@@ -261,6 +261,8 @@
     "times": "no times yet | {count} time | {count} times",
     "withoutTime": "{count} person in a race with scoring has no time yet. | {count} people in races with scoring have no time yet.",
     "afterTimes": "after the times",
+    "nothingOpen": "nothing open",
+    "final": "final",
     "atTheEnd": "at the end",
     "closed": "closed",
     "stages": {

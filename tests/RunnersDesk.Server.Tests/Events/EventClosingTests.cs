@@ -66,6 +66,27 @@ public abstract class EventClosingTests(PostgresServer? postgres) : ClubServerTe
     }
 
     [Fact]
+    public async Task Close_WhileSomethingIsStored_WaitsForIt()
+    {
+        Guid id = await AddEventAsync();
+        await EntryImport.OneAtATime.WaitAsync(Token);
+        Task<(HttpStatusCode Status, string Body)> closing;
+        try
+        {
+            closing = CloseAsync(id, 0);
+            await Task.Delay(300, Token);
+            closing.IsCompleted.Should().BeFalse();
+            (await GetAsync(id)).State.Should().Be("Planned");
+        }
+        finally
+        {
+            EntryImport.OneAtATime.Release();
+        }
+
+        (await closing).Should().Be(Done);
+    }
+
+    [Fact]
     public async Task Reopen_EventThatIsNotClosed_StaysAsItIs()
     {
         Guid id = await AddEventAsync();
