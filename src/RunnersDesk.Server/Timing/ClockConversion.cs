@@ -32,6 +32,22 @@ public static class ClockConversion
     private sealed record Sample(
         TimingEvent Event, double OffsetMs, double RttMs, double WallOffsetMs, Guid? ServerBase, bool IsDoubtful = false);
 
+    /// <summary>The samples of one phone, prepared for looking up many taps.</summary>
+    /// <param name="samples">Its usable samples in any order.</param>
+    private sealed class DeviceSamples(IEnumerable<Sample> samples)
+    {
+        /// <summary>For a phone without any.</summary>
+        public static DeviceSamples None { get; } = new([]);
+
+        /// <summary>All of them.</summary>
+        public IReadOnlyList<Sample> All { get; } = [.. samples];
+
+        /// <summary>Those of each time base, the earliest first. MonoTs of different time bases cannot be compared.</summary>
+        public Dictionary<Guid, Sample[]> ByTimeBase => field ??= All
+            .GroupBy(s => s.Event.TimeBase)
+            .ToDictionary(g => g.Key, g => g.OrderBy(s => s.Event.MonoTs).ToArray());
+    }
+
     /// <summary>What the samples of one phone tell about two stretches of the server clock.</summary>
     /// <param name="Earlier">The stretch the phone saw first.</param>
     /// <param name="Later">The stretch after it.</param>
@@ -50,10 +66,13 @@ public static class ClockConversion
     public static IReadOnlyList<TapView> Convert(IReadOnlyList<TimingEvent> events, Guid? current = null)
     {
         ArgumentNullException.ThrowIfNull(events);
-        ILookup<Guid, Sample> samplesByDevice = ParseSamples(events, current).ToLookup(s => s.Event.DeviceId);
+        // Prepared once for each phone. The live list asks every second, and a phone measures its clock thousands of times on race day.
+        Dictionary<Guid, DeviceSamples> samplesByDevice = ParseSamples(events, current)
+            .GroupBy(s => s.Event.DeviceId)
+            .ToDictionary(g => g.Key, g => new DeviceSamples(g));
         return events
             .Where(e => e.Type == TimingEventType.Tap)
-            .Select(tap => ToView(tap, samplesByDevice[tap.DeviceId].ToList()))
+            .Select(tap => ToView(tap, samplesByDevice.GetValueOrDefault(tap.DeviceId) ?? DeviceSamples.None))
             // WHY: arrival order is wrong for a phone that delivers late after being offline. The device id is a
             // stable tiebreak between devices; seq orders the taps of one device with equal server time.
             .OrderByDescending(v => v.ServerTime ?? v.ReceivedAt).ThenBy(v => v.DeviceId).ThenByDescending(v => v.Seq)
@@ -85,7 +104,7 @@ public static class ClockConversion
     }
 
     /// <summary>Converts one tap and wraps the result with the tap's own fields.</summary>
-    private static TapView ToView(TimingEvent tap, List<Sample> deviceSamples)
+    private static TapView ToView(TimingEvent tap, DeviceSamples deviceSamples)
     {
         (double? serverTime, Precision precision) = ConvertTap(tap, deviceSamples);
         return new TapView(tap.Id, tap.DeviceId, tap.Seq, tap.WallTs, tap.ReceivedAt, serverTime, precision);
@@ -93,12 +112,11 @@ public static class ClockConversion
 
     /// <summary>Chooses the conversion route for one tap: same time base, else wall clock, else none.</summary>
     /// <param name="tap">The tap to convert.</param>
-    /// <param name="deviceSamples">Usable samples of the tap's device, all time bases.</param>
+    /// <param name="deviceSamples">Usable samples of the tap's device.</param>
     /// <returns>The server time in Unix milliseconds (null if unsynced) and how precise it is.</returns>
-    private static (double? ServerTime, Precision Precision) ConvertTap(TimingEvent tap, List<Sample> deviceSamples)
+    private static (double? ServerTime, Precision Precision) ConvertTap(TimingEvent tap, DeviceSamples deviceSamples)
     {
-        List<Sample> sameBase = deviceSamples.Where(s => s.Event.TimeBase == tap.TimeBase).ToList();
-        if (sameBase.Count > 0)
+        if (deviceSamples.ByTimeBase.TryGetValue(tap.TimeBase, out Sample[]? sameBase))
         {
             // Spec 6.5: offset = server time minus phone monotonic time, valid within one time base.
             Sample best = PickBestNear(sameBase, tap.MonoTs);
@@ -110,12 +128,12 @@ public static class ClockConversion
             }
         }
 
-        if (deviceSamples.Count > 0 && sameBase.Count == 0)
+        if (deviceSamples.All.Count > 0 && sameBase is null)
         {
             // WHY: the monotonic clock restarted (new time base), so only the wall clock links tap and sample.
             // The wall clock can jump (user, NTP, time zone), so the result is only approximate.
             // Nearest in wall-clock time, because monoTs of another time base cannot be compared.
-            Sample nearest = deviceSamples.MinBy(s => Math.Abs(s.Event.WallTs - tap.WallTs))!;
+            Sample nearest = deviceSamples.All.MinBy(s => Math.Abs(s.Event.WallTs - tap.WallTs))!;
             double approximate = tap.WallTs + nearest.WallOffsetMs;
             if (double.IsFinite(approximate))
             {
@@ -135,15 +153,40 @@ public static class ClockConversion
     /// the window keeps the offset from drifting far from the moment of the tap. Ties go to the sample nearest
     /// in monoTs.
     /// </remarks>
-    private static Sample PickBestNear(List<Sample> sameBase, double monoTs)
+    /// <param name="sameBase">Samples of one time base, the earliest first.</param>
+    /// <param name="monoTs">The tap on the same clock.</param>
+    private static Sample PickBestNear(Sample[] sameBase, double monoTs)
     {
-        IEnumerable<Sample> before = sameBase.Where(s => s.Event.MonoTs <= monoTs)
-            .OrderByDescending(s => s.Event.MonoTs).Take(SamplesPerSide);
-        IEnumerable<Sample> after = sameBase.Where(s => s.Event.MonoTs > monoTs)
-            .OrderBy(s => s.Event.MonoTs).Take(SamplesPerSide);
-        return before.Concat(after)
-            .OrderBy(s => s.RttMs).ThenBy(s => Math.Abs(s.Event.MonoTs - monoTs))
+        int firstAfter = CountUpTo(sameBase, monoTs);
+        int from = Math.Max(0, firstAfter - SamplesPerSide);
+        int to = Math.Min(sameBase.Length, firstAfter + SamplesPerSide);
+        return sameBase[from..to]
+            .OrderBy(s => s.RttMs)
+            .ThenBy(s => Math.Abs(s.Event.MonoTs - monoTs))
             .First();
+    }
+
+    /// <summary>How many samples were taken at or before a moment. Halves the range in every step instead of looking at each one.</summary>
+    /// <param name="sorted">The samples, the earliest first.</param>
+    /// <param name="monoTs">The moment.</param>
+    private static int CountUpTo(Sample[] sorted, double monoTs)
+    {
+        int low = 0;
+        int high = sorted.Length;
+        while (low < high)
+        {
+            int middle = (low + high) / 2;
+            if (sorted[middle].Event.MonoTs <= monoTs)
+            {
+                low = middle + 1;
+            }
+            else
+            {
+                high = middle;
+            }
+        }
+
+        return low;
     }
 
     /// <summary>All ClockSample events that hold a usable payload; unusable ones are dropped silently. Samples of different
