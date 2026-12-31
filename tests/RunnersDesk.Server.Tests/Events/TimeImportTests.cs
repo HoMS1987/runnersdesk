@@ -71,6 +71,20 @@ public sealed class TimeImportTests(PostgresServer postgres)
         (await StoredAsync(north, id)).Should().Equal(null, 300, null);
     }
 
+    [Fact]
+    public async Task Check_LeavesNothingBehindThatALaterSaveWouldStore()
+    {
+        using RunnersDatabase database = await RunnersDatabase.CreateAsync(DatabaseSetup.Sqlite, postgres);
+        await using ClubData north = database.Open(database.North);
+        (Guid id, _, _) = await AddRunnersAsync(north);
+
+        TimeImportResult result = await north.Times.CheckAsync(id, [Time(1, 1, 100)], new TimeRules(), Token);
+        await north.Db.SaveChangesAsync(Token);
+
+        result.Rows.Should().ContainSingle().Which.Outcome.Should().Be(TimeOutcome.Added);
+        (await StoredAsync(north, id)).Should().Equal(new long?[] { null, null, null });
+    }
+
     // Some programs write everybody into the overall list and once more into the one of the age class.
     [Fact]
     public async Task Assign_SameTimeTwice_IsNoQuestion()

@@ -63,6 +63,7 @@ public abstract class TimeEndpointTests(PostgresServer? postgres) : ClubServerTe
     [InlineData("12\t10:48:42\n7\t10:51:03", "Number", "Time")]
     [InlineData("12;48:42\n7;51:03", "Number", "Time")]
     [InlineData("48:42;12\n51:03;7", null, null)]
+    [InlineData("12;Anna\n7;Kim", null, null)]
     public async Task Columns_WithoutHeadings_AreRecognisedIfTheySpeakForThemselves(string file, string? first, string? second)
     {
         (Guid id, _) = await AddEventAsync();
@@ -117,13 +118,15 @@ public abstract class TimeEndpointTests(PostgresServer? postgres) : ClubServerTe
     {
         (Guid id, _) = await AddEventAsync();
         await ImportAsync(id, "Nr;Zeit\n7;51:03\n12;48:42", new { kind = "RaceTime" });
-        const string file = "Nr;Zeit\n7;51:04\n21;20:00\n21;21:00";
+        const string file = "Nr;Zeit\n7;51:04\n21;20:00\n21;21:00\n21;20:00";
         object choices = new { kind = "RaceTime", replace = true, picks = new[] { new { number = 21, line = 4 } } };
 
         Checked done = await ImportAsync(id, file, choices);
 
         done.Should().BeEquivalentTo(new { Added = 1, Replaced = 1, Present = 0, Different = 0, Skipped = 0 });
-        done.Several.Should().ContainSingle().Which.Picked.Should().Be(4);
+        // The same time is only offered once.
+        done.Several.Should().ContainSingle().Which.Should().BeEquivalentTo(
+            new Several(21, "Pia", "Vorlage", 4, [new InLine(3, 1_200_000), new InLine(4, 1_260_000)]));
         (await StoredAsync()).Should().Equal((7, 3_064_000), (12, 2_922_000), (21, 1_260_000), (22, null), (30, null), (90, null));
     }
 
