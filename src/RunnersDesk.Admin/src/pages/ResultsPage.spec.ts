@@ -201,7 +201,7 @@ describe('ResultsPage', () => {
     expect(dialog(page).findAll('select')).toHaveLength(0)
     await submit(page)
     expect(pdfs[0]).toMatch(/^races\/r0\/certificates\.pdf\?/)
-    expect(saved).toEqual(['Urkunden Bambini.pdf'])
+    expect(saved).toEqual(['Herbstlauf, Urkunden Bambini.pdf'])
   })
 
   it('asks for the list as chosen and saves it', async () => {
@@ -212,8 +212,8 @@ describe('ResultsPage', () => {
     await submit(page)
     expect(pdfs[0]).toMatch(/^races\/r1\/results\.pdf\?/)
     expect(asked()).toEqual({ kind: 'Overall', names: 'Full', hideMinors: 'false', town: 'true', language: 'de' })
-    expect(saved).toEqual(['Ergebnisliste 10 km.pdf'])
-    expect(notice.value).toBe('„Ergebnisliste 10 km.pdf“ ist erstellt und liegt bei den Downloads.')
+    expect(saved).toEqual(['Herbstlauf, Ergebnisliste 10 km.pdf'])
+    expect(notice.value).toBe('„Herbstlauf, Ergebnisliste 10 km.pdf“ ist erstellt und liegt bei den Downloads.')
     expect(page.find('dialog[open]').exists()).toBe(false)
 
     await click(page, 'Ergebnisliste (PDF)')
@@ -250,7 +250,7 @@ describe('ResultsPage', () => {
     await click(page, '5/2 km')
     await click(page, 'Ergebnisliste (PDF)')
     await submit(page)
-    expect(saved).toEqual(['Ergebnisliste 5-2 km.pdf'])
+    expect(saved).toEqual(['Herbstlauf, Ergebnisliste 5-2 km.pdf'])
   })
 
   it('says why there is no PDF and creates only one at a time', async () => {

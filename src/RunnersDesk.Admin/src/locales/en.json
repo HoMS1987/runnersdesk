@@ -68,11 +68,11 @@
     },
     "registrations": {
       "title": "Registrations",
-      "help": "Everybody who is registered. The search finds names, clubs, towns and race numbers. With “Change” you correct a registration or remove it. A change of the name also counts for the other registrations of this person. If importing a file was a mistake, undo it here. That works as long as there are no times."
+      "help": "Everybody who is registered. The search finds names, clubs, towns and start numbers. With “Change” you correct a registration or remove it. A change of the name also counts for the other registrations of this person. If importing a file was a mistake, undo it here. That works as long as there are no times."
     },
     "newRegistration": {
       "title": "Type a registration",
-      "help": "For registrations on paper, by phone or on race day. The Enter key saves, and you go straight on with the next one. For somebody who runs two distances, type two registrations. RunnersDesk recognises the person by name and year of birth. The race number can follow later."
+      "help": "For registrations on paper, by phone or on race day. The Enter key saves, and you go straight on with the next one. For somebody who runs two distances, type two registrations. RunnersDesk recognises the person by name and year of birth. The start number can follow later."
     },
     "registrationFile": {
       "title": "Import registrations",
@@ -370,7 +370,7 @@
     },
     "club": "Club",
     "town": "Town",
-    "number": "Race number",
+    "number": "Start number",
     "numberInvalid": "Please enter a number from 1 to 999999, or empty the field.",
     "numberTaken": "{name} already has {number}.",
     "lead": "Only race and name are needed. The race stays selected for the next registration.",
@@ -398,7 +398,7 @@
     },
     "refused": {
       "Closed": "The event has been closed in the meantime, so nothing has changed.",
-      "NumberTaken": "This race number is taken. Use another one or leave the field empty.",
+      "NumberTaken": "This start number is taken. Use another one or leave the field empty.",
       "AlreadyEntered": "This person is registered for this race already. If it is somebody else, enter the full date of birth for both.",
       "ChangedMeanwhile": "This person has been changed at another computer in the meantime. Close this window and open them again to see the current state.",
       "Unknown": "This registration or its race does not exist any more."
@@ -856,10 +856,10 @@
   "taskHelp": {
     "none": {
       "may": "Take times, with a phone and at the locked computer.",
-      "sees": "Sees only race numbers."
+      "sees": "Sees only start numbers."
     },
     "Registration": {
-      "may": "Take registrations, hand out race numbers and tick off payments.",
+      "may": "Take registrations, hand out start numbers and tick off payments.",
       "sees": "Sees names and contact details."
     },
     "Results": {
@@ -916,7 +916,7 @@
     "invite": "Invite a person",
     "nameHint": "The person signs in with it. A first name or a task is enough.",
     "tasks": "Tasks",
-    "tasksLater": "The registration desk adds registrations, results only sees them. Payments, times and certificates come with the pages for them.",
+    "tasksLater": "The registration desk adds registrations, results only sees them. Payments come with the page for them.",
     "noTask": "Please choose at least one task.",
     "createLink": "Create link",
     "newLink": "New link for the password",

@@ -57,7 +57,7 @@ const shown = computed(() => {
   const wanted = plain(search.value)
   return sorted.value.filter((r) => {
     const inRace = !raceId.value || r.raceId === raceId.value
-    const numberFits = !filtersNumbers.value || r.number === null
+    const numberFits = !filtersNumbers.value || needsNumber(r)
     const classFits = !filtersClasses.value || withoutClass.value.has(r.id)
     return inRace && numberFits && classFits && texts.value.get(r.id)!.some((text) => text.includes(wanted))
   })

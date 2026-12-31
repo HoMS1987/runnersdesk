@@ -916,7 +916,7 @@
     "invite": "Person einladen",
     "nameHint": "Damit meldet sich die Person an. Vorname oder Aufgabe genügt.",
     "tasks": "Aufgaben",
-    "tasksLater": "Die Meldestelle trägt Meldungen ein, die Auswertung sieht sie nur. Zahlungen, Zeiten und Urkunden kommen mit den Seiten dafür.",
+    "tasksLater": "Die Meldestelle trägt Meldungen ein, die Auswertung sieht sie nur. Zahlungen kommen erst mit der Seite dafür.",
     "noTask": "Bitte wähle mindestens eine Aufgabe.",
     "createLink": "Link erstellen",
     "newLink": "Neuer Link für das Passwort",

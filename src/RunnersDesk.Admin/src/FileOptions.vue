@@ -78,7 +78,12 @@ const { t, n } = useI18n()
   gap: 0.5rem 1.5rem;
 }
 .options > * {
+  max-width: 100%;
   margin-top: 0.75rem;
+}
+/* The names of the letters are long, and a choice is as wide as its longest entry. */
+select {
+  max-width: 100%;
 }
 label {
   display: block;
