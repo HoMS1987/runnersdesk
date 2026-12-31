@@ -15,7 +15,7 @@ namespace RunnersDesk.Server.Tests.Events;
 /// <param name="postgres">The PostgreSQL server of the test run; null for SQLite.</param>
 public abstract class OpenCaseEndpointTests(PostgresServer? postgres) : ClubServerTests(postgres)
 {
-    private sealed record Case(Guid Id, Guid RaceId, int? Number, string? FirstName, string? LastName, long? TimeMs, string Status, bool IsOpen);
+    private sealed record Case(Guid Id, Guid RaceId, int? Number, string? FirstName, string? LastName, long? TimeMs, string Status, bool IsOpen, string? Reason);
 
     private sealed record Runner(Guid Id, int? Number, string? FirstName, string? LastName, int? Position);
 
@@ -62,6 +62,39 @@ public abstract class OpenCaseEndpointTests(PostgresServer? postgres) : ClubServ
             (await RegisteredAsync(id, 4)).Status.Should().Be(status);
             (await RegisteredAsync(id, 5)).Status.Should().Be("Regular");
         }
+    }
+
+    [Fact]
+    public async Task Reason_IsKeptEncryptedUntilTheNextDecision()
+    {
+        Guid id = await AddEventAsync();
+        string address = $"/api/events/{id}/cases/{await EntryAsync(4)}/status";
+        await StatusAsync(id, 5, RunnerStatus.Disqualified);
+
+        string tooLong = JsonSerializer.Serialize(new { status = "Disqualified", reason = new string('x', RaceEntry.ReasonMaxLength + 1) });
+        (await SendAsync("PUT", address, tooLong)).Status.Should().Be(HttpStatusCode.BadRequest);
+        (await SendAsync("PUT", address, """{"status":"Disqualified","reason":" Strecke abgekürzt "}""")).Status.Should().Be(HttpStatusCode.NoContent);
+
+        // 1 to 3 are in the list as well, because they have no time.
+        List<Case> disqualified = [.. (await ListAsync(id)).People.Where(c => c.Status == "Disqualified").OrderBy(c => c.Number)];
+        disqualified.Select(c => (c.Number, c.Reason)).Should().Equal((4, "Strecke abgekürzt"), (5, null));
+        System.Text.Encoding.UTF8.GetString((await StoredAsync(4)).StatusReason!).Should().NotContain("Strecke");
+
+        (await SendAsync("PUT", address, """{"status":"DidNotFinish"}""")).Status.Should().Be(HttpStatusCode.NoContent);
+        (await StoredAsync(4)).StatusReason.Should().BeNull();
+    }
+
+    [Fact]
+    public async Task Reason_ForADeletedPerson_IsNotStored()
+    {
+        Guid id = await AddEventAsync();
+        await InDatabaseAsync(async (db, _) => (await db.Entries.SingleAsync(e => e.Number == 4, Token)).RunnerId = null);
+
+        string body = """{"status":"Disqualified","reason":"Kim D hat abgekürzt"}""";
+        (await SendAsync("PUT", $"/api/events/{id}/cases/{await EntryAsync(4)}/status", body)).Status.Should().Be(HttpStatusCode.NoContent);
+
+        RaceEntry stored = await StoredAsync(4);
+        (stored.Status, stored.StatusReason).Should().Be((RunnerStatus.Disqualified, null));
     }
 
     [Fact]

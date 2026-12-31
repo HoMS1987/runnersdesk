@@ -14,7 +14,12 @@ export interface Case {
   status: RunnerStatus
   /** The club still has to say something. */
   isOpen: boolean
+  /** Why the club has disqualified somebody, in its own words. */
+  reason: string | null
 }
+
+/** Longest reason the server takes (RaceEntry.ReasonMaxLength). */
+export const longestReason = 500
 
 /** Runners of a race with exactly the same time. */
 export interface SameTime {

@@ -1085,6 +1085,8 @@
       "DidNotFinish": "Gave up",
       "Disqualified": "Disqualified"
     },
+    "reason": "Reason (optional)",
+    "reasonFor": "Reason (optional) for {name}",
     "enterTime": "Enter a time",
     "enterTimeFor": "Enter a time for {name}",
     "timeOf": "Time for {name}",

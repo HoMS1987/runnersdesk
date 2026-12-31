@@ -1085,6 +1085,8 @@
       "DidNotFinish": "Aufgegeben",
       "Disqualified": "Disqualifiziert"
     },
+    "reason": "Grund (freiwillig)",
+    "reasonFor": "Grund (freiwillig) für {name}",
     "enterTime": "Zeit eintragen",
     "enterTimeFor": "Zeit eintragen für {name}",
     "timeOf": "Zeit für {name}",

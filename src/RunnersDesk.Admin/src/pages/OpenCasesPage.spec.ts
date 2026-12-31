@@ -30,6 +30,7 @@ const person = (id: string, number: number | null, lastName: string | null, more
   timeMs: null,
   status: 'Regular',
   isOpen: true,
+  reason: null,
   ...more,
 })
 const runner = (id: string, number: number, lastName: string, position: number | null = null) => ({ id, number, firstName: 'Kim', lastName, position })
@@ -182,6 +183,62 @@ describe('OpenCasesPage', () => {
     await choose(choice(page, 'Kim Früh'), 'Regular')
     expect(page.find('table').exists()).toBe(false)
     expect(document.activeElement).toBe(page.get('h1').element)
+  })
+
+  it('stores the reason of a disqualification once, and only there', async () => {
+    cases.cases = [
+      person('a', 5, 'Früh', { status: 'Disqualified', isOpen: false }),
+      person('b', 12, 'Spät', { status: 'DidNotFinish', isOpen: false }),
+      person('c', 13, null, { status: 'Disqualified', isOpen: false }),
+      person('d', 14, 'Kurz', { status: 'Disqualified', isOpen: false, reason: 'Falsche Strecke' }),
+    ]
+    const page = await open()
+    const fields = page.findAll<HTMLInputElement>('.reason input')
+    expect(fields.map((one) => [one.attributes('aria-label'), one.element.value])).toEqual([
+      ['Grund (freiwillig) für Kim Früh', ''],
+      ['Grund (freiwillig) für Kim Kurz', 'Falsche Strecke'],
+    ])
+    await fields[0]!.trigger('blur')
+    expect(sent).toEqual([])
+
+    // What somebody types elsewhere stays while the answer is under way.
+    reply = () => {
+      cases.cases[0]!.reason = 'Abgekürzt'
+      return done()
+    }
+    await fields[0]!.setValue(' Abgekürzt ')
+    await fields[0]!.trigger('keydown', { key: 'Enter' })
+    await fields[0]!.trigger('blur')
+    await fields[1]!.setValue('Falsche Runde')
+    await flushPromises()
+    expect(sent).toEqual([['a/status', { status: 'Disqualified', reason: 'Abgekürzt' }]])
+    expect(fields.map((one) => one.element.value)).toEqual(['Abgekürzt', 'Falsche Runde'])
+
+    // After a failure the text is still there, and leaving the field tries again.
+    reply = () => new Response(null, { status: 500 })
+    await fields[1]!.trigger('blur')
+    await flushPromises()
+    expect(page.get('[role="alert"]').text()).toContain('Das wurde nicht gespeichert.')
+    expect(fields[1]!.element.value).toBe('Falsche Runde')
+    await fields[1]!.trigger('blur')
+    await flushPromises()
+    expect(sent).toHaveLength(3)
+
+    // It belonged to this decision, so it does not come back with a later one.
+    for (const status of ['DidNotStart', 'Disqualified'] as const) {
+      reply = () => {
+        cases.cases[3] = { ...cases.cases[3]!, status, reason: null }
+        return done()
+      }
+      await choose(choice(page, 'Kim Kurz'), status)
+    }
+    expect(page.findAll<HTMLInputElement>('.reason input')[1]!.element.value).toBe('')
+
+    reply = done
+    await fields[0]!.setValue(' ')
+    await fields[0]!.trigger('blur')
+    await flushPromises()
+    expect(sent.at(-1)).toEqual(['a/status', { status: 'Disqualified', reason: null }])
   })
 
   it('asks who of two was first', async () => {

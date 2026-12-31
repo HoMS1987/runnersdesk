@@ -5,7 +5,7 @@ import { useI18n } from 'vue-i18n'
 import DataTable from '../DataTable.vue'
 import EnterTimeDialog from '../EnterTimeDialog.vue'
 import { useEditable, useEvent } from '../events'
-import { statuses, type Case, type Cases, type SameTime } from '../openCases'
+import { longestReason, statuses, type Case, type Cases, type SameTime } from '../openCases'
 import type { RunnerStatus } from '../registrations'
 import { send, useSession } from '../session'
 import { nameOfRunner, timeText } from '../timeFile'
@@ -100,8 +100,24 @@ async function store(path: string, body: object): Promise<boolean> {
   await load()
   return done
 }
-/** Stores what became of somebody. */
+/** Reasons as typed, by registration, until they are stored. Loading the list again must not wipe out what somebody is typing. */
+const typedReasons = ref<Record<string, string>>({})
+/** The reason sent last for a registration. Enter stores a reason, and leaving the field afterwards would send it again. */
+const sentReasons = new Map<string, string>()
+/** Stores the reason of a disqualification once somebody leaves its field or presses Enter. */
+async function saveReason(one: Case): Promise<void> {
+  const reason = typedReasons.value[one.id]?.trim()
+  if (reason === undefined || reason === (sentReasons.get(one.id) ?? one.reason ?? '')) return
+  sentReasons.set(one.id, reason)
+  const done = await store(`${one.id}/status`, { status: one.status, reason: reason || null })
+  // Somebody may have typed on or sent another one in the meantime.
+  if (sentReasons.get(one.id) === reason) sentReasons.delete(one.id)
+  if (done && typedReasons.value[one.id]?.trim() === reason) delete typedReasons.value[one.id]
+}
+
+/** Stores what became of somebody. A reason belongs to the former decision and goes with it. */
 async function setStatus(one: Case, field: HTMLSelectElement): Promise<void> {
+  delete typedReasons.value[one.id]
   await store(`${one.id}/status`, { status: field.value as RunnerStatus })
   const stored = found.value?.cases.find((known) => known.id === one.id)
   // After a refusal the browser would keep the new choice.
@@ -250,6 +266,20 @@ async function stored(name: string): Promise<void> {
               {{ t('openCases.enterTime') }}
             </button>
           </span>
+          <!-- Not for a deleted person, about whom nothing new is written down. -->
+          <label v-if="row.status === 'Disqualified' && row.lastName !== null" class="reason">
+            {{ t('openCases.reason') }}
+            <input
+              type="text"
+              autocomplete="off"
+              :maxlength="longestReason"
+              :value="typedReasons[row.id] ?? row.reason ?? ''"
+              :aria-label="t('openCases.reasonFor', { name: nameOf(row) })"
+              @input="typedReasons[row.id] = ($event.target as HTMLInputElement).value"
+              @keydown.enter="saveReason(row)"
+              @blur="saveReason(row)"
+            />
+          </label>
         </template>
       </DataTable>
     </template>
@@ -301,5 +331,14 @@ legend {
   flex-wrap: wrap;
   align-items: center;
   gap: 0.25rem 0.5rem;
+}
+.reason {
+  display: block;
+  margin: 0.375rem 0;
+}
+.reason input {
+  display: block;
+  width: 100%;
+  max-width: 20rem;
 }
 </style>

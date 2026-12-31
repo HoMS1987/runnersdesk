@@ -142,6 +142,8 @@ public sealed partial class TimingBrowserTests
         await page.GetByLabel("Laufzeit").FillAsync("1:44:05");
         await page.Keyboard.PressAsync("Enter");
         await Expect(page.GetByRole(AriaRole.Heading, new() { Name = "Gleiche Zeit" })).ToBeVisibleAsync();
+        await page.GetByLabel("Entscheidung für").First.SelectOptionAsync("Disqualifiziert");
+        await Expect(page.GetByLabel("Grund (freiwillig)")).ToBeVisibleAsync();
         barriers.AddRange(await FindBarriersAsync(page, "open cases"));
 
         await page.GotoAsync(server.BaseAddress.ToString());

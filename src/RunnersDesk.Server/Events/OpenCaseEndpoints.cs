@@ -6,7 +6,12 @@ namespace RunnersDesk.Server.Events;
 
 /// <summary>What the club says about a runner.</summary>
 /// <param name="Status">Did not start, gave up, disqualified, or nothing special.</param>
-public sealed record StatusRequest(RunnerStatus Status);
+/// <param name="Reason">Why, in the words of the club; may be missing.</param>
+public sealed record StatusRequest(RunnerStatus Status, string? Reason)
+{
+    /// <summary>Only the type: a reason can contain a name.</summary>
+    public override string ToString() => nameof(StatusRequest);
+}
 
 /// <summary>A running time as somebody types it.</summary>
 /// <param name="Time">For example "48:42" or "1:02:04,3".</param>
@@ -33,8 +38,8 @@ internal static class OpenCaseEndpoints
 
         app.MapPut(Prefix + "/{entryId:guid}/status", async (Guid id, Guid entryId, StatusRequest request, OpenCases cases, CancellationToken ct) =>
         {
-            if (!Enum.IsDefined(request.Status)) return Results.BadRequest();
-            return RegistrationEndpoints.Answer(await cases.SetStatusAsync(id, entryId, request.Status, ct).ConfigureAwait(false));
+            if (!Enum.IsDefined(request.Status) || request.Reason?.Trim().Length > RaceEntry.ReasonMaxLength) return Results.BadRequest();
+            return RegistrationEndpoints.Answer(await cases.SetStatusAsync(id, entryId, request.Status, request.Reason, ct).ConfigureAwait(false));
         }).AllowSignedIn(Right.ManageTimes);
 
         app.MapPut(Prefix + "/{entryId:guid}/time", async (Guid id, Guid entryId, TimeRequest request, OpenCases cases, CancellationToken ct) =>

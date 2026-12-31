@@ -146,7 +146,7 @@ Beim Bauen festgelegt, alles **[V]**:
 - **Speichern:** Jede Entscheidung wird sofort gespeichert. Entschiedenes bleibt an seinem Platz stehen und lässt sich ändern, bis die Veranstaltung abgeschlossen ist.
 - **Entscheidungen ohne Zeit:** „Nicht gestartet“, „Aufgegeben“ und „Disqualifiziert“. Alternativ lässt sich eine Laufzeit eintippen, zum Beispiel von einem Zettel. Eine vorhandene Zeit ersetzt das nie.
 - **Eine Person mit Zeit disqualifizieren:** Das geht auf dieser Seite noch nicht, denn sie zeigt nur offene Fälle. Der passende Platz ist die Ergebnisseite **[O]**.
-- **Grund einer Disqualifikation:** Die Datenbank kann ihn verschlüsselt speichern, die Seite fragt noch nicht danach **[O]**.
+- **Grund einer Disqualifikation [E]:** Ein freiwilliges Feld, höchstens 500 Zeichen, verschlüsselt gespeichert. Bisher zeigt ihn nur diese Seite. Wählt jemand eine andere Entscheidung, wird der Grund gelöscht.
 - **Gleiche Zeit bei dreien oder mehr:** Jede Person bekommt eine Zahl, gleiche Zahlen bedeuten einen gemeinsamen Platz. Gespeichert wird, sobald alle eine Zahl haben.
 - **Neue Zeit nach der Entscheidung:** Ändert sich eine der gleichen Zeiten, ist die Entscheidung für diese Person vergessen. Sonst könnten sich zwei einen Platz teilen, obwohl eine schneller war.
 - **Wer was darf:** Nur die Auswertung und die Vereinsverwaltung.

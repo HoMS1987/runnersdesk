@@ -14,8 +14,9 @@ namespace RunnersDesk.Server.Events;
 /// <param name="TimeMs">Running time; null without one.</param>
 /// <param name="Status">What the club has said; <see cref="RunnerStatus.Regular"/> if nothing.</param>
 /// <param name="IsOpen">Whether the club still has to say something.</param>
+/// <param name="Reason">Why the club has said it, for example after a disqualification; null without a reason.</param>
 public sealed record CaseView(
-    Guid Id, Guid RaceId, int? Number, string? FirstName, string? LastName, long? TimeMs, RunnerStatus Status, bool IsOpen)
+    Guid Id, Guid RaceId, int? Number, string? FirstName, string? LastName, long? TimeMs, RunnerStatus Status, bool IsOpen, string? Reason)
 {
     /// <summary>Only the type.</summary>
     public override string ToString() => nameof(CaseView);
@@ -81,7 +82,15 @@ internal sealed class OpenCases(RunnersDeskDbContext db, RunnerStore runners, En
             if (!lacksTime && entry.Status == RunnerStatus.Regular) continue;
             RunnerDetails? person = Person(entry);
             cases.Add(new CaseView(
-                entry.Id, entry.RaceId, entry.Number, person?.FirstName, person?.LastName, entry.TimeMs, entry.Status, IsOpen: lacksTime || contradicts));
+                entry.Id,
+                entry.RaceId,
+                entry.Number,
+                person?.FirstName,
+                person?.LastName,
+                entry.TimeMs,
+                entry.Status,
+                IsOpen: lacksTime || contradicts,
+                entries.ReasonOf(entry)));
         }
 
         HashSet<Guid> undecided = Undecided(all, scored);
@@ -108,16 +117,18 @@ internal sealed class OpenCases(RunnersDeskDbContext db, RunnerStore runners, En
     /// <param name="eventId">The event.</param>
     /// <param name="entryId">The registration.</param>
     /// <param name="status">The new status.</param>
+    /// <param name="reason">Why, in the words of the club; null for none. It replaces the former reason.</param>
     /// <param name="cancellationToken">Stops the work.</param>
     /// <returns>Null if it worked.</returns>
-    public async Task<RegistrationProblem?> SetStatusAsync(Guid eventId, Guid entryId, RunnerStatus status, CancellationToken cancellationToken)
+    public async Task<RegistrationProblem?> SetStatusAsync(
+        Guid eventId, Guid entryId, RunnerStatus status, string? reason, CancellationToken cancellationToken)
     {
         await EntryImport.OneAtATime.WaitAsync(cancellationToken).ConfigureAwait(false);
         try
         {
             bool exists = await db.Entries.AnyAsync(e => e.Id == entryId && e.EventId == eventId, cancellationToken).ConfigureAwait(false);
             return exists
-                ? await entries.SetStatusAsync(entryId, status, reason: null, cancellationToken).ConfigureAwait(false)
+                ? await entries.SetStatusAsync(entryId, status, reason, cancellationToken).ConfigureAwait(false)
                 : RegistrationProblem.Unknown;
         }
         finally

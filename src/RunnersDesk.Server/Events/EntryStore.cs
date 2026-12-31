@@ -137,6 +137,8 @@ internal sealed class EntryStore(RunnersDeskDbContext db, RunnerStore runners, C
         if (text?.Length > RaceEntry.ReasonMaxLength) throw new ArgumentException("The reason is too long.", nameof(reason));
         if (await db.Entries.SingleOrDefaultAsync(e => e.Id == entryId, cancellationToken).ConfigureAwait(false) is not { } entry) return RegistrationProblem.Unknown;
         if (await IsClosedAsync(entry.EventId, cancellationToken).ConfigureAwait(false)) return RegistrationProblem.Closed;
+        // Whoever deleted the person wanted nothing about them to stay (ADR 0019), so nothing new is written down either.
+        if (entry.RunnerId is null) text = null;
         entry.Status = status;
         entry.StatusReason = cipher.Encrypt(nameof(RunnersDeskDbContext.Entries), nameof(RaceEntry.StatusReason), entryId, text);
         await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
