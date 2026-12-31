@@ -21,7 +21,9 @@ public sealed class RegistrationImport : IClubOwned
     /// <summary>The event.</summary>
     public Guid EventId { get; set; }
 
-    /// <summary>Name of the file, so that people recognise it; empty if the numbers were given out without a file. Encrypted, because it can name a person.</summary>
+    /// <summary>
+    /// Name of the file, so that people recognise it; empty if the numbers were given out without a file. Encrypted, because it can name a person.
+    /// </summary>
     public required byte[] FileName { get; set; }
 
     /// <summary>When it was taken over, in milliseconds since 1970 (UTC).</summary>

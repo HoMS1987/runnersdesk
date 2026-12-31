@@ -17,7 +17,15 @@ namespace RunnersDesk.Server.Events;
 /// <param name="Number">Start number; may be left out.</param>
 /// <param name="Version">For a change: <see cref="RegistrationView.Version"/> as it was when somebody began to change it.</param>
 public sealed record RegistrationRequest(
-    Guid RaceId, string? FirstName, string? LastName, string? Birth, Gender? Gender, string? Club, string? Town, int? Number, int Version)
+    Guid RaceId,
+    string? FirstName,
+    string? LastName,
+    string? Birth,
+    Gender? Gender,
+    string? Club,
+    string? Town,
+    int? Number,
+    int Version)
 {
     /// <summary>Only the type: a record would otherwise write names, for example into a log or an error message.</summary>
     public override string ToString() => nameof(RegistrationRequest);
@@ -41,31 +49,61 @@ internal static class RegistrationEndpoints
     public static void MapRegistrations(this WebApplication app)
     {
         app.MapGet(Prefix, async (Guid id, Registrations registrations, CancellationToken ct) =>
-            await registrations.ListAsync(id, ct).ConfigureAwait(false) is { } found ? Results.Ok(found) : Results.NotFound()).AllowSignedIn(Right.SeeRegistrations);
+        {
+            IReadOnlyList<RegistrationView>? found = await registrations.ListAsync(id, ct).ConfigureAwait(false);
+            return found is null ? Results.NotFound() : Results.Ok(found);
+        }).AllowSignedIn(Right.SeeRegistrations);
 
         app.MapPost(Prefix, async (Guid id, RegistrationRequest request, Registrations registrations, TimeProvider time, CancellationToken ct) =>
-            Read(request, time) is { } typed ? Answer(await registrations.AddAsync(id, request.RaceId, typed, ct).ConfigureAwait(false)) : Refuse(request, time))
+        {
+            ImportedRunner? typed = Read(request, time);
+            if (typed is null) return Refuse(request, time);
+            return Answer(await registrations.AddAsync(id, request.RaceId, typed, ct).ConfigureAwait(false));
+        }).AllowSignedIn(Right.ManageRegistrations);
+
+        app.MapPut(Prefix + "/{entryId:guid}", async (
+            Guid id, Guid entryId, RegistrationRequest request, Registrations registrations, TimeProvider time, CancellationToken ct) =>
+        {
+            ImportedRunner? typed = Read(request, time);
+            if (typed is null) return Refuse(request, time);
+            return Answer(await registrations.ChangeAsync(id, entryId, request.Version, request.RaceId, typed, ct).ConfigureAwait(false));
+        }).AllowSignedIn(Right.ManageRegistrations);
+
+        // withTime=true says that whoever removes the registration was warned that its time gets lost.
+        app.MapDelete(Prefix + "/{entryId:guid}", async (
+            Guid id, Guid entryId, bool? withTime, Registrations registrations, CancellationToken ct) =>
+            Answer(await registrations.RemoveAsync(id, entryId, withTime ?? false, ct).ConfigureAwait(false)))
             .AllowSignedIn(Right.ManageRegistrations);
 
-        app.MapPut(Prefix + "/{entryId:guid}", async (Guid id, Guid entryId, RegistrationRequest request, Registrations registrations, TimeProvider time, CancellationToken ct) =>
-            Read(request, time) is { } typed
-                ? Answer(await registrations.ChangeAsync(id, entryId, request.Version, request.RaceId, typed, ct).ConfigureAwait(false))
-                : Refuse(request, time)).AllowSignedIn(Right.ManageRegistrations);
-
-        app.MapPost("/api/events/{id:guid}/start-numbers", async (Guid id, IReadOnlyList<StartNumber> numbers, Registrations registrations, TimeProvider time, CancellationToken ct) =>
+        app.MapPost("/api/events/{id:guid}/start-numbers", async (
+            Guid id, IReadOnlyList<StartNumber> numbers, Registrations registrations, TimeProvider time, CancellationToken ct) =>
         {
-            Dictionary<Guid, int> chosen = [];
-            HashSet<int> seen = [];
-            bool valid = numbers.Count > 0 && numbers.All(n => n is { Number: > 0 and <= ImportedRunner.LargestNumber } && seen.Add(n.Number) && chosen.TryAdd(n.EntryId, n.Number));
-            return valid ? Answer(await registrations.GiveNumbersAsync(id, chosen, time.GetUtcNow().ToUnixTimeMilliseconds(), ct).ConfigureAwait(false)) : Results.BadRequest();
+            Dictionary<Guid, int>? chosen = Read(numbers);
+            if (chosen is null) return Results.BadRequest();
+            long now = time.GetUtcNow().ToUnixTimeMilliseconds();
+            return Answer(await registrations.GiveNumbersAsync(id, chosen, now, ct).ConfigureAwait(false));
         }).WithMetadata(new RequestSizeLimitAttribute(MaxNumbersBytes)).AllowSignedIn(Right.ManageRegistrations);
-
-        // withTime=true says that whoever asks was told about the time.
-        app.MapDelete(Prefix + "/{entryId:guid}", async (Guid id, Guid entryId, bool? withTime, Registrations registrations, CancellationToken ct) =>
-            Answer(await registrations.RemoveAsync(id, entryId, withTime ?? false, ct).ConfigureAwait(false))).AllowSignedIn(Right.ManageRegistrations);
     }
 
-    /// <summary>The answer for a change that worked or was refused.</summary>
+    /// <summary>The number for each registration.</summary>
+    /// <returns>Null if there are none, one is too small or too large, or a number or a registration is there twice.</returns>
+    private static Dictionary<Guid, int>? Read(IReadOnlyList<StartNumber> numbers)
+    {
+        if (numbers.Count == 0) return null;
+        Dictionary<Guid, int> chosen = [];
+        HashSet<int> seen = [];
+        foreach (StartNumber? one in numbers)
+        {
+            // The sender can put null into the list, whatever the type says.
+            if (one is not { Number: > 0 and <= ImportedRunner.LargestNumber }) return null;
+            // Both add and say whether it was new.
+            if (!seen.Add(one.Number) || !chosen.TryAdd(one.EntryId, one.Number)) return null;
+        }
+
+        return chosen;
+    }
+
+    /// <summary>The answer after storing, changing or removing: 204 if it worked, otherwise the reason.</summary>
     internal static IResult Answer(RegistrationProblem? problem) => problem switch
     {
         null => Results.NoContent(),
@@ -73,18 +111,37 @@ internal static class RegistrationEndpoints
         _ => Results.Conflict(new { Reason = problem }),
     };
 
-    /// <summary>A year or date nobody can read has its own answer, because only the server knows how it reads them.</summary>
-    private static IResult Refuse(RegistrationRequest request, TimeProvider time) =>
-        Text(request.Birth) is { } birth && BirthText.Read(birth, Today(time)) is null ? Results.UnprocessableEntity(new { Reason = "Birth" }) : Results.BadRequest();
+    /// <summary>
+    /// The answer to a request that <see cref="Read"/> does not take. A year or date of birth nobody can read has its own answer, because only the
+    /// server knows how it reads them. The page checks everything else itself before it sends anything.
+    /// </summary>
+    private static IResult Refuse(RegistrationRequest request, TimeProvider time)
+    {
+        bool birthUnreadable = Text(request.Birth) is { } birth && BirthText.Read(birth, Today(time)) is null;
+        return birthUnreadable ? Results.UnprocessableEntity(new { Reason = "Birth" }) : Results.BadRequest();
+    }
 
-    /// <summary>The registration in the form of a row of a file; null if a value makes no sense.</summary>
+    /// <summary>The registration in the form of a row of a file; null if a value is missing or makes no sense.</summary>
     private static ImportedRunner? Read(RegistrationRequest request, TimeProvider time)
     {
-        (string? first, string? last, string? club, string? town, string? birth) = (Text(request.FirstName), Text(request.LastName), Text(request.Club), Text(request.Town), Text(request.Birth));
+        string? first = Text(request.FirstName);
+        string? last = Text(request.LastName);
+        string? club = Text(request.Club);
+        string? town = Text(request.Town);
+        if (first is null || first.Length > ImportedRunner.LongestText) return null;
+        if (last is null || last.Length > ImportedRunner.LongestText) return null;
+        if (club?.Length > Team.NameMaxLength) return null;
+        if (town?.Length > ImportedRunner.LongestText) return null;
+        if (request.Number is < 1 or > ImportedRunner.LargestNumber) return null;
+        // JSON may also contain the number of a gender, and any number would be taken.
+        if (request.Gender is { } gender && !Enum.IsDefined(gender)) return null;
+
+        string? birth = Text(request.Birth);
         (int Year, DateOnly? Date)? born = birth is null ? null : BirthText.Read(birth, Today(time));
-        bool valid = first is { Length: <= ImportedRunner.LongestText } && last is { Length: <= ImportedRunner.LongestText } && (club?.Length ?? 0) <= Team.NameMaxLength && (town?.Length ?? 0) <= ImportedRunner.LongestText
-            && request.Number is null or (> 0 and <= ImportedRunner.LargestNumber) && (birth is null || born is not null) && (request.Gender is not { } gender || Enum.IsDefined(gender));
-        return valid ? new ImportedRunner(1, first, last, request.Gender, born?.Year, born?.Date, club, null, request.Number, [], town) : null;
+        if (birth is not null && born is null) return null;
+
+        return new ImportedRunner(
+            Line: 1, first, last, request.Gender, born?.Year, born?.Date, club, Race: null, request.Number, Problems: [], town);
     }
 
     private static DateOnly Today(TimeProvider time) => DateOnly.FromDateTime(time.GetLocalNow().DateTime);

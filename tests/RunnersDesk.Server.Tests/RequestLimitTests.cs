@@ -55,10 +55,12 @@ public sealed class RequestLimitTests
         using HttpClient client = await factory.CreateClient().SetUpClubAsync();
         string address = $"/api/events/{Guid.CreateVersion7()}";
         using MultipartFormDataContent form = new();
-        using StringContent file = new("Vorname;Nachname\n" + string.Concat(Enumerable.Range(1, 10_000).Select(i => $"Anna;Muster{i}\n")));
+        string rows = string.Concat(Enumerable.Range(1, 10_000).Select(i => $"Anna;Muster{i}\n"));
+        using StringContent file = new("Vorname;Nachname\n" + rows);
         form.Add(file, "file", "meldungen.csv");
+        IEnumerable<StartNumber> chosen = Enumerable.Range(1, 10_000).Select(i => new StartNumber(Guid.CreateVersion7(), i));
 
-        using HttpResponseMessage numbers = await client.PostAsJsonAsync(address + "/start-numbers", Enumerable.Range(1, 10_000).Select(i => new StartNumber(Guid.CreateVersion7(), i)), Token);
+        using HttpResponseMessage numbers = await client.PostAsJsonAsync(address + "/start-numbers", chosen, Token);
         using HttpResponseMessage import = await client.PostAsync(new Uri(address + "/imports/check", UriKind.Relative), form, Token);
 
         (numbers.StatusCode, import.StatusCode).Should().Be((HttpStatusCode.NotFound, HttpStatusCode.NotFound));

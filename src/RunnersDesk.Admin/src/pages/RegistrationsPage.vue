@@ -26,28 +26,43 @@ const raceId = ref('')
 /** Show only those without a start number. */
 const numberless = ref(false)
 
-/** Everybody by last name, then first name; those without a name at the end. */
+/** Everybody by last name, then first name; deleted people have no name and stand at the end, by start number. */
 const sorted = computed(() => [...(registrations.value ?? [])].sort(byName(locale.value)))
 /** How many still need a start number. A deleted person does not. */
 const withoutNumber = computed(() => sorted.value.filter((r) => r.number === null && r.lastName !== null).length)
-/** What the search looks at. Both orders of the name, because people type either. */
-const texts = computed(() => new Map(sorted.value.map((r) => [r.id, [`${r.firstName ?? ''}${r.lastName ?? ''}`, `${r.lastName ?? ''}${r.firstName ?? ''}`, r.club ?? '', r.town ?? '', String(r.number ?? '')].map(plain)])))
-/** Once everybody has a number, the choice is gone and must not hide the list. */
+/** Whether only those without a number are shown. Once everybody has one, the choice is gone and must not hide the list. */
 const filtersNumbers = computed(() => numberless.value && withoutNumber.value > 0)
+/** What the search looks at in one registration. */
+function searchTexts(r: Registration): string[] {
+  const first = r.firstName ?? ''
+  const last = r.lastName ?? ''
+  // Both orders of the name, because people type either.
+  return [first + last, last + first, r.club ?? '', r.town ?? '', String(r.number ?? '')].map(plain)
+}
+/** These texts for each registration, by its id. Kept, so that they are not made again for every letter somebody types. */
+const texts = computed(() => new Map(sorted.value.map((r) => [r.id, searchTexts(r)])))
+/** What is left after the choices and the search. */
 const shown = computed(() => {
   const wanted = plain(search.value)
-  return sorted.value.filter((r) => (!raceId.value || r.raceId === raceId.value) && (!filtersNumbers.value || r.number === null) && texts.value.get(r.id)!.some((text) => text.includes(wanted)))
+  return sorted.value.filter((r) => {
+    const inRace = !raceId.value || r.raceId === raceId.value
+    const numberFits = !filtersNumbers.value || r.number === null
+    return inRace && numberFits && texts.value.get(r.id)!.some((text) => text.includes(wanted))
+  })
 })
-/** How many there are, in all and for each race. */
-const counts = computed(() =>
-  races.value.map((race) => `${race.name} ${n(sorted.value.filter((r) => r.raceId === race.id).length)}`).join(', '),
-)
+/** How many there are in each race, for example "10 km 34, 5 km 12". */
+const counts = computed(() => {
+  const inRace = (id: string) => sorted.value.filter((r) => r.raceId === id).length
+  return races.value.map((race) => `${race.name} ${n(inRace(race.id))}`).join(', ')
+})
 
 const dialog = useTemplateRef('dialog')
 const addLink = useTemplateRef<ComponentPublicInstance>('addLink')
 const message = ref('')
+/** The name for the label of the button, which a screen reader reads out without the rest of the row. */
 const nameOf = (from: Registration) => (from.lastName === null ? t('registrations.deletedPerson') : listName(from))
 
+/** Shows the list as it is after the dialog has changed or removed a registration. */
 async function changed(text: string, removed: boolean): Promise<void> {
   // The event as well: the page for preparing it says how many registrations there are.
   await Promise.all([reload(), reloadEvent()])
@@ -61,14 +76,27 @@ async function changed(text: string, removed: boolean): Promise<void> {
   <div class="heading">
     <div>
       <h1>{{ t('pages.registrations.title') }}</h1>
-      <p v-if="registrations?.length" class="muted lead">{{ t('registrations.count', { races: counts, count: n(registrations.length) }, registrations.length) }}</p>
+      <p v-if="registrations?.length" class="muted lead">
+        {{ t('registrations.count', { races: counts, count: n(registrations.length) }, registrations.length) }}
+      </p>
     </div>
     <div v-if="editable && races.length" class="buttons">
       <!-- The file is the way to begin; after that most people are added one by one. -->
-      <RouterLink :to="`/events/${event!.id}/registrations/file`" class="button" :class="{ primary: registrations?.length === 0 }">{{ t('import.open') }}</RouterLink>
-      <RouterLink ref="addLink" :to="`/events/${event!.id}/registrations/new`" class="button" :class="{ primary: registrations?.length && !withoutNumber }">{{ t('pages.newRegistration.title') }}</RouterLink>
+      <RouterLink :to="`/events/${event!.id}/registrations/file`" class="button" :class="{ primary: registrations?.length === 0 }">
+        {{ t('import.open') }}
+      </RouterLink>
+      <RouterLink
+        ref="addLink"
+        :to="`/events/${event!.id}/registrations/new`"
+        class="button"
+        :class="{ primary: registrations?.length && !withoutNumber }"
+      >
+        {{ t('pages.newRegistration.title') }}
+      </RouterLink>
       <!-- The next step, as long as somebody needs it. -->
-      <RouterLink v-if="withoutNumber" :to="`/events/${event!.id}/registrations/numbers`" class="button primary">{{ t('pages.startNumbers.title') }}</RouterLink>
+      <RouterLink v-if="withoutNumber" :to="`/events/${event!.id}/registrations/numbers`" class="button primary">
+        {{ t('pages.startNumbers.title') }}
+      </RouterLink>
     </div>
   </div>
   <template v-if="missing">
@@ -102,10 +130,15 @@ async function changed(text: string, removed: boolean): Promise<void> {
             <option v-for="race in races" :key="race.id" :value="race.id">{{ race.name }}</option>
           </select>
         </div>
-        <label v-if="withoutNumber" class="check"><input v-model="numberless" type="checkbox" />{{ t('registrations.numberless', { count: n(withoutNumber) }) }}</label>
+        <label v-if="withoutNumber" class="check">
+          <input v-model="numberless" type="checkbox" />
+          {{ t('registrations.numberless', { count: n(withoutNumber) }) }}
+        </label>
       </div>
       <!-- Always there, so that a screen reader reads out what the search has found. -->
-      <p class="muted found" role="status">{{ search || raceId || filtersNumbers ? t('registrations.found', { count: n(shown.length), all: n(registrations.length) }) : '' }}</p>
+      <p class="muted found" role="status">
+        {{ search || raceId || filtersNumbers ? t('registrations.found', { count: n(shown.length), all: n(registrations.length) }) : '' }}
+      </p>
       <DataTable
         v-if="shown.length"
         :label="t('pages.registrations.title')"
@@ -121,19 +154,37 @@ async function changed(text: string, removed: boolean): Promise<void> {
         ]"
       >
         <template #number="{ row }">{{ row.number }}</template>
-        <template #name="{ row }"><strong v-if="row.lastName !== null">{{ listName(row) }}</strong><span v-else class="muted">{{ t('registrations.deletedPerson') }}</span></template>
+        <template #name="{ row }">
+          <strong v-if="row.lastName !== null">{{ listName(row) }}</strong>
+          <span v-else class="muted">{{ t('registrations.deletedPerson') }}</span>
+        </template>
         <template #year="{ row }">{{ row.birthYear }}</template>
         <template #club="{ row }">{{ row.club ?? row.town }}</template>
         <template #ageClass="{ row }">{{ row.ageClass }}</template>
         <template #race="{ row }">{{ raceNames.get(row.raceId) }}</template>
+        <!-- Of a deleted person there is nothing to change, so the registration can only be removed. -->
         <template #action="{ row }">
-          <button type="button" class="quiet" aria-haspopup="dialog" :aria-label="t(row.lastName === null ? 'registrations.removeOne' : 'prepare.changeOne', { name: nameOf(row) })" @click="dialog?.open(row)">
+          <button
+            type="button"
+            class="quiet"
+            aria-haspopup="dialog"
+            :aria-label="t(row.lastName === null ? 'registrations.removeOne' : 'prepare.changeOne', { name: nameOf(row) })"
+            @click="dialog?.open(row)"
+          >
             {{ t(row.lastName === null ? 'prepare.remove' : 'prepare.change') }}
           </button>
         </template>
       </DataTable>
     </template>
-    <RegistrationDialog v-if="editable" ref="dialog" :races="races" :registrations="registrations ?? []" :address="address" @changed="changed" @outdated="reload" />
+    <RegistrationDialog
+      v-if="editable"
+      ref="dialog"
+      :races="races"
+      :registrations="registrations ?? []"
+      :address="address"
+      @changed="changed"
+      @outdated="reload"
+    />
   </template>
   <StatusMessage v-model="message" />
 </template>

@@ -11,12 +11,40 @@ enableAutoUnmount(afterEach)
 
 // Test data only; no real club or runner data.
 const race = (id: string, name: string) => ({ id, name, distanceMeters: null, plannedStart: null, withoutScoring: false, entries: 0 })
-const autumn: EventView = { id: 'e1', name: 'Herbstlauf', day: '2027-10-09', location: null, state: 'Planned', ageClasses: 'DLV', ageClassChoices: ['DLV'], races: [race('r1', '10 km'), race('r2', '5 km'), race('r3', 'Walking')] }
+const autumn: EventView = {
+  id: 'e1',
+  name: 'Herbstlauf',
+  day: '2027-10-09',
+  location: null,
+  state: 'Planned',
+  ageClasses: 'DLV',
+  ageClassChoices: ['DLV'],
+  races: [race('r1', '10 km'), race('r2', '5 km'), race('r3', 'Walking')],
+}
 const person = (id: string, raceId: string, lastName: string, number: number | null = null): Registration => ({
-  id, raceId, number, firstName: 'Anna', lastName, gender: null, birthYear: null, birthDate: null, club: null, town: null, ageClass: null, hasTime: false, deletesPerson: true, version: 1,
+  id,
+  raceId,
+  number,
+  firstName: 'Anna',
+  lastName,
+  gender: null,
+  birthYear: null,
+  birthDate: null,
+  club: null,
+  town: null,
+  ageClass: null,
+  hasTime: false,
+  deletesPerson: true,
+  version: 1,
 })
 /** Nobody in "Walking" waits for a number. */
-const people = [person('a3', 'r1', 'Test'), person('a1', 'r1', 'Muster'), person('b1', 'r2', 'Probe'), person('a2', 'r1', 'Öhm'), person('w', 'r3', 'Adler', 2)]
+const people = [
+  person('a3', 'r1', 'Test'),
+  person('a1', 'r1', 'Muster'),
+  person('b1', 'r2', 'Probe'),
+  person('a2', 'r1', 'Öhm'),
+  person('w', 'r3', 'Adler', 2),
+]
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status })
 
 let stored: EventView
@@ -34,7 +62,8 @@ async function open() {
   }))
   const router = createRouter({ history: createMemoryHistory(), routes: [{ path: '/:rest(.*)*', component: { render: () => null } }] })
   const Frame = defineComponent({ setup: () => (provideEvent(() => 'e1'), () => h(StartNumbersPage)) })
-  const page = mount(Frame, { attachTo: document.body, global: { plugins: [router], provide: { [sessionKey as symbol]: { session: ref(null), notice, can: () => true } } } })
+  const session = { session: ref(null), notice, can: () => true }
+  const page = mount(Frame, { attachTo: document.body, global: { plugins: [router], provide: { [sessionKey as symbol]: session } } })
   await flushPromises()
   return { page, router }
 }
@@ -42,7 +71,9 @@ type Page = Awaited<ReturnType<typeof open>>['page']
 
 const answer = (page: Page, known: boolean) => page.findAll('input[type="radio"]')[known ? 0 : 1]!.setValue(true)
 const field = (page: Page, name: string) => page.get<HTMLInputElement>(`input[aria-label="Erste Nummer für ${name}"]`)
-const tables = (page: Page) => page.findAll('table').map((table) => table.findAll('tbody tr').map((row) => row.findAll('td').map((cell) => cell.text())))
+/** The texts of all tables: table, row, cell. */
+const tables = (page: Page) =>
+  page.findAll('table').map((table) => table.findAll('tbody tr').map((row) => row.findAll('td').map((cell) => cell.text())))
 const give = (page: Page) => page.find<HTMLButtonElement>('button.primary')
 async function press(page: Page) {
   await give(page).trigger('click')
@@ -80,7 +111,13 @@ describe('StartNumbersPage', () => {
     expect(tables(page)[0]![0]![3]).toBe('1 bis 4 (1 dazwischen ist schon vergeben)')
     expect(give(page).text()).toBe('4 Nummern vergeben')
     await press(page)
-    expect(sent).toEqual([['POST /api/events/e1/start-numbers', [{ entryId: 'a1', number: 1 }, { entryId: 'a2', number: 3 }, { entryId: 'a3', number: 4 }, { entryId: 'b1', number: 201 }]]])
+    const numbers = [
+      { entryId: 'a1', number: 1 },
+      { entryId: 'a2', number: 3 },
+      { entryId: 'a3', number: 4 },
+      { entryId: 'b1', number: 201 },
+    ]
+    expect(sent).toEqual([['POST /api/events/e1/start-numbers', numbers]])
     expect(router.currentRoute.value.path).toBe('/events/e1/registrations')
     expect(notice.value).toBe('4 Startnummern sind vergeben.')
   })

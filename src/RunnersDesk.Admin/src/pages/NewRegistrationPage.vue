@@ -26,14 +26,15 @@ const input = ref(emptyInput())
 const message = ref('')
 watch(
   races,
-  // With a single race there is nothing to choose.
   (now) => {
+    // With a single race there is nothing to choose.
     if (now.length === 1) input.value.raceId ||= now[0].id
   },
   { immediate: true },
 )
 
 const focus = (id: string) => document.getElementById(id)?.focus()
+// As soon as the fields are there, the cursor stands in the first one that is still empty.
 watch(
   editable,
   async (now) => {
@@ -44,46 +45,74 @@ watch(
   { immediate: true, flush: 'post' },
 )
 
-/** The first name whose suggestion was taken, together with the last one; none are shown for it any more. */
-const taken = ref('')
-/**
- * People in this event whose name begins like the typed one, each with their races. People of other events are not suggested, because that
- * needs their consent (A-34).
- */
-const suggestions = computed(() => {
-  const first = plain(input.value.firstName)
-  const last = plain(input.value.lastName)
-  if (first.length < 2 || !last || taken.value === `${first} ${last}`) return []
-  const people = new Map<string, { person: Registration; races: string[] }>()
-  for (const r of registrations.value ?? []) {
-    if (!r.firstName || !r.lastName || !plain(r.firstName).startsWith(first) || !plain(r.lastName).startsWith(last)) continue
-    const key = `${r.firstName}|${r.lastName}|${r.birthYear}|${r.birthDate}`
-    if (!people.has(key)) people.set(key, { person: r, races: [] })
-    people.get(key)!.races.push(r.raceId)
-  }
-  return [...people.values()].slice(0, mostSuggestions).map(({ person, races: entered }) => ({
-    person,
-    text: [fullName(person), person.birthYear, person.club ?? person.town].filter(Boolean).join(', '),
-    races: entered.map((id) => raceNames.value.get(id)).join(', '),
-    inRace: entered.includes(input.value.raceId),
-  }))
-})
+/** First and last name in the form in which names are compared here. */
+const nameKey = (firstName: string, lastName: string) => `${plain(firstName)} ${plain(lastName)}`
+/** The name whose suggestion was taken, as `nameKey` writes it. As long as it stands in the fields, nothing is suggested. */
+const takenName = ref('')
 
+/** People in this event whose first and last name begin like the typed ones, each of them once with all their races. */
+const matches = computed(() => {
+  const { firstName, lastName } = input.value
+  const first = plain(firstName)
+  const last = plain(lastName)
+  // Before that, half the list would match.
+  if (first.length < 2 || !last) return []
+  if (takenName.value === nameKey(firstName, lastName)) return []
+
+  const people = new Map<string, { person: Registration; raceIds: string[] }>()
+  for (const r of registrations.value ?? []) {
+    // Deleted people have no name.
+    if (!r.firstName || !r.lastName) continue
+    if (!plain(r.firstName).startsWith(first) || !plain(r.lastName).startsWith(last)) continue
+    // The list has a row for each race. Rows with the same name and birth are the same person.
+    const key = `${r.firstName}|${r.lastName}|${r.birthYear}|${r.birthDate}`
+    const known = people.get(key)
+    if (known) known.raceIds.push(r.raceId)
+    else people.set(key, { person: r, raceIds: [r.raceId] })
+  }
+  return [...people.values()]
+})
+/** What the page says about the first of them. People of other events are not suggested, because that needs their consent (A-34). */
+const suggestions = computed(() =>
+  matches.value.slice(0, mostSuggestions).map(({ person, raceIds }) => ({
+    person,
+    // For example "Anna Muster, 1987, SV Musterdorf"; what is unknown is left out.
+    text: [fullName(person), person.birthYear, person.club ?? person.town].filter(Boolean).join(', '),
+    races: raceIds.map((id) => raceNames.value.get(id)).join(', '),
+    inRace: raceIds.includes(input.value.raceId),
+  })),
+)
+
+/** Fills the fields with somebody who is in another race already. Race and start number stay as they are. */
 async function take(person: Registration): Promise<void> {
   Object.assign(input.value, {
-    firstName: person.firstName, lastName: person.lastName, birth: birthOf(person, locale.value), gender: person.gender ?? '', club: person.club ?? '', town: person.town ?? '',
+    firstName: person.firstName,
+    lastName: person.lastName,
+    birth: birthOf(person, locale.value),
+    gender: person.gender ?? '',
+    club: person.club ?? '',
+    town: person.town ?? '',
   })
-  taken.value = `${plain(person.firstName!)} ${plain(person.lastName!)}`
+  takenName.value = nameKey(person.firstName!, person.lastName!)
   // The button has gone, and only race and number are left to fill in.
   await nextTick()
   focus(input.value.raceId ? 'registration-number' : 'registration-race')
 }
 
-/** Without both there is no age class. Said as soon as there is a name, because then somebody is about to save. */
-const withoutClass = computed(() => input.value.firstName.trim() && input.value.lastName.trim() && !(input.value.birth.trim() && input.value.gender))
+/** Whether birth or gender is missing, without which there is no age class. Said as soon as there is a name, because then somebody is about to save. */
+const withoutClass = computed(() => {
+  const { firstName, lastName, birth, gender } = input.value
+  const named = firstName.trim() && lastName.trim()
+  return named && (!birth.trim() || !gender)
+})
 
+/**
+ * Says that the registration is stored, then empties the fields for the next one or returns to the list.
+ * @param button `done` for the button that returns to the list.
+ */
 async function saved(button: string): Promise<void> {
-  const text = t('registrations.added', { name: fullName(input.value), race: raceNames.value.get(input.value.raceId) ?? '' })
+  const race = raceNames.value.get(input.value.raceId) ?? ''
+  const text = t('registrations.added', { name: fullName(input.value), race })
   if (button === 'done') {
     notice.value = text
     // The page for preparing the event says how many registrations there are.
@@ -91,8 +120,9 @@ async function saved(button: string): Promise<void> {
     await router.push(list.value)
     return
   }
+  // The race stays, so that nobody has to choose it again for every sheet of paper.
   input.value = emptyInput(input.value.raceId)
-  taken.value = ''
+  takenName.value = ''
   message.value = text
   await nextTick()
   focus('registration-first')
@@ -121,7 +151,16 @@ async function saved(button: string): Promise<void> {
       <p class="muted">{{ t('registrations.noRaces') }}</p>
       <RouterLink :to="`/events/${event.id}/prepare`" class="button">{{ t('registrations.toPrepare') }}</RouterLink>
     </template>
-    <RegistrationForm v-else-if="editable" v-model="input" class="form" :races="races" :registrations="registrations ?? []" :address="`/api${list}`" @saved="saved" @refused="reload">
+    <RegistrationForm
+      v-else-if="editable"
+      v-model="input"
+      class="form"
+      :races="races"
+      :registrations="registrations ?? []"
+      :address="`/api${list}`"
+      @saved="saved"
+      @refused="reload"
+    >
       <template #hints>
         <!-- Always there, so that a screen reader reads out what appears in it. -->
         <div class="whole" :class="{ empty: !suggestions.length }" role="status">
@@ -129,7 +168,9 @@ async function saved(button: string): Promise<void> {
             <strong>{{ t('registrations.known') }}</strong>
             <div v-for="s in suggestions" :key="s.person.id" class="person">
               <span>{{ s.text }} <span class="muted">{{ t('registrations.isIn', { races: s.races }) }}</span></span>
-              <button v-if="!s.inRace" type="button" :aria-label="t('registrations.takeOne', { name: s.text })" @click="take(s.person)">{{ t('registrations.take') }}</button>
+              <button v-if="!s.inRace" type="button" :aria-label="t('registrations.takeOne', { name: s.text })" @click="take(s.person)">
+                {{ t('registrations.take') }}
+              </button>
             </div>
           </div>
         </div>

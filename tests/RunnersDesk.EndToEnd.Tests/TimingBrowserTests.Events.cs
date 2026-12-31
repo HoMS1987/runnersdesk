@@ -193,8 +193,11 @@ public sealed partial class TimingBrowserTests
     private static async Task AddPersonAsync(IPage page, RunningServer server, string list, string firstName, string lastName)
     {
         string api = new Uri(server.BaseAddress, "api/" + list).ToString();
-        string raceId = (await (await page.Context.APIRequest.GetAsync(api)).JsonAsync())!.Value[0].GetProperty("raceId").GetString()!;
-        (await page.Context.APIRequest.PostAsync(api, new() { DataObject = new { raceId, firstName, lastName } })).Ok.Should().BeTrue();
+        // Somebody is registered already, which tells the id of the race.
+        IAPIResponse registrations = await page.Context.APIRequest.GetAsync(api);
+        string raceId = (await registrations.JsonAsync())!.Value[0].GetProperty("raceId").GetString()!;
+        IAPIResponse added = await page.Context.APIRequest.PostAsync(api, new() { DataObject = new { raceId, firstName, lastName } });
+        added.Ok.Should().BeTrue();
     }
 
     /// <summary>A file with two people, one of them without a year of birth, in a race the event has under another name.</summary>

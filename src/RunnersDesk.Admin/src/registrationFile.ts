@@ -77,7 +77,17 @@ export interface CheckView {
 }
 
 /** Why a file cannot be used, or the event does not take it. */
-export type FileProblem = 'Empty' | 'Unreadable' | 'Protected' | 'TooLarge' | 'OtherFormat' | 'NotOpened' | 'Closed' | 'ChangedMeanwhile' | 'Unknown' | 'failed'
+export type FileProblem =
+  | 'Empty'
+  | 'Unreadable'
+  | 'Protected'
+  | 'TooLarge'
+  | 'OtherFormat'
+  | 'NotOpened'
+  | 'Closed'
+  | 'ChangedMeanwhile'
+  | 'Unknown'
+  | 'failed'
 
 /** Largest file the server takes (TableFile.MaxBytes). */
 const mostBytes = 20_000_000
@@ -108,7 +118,7 @@ export async function sendFile<Answer>(address: string, file: File, choices: Cho
     if (response.status === 413) return 'TooLarge'
     if (response.status === 409 || response.status === 422) return ((await response.json()) as { reason: FileProblem }).reason
   } catch {
-    // Said below.
+    // The server is away. Also 'failed', like every other answer.
   }
   return 'failed'
 }

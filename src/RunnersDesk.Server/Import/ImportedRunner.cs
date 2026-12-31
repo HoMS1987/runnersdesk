@@ -22,7 +22,7 @@ public sealed record ImportedRunner(
     /// <summary>Largest start number that is taken. More is a mistake, for example a phone number.</summary>
     internal const int LargestNumber = 999_999;
 
-    /// <summary>Longest name and town that is taken.</summary>
+    /// <summary>Longest first name, last name and town that is taken, in characters. For a club it is <see cref="Runners.Team.NameMaxLength"/>.</summary>
     internal const int LongestText = 200;
 
     /// <summary>Words with which a last name begins, for example "von der Heide".</summary>
@@ -89,8 +89,10 @@ public sealed record ImportedRunner(
             {
                 problems.Add(new RowProblem(ImportField.Number, RowProblemKind.Duplicate, start.ToString(CultureInfo.InvariantCulture), numbers[start]));
             }
-            // Club and race are taken over as they are; whoever stores them looks at them.
-            string? club = row.Text(columns[ImportField.Club]), race = row.Text(columns[ImportField.Race]), town = row.Text(columns[ImportField.Town]);
+            // Club and race are taken over as they are. EntryImport looks at them, because it knows the clubs and races that are there.
+            string? club = row.Text(columns[ImportField.Club]);
+            string? race = row.Text(columns[ImportField.Race]);
+            string? town = row.Text(columns[ImportField.Town]);
             if (town?.Length > LongestText)
             {
                 problems.Add(new RowProblem(ImportField.Town, RowProblemKind.Invalid, town));

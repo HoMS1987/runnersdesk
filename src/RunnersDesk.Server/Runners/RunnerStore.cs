@@ -57,10 +57,15 @@ internal sealed class RunnerStore(RunnersDeskDbContext db, ClubCipher cipher, Ti
     /// <summary>The same with the version of each runner, for whoever wants to change them.</summary>
     /// <param name="eventId">The event.</param>
     /// <param name="cancellationToken">Stops the work.</param>
-    public async Task<IReadOnlyDictionary<Guid, StoredRunner>> OfEventWithVersionAsync(Guid eventId, CancellationToken cancellationToken) =>
+    public async Task<IReadOnlyDictionary<Guid, StoredRunner>> OfEventWithVersionAsync(Guid eventId, CancellationToken cancellationToken)
+    {
+        IQueryable<Guid?> inEvent = db.Entries.Where(e => e.EventId == eventId).Select(e => e.RunnerId);
         // Contains, not Any: with Any SQLite goes through all entries of the event again for every stored runner.
-        (await db.Runners.AsNoTracking().Where(r => db.Entries.Where(e => e.EventId == eventId).Select(e => e.RunnerId).Contains(r.Id)).ToListAsync(cancellationToken).ConfigureAwait(false))
-            .ToDictionary(r => r.Id, Open);
+        List<Runner> found = await db.Runners.AsNoTracking()
+            .Where(r => inEvent.Contains(r.Id))
+            .ToListAsync(cancellationToken).ConfigureAwait(false);
+        return found.ToDictionary(r => r.Id, Open);
+    }
 
     /// <summary>Changes a runner. Entries of events that are not closed follow; older results keep what was true then.</summary>
     /// <param name="id">The runner.</param>
@@ -119,8 +124,11 @@ internal sealed class RunnerStore(RunnersDeskDbContext db, ClubCipher cipher, Ti
     internal async Task TouchAsync(Guid eventId, IReadOnlySet<Guid> ids, CancellationToken cancellationToken)
     {
         if (ids.Count == 0) return;
-        // All of the event, because a list of thousands of ids is more than a query takes.
-        List<Runner> ofEvent = await db.Runners.Where(r => db.Entries.Where(e => e.EventId == eventId).Select(e => e.RunnerId).Contains(r.Id)).ToListAsync(cancellationToken).ConfigureAwait(false);
+        IQueryable<Guid?> inEvent = db.Entries.Where(e => e.EventId == eventId).Select(e => e.RunnerId);
+        // Loads everybody in the event, because a list of thousands of ids is more than a query takes.
+        List<Runner> ofEvent = await db.Runners
+            .Where(r => inEvent.Contains(r.Id))
+            .ToListAsync(cancellationToken).ConfigureAwait(false);
         foreach (Runner runner in ofEvent.Where(r => ids.Contains(r.Id))) runner.Version++;
     }
 

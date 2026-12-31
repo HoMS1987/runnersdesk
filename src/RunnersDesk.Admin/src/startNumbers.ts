@@ -1,4 +1,7 @@
-/** Works out start numbers for registrations without one (A-15). The page shows this plan and sends exactly it, so nobody gets another number than the one shown. */
+/**
+ * Works out start numbers for registrations without one (A-15). The page shows this plan and sends exactly it, so nobody gets another number
+ * than the one shown.
+ */
 import type { Race } from './events'
 import { byName, type Registration } from './registrations'
 
@@ -23,15 +26,21 @@ export interface RacePlan extends Waiting {
 /** Who still needs a number, for each race with somebody who does. */
 export function waitingIn(races: readonly Race[], registrations: readonly Registration[], language: string): Waiting[] {
   const open = registrations.filter((r) => r.number === null && r.lastName !== null).sort(byName(language))
-  return races.map((race) => ({ race, entries: open.filter((r) => r.raceId === race.id) })).filter(({ entries }) => entries.length > 0)
+  return races
+    .map((race) => ({ race, entries: open.filter((r) => r.raceId === race.id) }))
+    .filter(({ entries }) => entries.length > 0)
 }
 
-/** The numbers from the first one on, without those somebody has. */
+/**
+ * The numbers from the first one on, without those somebody has.
+ * @param waiting The race and those who need a number.
+ * @param first The first number.
+ * @param taken The numbers somebody has.
+ */
 export function planRace(waiting: Waiting, first: number, taken: ReadonlySet<number>): RacePlan {
   const numbers: number[] = []
-  let next = first
   let skipped = 0
-  for (; numbers.length < waiting.entries.length; next++) {
+  for (let next = first; numbers.length < waiting.entries.length; next++) {
     if (taken.has(next)) skipped++
     else numbers.push(next)
   }
@@ -44,16 +53,18 @@ export function planRace(waiting: Waiting, first: number, taken: ReadonlySet<num
  */
 export function suggestFirst(waiting: readonly Waiting[], registrations: readonly Registration[]): Map<string, number> {
   const taken = takenNumbers(registrations)
-  /** Those somebody has and those suggested here. */
+  // Those somebody has and those suggested here.
   const used = new Set(taken)
   const suggested = new Map<string, number>()
   for (const one of waiting) {
-    const own = registrations.flatMap((r) => (r.raceId === one.race.id && r.number !== null ? r.number : []))
-    let first = own.length ? highest(own) + 1 : nextHundred(used)
-    const { numbers, skipped } = planRace(one, first, taken)
-    if (skipped > 0 || numbers.some((number) => used.has(number))) first = nextHundred(used)
-    suggested.set(one.race.id, first)
-    for (const number of planRace(one, first, taken).numbers) used.add(number)
+    const own = takenNumbers(registrations.filter((r) => r.raceId === one.race.id))
+    let plan = planRace(one, own.size > 0 ? highest(own) + 1 : nextHundred(used), taken)
+    // The numbers of another race are in the way. The next free hundred keeps the race together.
+    const crowded = plan.skipped > 0 || plan.numbers.some((number) => used.has(number))
+    if (crowded) plan = planRace(one, nextHundred(used), taken)
+
+    suggested.set(one.race.id, plan.numbers[0]!)
+    for (const number of plan.numbers) used.add(number)
   }
   return suggested
 }
@@ -63,14 +74,20 @@ export const takenNumbers = (registrations: readonly Registration[]) => new Set(
 /** Whether every number of the plan is one the server takes. */
 export const fits = (plan: RacePlan) => plan.numbers.at(-1)! <= largest
 
-/** The races whose numbers overlap, as pairs. */
+/** The races that would share a number, as pairs. */
 export function overlaps(plans: readonly RacePlan[]): [Race, Race][] {
-  return plans.flatMap((plan, index) => {
+  const pairs: [Race, Race][] = []
+  plans.forEach((plan, index) => {
     const own = new Set(plan.numbers)
-    return plans.slice(index + 1).filter((other) => other.numbers.some((number) => own.has(number))).map((other): [Race, Race] => [plan.race, other.race])
+    // Only those after it, so that each pair is there once.
+    for (const other of plans.slice(index + 1)) {
+      if (other.numbers.some((number) => own.has(number))) pairs.push([plan.race, other.race])
+    }
   })
+  return pairs
 }
 
-// Not Math.max(...numbers): thousands of arguments are more than some browsers take.
+/** The largest of the numbers; 0 if there are none. Not Math.max(...numbers), because browsers limit the number of arguments. */
 const highest = (numbers: Iterable<number>) => [...numbers].reduce((a, b) => Math.max(a, b), 0)
+/** The first number of the next hundred nobody uses, such as 201 after 101 to 134; 1 if there are none. */
 const nextHundred = (used: ReadonlySet<number>) => Math.ceil(highest(used) / 100) * 100 + 1

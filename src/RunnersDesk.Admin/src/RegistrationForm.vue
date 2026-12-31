@@ -53,19 +53,25 @@ const invalid = computed(() => ({
 /** Who else has the typed start number. */
 const owner = computed(() => {
   const text = input.value.number.trim()
-  if (!text || leftNumber.value !== input.value.number || !isNumberOrEmpty(text)) return undefined
+  const stillTyping = leftNumber.value !== input.value.number
+  if (!text || stillTyping || !isNumberOrEmpty(text)) return undefined
   return props.registrations.find((r) => r.number === Number(text) && r.id !== props.changed?.id)
 })
+/** What is wrong with the start number; empty if nothing is. */
 const numberHint = computed(() => {
   if (invalid.value.number) return t('registrations.numberInvalid')
   if (!owner.value) return ''
-  return owner.value.firstName === null ? t('registrations.refused.NumberTaken') : t('registrations.numberTaken', { number: owner.value.number!, name: fullName(owner.value) })
+  // A deleted person keeps the number but has no name to show.
+  if (owner.value.firstName === null) return t('registrations.refused.NumberTaken')
+  return t('registrations.numberTaken', { number: owner.value.number!, name: fullName(owner.value) })
 })
 /** The clubs of this event, so that the same one is not written in two ways. */
 const clubs = computed(() => [...new Set(props.registrations.flatMap((r) => r.club ?? []))].sort((a, b) => a.localeCompare(b)))
 
-// A new registration, or another one: what was wrong with the last one does not matter any more.
+// Only when the whole object is replaced, not on every letter: then it is another registration, and what was wrong with the last one does not matter
+// any more.
 watch(input, reset)
+/** Forgets what was wrong with the last registration. */
 function reset(): void {
   checked.value = false
   problem.value = ''
@@ -74,8 +80,9 @@ function reset(): void {
 }
 defineExpose({ reset })
 
+/** Puts the cursor into the first field that is marked as wrong. */
 async function focusInvalid(): Promise<void> {
-  // The marks follow the values above.
+  // The marks appear in the page only after Vue has drawn it again.
   await nextTick()
   form.value?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus()
 }
@@ -90,18 +97,36 @@ async function save(button = ''): Promise<void> {
   problem.value = ''
   leftNumber.value = input.value.number
   const { raceId, firstName, lastName, birth, gender, number, club, town } = input.value
-  if (!raceId || !firstName.trim() || !lastName.trim() || !isNumberOrEmpty(number)) return focusInvalid()
+  const complete = raceId && firstName.trim() && lastName.trim()
+  if (!complete || !isNumberOrEmpty(number)) return focusInvalid()
+
   busy.value = true
-  const body = { raceId, firstName, lastName, birth, gender: gender || null, number: number.trim() ? Number(number) : null, club, town, version: props.changed?.version ?? 0 }
+  const body = {
+    raceId,
+    firstName,
+    lastName,
+    birth,
+    gender: gender || null,
+    number: number.trim() ? Number(number) : null,
+    club,
+    town,
+    // The server ignores it for a new registration.
+    version: props.changed?.version ?? 0,
+  }
   try {
-    const refusal = await refusalOf(await (props.changed ? send('PUT', `${props.address}/${props.changed.id}`, body) : send('POST', props.address, body)))
+    const response = props.changed
+      ? await send('PUT', `${props.address}/${props.changed.id}`, body)
+      : await send('POST', props.address, body)
+    const refusal = await refusalOf(response)
     if (refusal === 'Birth') {
       unreadBirth.value = birth
       await focusInvalid()
     } else if (refusal) {
       problem.value = `registrations.refused.${refusal}`
       emit('refused', refusal)
-    } else emit('saved', button)
+    } else {
+      emit('saved', button)
+    }
   } catch {
     problem.value = 'prepare.saveFailed'
   }
@@ -116,7 +141,12 @@ async function save(button = ''): Promise<void> {
     <div class="fields">
       <div class="whole">
         <label for="registration-race">{{ t('registrations.race') }}</label>
-        <select id="registration-race" v-model="input.raceId" :aria-invalid="invalid.race" :aria-describedby="invalid.race ? 'registration-race-hint' : undefined">
+        <select
+          id="registration-race"
+          v-model="input.raceId"
+          :aria-invalid="invalid.race"
+          :aria-describedby="invalid.race ? 'registration-race-hint' : undefined"
+        >
           <option value="" disabled>{{ t('registrations.chooseRace') }}</option>
           <option v-for="race in races" :key="race.id" :value="race.id">{{ race.name }}</option>
         </select>
@@ -124,19 +154,45 @@ async function save(button = ''): Promise<void> {
       </div>
       <div>
         <label for="registration-first">{{ t('registrations.firstName') }}</label>
-        <input id="registration-first" v-model="input.firstName" type="text" autocomplete="off" maxlength="200" :aria-invalid="invalid.firstName" :aria-describedby="invalid.firstName ? 'registration-first-hint' : undefined" />
+        <input
+          id="registration-first"
+          v-model="input.firstName"
+          type="text"
+          autocomplete="off"
+          maxlength="200"
+          :aria-invalid="invalid.firstName"
+          :aria-describedby="invalid.firstName ? 'registration-first-hint' : undefined"
+        />
         <p v-if="invalid.firstName" id="registration-first-hint" class="hint invalid">{{ t('registrations.firstNameMissing') }}</p>
       </div>
       <div>
         <label for="registration-last">{{ t('registrations.lastName') }}</label>
-        <input id="registration-last" v-model="input.lastName" type="text" autocomplete="off" maxlength="200" :aria-invalid="invalid.lastName" :aria-describedby="invalid.lastName ? 'registration-last-hint' : undefined" />
+        <input
+          id="registration-last"
+          v-model="input.lastName"
+          type="text"
+          autocomplete="off"
+          maxlength="200"
+          :aria-invalid="invalid.lastName"
+          :aria-describedby="invalid.lastName ? 'registration-last-hint' : undefined"
+        />
         <p v-if="invalid.lastName" id="registration-last-hint" class="hint invalid">{{ t('registrations.lastNameMissing') }}</p>
       </div>
       <slot name="hints" />
       <div>
         <label for="registration-birth">{{ t('registrations.birth') }}</label>
-        <input id="registration-birth" v-model="input.birth" type="text" autocomplete="off" maxlength="40" :aria-invalid="invalid.birth" aria-describedby="registration-birth-hint" />
-        <p id="registration-birth-hint" class="hint" :class="{ invalid: invalid.birth }">{{ t(invalid.birth ? 'registrations.birthInvalid' : 'registrations.birthHint') }}</p>
+        <input
+          id="registration-birth"
+          v-model="input.birth"
+          type="text"
+          autocomplete="off"
+          maxlength="40"
+          :aria-invalid="invalid.birth"
+          aria-describedby="registration-birth-hint"
+        />
+        <p id="registration-birth-hint" class="hint" :class="{ invalid: invalid.birth }">
+          {{ t(invalid.birth ? 'registrations.birthInvalid' : 'registrations.birthHint') }}
+        </p>
       </div>
       <div>
         <label for="registration-gender">{{ t('registrations.gender') }}</label>
@@ -156,7 +212,17 @@ async function save(button = ''): Promise<void> {
       </div>
       <div>
         <label for="registration-number">{{ t('registrations.number') }}</label>
-        <input id="registration-number" v-model="input.number" type="text" inputmode="numeric" autocomplete="off" maxlength="9" :aria-invalid="numberHint !== ''" aria-describedby="registration-number-hint" @change="leftNumber = input.number" />
+        <input
+          id="registration-number"
+          v-model="input.number"
+          type="text"
+          inputmode="numeric"
+          autocomplete="off"
+          maxlength="9"
+          :aria-invalid="numberHint !== ''"
+          aria-describedby="registration-number-hint"
+          @change="leftNumber = input.number"
+        />
         <!-- Always there, because it has to be read out after the field was left. -->
         <p id="registration-number-hint" class="hint invalid" aria-live="polite">{{ numberHint }}</p>
       </div>

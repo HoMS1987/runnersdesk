@@ -25,7 +25,11 @@ public sealed record RaceChoice(string? Text, Guid RaceId)
 /// <param name="Columns">The meaning of each column from left to right, null for none; null altogether to get a suggestion.</param>
 /// <param name="Races">Races for names the event does not know.</param>
 public sealed record ImportChoices(
-    LegacyLetters Letters = LegacyLetters.Western, int Sheet = 0, int FirstRow = 0, IReadOnlyList<ImportField?>? Columns = null, IReadOnlyList<RaceChoice>? Races = null);
+    LegacyLetters Letters = LegacyLetters.Western,
+    int Sheet = 0,
+    int FirstRow = 0,
+    IReadOnlyList<ImportField?>? Columns = null,
+    IReadOnlyList<RaceChoice>? Races = null);
 
 /// <summary>A column of the file.</summary>
 /// <param name="Index">Its index in the table.</param>
@@ -57,7 +61,14 @@ public sealed record NameView(string FirstName, string LastName)
 /// <param name="Columns">The columns that have something in them.</param>
 /// <param name="Names">If first and last name share a column: the first names as they are taken apart.</param>
 public sealed record FileView(
-    IReadOnlyList<string> Sheets, int Sheet, LegacyLetters? Letters, int Rows, int FirstRow, bool HeadingsKnown, IReadOnlyList<ColumnView> Columns, IReadOnlyList<NameView> Names);
+    IReadOnlyList<string> Sheets,
+    int Sheet,
+    LegacyLetters? Letters,
+    int Rows,
+    int FirstRow,
+    bool HeadingsKnown,
+    IReadOnlyList<ColumnView> Columns,
+    IReadOnlyList<NameView> Names);
 
 /// <summary>A row somebody should look at.</summary>
 /// <param name="Line">Line in the file.</param>
@@ -81,7 +92,14 @@ public sealed record CheckedRow(int Line, string? FirstName, string? LastName, I
 /// <param name="UnknownRaces">Races of the file the event does not know; the most frequent first.</param>
 /// <param name="ImportId">What to undo it by; null if nothing was stored.</param>
 public sealed record CheckView(
-    int Added, int Numbers, int Present, int Skipped, int Notable, IReadOnlyList<CheckedRow> Rows, IReadOnlyList<UnknownRace> UnknownRaces, Guid? ImportId);
+    int Added,
+    int Numbers,
+    int Present,
+    int Skipped,
+    int Notable,
+    IReadOnlyList<CheckedRow> Rows,
+    IReadOnlyList<UnknownRace> UnknownRaces,
+    Guid? ImportId);
 
 /// <summary>
 /// Files with registrations for the page "Meldungen einlesen" (A-30). The browser sends the file with every step and the server keeps nothing of it,
@@ -100,7 +118,7 @@ internal static class ImportEndpoints
     /// <summary>Longest text of a file that is sent back. More would only fill the page.</summary>
     private const int LongestSample = 80;
 
-    /// <summary>How many values of a column are shown.</summary>
+    /// <summary>How many values of a column, and how many names, are shown as examples.</summary>
     private const int Samples = 3;
 
     /// <summary>What came with a request.</summary>
@@ -110,43 +128,65 @@ internal static class ImportEndpoints
     /// <param name="app">The application.</param>
     public static void MapImports(this WebApplication app)
     {
+        RequestSizeLimitAttribute largest = new(MaxUploadBytes);
+
         app.MapPost(Prefix + "/columns", async (HttpRequest request, IOptions<JsonOptions> json, TimeProvider time, CancellationToken ct) =>
         {
             (Upload? upload, IResult? refusal) = await ReadAsync(request, json.Value.SerializerOptions, ct).ConfigureAwait(false);
             if (upload is null) return refusal!;
-            return Map(upload) is { } mapping ? Results.Ok(Describe(upload, mapping, Today(time))) : Results.BadRequest();
-        }).WithMetadata(new RequestSizeLimitAttribute(MaxUploadBytes)).AllowSignedIn(Right.ManageRegistrations);
+            ColumnMapping? mapping = Map(upload);
+            return mapping is null ? Results.BadRequest() : Results.Ok(Describe(upload, mapping, Today(time)));
+        }).WithMetadata(largest).AllowSignedIn(Right.ManageRegistrations);
 
-        app.MapPost(Prefix + "/check", (Guid id, HttpRequest request, IOptions<JsonOptions> json, EntryImport import, TimeProvider time, CancellationToken ct) =>
+        app.MapPost(Prefix + "/check", (
+            Guid id, HttpRequest request, IOptions<JsonOptions> json, EntryImport import, TimeProvider time, CancellationToken ct) =>
             RunAsync(request, json.Value.SerializerOptions, time, (rows, races, _) => import.CheckAsync(id, rows, races, ct), ct))
-            .WithMetadata(new RequestSizeLimitAttribute(MaxUploadBytes)).AllowSignedIn(Right.ManageRegistrations);
+            .WithMetadata(largest).AllowSignedIn(Right.ManageRegistrations);
 
-        app.MapPost(Prefix, (Guid id, HttpRequest request, IOptions<JsonOptions> json, EntryImport import, TimeProvider time, CancellationToken ct) =>
-            RunAsync(request, json.Value.SerializerOptions, time, (rows, races, name) =>
-                import.ImportFileAsync(id, rows, races, new ImportedFile(name, time.GetUtcNow().ToUnixTimeMilliseconds()), ct), ct))
-            .WithMetadata(new RequestSizeLimitAttribute(MaxUploadBytes)).AllowSignedIn(Right.ManageRegistrations);
+        app.MapPost(Prefix, (
+            Guid id, HttpRequest request, IOptions<JsonOptions> json, EntryImport import, TimeProvider time, CancellationToken ct) =>
+            RunAsync(request, json.Value.SerializerOptions, time, (rows, races, fileName) =>
+            {
+                ImportedFile file = new(fileName, time.GetUtcNow().ToUnixTimeMilliseconds());
+                return import.ImportFileAsync(id, rows, races, file, ct);
+            }, ct))
+            .WithMetadata(largest).AllowSignedIn(Right.ManageRegistrations);
 
+        // 204 if there is nothing to undo.
         app.MapGet(Prefix + "/last", async (Guid id, RegistrationImports imports, CancellationToken ct) =>
-            await imports.LastAsync(id, ct).ConfigureAwait(false) is { } last ? Results.Ok(last) : Results.NoContent()).AllowSignedIn(Right.ManageRegistrations);
+        {
+            RegistrationImportView? last = await imports.LastAsync(id, ct).ConfigureAwait(false);
+            return last is null ? Results.NoContent() : Results.Ok(last);
+        }).AllowSignedIn(Right.ManageRegistrations);
 
         app.MapDelete(Prefix + "/{importId:guid}", async (Guid id, Guid importId, RegistrationImports imports, CancellationToken ct) =>
-            RegistrationEndpoints.Answer(await imports.UndoAsync(id, importId, ct).ConfigureAwait(false))).AllowSignedIn(Right.ManageRegistrations);
+            RegistrationEndpoints.Answer(await imports.UndoAsync(id, importId, ct).ConfigureAwait(false)))
+            .AllowSignedIn(Right.ManageRegistrations);
     }
+
+    /// <summary>Checks or stores the rows of a file.</summary>
+    /// <param name="rows">The rows.</param>
+    /// <param name="races">Races somebody has chosen for names the event does not know.</param>
+    /// <param name="fileName">Name of the file.</param>
+    private delegate Task<ImportResult> RowsHandler(
+        IReadOnlyList<ImportedRunner> rows, IReadOnlyDictionary<string, Guid> races, string fileName);
 
     /// <summary>Reads the file and hands its rows to the check or to the import.</summary>
     private static async Task<IResult> RunAsync(
-        HttpRequest request, JsonSerializerOptions json, TimeProvider time,
-        Func<IReadOnlyList<ImportedRunner>, IReadOnlyDictionary<string, Guid>, string, Task<ImportResult>> run, CancellationToken cancellationToken)
+        HttpRequest request, JsonSerializerOptions json, TimeProvider time, RowsHandler run, CancellationToken cancellationToken)
     {
         (Upload? upload, IResult? refusal) = await ReadAsync(request, json, cancellationToken).ConfigureAwait(false);
         if (upload is null) return refusal!;
-        if (Map(upload) is not { } mapping || !HasName(mapping)) return Results.BadRequest();
+        ColumnMapping? mapping = Map(upload);
+        if (mapping is null || !HasName(mapping)) return Results.BadRequest();
+
         IReadOnlyList<ImportedRunner> rows = ImportedRunner.Read(upload.Sheet, mapping, Today(time));
         Dictionary<string, Guid> races = new(StringComparer.OrdinalIgnoreCase);
         foreach (RaceChoice choice in upload.Choices.Races ?? []) races[choice.Text?.Trim() ?? ""] = choice.RaceId;
         try
         {
-            return Results.Ok(Summarise(rows, await run(rows, races, upload.Name).ConfigureAwait(false)));
+            ImportResult result = await run(rows, races, upload.Name).ConfigureAwait(false);
+            return Results.Ok(Summarise(rows, result));
         }
         catch (ArgumentException)
         {
@@ -165,7 +205,8 @@ internal static class ImportEndpoints
 
     /// <summary>Takes the request apart.</summary>
     /// <returns>Either the file or the answer that says why it cannot be used.</returns>
-    private static async Task<(Upload? Upload, IResult? Refusal)> ReadAsync(HttpRequest request, JsonSerializerOptions json, CancellationToken cancellationToken)
+    private static async Task<(Upload? Upload, IResult? Refusal)> ReadAsync(
+        HttpRequest request, JsonSerializerOptions json, CancellationToken cancellationToken)
     {
         if (!request.HasFormContentType) return (null, Results.BadRequest());
         try
@@ -173,15 +214,20 @@ internal static class ImportEndpoints
             // The body is in memory already (DatabaseGate), and the form only points into it. So the file never gets into a temporary folder.
             IFormCollection form = await request.ReadFormAsync(cancellationToken).ConfigureAwait(false);
             if (form.Files.Count != 1) return (null, Results.BadRequest());
-            ImportChoices choices = form.TryGetValue("choices", out StringValues text)
-                ? JsonSerializer.Deserialize<ImportChoices>(text.ToString(), json) ?? new ImportChoices() : new ImportChoices();
-            byte[] content = new byte[form.Files[0].Length];
-            Stream stream = form.Files[0].OpenReadStream();
-            await using (stream.ConfigureAwait(false)) await stream.ReadExactlyAsync(content, cancellationToken).ConfigureAwait(false);
+            IFormFile sent = form.Files[0];
+            ImportChoices? choices = form.TryGetValue("choices", out StringValues text)
+                ? JsonSerializer.Deserialize<ImportChoices>(text.ToString(), json) : null;
+            choices ??= new ImportChoices();
 
+            byte[] content = new byte[sent.Length];
+            Stream stream = sent.OpenReadStream();
+            await using (stream.ConfigureAwait(false)) await stream.ReadExactlyAsync(content, cancellationToken).ConfigureAwait(false);
             TableFile file = TableFile.Read(content, choices.Letters);
-            return choices.Sheet >= 0 && choices.Sheet < file.Sheets.Count
-                ? (new Upload(file, file.Sheets[choices.Sheet], Path.GetFileName(form.Files[0].FileName), choices), null) : (null, Results.BadRequest());
+            if (choices.Sheet < 0 || choices.Sheet >= file.Sheets.Count) return (null, Results.BadRequest());
+
+            // The name alone, should a path come with it.
+            string name = Path.GetFileName(sent.FileName);
+            return (new Upload(file, file.Sheets[choices.Sheet], name, choices), null);
         }
         catch (UnusableTableException e)
         {
@@ -208,47 +254,99 @@ internal static class ImportEndpoints
         Dictionary<ImportField, int> columns = [];
         for (int i = 0; i < chosen.Count; i++)
         {
-            if (chosen[i] is { } field && (!Enum.IsDefined(field) || !columns.TryAdd(field, i))) return null;
+            if (chosen[i] is not { } field) continue;
+            // Each meaning belongs to one column only.
+            if (!Enum.IsDefined(field) || !columns.TryAdd(field, i)) return null;
         }
 
-        return upload.Choices.FirstRow >= 0 && upload.Choices.FirstRow <= upload.Sheet.Rows.Count ? new ColumnMapping(upload.Choices.FirstRow, columns) : null;
+        int firstRow = upload.Choices.FirstRow;
+        return firstRow >= 0 && firstRow <= upload.Sheet.Rows.Count ? new ColumnMapping(firstRow, columns) : null;
     }
 
-    private static bool HasName(ColumnMapping mapping) =>
-        mapping[ImportField.FullName] is not null || mapping[ImportField.FullNameLastFirst] is not null
-        || (mapping[ImportField.FirstName] is not null && mapping[ImportField.LastName] is not null);
+    /// <summary>Whether first and last name share a column.</summary>
+    private static bool HasSharedName(ColumnMapping mapping) =>
+        mapping[ImportField.FullName] is not null || mapping[ImportField.FullNameLastFirst] is not null;
 
+    /// <summary>Whether the columns have a first and a last name. Without them nobody can be taken over.</summary>
+    private static bool HasName(ColumnMapping mapping) =>
+        HasSharedName(mapping) || (mapping[ImportField.FirstName] is not null && mapping[ImportField.LastName] is not null);
+
+    /// <summary>What the page shows about the file, so that somebody can see whether its columns were understood.</summary>
     private static FileView Describe(Upload upload, ColumnMapping mapping, DateOnly today)
     {
         List<TableRow> rows = [.. mapping.DataRows(upload.Sheet).Select(r => r.Row)];
-        TableRow? headings = mapping.FirstRow > 0 ? upload.Sheet.Rows[mapping.FirstRow - 1] : null;
+        IReadOnlyList<NameView> names = [];
+        if (HasSharedName(mapping))
+        {
+            names = [.. ImportedRunner.Read(upload.Sheet, mapping, today)
+                .Where(r => r.IsUsable)
+                .Take(Samples)
+                .Select(r => new NameView(Shorten(r.FirstName!), Shorten(r.LastName!)))];
+        }
+
+        return new FileView(
+            [.. upload.File.Sheets.Select(s => s.Name)],
+            upload.Choices.Sheet,
+            upload.File.Letters,
+            rows.Count,
+            mapping.FirstRow,
+            HeadingsKnown: ColumnMapping.Suggest(upload.Sheet).Columns.Count > 0,
+            DescribeColumns(upload.Sheet, rows, mapping),
+            names);
+    }
+
+    /// <summary>The columns that have a heading or a value.</summary>
+    /// <param name="sheet">The sheet.</param>
+    /// <param name="rows">Its rows with data.</param>
+    /// <param name="mapping">What the columns mean.</param>
+    private static List<ColumnView> DescribeColumns(TableSheet sheet, List<TableRow> rows, ColumnMapping mapping)
+    {
+        // The row above the data has the headings, if there is one.
+        TableRow? headings = mapping.FirstRow > 0 ? sheet.Rows[mapping.FirstRow - 1] : null;
         // Times come from another file. A column for them has no meaning here.
-        Dictionary<int, ImportField> fields = mapping.Columns.Where(c => c.Key != ImportField.Time).ToDictionary(c => c.Value, c => c.Key);
-        int width = Math.Max(headings?.Cells.Count ?? 0, rows.Count == 0 ? 0 : rows.Max(r => r.Cells.Count));
+        Dictionary<int, ImportField> fields = mapping.Columns
+            .Where(c => c.Key != ImportField.Time)
+            .ToDictionary(c => c.Value, c => c.Key);
+        // Rows can have different lengths, because empty cells at the end are missing.
+        int width = rows.Select(r => r.Cells.Count).Append(headings?.Cells.Count ?? 0).Max();
+
         List<ColumnView> columns = [];
         for (int i = 0; i < width; i++)
         {
             string? heading = headings?.Text(i);
             string[] samples = [.. rows.Select(r => r.Text(i)).OfType<string>().Distinct().Take(Samples).Select(Shorten)];
-            if (heading is not null || samples.Length > 0) columns.Add(new ColumnView(i, heading is null ? null : Shorten(heading), fields.TryGetValue(i, out ImportField field) ? field : null, samples));
+            if (heading is null && samples.Length == 0) continue;
+            ImportField? field = fields.TryGetValue(i, out ImportField known) ? known : null;
+            columns.Add(new ColumnView(i, heading is null ? null : Shorten(heading), field, samples));
         }
 
-        bool shared = mapping[ImportField.FullName] is not null || mapping[ImportField.FullNameLastFirst] is not null;
-        NameView[] names = shared && HasName(mapping)
-            ? [.. ImportedRunner.Read(upload.Sheet, mapping, today).Where(r => r.IsUsable).Take(Samples).Select(r => new NameView(Shorten(r.FirstName!), Shorten(r.LastName!)))] : [];
-        return new FileView(
-            [.. upload.File.Sheets.Select(s => s.Name)], upload.Choices.Sheet, upload.File.Letters, rows.Count, mapping.FirstRow, ColumnMapping.Suggest(upload.Sheet).Columns.Count > 0, columns, names);
+        return columns;
     }
 
+    /// <summary>Counts what the rows lead to and picks those somebody should look at.</summary>
+    /// <param name="read">The rows as they were read from the file.</param>
+    /// <param name="result">What became of them, in the same order.</param>
     private static CheckView Summarise(IReadOnlyList<ImportedRunner> read, ImportResult result)
     {
-        List<CheckedRow> rows = [.. read.Zip(result.Rows, (row, done) => new CheckedRow(
-            row.Line, row.FirstName, row.LastName, done.Outcome, [.. Problems(row, done).Select(p => p.Text is null ? p : p with { Text = Shorten(p.Text) })]))];
+        List<CheckedRow> rows = [];
+        foreach ((ImportedRunner row, ImportedEntry done) in read.Zip(result.Rows))
+        {
+            RowProblem[] problems = [.. Problems(row, done).Select(p => p.Text is null ? p : p with { Text = Shorten(p.Text) })];
+            rows.Add(new CheckedRow(row.Line, row.FirstName, row.LastName, done.Outcome, problems));
+        }
+
         int Count(ImportOutcome outcome) => rows.Count(r => r.Outcome == outcome);
+        // false comes before true, so the skipped ones are first. Apart from that the order of the file stays.
         List<CheckedRow> look = [.. rows.Where(r => r.Problems.Count > 0).OrderBy(r => r.Outcome != ImportOutcome.Skipped)];
         return new CheckView(
-            Count(ImportOutcome.Added), Count(ImportOutcome.NumberAdded), Count(ImportOutcome.Present), Count(ImportOutcome.Skipped), look.Count(r => r.Outcome != ImportOutcome.Skipped),
-            [.. look.Take(MostRows)], result.UnknownRaces, result.ImportId);
+            Added: Count(ImportOutcome.Added),
+            Numbers: Count(ImportOutcome.NumberAdded),
+            Present: Count(ImportOutcome.Present),
+            Skipped: Count(ImportOutcome.Skipped),
+            Notable: look.Count(r => r.Outcome != ImportOutcome.Skipped),
+            Rows: [.. look.Take(MostRows)],
+            result.UnknownRaces,
+            result.ImportId);
     }
 
     /// <summary>What there is to look at in a row.</summary>
@@ -257,9 +355,11 @@ internal static class ImportEndpoints
         // Reading the file finds duplicates without knowing the event: somebody in two races is none. The import knows better.
         IEnumerable<RowProblem> all = row.Problems.Where(p => p.Kind != RowProblemKind.Duplicate).Concat(done.Problems);
         // Whoever is there already stays as they are, so only the start number can still be of interest.
-        return done.Outcome is ImportOutcome.Present or ImportOutcome.NumberAdded ? all.Where(p => p.Field == ImportField.Number) : all;
+        bool wasThere = done.Outcome is ImportOutcome.Present or ImportOutcome.NumberAdded;
+        return wasThere ? all.Where(p => p.Field == ImportField.Number) : all;
     }
 
+    /// <summary>Cuts a text off after <see cref="LongestSample"/> characters.</summary>
     private static string Shorten(string text) => text.Length <= LongestSample ? text : text[..LongestSample] + "…";
 
     private static DateOnly Today(TimeProvider time) => DateOnly.FromDateTime(time.GetLocalNow().DateTime);

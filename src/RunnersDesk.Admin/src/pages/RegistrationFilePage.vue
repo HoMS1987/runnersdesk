@@ -10,7 +10,18 @@ import DataTable from '../DataTable.vue'
 import { useEditable, useEvent } from '../events'
 import FileButton from '../FileButton.vue'
 import {
-  fields, keepLeftOut, keepOpenFile, keptOpenFile, letterSets, readFile, sendFile, type CheckView, type Choices, type Field, type FileProblem, type FileView,
+  fields,
+  keepLeftOut,
+  keepOpenFile,
+  keptOpenFile,
+  letterSets,
+  readFile,
+  sendFile,
+  type CheckView,
+  type Choices,
+  type Field,
+  type FileProblem,
+  type FileView,
 } from '../registrationFile'
 import RowProblems from '../RowProblems.vue'
 import { useSession } from '../session'
@@ -36,6 +47,7 @@ const choices = ref<Choices>({ ...nothingChosen })
 const view = ref<FileView | null>(null)
 /** What the server says about the rows; null as long as somebody looks at the columns. */
 const check = ref<CheckView | null>(null)
+/** What went wrong last, as the key of its text; empty if nothing did. */
 const problem = ref<FileProblem | 'NoName' | ''>('')
 /** Name of the file the problem is about, which is not always the open one. */
 const problemFile = ref('')
@@ -53,13 +65,18 @@ async function toTop(): Promise<void> {
 /** Counts requests so a slow, older answer cannot overwrite a newer one. */
 let generation = 0
 onUnmounted(() => generation++)
-/** Sends the file with what is chosen; null if it did not work or something newer was sent. */
+/**
+ * Sends the file with what is chosen. If it did not work, the page says why.
+ * @param step What the server should do: `/columns`, `/check`, or empty for taking over the file.
+ * @returns The answer; null if it did not work or something newer was sent.
+ */
 async function ask<Answer extends object>(step: string, sent: File, chosen: Choices): Promise<Answer | null> {
   const mine = ++generation
   busy.value = true
   const answer = await sendFile<Answer>(address.value + step, sent, chosen)
   if (mine !== generation) return null
   busy.value = false
+  // A string is a problem, everything else the answer.
   if (typeof answer !== 'string') {
     problem.value = ''
     return answer
@@ -73,13 +90,24 @@ async function ask<Answer extends object>(step: string, sent: File, chosen: Choi
 
 /** Remembers the state for the case that the computer is locked. */
 function keep(): void {
-  if (file.value && event.value) keepOpenFile({ eventId: event.value.id, user: user.value, file: file.value, choices: choices.value, checking: check.value !== null })
+  if (!file.value || !event.value) return
+  keepOpenFile({
+    eventId: event.value.id,
+    user: user.value,
+    file: file.value,
+    choices: choices.value,
+    checking: check.value !== null,
+  })
 }
 
-/** Shows how the server reads the columns, with a suggestion if nothing is chosen yet. */
+/**
+ * Shows how the server reads the columns, with a suggestion if nothing is chosen yet.
+ * @returns Whether it worked.
+ */
 async function look(sent: File, chosen: Choices): Promise<boolean> {
   const answer = await ask<FileView>('/columns', sent, chosen)
   if (!answer) return false
+  // The answer leaves out empty columns, but the server wants one meaning for each column from the left.
   const width = Math.max(0, ...answer.columns.map((column) => column.index + 1))
   const columns: (Field | null)[] = Array.from({ length: width }, () => null)
   for (const column of answer.columns) columns[column.index] = column.field
@@ -90,6 +118,7 @@ async function look(sent: File, chosen: Choices): Promise<boolean> {
   return true
 }
 
+/** Opens the file somebody has chosen. */
 async function choose(changed: Event): Promise<void> {
   const input = changed.target as HTMLInputElement
   const chosen = input.files?.[0]
@@ -109,9 +138,13 @@ async function choose(changed: Event): Promise<void> {
 /** Gives a column another meaning. Each meaning belongs to one column only, so another one with the same loses it. */
 async function setField(index: number, field: Field | null): Promise<void> {
   const columns = [...choices.value.columns!]
+  moved.value = ''
   const before = field === null ? -1 : columns.indexOf(field)
-  moved.value = before >= 0 ? t('import.moved', { field: t(`import.fields.${field}`), column: titleOf(view.value!.columns.find((column) => column.index === before)!) }) : ''
-  if (before >= 0) columns[before] = null
+  if (before >= 0) {
+    const loser = view.value!.columns.find((column) => column.index === before)!
+    moved.value = t('import.moved', { field: t(`import.fields.${field}`), column: titleOf(loser) })
+    columns[before] = null
+  }
   columns[index] = field
   // At once, because the answer takes a moment and until then the choice would jump back.
   choices.value.columns = columns
@@ -119,15 +152,32 @@ async function setField(index: number, field: Field | null): Promise<void> {
 }
 /** Another sheet or other letters: everything about the columns is new. */
 const reread = (change: Partial<Choices>) => look(file.value!, { ...nothingChosen, letters: choices.value.letters, ...change })
+/** Whether the first row has headings; the data then begin in the second one. */
 const setHeadings = (first: boolean) => look(file.value!, { ...choices.value, firstRow: first ? 1 : 0 })
 
+/** Whether some column has this meaning. */
 const has = (field: Field) => choices.value.columns?.includes(field) ?? false
+/** Whether the names are known. Without them nobody can be taken over. */
 const hasName = computed(() => has('FullName') || has('FullNameLastFirst') || (has('FirstName') && has('LastName')))
+/** The heading of a column, or "Spalte 3" if it has none. */
 const titleOf = (column: FileView['columns'][number]) => column.heading ?? t('import.columnNumber', { number: column.index + 1 })
-const columnRows = computed(() => view.value?.columns.map((column) => ({ ...column, id: String(column.index), title: titleOf(column), field: choices.value.columns?.[column.index] ?? null })) ?? [])
+/** The rows of the table with the columns: each column of the file is one row. */
+const columnRows = computed(() =>
+  (view.value?.columns ?? []).map((column) => ({
+    ...column,
+    id: String(column.index),
+    title: titleOf(column),
+    // As chosen, which is ahead of the answer of the server for a moment.
+    field: choices.value.columns?.[column.index] ?? null,
+  })),
+)
 /** Values as people write them here: dates arrive from Excel as 1987-10-03. */
-const sampleOf = (sample: string) => (locale.value === 'de' && /^\d{4}-\d\d-\d\d$/.test(sample) ? sample.split('-').reverse().join('.') : sample)
+function sampleOf(sample: string): string {
+  const isDate = /^\d{4}-\d\d-\d\d$/.test(sample)
+  return isDate && locale.value === 'de' ? sample.split('-').reverse().join('.') : sample
+}
 
+/** Goes on to the rows. */
 async function toCheck(): Promise<void> {
   if (!hasName.value) {
     problem.value = 'NoName'
@@ -140,6 +190,7 @@ async function toCheck(): Promise<void> {
   keep()
   await toTop()
 }
+/** Goes back to the columns. */
 async function toColumns(): Promise<void> {
   problem.value = ''
   check.value = null
@@ -147,9 +198,12 @@ async function toColumns(): Promise<void> {
   await toTop()
 }
 
+/** The race that is chosen for a name of the file; empty if none is. */
 const raceOf = (text: string) => choices.value.races.find((race) => race.text === text)?.raceId ?? ''
+/** Chooses a race for a name of the file, or none with an empty id, and checks the rows again. */
 async function setRace(text: string, raceId: string): Promise<void> {
-  choices.value.races = [...choices.value.races.filter((race) => race.text !== text), ...(raceId ? [{ text, raceId }] : [])]
+  const others = choices.value.races.filter((race) => race.text !== text)
+  choices.value.races = raceId ? [...others, { text, raceId }] : others
   keep()
   const answer = await ask<CheckView>('/check', file.value!, choices.value)
   if (answer) check.value = answer
@@ -159,20 +213,25 @@ async function setRace(text: string, raceId: string): Promise<void> {
 const action = computed(() => {
   if (!check.value) return ''
   const { added, numbers } = check.value
-  return added > 0 ? t('import.takeOver', { count: n(added) }, added) : numbers > 0 ? t('import.addNumbers', { count: n(numbers) }, numbers) : ''
+  if (added > 0) return t('import.takeOver', { count: n(added) }, added)
+  // Everybody is there already, but the file has start numbers for some of them.
+  return numbers > 0 ? t('import.addNumbers', { count: n(numbers) }, numbers) : ''
 })
 
+/** Stores the registrations and returns to the list. */
 async function takeOver(): Promise<void> {
   if (busy.value) return
   const done = await ask<CheckView>('', file.value!, choices.value)
   if (!done) return
   keepOpenFile(null)
-  keepLeftOut(done.importId ? { importId: done.importId, user: user.value, rows: done.rows.filter((row) => row.outcome === 'Skipped') } : null)
+  const skipped = done.rows.filter((row) => row.outcome === 'Skipped')
+  keepLeftOut(done.importId ? { importId: done.importId, user: user.value, rows: skipped } : null)
   notice.value = t('import.done', { added: n(done.added), skipped: n(done.skipped) })
   // The page for preparing the event says how many registrations there are.
   void reloadEvent()
   await router.push(list.value)
 }
+/** Forgets the file when somebody cancels. */
 function giveUp(): void {
   keepOpenFile(null)
 }
@@ -181,8 +240,11 @@ function giveUp(): void {
 watch(
   () => (editable.value ? event.value?.id : undefined),
   async (id) => {
-    const kept = id && !file.value ? keptOpenFile(id, user.value) : null
-    if (kept && (await look(kept.file, kept.choices)) && kept.checking) await toCheck()
+    if (!id || file.value) return
+    const kept = keptOpenFile(id, user.value)
+    if (!kept) return
+    const worked = await look(kept.file, kept.choices)
+    if (worked && kept.checking) await toCheck()
   },
   { immediate: true },
 )
@@ -192,13 +254,19 @@ watch(
   <div class="heading">
     <div>
       <h1 ref="heading" tabindex="-1">{{ t('pages.registrationFile.title') }}</h1>
-      <p v-if="editable && races.length" class="muted lead">{{ t(check ? 'import.steps.check' : view ? 'import.steps.columns' : 'import.steps.file') }}</p>
+      <p v-if="editable && races.length" class="muted lead">
+        {{ t(check ? 'import.steps.check' : view ? 'import.steps.columns' : 'import.steps.file') }}
+      </p>
     </div>
     <div v-if="event" class="buttons">
       <button v-if="check" type="button" @click="toColumns">{{ t('import.back') }}</button>
       <RouterLink :to="list" class="button" @click="giveUp">{{ t('frame.cancel') }}</RouterLink>
-      <button v-if="check && action && editable" type="button" class="primary" :disabled="busy" @click="takeOver">{{ action }}</button>
-      <button v-else-if="view && !check && editable" type="button" class="primary" :disabled="busy" @click="toCheck">{{ t('import.toCheck') }}</button>
+      <button v-if="check && action && editable" type="button" class="primary" :disabled="busy" @click="takeOver">
+        {{ action }}
+      </button>
+      <button v-else-if="view && !check && editable" type="button" class="primary" :disabled="busy" @click="toCheck">
+        {{ t('import.toCheck') }}
+      </button>
     </div>
   </div>
   <template v-if="missing">
@@ -222,7 +290,9 @@ watch(
 
     <template v-else-if="!check">
       <div class="file">
-        <span class="name"><strong>{{ file?.name }}</strong> <span class="muted">{{ t('import.rows', { count: n(view.rows) }, view.rows) }}</span></span>
+        <span class="name">
+          <strong>{{ file?.name }}</strong> <span class="muted">{{ t('import.rows', { count: n(view.rows) }, view.rows) }}</span>
+        </span>
         <FileButton :disabled="busy" @change="choose">{{ t('import.chooseOther') }}</FileButton>
       </div>
       <div class="options">
@@ -234,31 +304,54 @@ watch(
         </div>
         <div v-if="view.letters">
           <label for="letters">{{ t('import.letters') }}</label>
-          <select id="letters" :value="choices.letters" aria-describedby="letters-hint" @change="reread({ letters: ($event.target as HTMLSelectElement).value as Choices['letters'] })">
+          <select
+            id="letters"
+            :value="choices.letters"
+            aria-describedby="letters-hint"
+            @change="reread({ letters: ($event.target as HTMLSelectElement).value as Choices['letters'] })"
+          >
             <option v-for="set in letterSets" :key="set" :value="set">{{ t(`import.letterSets.${set}`) }}</option>
           </select>
           <p id="letters-hint" class="hint">{{ t('import.lettersHint') }}</p>
         </div>
-        <label v-if="!view.headingsKnown" class="check"><input type="checkbox" :checked="view.firstRow > 0" @change="setHeadings(($event.target as HTMLInputElement).checked)" />{{ t('import.hasHeadings') }}</label>
+        <label v-if="!view.headingsKnown" class="check">
+          <input type="checkbox" :checked="view.firstRow > 0" @change="setHeadings(($event.target as HTMLInputElement).checked)" />
+          {{ t('import.hasHeadings') }}
+        </label>
       </div>
-      <p>{{ t(view.headingsKnown ? 'import.columnsKnown' : 'import.columnsUnknown') }} {{ has('Number') ? '' : t('import.withoutNumbers') }} {{ has('Birth') && has('Gender') ? '' : t('import.withoutClass') }}</p>
+      <p>
+        {{ t(view.headingsKnown ? 'import.columnsKnown' : 'import.columnsUnknown') }}
+        {{ has('Number') ? '' : t('import.withoutNumbers') }}
+        {{ has('Birth') && has('Gender') ? '' : t('import.withoutClass') }}
+      </p>
       <!-- Always there, so that a screen reader reads out what appears in it. -->
       <div role="status"><p v-if="moved" class="moved">{{ moved }}</p></div>
       <DataTable
         :label="t('import.columnsTable')"
         :rows="columnRows"
-        :columns="[{ key: 'title', label: t('import.column') }, { key: 'field', label: t('import.meaning') }, { key: 'samples', label: t('import.samples') }]"
+        :columns="[
+          { key: 'title', label: t('import.column') },
+          { key: 'field', label: t('import.meaning') },
+          { key: 'samples', label: t('import.samples') },
+        ]"
       >
         <template #title="{ row }"><strong>{{ row.title }}</strong></template>
         <template #field="{ row }">
-          <select :value="row.field ?? ''" :aria-label="t('import.meaningOf', { column: row.title })" @change="setField(row.index, (($event.target as HTMLSelectElement).value || null) as Field | null)">
+          <select
+            :value="row.field ?? ''"
+            :aria-label="t('import.meaningOf', { column: row.title })"
+            @change="setField(row.index, (($event.target as HTMLSelectElement).value || null) as Field | null)"
+          >
             <option value="">{{ t('import.ignore') }}</option>
             <option v-for="field in fields" :key="field" :value="field">{{ t(`import.fields.${field}`) }}</option>
           </select>
         </template>
+        <!-- For a column with the whole name the names taken apart, so that somebody sees whether first and last name were told apart rightly. -->
         <template #samples="{ row }">
           <template v-if="(row.field === 'FullName' || row.field === 'FullNameLastFirst') && view!.names.length">
-            <span v-for="(name, index) in view!.names" :key="index" class="split">{{ t('import.split', { first: name.firstName, last: name.lastName }) }}</span>
+            <span v-for="(name, index) in view!.names" :key="index" class="split">
+              {{ t('import.split', { first: name.firstName, last: name.lastName }) }}
+            </span>
           </template>
           <template v-else>{{ row.samples.map(sampleOf).join(' · ') }}</template>
         </template>
@@ -280,17 +373,25 @@ watch(
         <h2>{{ t('import.racesTitle') }}</h2>
         <div v-for="(race, index) in check.unknownRaces.slice(0, mostRaces)" :key="race.text">
           <label :for="`race-${index}`">{{ race.text ? t('import.raceMeans', { text: race.text }) : t('import.withoutRace') }}</label>
-          <select :id="`race-${index}`" :value="raceOf(race.text)" @change="setRace(race.text, ($event.target as HTMLSelectElement).value)">
+          <select
+            :id="`race-${index}`"
+            :value="raceOf(race.text)"
+            @change="setRace(race.text, ($event.target as HTMLSelectElement).value)"
+          >
             <option value="">{{ t('import.ignore') }}</option>
             <option v-for="known in races" :key="known.id" :value="known.id">{{ known.name }}</option>
           </select>
           <span class="muted">{{ t('import.rows', { count: n(race.rows) }, race.rows) }}</span>
         </div>
-        <p v-if="check.unknownRaces.length > mostRaces" class="note">{{ t('import.moreRaces', { count: n(check.unknownRaces.length - mostRaces) }) }}</p>
+        <p v-if="check.unknownRaces.length > mostRaces" class="note">
+          {{ t('import.moreRaces', { count: n(check.unknownRaces.length - mostRaces) }) }}
+        </p>
       </div>
       <template v-if="check.rows.length">
         <h2>{{ t('import.look') }}</h2>
-        <p v-if="check.rows.length < check.skipped + check.notable" class="muted">{{ t('import.firstOnly', { count: n(check.rows.length) }) }}</p>
+        <p v-if="check.rows.length < check.skipped + check.notable" class="muted">
+          {{ t('import.firstOnly', { count: n(check.rows.length) }) }}
+        </p>
         <RowProblems :rows="check.rows" :label="t('import.look')" outcomes />
       </template>
     </template>

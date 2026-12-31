@@ -33,7 +33,13 @@ public abstract class RegistrationEndpointTests(PostgresServer? postgres) : Club
         (Guid other, _, _) = await AddEventAsync("Osterlauf");
         (Guid id, Guid race, _) = await AddEventAsync();
 
-        (await AddAsync(id, new { raceId = race, firstName = " Anna ", lastName = "Muster", birth = "3.10.1987", gender = "Female", club = "SV Musterdorf", town = " Musterdorf", number = 48 })).Status.Should().Be(HttpStatusCode.NoContent);
+        (await AddAsync(id,
+            new
+            {
+                raceId = race, firstName = " Anna ", lastName = "Muster", birth = "3.10.1987", gender = "Female",
+                club = "SV Musterdorf", town = " Musterdorf", number = 48,
+            }))
+            .Status.Should().Be(HttpStatusCode.NoContent);
 
         Answer stored = (await ListAsync(id)).Should().ContainSingle().Subject;
         stored.Should().Be(new Answer(stored.Id, race, 48, "Anna", "Muster", "Female", 1987, "1987-10-03", "SV Musterdorf", "Musterdorf", "W40", false, true, 1));
@@ -46,7 +52,9 @@ public abstract class RegistrationEndpointTests(PostgresServer? postgres) : Club
     {
         (Guid id, _, Guid race) = await AddEventAsync();
 
-        (await AddAsync(id, new { raceId = race, firstName = "Kim", lastName = "Probe", birth = " ", club = "", town = " " })).Status.Should().Be(HttpStatusCode.NoContent);
+        (await AddAsync(id,
+            new { raceId = race, firstName = "Kim", lastName = "Probe", birth = " ", club = "", town = " " }))
+            .Status.Should().Be(HttpStatusCode.NoContent);
 
         Answer stored = (await ListAsync(id)).Should().ContainSingle().Subject;
         stored.Should().Be(new Answer(stored.Id, race, null, "Kim", "Probe", null, null, null, null, null, null, false, true, 1));
@@ -81,14 +89,18 @@ public abstract class RegistrationEndpointTests(PostgresServer? postgres) : Club
 
         foreach (object body in new object[]
         {
-            new { raceId = race, firstName = longest + "x", lastName = "Muster" }, new { raceId = race, firstName = "Anna", lastName = longest + "x" },
-            new { raceId = race, firstName = "Anna", lastName = "Muster", club = longest + "x" }, new { raceId = race, firstName = "Anna", lastName = "Muster", town = longest + "x" },
+            new { raceId = race, firstName = longest + "x", lastName = "Muster" },
+            new { raceId = race, firstName = "Anna", lastName = longest + "x" },
+            new { raceId = race, firstName = "Anna", lastName = "Muster", club = longest + "x" },
+            new { raceId = race, firstName = "Anna", lastName = "Muster", town = longest + "x" },
         })
         {
             (await AddAsync(id, body)).Status.Should().Be(HttpStatusCode.BadRequest);
         }
 
-        (await AddAsync(id, new { raceId = race, firstName = longest, lastName = longest, club = longest, town = longest })).Status.Should().Be(HttpStatusCode.NoContent);
+        (await AddAsync(id,
+            new { raceId = race, firstName = longest, lastName = longest, club = longest, town = longest }))
+            .Status.Should().Be(HttpStatusCode.NoContent);
         (await ListAsync(id)).Should().ContainSingle();
     }
 
@@ -102,13 +114,19 @@ public abstract class RegistrationEndpointTests(PostgresServer? postgres) : Club
         await AddAsync(id, new { raceId = small, firstName = "Kim", lastName = "Probe", number = 8 });
         Answer kim = (await ListAsync(id)).Single(r => r.FirstName == "Kim");
 
-        (await AddAsync(id, new { raceId = small, firstName = "Ole", lastName = "Test", number = 7 })).Should().Be((HttpStatusCode.Conflict, """{"reason":"NumberTaken"}"""));
-        (await ChangeAsync(id, kim, new { raceId = small, firstName = "Kim", lastName = "Beispiel", number = 7 })).Should().Be((HttpStatusCode.Conflict, """{"reason":"NumberTaken"}"""));
+        (await AddAsync(id, new { raceId = small, firstName = "Ole", lastName = "Test", number = 7 })).Should().Be(Refused("NumberTaken"));
+        (await ChangeAsync(id, kim,
+            new { raceId = small, firstName = "Kim", lastName = "Beispiel", number = 7 }))
+            .Should().Be(Refused("NumberTaken"));
 
         (await ListAsync(id)).Select(r => (r.LastName, r.Number)).Should().BeEquivalentTo([("Muster", (int?)7), ("Probe", 8)]);
         // The own number is no obstacle for another change.
-        (await ChangeAsync(id, kim, new { raceId = small, firstName = "Kim", lastName = "Beispiel", number = 8 })).Status.Should().Be(HttpStatusCode.NoContent);
-        (await AddAsync(other, new { raceId = otherRace, firstName = "Ole", lastName = "Test", number = 7 })).Status.Should().Be(HttpStatusCode.NoContent);
+        (await ChangeAsync(id, kim,
+            new { raceId = small, firstName = "Kim", lastName = "Beispiel", number = 8 }))
+            .Status.Should().Be(HttpStatusCode.NoContent);
+        (await AddAsync(other,
+            new { raceId = otherRace, firstName = "Ole", lastName = "Test", number = 7 }))
+            .Status.Should().Be(HttpStatusCode.NoContent);
     }
 
     // The same rule as for a file: name and year, whatever the spelling.
@@ -118,12 +136,20 @@ public abstract class RegistrationEndpointTests(PostgresServer? postgres) : Club
         (Guid id, Guid big, Guid small) = await AddEventAsync();
         await AddAsync(id, new { raceId = big, firstName = "Anna", lastName = "Muster-Weg", birth = "1987", number = 7 });
 
-        (await AddAsync(id, new { raceId = big, firstName = "ANNA", lastName = "Muster Weg", birth = "87" })).Should().Be((HttpStatusCode.Conflict, """{"reason":"AlreadyEntered"}"""));
-        (await AddAsync(id, new { raceId = small, firstName = "ANNA", lastName = "Muster Weg", birth = "87", town = "Musterdorf" })).Status.Should().Be(HttpStatusCode.NoContent);
-        (await AddAsync(id, new { raceId = big, firstName = "Anna", lastName = "Muster-Weg", birth = "1957" })).Status.Should().Be(HttpStatusCode.NoContent);
+        (await AddAsync(id, new { raceId = big, firstName = "ANNA", lastName = "Muster Weg", birth = "87" })).Should().Be(Refused("AlreadyEntered"));
+        (await AddAsync(id,
+            new { raceId = small, firstName = "ANNA", lastName = "Muster Weg", birth = "87", town = "Musterdorf" }))
+            .Status.Should().Be(HttpStatusCode.NoContent);
+        (await AddAsync(id,
+            new { raceId = big, firstName = "Anna", lastName = "Muster-Weg", birth = "1957" }))
+            .Status.Should().Be(HttpStatusCode.NoContent);
 
         (await ListAsync(id)).Select(r => (r.RaceId, r.LastName, r.BirthYear, r.Town, r.DeletesPerson)).Should().BeEquivalentTo(
-            [(big, "Muster-Weg", (int?)1987, "Musterdorf", false), (small, "Muster-Weg", 1987, "Musterdorf", false), (big, "Muster-Weg", 1957, (string?)null, true)]);
+        [
+            (big, "Muster-Weg", (int?)1987, "Musterdorf", false),
+            (small, "Muster-Weg", 1987, "Musterdorf", false),
+            (big, "Muster-Weg", 1957, (string?)null, true),
+        ]);
         await InDatabaseAsync(async (db, _) => (await db.Runners.CountAsync(Token)).Should().Be(2));
     }
 
@@ -136,7 +162,12 @@ public abstract class RegistrationEndpointTests(PostgresServer? postgres) : Club
         await AddAsync(id, new { raceId = big, firstName = "Kim", lastName = "Probe", number = 9 });
         List<Answer> before = await ListAsync(id);
 
-        (await ChangeAsync(id, before.Single(r => r.Number == 7), new { raceId = big, firstName = "Anna", lastName = "Muster", birth = "03.10.1988", gender = "Female", club = "SV Neu", town = "Neudorf", number = 70 }))
+        (await ChangeAsync(id, before.Single(r => r.Number == 7),
+            new
+            {
+                raceId = big, firstName = "Anna", lastName = "Muster", birth = "03.10.1988", gender = "Female",
+                club = "SV Neu", town = "Neudorf", number = 70,
+            }))
             .Status.Should().Be(HttpStatusCode.NoContent);
 
         List<Answer> after = await ListAsync(id);
@@ -149,7 +180,12 @@ public abstract class RegistrationEndpointTests(PostgresServer? postgres) : Club
     public async Task Change_EmptyFields_TakeTheValuesAway()
     {
         (Guid id, Guid race, _) = await AddEventAsync();
-        await AddAsync(id, new { raceId = race, firstName = "Anna", lastName = "Muster", birth = "03.10.1987", gender = "Female", club = "SV Musterdorf", town = "Musterdorf", number = 48 });
+        await AddAsync(id,
+            new
+            {
+                raceId = race, firstName = "Anna", lastName = "Muster", birth = "03.10.1987", gender = "Female",
+                club = "SV Musterdorf", town = "Musterdorf", number = 48,
+            });
         Answer before = (await ListAsync(id)).Single();
 
         (await ChangeAsync(id, before, new { raceId = race, firstName = "Anna", lastName = "Muster" })).Status.Should().Be(HttpStatusCode.NoContent);
@@ -174,7 +210,9 @@ public abstract class RegistrationEndpointTests(PostgresServer? postgres) : Club
         Answer before = (await ListAsync(id)).Single();
         (before.Club, before.Town).Should().Be(("SV Alt", "Altdorf"));
 
-        (await ChangeAsync(id, before, new { raceId = race, firstName = "Anna", lastName = "Muster", club = "SV Alt", town = "Altdorf", number = 5 })).Status.Should().Be(HttpStatusCode.NoContent);
+        (await ChangeAsync(id, before,
+            new { raceId = race, firstName = "Anna", lastName = "Muster", club = "SV Alt", town = "Altdorf", number = 5 }))
+            .Status.Should().Be(HttpStatusCode.NoContent);
 
         (await ListAsync(id)).Should().Equal(before with { Number = 5, Version = 3 });
         await InDatabaseAsync(async (db, cipher) =>
@@ -197,7 +235,9 @@ public abstract class RegistrationEndpointTests(PostgresServer? postgres) : Club
         });
         Answer before = (await ListAsync(id)).Single();
 
-        (await ChangeAsync(id, before, new { raceId = small, firstName = "Anna", lastName = "Muster", birth = "1987" })).Status.Should().Be(HttpStatusCode.NoContent);
+        (await ChangeAsync(id, before,
+            new { raceId = small, firstName = "Anna", lastName = "Muster", birth = "1987" }))
+            .Status.Should().Be(HttpStatusCode.NoContent);
 
         (await ListAsync(id)).Should().Equal(before with { RaceId = small, Version = 2 });
         await InDatabaseAsync(async (db, _) =>
@@ -215,7 +255,9 @@ public abstract class RegistrationEndpointTests(PostgresServer? postgres) : Club
         await AddAsync(id, new { raceId = small, firstName = "Anna", lastName = "Muster", birth = "1987", number = 8 });
         List<Answer> before = await ListAsync(id);
 
-        (await ChangeAsync(id, before.Single(r => r.Number == 8), new { raceId = big, firstName = "Anna", lastName = "Muster", birth = "1987" })).Should().Be((HttpStatusCode.Conflict, """{"reason":"AlreadyEntered"}"""));
+        (await ChangeAsync(id, before.Single(r => r.Number == 8),
+            new { raceId = big, firstName = "Anna", lastName = "Muster", birth = "1987" }))
+            .Should().Be(Refused("AlreadyEntered"));
 
         (await ListAsync(id)).Should().BeEquivalentTo(before);
     }
@@ -227,9 +269,13 @@ public abstract class RegistrationEndpointTests(PostgresServer? postgres) : Club
         (Guid id, Guid race, _) = await AddEventAsync();
         await AddAsync(id, new { raceId = race, firstName = "Anna", lastName = "Muster", number = 7 });
         Answer before = (await ListAsync(id)).Single();
-        (await ChangeAsync(id, before, new { raceId = race, firstName = "Anna", lastName = "Muster", number = 8 })).Status.Should().Be(HttpStatusCode.NoContent);
+        (await ChangeAsync(id, before,
+            new { raceId = race, firstName = "Anna", lastName = "Muster", number = 8 }))
+            .Status.Should().Be(HttpStatusCode.NoContent);
 
-        (await ChangeAsync(id, before, new { raceId = race, firstName = "Anna", lastName = "Probe", club = "SV Neu", number = 7 })).Should().Be((HttpStatusCode.Conflict, """{"reason":"ChangedMeanwhile"}"""));
+        (await ChangeAsync(id, before,
+            new { raceId = race, firstName = "Anna", lastName = "Probe", club = "SV Neu", number = 7 }))
+            .Should().Be(Refused("ChangedMeanwhile"));
 
         (await ListAsync(id)).Should().Equal(before with { Number = 8, Version = 2 });
         await InDatabaseAsync(async (db, _) => (await db.Teams.AnyAsync(Token)).Should().BeFalse());
@@ -278,7 +324,7 @@ public abstract class RegistrationEndpointTests(PostgresServer? postgres) : Club
         Answer before = (await ListAsync(id)).Single();
         before.HasTime.Should().BeTrue();
 
-        (await SendAsync("DELETE", $"{Address(id)}/{before.Id}")).Should().Be((HttpStatusCode.Conflict, """{"reason":"HasTime"}"""));
+        (await SendAsync("DELETE", $"{Address(id)}/{before.Id}")).Should().Be(Refused("HasTime"));
         (await ListAsync(id)).Should().Equal(before);
 
         (await SendAsync("DELETE", $"{Address(id)}/{before.Id}?withTime=true")).Status.Should().Be(HttpStatusCode.NoContent);
@@ -290,8 +336,17 @@ public abstract class RegistrationEndpointTests(PostgresServer? postgres) : Club
     public async Task DeletedPerson_StaysInTheListAndCanBeRemoved()
     {
         (Guid id, Guid race, _) = await AddEventAsync();
-        await AddAsync(id, new { raceId = race, firstName = "Anna", lastName = "Muster", birth = "1987", gender = "Female", club = "SV Musterdorf", town = "Musterdorf", number = 7 });
-        await InDatabaseAsync(async (db, cipher) => await new RunnerStore(db, cipher, TimeProvider.System).DeleteAsync((await db.Runners.SingleAsync(Token)).Id, Token));
+        await AddAsync(id,
+            new
+            {
+                raceId = race, firstName = "Anna", lastName = "Muster", birth = "1987", gender = "Female",
+                club = "SV Musterdorf", town = "Musterdorf", number = 7,
+            });
+        await InDatabaseAsync(async (db, cipher) =>
+        {
+            Runner anna = await db.Runners.SingleAsync(Token);
+            await new RunnerStore(db, cipher, TimeProvider.System).DeleteAsync(anna.Id, Token);
+        });
 
         Answer nobody = (await ListAsync(id)).Should().ContainSingle().Subject;
         nobody.Should().Be(new Answer(nobody.Id, race, 7, null, null, "Female", null, null, null, null, "W40", false, false, 0));
@@ -310,7 +365,7 @@ public abstract class RegistrationEndpointTests(PostgresServer? postgres) : Club
         await AddAsync(id, new { raceId = race, firstName = "Anna", lastName = "Muster" });
         Answer before = (await ListAsync(id)).Single();
         await InDatabaseAsync(async (db, _) => (await db.RaceEvents.SingleAsync(Token)).State = RaceEventState.Closed);
-        (HttpStatusCode, string) closed = (HttpStatusCode.Conflict, """{"reason":"Closed"}""");
+        (HttpStatusCode, string) closed = Refused("Closed");
 
         (await AddAsync(id, new { raceId = race, firstName = "Kim", lastName = "Probe" })).Should().Be(closed);
         (await ChangeAsync(id, before, new { raceId = race, firstName = "Kim", lastName = "Probe" })).Should().Be(closed);
@@ -347,12 +402,13 @@ public abstract class RegistrationEndpointTests(PostgresServer? postgres) : Club
         await AddAsync(id, new { raceId = race, firstName = "Anna", lastName = "Muster" });
         using HttpClient kim = await SignInKimAsync(task);
 
-        (await SendAsync("POST", Address(id), JsonSerializer.Serialize(new { raceId = race, firstName = "Ole", lastName = "Test" }), kim)).Status.Should().Be(expected);
+        string ole = JsonSerializer.Serialize(new { raceId = race, firstName = "Ole", lastName = "Test" });
+        (await SendAsync("POST", Address(id), ole, kim)).Status.Should().Be(expected);
 
         (await kim.GetFromJsonAsync<List<Answer>>(Address(id), Token)).Should().HaveCount(count);
     }
 
-    // The second one looks for the person while the first one is still being stored.
+    // Without EntryImport.OneAtATime, each of them would look for the person before another one has stored it.
     [Fact]
     public async Task SamePerson_TypedAtSeveralDesksAtOnce_IsThereOnce()
     {
@@ -372,20 +428,19 @@ public abstract class RegistrationEndpointTests(PostgresServer? postgres) : Club
         (Guid id, Guid big, Guid small) = await AddEventAsync();
         (Guid other, Guid otherRace, _) = await AddEventAsync("Osterlauf");
         await AddAsync(other, new { raceId = otherRace, firstName = "Mia", lastName = "Muster", number = 1 });
-        foreach ((string first, Guid race, int? number) in new[] { ("Anna", big, (int?)null), ("Kim", big, null), ("Ole", big, 2), ("Pia", small, null) })
-        {
-            await AddAsync(id, new { raceId = race, firstName = first, lastName = "Test", number });
-        }
-
+        await AddFourAsync(id, big, small);
         Dictionary<string, Answer> before = (await ListAsync(id)).ToDictionary(a => a.FirstName!);
 
         (await GiveAsync(id, (before["Kim"], 1), (before["Pia"], 101))).Should().Be((HttpStatusCode.NoContent, ""));
 
         List<Answer> after = await ListAsync(id);
-        after.Select(a => (a.FirstName, a.Number)).Should().BeEquivalentTo([("Anna", (int?)null), ("Kim", 1), ("Ole", 2), ("Pia", 101)]);
+        after.Select(a => (a.FirstName, a.Number)).Should().BeEquivalentTo(
+            [("Anna", (int?)null), ("Kim", 1), ("Ole", 2), ("Pia", 101)]);
         // Another desk that still shows Kim without a number must not take it away.
-        (await ChangeAsync(id, before["Kim"], new { raceId = big, firstName = "Kim", lastName = "Test" })).Should().Be((HttpStatusCode.Conflict, """{"reason":"ChangedMeanwhile"}"""));
-        (await ChangeAsync(id, before["Anna"], new { raceId = big, firstName = "Anna", lastName = "Test", number = 3 })).Status.Should().Be(HttpStatusCode.NoContent);
+        (await ChangeAsync(id, before["Kim"], new { raceId = big, firstName = "Kim", lastName = "Test" }))
+            .Should().Be(Refused("ChangedMeanwhile"));
+        (await ChangeAsync(id, before["Anna"], new { raceId = big, firstName = "Anna", lastName = "Test", number = 3 }))
+            .Status.Should().Be(HttpStatusCode.NoContent);
         (await ListAsync(other)).Single().Number.Should().Be(1);
     }
 
@@ -401,19 +456,20 @@ public abstract class RegistrationEndpointTests(PostgresServer? postgres) : Club
         await AddAsync(id, new { raceId = big, firstName = "Ole", lastName = "Test", number = 2 });
         Dictionary<string, Answer> list = (await ListAsync(id)).ToDictionary(a => a.FirstName!);
         (Answer anna, Answer kim, Answer ole) = (list["Anna"], list["Kim"], list["Ole"]);
-        (HttpStatusCode, string) Conflict(string reason) => (HttpStatusCode.Conflict, $$"""{"reason":"{{reason}}"}""");
 
-        (await GiveAsync(id, (anna, 1), (kim, 2))).Should().Be(Conflict("NumberTaken"));
-        (await GiveAsync(id, (anna, 1), (ole, 3))).Should().Be(Conflict("ChangedMeanwhile"));
-        (await GiveAsync(id, (anna, 1), (mia, 3))).Should().Be(Conflict("ChangedMeanwhile"));
-        foreach ((Answer, int)[] wrong in new (Answer, int)[][] { [], [(anna, 1), (kim, 1)], [(anna, 1), (anna, 3)], [(anna, 0)], [(anna, 1_000_000)] })
+        (await GiveAsync(id, (anna, 1), (kim, 2))).Should().Be(Refused("NumberTaken"));
+        (await GiveAsync(id, (anna, 1), (ole, 3))).Should().Be(Refused("ChangedMeanwhile"));
+        (await GiveAsync(id, (anna, 1), (mia, 3))).Should().Be(Refused("ChangedMeanwhile"));
+        (Answer, int)[][] invalid = [[], [(anna, 1), (kim, 1)], [(anna, 1), (anna, 3)], [(anna, 0)], [(anna, 1_000_000)]];
+        foreach ((Answer, int)[] wrong in invalid)
         {
             (await GiveAsync(id, wrong)).Status.Should().Be(HttpStatusCode.BadRequest);
         }
 
+        (await SendAsync("POST", NumbersAddress(id), "[null]")).Status.Should().Be(HttpStatusCode.BadRequest);
         (await GiveAsync(Guid.CreateVersion7(), (anna, 1))).Status.Should().Be(HttpStatusCode.NotFound);
         await InDatabaseAsync(async (db, _) => (await db.RaceEvents.SingleAsync(e => e.Id == id, Token)).State = RaceEventState.Closed);
-        (await GiveAsync(id, (anna, 1))).Should().Be(Conflict("Closed"));
+        (await GiveAsync(id, (anna, 1))).Should().Be(Refused("Closed"));
         (await ListAsync(id)).Select(a => a.Number).Should().BeEquivalentTo([(int?)null, null, 2]);
         (await ListAsync(other)).Single().Number.Should().BeNull();
     }
@@ -426,13 +482,10 @@ public abstract class RegistrationEndpointTests(PostgresServer? postgres) : Club
         (Guid other, Guid otherRace, _) = await AddEventAsync("Osterlauf");
         await AddAsync(other, new { raceId = otherRace, firstName = "Mia", lastName = "Muster" });
         await GiveAsync(other, ((await ListAsync(other)).Single(), 1));
-        foreach ((string first, Guid race, int? number) in new[] { ("Anna", big, (int?)null), ("Kim", big, null), ("Ole", big, 2), ("Pia", small, null) })
-        {
-            await AddAsync(id, new { raceId = race, firstName = first, lastName = "Test", number });
-        }
-
+        await AddFourAsync(id, big, small);
         (await SendAsync("GET", Last(id))).Status.Should().Be(HttpStatusCode.NoContent);
         Dictionary<string, Answer> list = (await ListAsync(id)).ToDictionary(a => a.FirstName!);
+        // Given out in two steps. After that somebody chooses another number for Kim.
         await GiveAsync(id, (list["Anna"], 11), (list["Kim"], 12));
         await GiveAsync(id, (list["Pia"], 101));
         Dictionary<string, Answer> given = (await ListAsync(id)).ToDictionary(a => a.FirstName!);
@@ -449,7 +502,8 @@ public abstract class RegistrationEndpointTests(PostgresServer? postgres) : Club
         (await NumbersAsync()).Should().BeEquivalentTo([("Anna", (int?)null), ("Kim", 77), ("Ole", 2), ("Pia", null)]);
         (await SendAsync("GET", Last(id))).Status.Should().Be(HttpStatusCode.NoContent);
         // Another desk that still shows the number must not bring it back.
-        (await ChangeAsync(id, given["Anna"], new { raceId = big, firstName = "Anna", lastName = "Test", number = 11 })).Should().Be((HttpStatusCode.Conflict, """{"reason":"ChangedMeanwhile"}"""));
+        (await ChangeAsync(id, given["Anna"], new { raceId = big, firstName = "Anna", lastName = "Test", number = 11 }))
+            .Should().Be(Refused("ChangedMeanwhile"));
         (await ListAsync(other)).Single().Number.Should().Be(1);
 
         static string Last(Guid eventId) => $"/api/events/{eventId}/imports/last";
@@ -458,8 +512,26 @@ public abstract class RegistrationEndpointTests(PostgresServer? postgres) : Club
 
     private sealed record Given(Guid Id, string? FileName, int Entries, int Numbers);
 
-    private Task<(HttpStatusCode Status, string Body)> GiveAsync(Guid eventId, params (Answer Entry, int Number)[] numbers) =>
-        SendAsync("POST", $"/api/events/{eventId}/start-numbers", JsonSerializer.Serialize(numbers.Select(n => new { entryId = n.Entry.Id, number = n.Number })));
+    private static string NumbersAddress(Guid eventId) => $"/api/events/{eventId}/start-numbers";
+
+    /// <summary>Gives out start numbers together.</summary>
+    private Task<(HttpStatusCode Status, string Body)> GiveAsync(Guid eventId, params (Answer Entry, int Number)[] numbers)
+    {
+        string body = JsonSerializer.Serialize(numbers.Select(n => new { entryId = n.Entry.Id, number = n.Number }));
+        return SendAsync("POST", NumbersAddress(eventId), body);
+    }
+
+    /// <summary>Registers Anna, Kim and Ole for the first race and Pia for the second. Only Ole has a number: 2.</summary>
+    private async Task AddFourAsync(Guid eventId, Guid big, Guid small)
+    {
+        await AddAsync(eventId, new { raceId = big, firstName = "Anna", lastName = "Test" });
+        await AddAsync(eventId, new { raceId = big, firstName = "Kim", lastName = "Test" });
+        await AddAsync(eventId, new { raceId = big, firstName = "Ole", lastName = "Test", number = 2 });
+        await AddAsync(eventId, new { raceId = small, firstName = "Pia", lastName = "Test" });
+    }
+
+    /// <summary>The answer to a request that was refused for this reason.</summary>
+    private static (HttpStatusCode Status, string Body) Refused(string reason) => (HttpStatusCode.Conflict, $$"""{"reason":"{{reason}}"}""");
 
     private static string Address(Guid eventId) => $"/api/events/{eventId}/registrations";
 
