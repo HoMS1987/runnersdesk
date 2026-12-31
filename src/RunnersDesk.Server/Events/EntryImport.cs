@@ -62,7 +62,7 @@ internal sealed record ImportedFile(string Name, long At)
 internal sealed class EntryImport(RunnersDeskDbContext db, RunnerStore runners, TeamStore teams, ClubCipher cipher)
 {
     // One at a time in the whole program (there is only one, ADR 0039): an import, or a single registration that Registrations adds, changes or
-    // removes. Both first look who is there and save at the end, so two at the same time could add the same person twice. A single one takes only
+    // removes. A new day or other age classes of an event wait as well (RaceEventStore). Imports and single registrations first look who is there and save at the end, so two at the same time could add the same person twice. A single one takes only
     // a moment, a file with 1,500 rows a few seconds.
     internal static readonly SemaphoreSlim OneAtATime = new(1, 1);
 

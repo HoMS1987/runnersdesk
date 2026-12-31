@@ -314,6 +314,34 @@ public abstract class EventEndpointTests(PostgresServer? postgres) : ClubServerT
 
     private async Task<List<Summary>> ListAsync() => (await Alex.GetFromJsonAsync<List<Summary>>("/api/events", Token))!;
 
+    // The file has read the old day already and would store its age classes after the others were worked out anew.
+    [Fact]
+    public async Task Day_WhileAFileIsTakenOver_WaitsForIt()
+    {
+        Guid id = await CreateAsync("Herbstlauf", "2027-10-09", null);
+        await EntryImport.OneAtATime.WaitAsync(Token);
+        Task<(HttpStatusCode Status, string Body)> day, name;
+        try
+        {
+            day = SendAsync("PATCH", $"/api/events/{id}", """{ "day": "2028-01-08" }""");
+            name = SendAsync("PATCH", $"/api/events/{id}", """{ "name": "Winterlauf" }""");
+
+            // Has nothing to do with the age classes.
+            (await name).Status.Should().Be(HttpStatusCode.NoContent);
+            await Task.Delay(300, Token);
+            day.IsCompleted.Should().BeFalse();
+            (await GetAsync(id)).Day.Should().Be("2027-10-09");
+        }
+        finally
+        {
+            EntryImport.OneAtATime.Release();
+        }
+
+        (await day).Status.Should().Be(HttpStatusCode.NoContent);
+        EventAnswer changed = await GetAsync(id);
+        (changed.Name, changed.Day).Should().Be(("Winterlauf", "2028-01-08"));
+    }
+
     private async Task<List<string?>> AgeClassesAsync()
     {
         List<string?> found = [];

@@ -117,6 +117,25 @@ internal sealed class RaceEventStore(RunnersDeskDbContext db, EntryStore entries
     /// <returns>Null if it worked.</returns>
     public async Task<EventProblem?> ChangeAsync(Guid id, EventChange change, CancellationToken cancellationToken)
     {
+        bool mayMoveClasses = change.Day is not null || change.AgeClasses is not null;
+        if (!mayMoveClasses) return await ChangeAloneAsync(id, change, cancellationToken).ConfigureAwait(false);
+
+        // A file that is just being taken over has read the old day already. Its registrations would come after the others were worked out anew
+        // and keep the wrong age class.
+        await EntryImport.OneAtATime.WaitAsync(cancellationToken).ConfigureAwait(false);
+        try
+        {
+            return await ChangeAloneAsync(id, change, cancellationToken).ConfigureAwait(false);
+        }
+        finally
+        {
+            EntryImport.OneAtATime.Release();
+        }
+    }
+
+    /// <summary>The same as <see cref="ChangeAsync"/>, for a caller who has made sure that nobody stores registrations meanwhile if that matters.</summary>
+    private async Task<EventProblem?> ChangeAloneAsync(Guid id, EventChange change, CancellationToken cancellationToken)
+    {
         if (await db.RaceEvents.SingleOrDefaultAsync(e => e.Id == id, cancellationToken).ConfigureAwait(false) is not { } found) return EventProblem.Unknown;
         if (found.State == RaceEventState.Closed) return EventProblem.Closed;
         bool otherClasses = (change.Day is { } day && day != found.Day) || change.AgeClasses is not null;
