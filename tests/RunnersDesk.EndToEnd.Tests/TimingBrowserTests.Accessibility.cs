@@ -40,7 +40,7 @@ public sealed partial class TimingBrowserTests
         string open = await AddEventAsync(page, server), prepare = open + "/prepare", registrations = open + "/registrations";
         foreach ((string path, string sign) in new[]
         {
-            ("", "main h2"), ("events", "tbody tr"), (prepare, "tbody tr"), (registrations, "tbody tr"), (registrations + "/new", "form"), ("timing", "tbody tr"), ("settings/users", ".rows button"), ("settings/users/rules", "form"), ("settings/backup", "main h2"),
+            ("", "main h2"), ("events", "tbody tr"), (open, ".next h2"), (prepare, "tbody tr"), (registrations, "tbody tr"), (registrations + "/new", "form"), ("timing", "tbody tr"), ("settings/users", ".rows button"), ("settings/users/rules", "form"), ("settings/backup", "main h2"),
             ("settings/backup/retention", "form"), ("settings/backup/recovery-key", "main button"), ("forgot", "form"), ("invite", "h1"),
         })
         {
@@ -104,6 +104,7 @@ public sealed partial class TimingBrowserTests
         barriers.AddRange(await FindBarriersAsync(page, "wrong number"));
         await page.GetByLabel("Erste Nummer für Halbmarathon").FillAsync("20");
         await page.GetByRole(AriaRole.Button, new() { Name = "Nummern vergeben" }).ClickAsync();
+        await page.GetByRole(AriaRole.Link, new() { Name = "Zur Meldeliste" }).ClickAsync();
         await page.GetByRole(AriaRole.Button, new() { Name = "Vergabe zurücknehmen" }).ClickAsync();
         await Expect(page.GetByRole(AriaRole.Dialog)).ToBeVisibleAsync();
         barriers.AddRange(await FindBarriersAsync(page, "taking numbers back"));

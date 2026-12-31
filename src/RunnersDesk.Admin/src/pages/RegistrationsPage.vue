@@ -2,15 +2,17 @@
 /** Everybody who is registered for the open event. From here somebody changes, removes or types a registration. */
 import { computed, ref, useTemplateRef, type ComponentPublicInstance } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { useRoute } from 'vue-router'
 import DataTable from '../DataTable.vue'
 import { useEditable, useEvent } from '../events'
 import LastImport from '../LastImport.vue'
 import RegistrationDialog from '../RegistrationDialog.vue'
-import { byName, listName, plain, useRegistrations, type Registration } from '../registrations'
+import { byName, lacksAgeClass, listName, needsNumber, plain, useRegistrations, type Registration } from '../registrations'
 import { useSession } from '../session'
 import StatusMessage from '../StatusMessage.vue'
 
 const { t, n, locale } = useI18n()
+const route = useRoute()
 const { can } = useSession()
 const { event, problem: missing, reload: reloadEvent } = useEvent()
 const { registrations, failed, reload } = useRegistrations(() => event.value?.id)
@@ -23,15 +25,24 @@ const address = computed(() => `/api/events/${event.value?.id}/registrations`)
 const search = ref('')
 /** The race to show; empty for all. */
 const raceId = ref('')
+// The overview leads here with ?only=… and so shows at once whom it means. The choice can be seen and undone.
 /** Show only those without a start number. */
-const numberless = ref(false)
+const numberless = ref(route.query.only === 'number')
+/** Show only those without an age class. */
+const classless = ref(route.query.only === 'ageClass')
 
 /** Everybody by last name, then first name; deleted people have no name and stand at the end, by start number. */
 const sorted = computed(() => [...(registrations.value ?? [])].sort(byName(locale.value)))
-/** How many still need a start number. A deleted person does not. */
-const withoutNumber = computed(() => sorted.value.filter((r) => r.number === null && r.lastName !== null).length)
+/** How many still need a start number. */
+const withoutNumber = computed(() => sorted.value.filter(needsNumber).length)
+/** The ids of those whose age class is missing. */
+const withoutClass = computed(() => new Set(sorted.value.filter(lacksAgeClass(races.value)).map((r) => r.id)))
 /** Whether only those without a number are shown. Once everybody has one, the choice is gone and must not hide the list. */
 const filtersNumbers = computed(() => numberless.value && withoutNumber.value > 0)
+/** The same for those without an age class. */
+const filtersClasses = computed(() => classless.value && withoutClass.value.size > 0)
+/** Whether the list is not complete. */
+const filtered = computed(() => search.value !== '' || raceId.value !== '' || filtersNumbers.value || filtersClasses.value)
 /** What the search looks at in one registration. */
 function searchTexts(r: Registration): string[] {
   const first = r.firstName ?? ''
@@ -47,7 +58,8 @@ const shown = computed(() => {
   return sorted.value.filter((r) => {
     const inRace = !raceId.value || r.raceId === raceId.value
     const numberFits = !filtersNumbers.value || r.number === null
-    return inRace && numberFits && texts.value.get(r.id)!.some((text) => text.includes(wanted))
+    const classFits = !filtersClasses.value || withoutClass.value.has(r.id)
+    return inRace && numberFits && classFits && texts.value.get(r.id)!.some((text) => text.includes(wanted))
   })
 })
 /** How many there are in each race, for example "10 km 34, 5 km 12". */
@@ -134,10 +146,14 @@ async function changed(text: string, removed: boolean): Promise<void> {
           <input v-model="numberless" type="checkbox" />
           {{ t('registrations.numberless', { count: n(withoutNumber) }) }}
         </label>
+        <label v-if="withoutClass.size" class="check">
+          <input v-model="classless" type="checkbox" />
+          {{ t('registrations.classless', { count: n(withoutClass.size) }) }}
+        </label>
       </div>
       <!-- Always there, so that a screen reader reads out what the search has found. -->
       <p class="muted found" role="status">
-        {{ search || raceId || filtersNumbers ? t('registrations.found', { count: n(shown.length), all: n(registrations.length) }) : '' }}
+        {{ filtered ? t('registrations.found', { count: n(shown.length), all: n(registrations.length) }) : '' }}
       </p>
       <DataTable
         v-if="shown.length"

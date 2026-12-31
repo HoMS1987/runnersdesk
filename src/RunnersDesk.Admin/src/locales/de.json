@@ -57,6 +57,10 @@
       "title": "Veranstaltungen",
       "help": "Hier stehen alle Läufe des Vereins, der neueste oben. Ein Klick auf den Namen öffnet eine Veranstaltung. Zurück kommst du jederzeit über ihren Namen ganz oben."
     },
+    "eventOverview": {
+      "title": "Übersicht",
+      "help": "Hier siehst du, wie weit die Veranstaltung ist. Oben steht der nächste Schritt mit einem Knopf dorthin. Darunter steht, was noch offen ist. Links wechselst du jederzeit zu jedem Schritt."
+    },
     "prepare": {
       "title": "Vorbereiten",
       "help": "Hier steht, was vor den Meldungen feststehen muss. Es gibt keinen Knopf zum Speichern: Sobald du ein Feld verlässt, ist es gespeichert. Ändern sich Tag oder Altersklassen, rechnet RunnersDesk die Altersklasse aller Gemeldeten neu aus. Eine Veranstaltung kann mehrere Wettbewerbe haben, zum Beispiel 10 km, 5 km und einen Bambinilauf."
@@ -232,6 +236,59 @@
     },
     "next": "Weiter: Meldeliste"
   },
+  "eventOverview": {
+    "dayAndPlace": "{day} in {location}",
+    "steps": "Ablauf",
+    "races": "noch kein Wettbewerb | {count} Wettbewerb | {count} Wettbewerbe",
+    "registrations": "noch keine Meldung | {count} Meldung | {count} Meldungen",
+    "noTimes": "noch keine Zeiten",
+    "afterTimes": "nach den Zeiten",
+    "atTheEnd": "zum Schluss",
+    "closed": "abgeschlossen",
+    "stages": {
+      "prepare": "Vorbereiten",
+      "registration": "Anmeldung",
+      "raceDay": "Lauftag",
+      "results": "Auswertung",
+      "closing": "Abschluss"
+    },
+    "next": {
+      "heading": "Als Nächstes: {what}",
+      "doneBy": "Das macht die {task}.",
+      "races": {
+        "title": "Wettbewerbe anlegen",
+        "hint": "Meldungen brauchen mindestens einen Wettbewerb, zum Beispiel 10 km.",
+        "action": "Zum Vorbereiten"
+      },
+      "registrations": {
+        "title": "Meldungen aufnehmen",
+        "hint": "Lies eine Datei mit Meldungen ein oder tippe sie einzeln ein.",
+        "action": "Datei einlesen"
+      },
+      "numbers": {
+        "title": "Startnummern vergeben",
+        "action": "Startnummern vergeben"
+      },
+      "raceDay": {
+        "title": "Lauftag",
+        "hint": "Für die Anmeldung ist alles Nötige erledigt. Nachmeldungen sind weiter möglich.",
+        "action": "Zur Meldeliste"
+      }
+    },
+    "open": "Noch offen",
+    "show": "Ansehen",
+    "showOne": "Ansehen: {what}",
+    "leftOut": "{count} Zeile wurde nicht übernommen | {count} Zeilen wurden nicht übernommen",
+    "leftOutFrom": "Aus {file}",
+    "number": {
+      "title": "{count} Meldung ohne Startnummer | {count} Meldungen ohne Startnummer",
+      "hint": "In einem Wettbewerb ohne Wertung geht es auch ohne Nummer."
+    },
+    "ageClass": {
+      "title": "{count} Meldung ohne Altersklasse | {count} Meldungen ohne Altersklasse",
+      "hint": "Meist fehlt der Jahrgang oder das Geschlecht."
+    }
+  },
   "registrations": {
     "count": "{count} Meldung: {races} | {count} Meldungen: {races}",
     "reading": "Meldungen trägt die Meldestelle ein und ändert sie. Du siehst hier, wer gemeldet ist.",
@@ -244,6 +301,7 @@
     "allRaces": "Alle",
     "found": "{count} von {all}",
     "numberless": "Nur ohne Startnummer ({count})",
+    "classless": "Nur ohne Altersklasse ({count})",
     "race": "Wettbewerb",
     "deletedPerson": "Gelöschte Person",
     "removeOne": "Entfernen: {name}",
@@ -443,8 +501,8 @@
     "last": "eingelesen {when}: {content}",
     "entries": "{count} Meldung | {count} Meldungen",
     "numbers": "{count} Startnummer | {count} Startnummern",
-    "showLeftOut": "Die nicht übernommene Zeile ansehen | Die {count} nicht übernommenen ansehen",
-    "leftOut": "Nicht übernommen",
+    "showLeftOut": "Nicht übernommene Zeilen ansehen ({count})",
+    "leftOut": "Nicht übernommen aus {file}",
     "leftOutHint": "Verbessere die Datei und lies sie noch einmal ein. Wer schon gemeldet ist, wird nicht doppelt angelegt, und fehlende Startnummern werden ergänzt.",
     "undo": {
       "open": "Einlesen rückgängig machen",

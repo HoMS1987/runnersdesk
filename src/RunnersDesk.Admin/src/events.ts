@@ -32,6 +32,9 @@ export interface Race {
   entries: number
 }
 
+/** The ids of the races in which people get places. The others, for example for small children, need neither numbers nor age classes. */
+export const scoredRaces = (races: readonly Race[]) => new Set(races.filter((race) => !race.withoutScoring).map((race) => race.id))
+
 /** Answer of GET /api/events/{id}. */
 export interface EventView {
   id: string

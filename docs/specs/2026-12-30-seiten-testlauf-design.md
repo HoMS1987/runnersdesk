@@ -1,11 +1,11 @@
 # Seiten für den ersten Testlauf
 
-Stand: 30.12.2026, im Bau. **[E]** = vom Eigentümer entschieden, **[V]** = Vorschlag, **[O]** = offen. Der Eigentümer hat die Skizzen der Seiten am 30.12.2026 angenommen; Reihenfolge und Aufteilung können sich beim Bauen noch ändern.
+Stand: 31.12.2026, im Bau. **[E]** = vom Eigentümer entschieden, **[V]** = Vorschlag, **[O]** = offen. Der Eigentümer hat die Skizzen der Seiten am 30.12.2026 angenommen; Reihenfolge und Aufteilung können sich beim Bauen noch ändern.
 
 ## Auf einen Blick
 
 - Beim ersten Testlauf bleibt die Zeitnahme wie gewohnt. Die Software übernimmt Meldungen, Auswertung, Ergebnisliste und Urkunden.
-- Elf Seiten führen von der neuen Veranstaltung bis zum Abschluss. Gebaut sind die ersten sechs, von „Veranstaltungen“ bis „Startnummern vergeben“ (Abschnitt „Stand der Seiten“).
+- Elf Seiten führen von der neuen Veranstaltung bis zum Abschluss. Gebaut sind die ersten sieben, von „Veranstaltungen“ bis „Übersicht“ (Abschnitt „Stand der Seiten“).
 - Meldungen lassen sich aus einer Datei einlesen oder einzeln eintippen **[E]**.
 - Vor jedem Einlesen zeigt eine Vorschau, was passiert. Gespeichert wird erst mit „Übernehmen“ **[E]**.
 - Eine abgeschlossene Veranstaltung ändert sich nicht mehr. Die Vereinsverwaltung kann sie nach einer Rückfrage wieder öffnen **[E]**.
@@ -22,7 +22,7 @@ Stand: 30.12.2026, im Bau. **[E]** = vom Eigentümer entschieden, **[V]** = Vors
 | Meldeliste | alle Meldungen, ändern und entfernen | gebaut |
 | Meldung eintippen | einzelne Meldungen ohne Datei | gebaut |
 | Startnummern vergeben | fehlende Nummern je Wettbewerb | gebaut |
-| Übersicht | nächster Schritt und was noch offen ist | Skizze |
+| Übersicht | nächster Schritt und was noch offen ist | gebaut |
 | Zeiten einlesen | Datei mit Startnummern und Zeiten | Skizze |
 | Offene Fälle klären | fehlende, doppelte und gleiche Zeiten | Skizze |
 | Ergebnisse | Listen und Urkunden als PDF | Skizze |
@@ -53,7 +53,7 @@ Beim Bauen festgelegt, alles **[V]**:
 - **Altersklassen:** Neue Veranstaltungen beginnen mit dem DLV-Standard. Eine ältere Veranstaltung behält ihre Fassung, auch wenn es inzwischen eine neuere gibt ([ADR 0015](../adrs/0015-konfigurierbare-altersklassen.md)).
 - **Wettbewerbe:** Zwei mit gleichem Namen gibt es in einer Veranstaltung nicht, auch nicht „10 km“ und „10km“, denn eine Datei mit Meldungen könnte sie nicht unterscheiden. Entfernen geht nur ohne Meldungen.
 - **Teilnehmer in der Liste:** Wer zwei Strecken läuft, zählt einmal.
-- **Ablauf links:** In einer Veranstaltung zeigt die Navigation nur deren Seiten, der Name oben führt zurück zu allen. Bis es die Übersicht der Veranstaltung gibt, bleibt außerhalb die bisherige „Übersicht“ mit ihren Hinweisen zu Geräten und Sicherungen.
+- **Ablauf links:** In einer Veranstaltung zeigt die Navigation nur deren Seiten, der Name oben führt zurück zu allen. Außerhalb bleibt die allgemeine „Übersicht“ mit ihren Hinweisen zu Geräten und Sicherungen. Beide heißen gleich **[E]**, denn in der Navigation steht immer nur eine.
 
 Noch nicht auf der Seite, obwohl die Datenbank es kennt oder eine Anforderung es verlangt: Zielschluss (A-12), Läufe auf der Bahn und andere Rundung (A-110), eigene Altersklassen für einen Wettbewerb (A-25) und das Vorjahr als Vorlage (A-10).
 
@@ -82,7 +82,7 @@ Beim Bauen festgelegt, **[V]**, wo nichts anderes steht:
 - **Unbekannter oder fehlender Wettbewerb:** Der Verein kann ihn einem vorhandenen Wettbewerb zuordnen. Sonst werden diese Zeilen nicht übernommen.
 - **Schon gemeldet:** Die Meldung bleibt, wie sie ist. Nur eine leere Startnummer wird ergänzt. Steht in der Datei eine andere Nummer, bleibt die gespeicherte, und die Seite sagt das.
 - **Rückgängig machen [E]:** Die Meldeliste bietet es für die zuletzt eingelesene Datei an, danach für die davor. Entfernt werden ihre Meldungen und die von ihr ergänzten Startnummern, dazu Vereine, die sonst niemand braucht. Eine Nummer, die inzwischen jemand geändert hat, bleibt.
-- **Nicht übernommene Zeilen [E]:** Sie lassen sich in der Meldeliste ansehen, bis die Seite neu geladen wird. Gespeichert werden sie nicht.
+- **Nicht übernommene Zeilen [E]:** Sie lassen sich in der Meldeliste und in der Übersicht ansehen, bis die Seite neu geladen wird, auch nachdem Startnummern vergeben sind. Gespeichert werden sie nicht.
 - **Gesperrter Computer [E]:** Datei und Auswahl bleiben im Arbeitsspeicher. Wer danach wieder auf „Datei einlesen“ geht, macht dort weiter. Meldet sich jemand anderes an, ist die Datei vergessen.
 - **Grenzen:** Namen, Vereine und Orte haben höchstens 200 Zeichen, Startnummern höchstens sechs Ziffern, wie beim Eintippen. Die Vorschau listet höchstens 1.000 Zeilen auf.
 - **Dauer:** Bei 1.500 erfundenen Meldungen brauchte die Vorschau auf dem Entwicklungsrechner rund 1 Sekunde, das Übernehmen mit SQLite knapp 3 (gemessen am 30.12.2026).
@@ -100,9 +100,21 @@ Entschieden am 31.12.2026: **[E]** für die ersten vier Punkte und dafür, dass 
 - **Zurücknehmen:** Die Meldeliste bietet es für die letzte Vergabe an, danach für die davor, in einer Reihe mit den eingelesenen Dateien. Das geht, solange es keine Zeiten gibt. Nummern, die vorher da waren oder die inzwischen jemand geändert hat, bleiben. Die Rückfrage warnt, falls die Nummern schon ausgegeben sind.
 - **Beispiele:** Die Seite zeigt die erste und die letzte Person je Wettbewerb. Gespeichert wird genau das, was sie berechnet hat, alles oder nichts.
 - **Zwei Computer:** Hat inzwischen jemand eine Nummer vergeben oder eine Meldung entfernt, wird nichts gespeichert. Die Seite zeigt den neuen Stand, und man prüft noch einmal.
-- **Danach:** Es geht zurück zur Meldeliste. Sobald es die Übersicht der Veranstaltung gibt, führt der Weg dorthin.
+- **Danach:** Es geht zur Übersicht der Veranstaltung.
 
 Noch nicht auf der Seite: ein Vorrat gedruckter Nummern mit Lücken (A-36). Eine einzelne Nummer lässt sich in der Meldeliste ändern oder löschen.
+
+## Übersicht
+
+Beim Bauen festgelegt, **[V]**, wo nichts anderes steht:
+
+- **Einstieg:** Wer eine Veranstaltung in der Liste öffnet, landet hier. Eine neue beginnt bei „Vorbereiten“, weil sie zuerst Wettbewerbe braucht.
+- **Nächster Schritt:** Die Seite nennt genau einen, in dieser Reihenfolge: Wettbewerbe anlegen, Meldungen aufnehmen, Startnummern vergeben, Lauftag. Wer ihn nicht machen darf, liest zum Beispiel „Das macht die Meldestelle“ **[E]**.
+- **Wettbewerbe ohne Wertung [E]:** Fehlende Startnummern halten den Ablauf dort nicht auf, denn ein Lauf für Kinder kann ohne auskommen. Sie stehen unter „Noch offen“, und die Meldeliste bietet „Startnummern vergeben“ weiter an.
+- **Noch offen:** nicht übernommene Zeilen der letzten Datei, Meldungen ohne Startnummer und Meldungen ohne Altersklasse. Wettbewerbe ohne Wertung brauchen keine Altersklasse.
+- **Sprung in die Liste [E]:** Die Meldeliste zeigt dann gleich nur die gemeinten Meldungen. Der Filter ist sichtbar und lässt sich abwählen.
+
+Bis es die Seite „Zeiten einlesen“ gibt, führt der Schritt „Lauftag“ zur Meldeliste.
 
 ## Beim Weiterbauen beachten
 

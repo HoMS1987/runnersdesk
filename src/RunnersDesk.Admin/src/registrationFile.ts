@@ -135,7 +135,11 @@ export interface OpenFile {
 }
 /** The rows of the last file that were not taken over. */
 export interface LeftOut {
+  eventId: string
+  /** What was stored from the file. */
   importId: string
+  fileName: string
+  /** Who has read the file. */
   user: string | null
   rows: CheckedRow[]
 }
@@ -154,12 +158,12 @@ export function keptOpenFile(eventId: string, user: string | null): OpenFile | n
   if (openFile && openFile.user !== user) openFile = null
   return openFile?.eventId === eventId ? openFile : null
 }
-/** Remembers what was left out of the last file, for the list. */
+/** Remembers what was left out of the last file, for the list and the overview; null to forget it. */
 export function keepLeftOut(rows: LeftOut | null): void {
   leftOut = rows
 }
-/** What was left out of this file; nothing after a reload of the page or for somebody else. */
-export function keptLeftOut(importId: string, user: string | null): CheckedRow[] {
+/** What was left out of the last file for this event; null if nothing was, after a reload of the page, and for somebody else. */
+export function keptLeftOut(eventId: string, user: string | null): LeftOut | null {
   if (leftOut && leftOut.user !== user) leftOut = null
-  return leftOut?.importId === importId ? leftOut.rows : []
+  return leftOut?.eventId === eventId && leftOut.rows.length > 0 ? leftOut : null
 }

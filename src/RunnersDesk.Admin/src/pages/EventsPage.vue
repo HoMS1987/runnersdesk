@@ -69,7 +69,8 @@ const newEvent = useTemplateRef('newEvent')
     <template #runners="{ row }">{{ n(row.runners) }}</template>
     <template #state="{ row }">{{ t(`events.state.${stateOf(row)}`) }}</template>
   </DataTable>
-  <NewEventDialog v-if="can('ManageEvents')" ref="newEvent" @created="router.push(`/events/${$event}`)" />
+  <!-- A new event needs its races first, so it does not begin at its overview. -->
+  <NewEventDialog v-if="can('ManageEvents')" ref="newEvent" @created="router.push(`/events/${$event}/prepare`)" />
 </template>
 
 <style scoped>

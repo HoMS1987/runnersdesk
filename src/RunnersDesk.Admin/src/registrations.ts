@@ -1,5 +1,6 @@
 /** The registrations of the open event (A-31, A-37). */
 import { onUnmounted, ref, watch, type Ref } from 'vue'
+import { scoredRaces, type Race } from './events'
 
 /** Genders as the server names them (AgeClass.cs), in the order of the choice. */
 export const genders = ['Female', 'Male', 'NonBinary'] as const
@@ -152,6 +153,17 @@ export function byName(language: string): (a: Registration, b: Registration) => 
     order.compare(a.lastName ?? '', b.lastName ?? '') ||
     order.compare(a.firstName ?? '', b.firstName ?? '') ||
     (a.number ?? 0) - (b.number ?? 0)
+}
+
+/** Whether somebody still needs a start number. A deleted person does not. */
+export const needsNumber = (r: Registration) => r.number === null && r.lastName !== null
+/**
+ * Whether somebody has no age class although it counts. In a race without scoring it does not.
+ * @param races The races of the event.
+ */
+export function lacksAgeClass(races: readonly Race[]): (r: Registration) => boolean {
+  const scored = scoredRaces(races)
+  return (r) => r.ageClass === null && r.lastName !== null && scored.has(r.raceId)
 }
 
 /** "Muster, Anna", as in every list that is sorted by the last name. */

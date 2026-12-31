@@ -92,7 +92,7 @@ const examples = computed(() =>
 /** Key of the text for what went wrong. */
 const problem = ref('')
 const busy = ref(false)
-/** Gives out the numbers that are shown and returns to the list. */
+/** Gives out the numbers that are shown and returns to the overview, which says what comes next. */
 async function give(): Promise<void> {
   if (busy.value || !ready.value) return
   busy.value = true
@@ -105,7 +105,7 @@ async function give(): Promise<void> {
     const refusal = await refusalOf(response)
     if (!refusal) {
       notice.value = t('startNumbers.done', { count: n(numbers.length) }, numbers.length)
-      await router.push(list.value)
+      await router.push(`/events/${event.value!.id}`)
       return
     }
     problem.value = refusal === 'Closed' || refusal === 'Unknown' ? 'startNumbers.closed' : 'startNumbers.changed'

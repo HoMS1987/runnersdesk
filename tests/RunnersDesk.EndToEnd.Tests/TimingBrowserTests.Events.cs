@@ -54,6 +54,8 @@ public sealed partial class TimingBrowserTests
         await Expect(page.GetByRole(AriaRole.Row).Filter(new() { HasText = "Herbstlauf 2027" })).ToContainTextAsync("Mo., 09.10.2028");
 
         await page.GetByRole(AriaRole.Link, new() { Name = "Herbstlauf 2027" }).ClickAsync();
+        await Expect(page.GetByRole(AriaRole.Heading, new() { Name = "Als Nächstes: Meldungen aufnehmen" })).ToBeVisibleAsync();
+        await page.GetByRole(AriaRole.Link, new() { Name = "Vorbereiten" }).ClickAsync();
         await page.GetByRole(AriaRole.Button, new() { Name = "Veranstaltung löschen" }).ClickAsync();
         // Enter by habit must not delete anything.
         await Expect(page.GetByRole(AriaRole.Button, new() { Name = "Abbrechen" })).ToBeFocusedAsync();
@@ -173,6 +175,9 @@ public sealed partial class TimingBrowserTests
         await page.GetByLabel("Nein, RunnersDesk soll sie vergeben").CheckAsync();
         await page.GetByLabel("Erste Nummer für Halbmarathon").FillAsync("20");
         await page.GetByRole(AriaRole.Button, new() { Name = "2 Nummern vergeben" }).ClickAsync();
+        // The overview says that this step is done and leads back to the list.
+        await Expect(page.GetByRole(AriaRole.Heading, new() { Name = "Als Nächstes: Lauftag" })).ToBeVisibleAsync();
+        await page.GetByRole(AriaRole.Link, new() { Name = "Zur Meldeliste" }).ClickAsync();
 
         await Expect(page.GetByRole(AriaRole.Row).Filter(new() { HasText = "Öhm, Özlem" })).ToContainTextAsync("20");
         await Expect(page.GetByRole(AriaRole.Row).Filter(new() { HasText = "Probe, Kim" })).ToContainTextAsync("21");
@@ -182,6 +187,26 @@ public sealed partial class TimingBrowserTests
         await page.GetByRole(AriaRole.Dialog).GetByRole(AriaRole.Button, new() { Name = "Zurücknehmen" }).ClickAsync();
         await Expect(page.GetByLabel("Nur ohne Startnummer (2)")).ToBeVisibleAsync();
         await Expect(page.GetByRole(AriaRole.Link, new() { Name = "Startnummern vergeben" })).ToBeVisibleAsync();
+    }
+
+    // From the overview somebody gets to exactly those it has counted. The people here have neither a year of birth nor a gender.
+    [Fact]
+    public async Task EventOverview_LeadsToTheNextStepAndToWhatIsMissing()
+    {
+        (RunningServer server, string _) = await StartServerAsync();
+        IPage page = await OpenLaptopAsync(server);
+        string open = await AddEventAsync(page, server);
+        await AddPersonAsync(page, server, open + "/registrations", "Kim", "Probe");
+        await page.GotoAsync(new Uri(server.BaseAddress, "events").ToString());
+        await page.Locator("tbody a").First.ClickAsync();
+        await Expect(page.GetByRole(AriaRole.Heading, new() { Name = "Als Nächstes: Startnummern vergeben" })).ToBeVisibleAsync();
+
+        await page.GetByRole(AriaRole.Link, new() { Name = "Ansehen: 1 Meldung ohne Altersklasse" }).ClickAsync();
+
+        await Expect(page.GetByLabel("Nur ohne Altersklasse (1)")).ToBeCheckedAsync();
+        await Expect(page.Locator("tbody tr td:nth-child(2)")).ToHaveTextAsync(["Probe, Kim"]);
+        await page.GetByLabel("Nur ohne Altersklasse (1)").UncheckAsync();
+        await Expect(page.Locator("tbody tr")).ToHaveCountAsync(2);
     }
 
     /// <summary>Registers somebody without a start number for the first race.</summary>

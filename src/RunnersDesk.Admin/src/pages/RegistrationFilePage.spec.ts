@@ -366,7 +366,7 @@ describe('RegistrationFilePage', () => {
     await choose(page)
     await press(page, 'Weiter: prüfen')
     await press(page, '3 Meldungen übernehmen')
-    expect(keptLeftOut('i1', 'Alex')).toEqual([left])
+    expect(keptLeftOut('e1', 'Alex')).toMatchObject({ importId: 'i1', rows: [left] })
     expect(notice.value).toBe('Die Datei ist eingelesen: 3 übernommen, 1 nicht.')
   })
 

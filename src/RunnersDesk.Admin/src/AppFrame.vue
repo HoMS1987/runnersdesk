@@ -214,6 +214,7 @@ watch(
 
   <nav :aria-label="t('frame.navigation')">
     <template v-if="inEvent">
+      <RouterLink :to="`/events/${route.params.event}`"><AppIcon name="overview" />{{ t('pages.eventOverview.title') }}</RouterLink>
       <RouterLink :to="`/events/${route.params.event}/prepare`"><AppIcon name="prepare" />{{ t('pages.prepare.title') }}</RouterLink>
       <!-- Stands for all pages about registrations, so it is the current one on each of them. -->
       <RouterLink
