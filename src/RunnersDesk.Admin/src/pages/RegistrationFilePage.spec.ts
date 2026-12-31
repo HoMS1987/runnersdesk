@@ -359,6 +359,25 @@ describe('RegistrationFilePage', () => {
     expect(meanings(page)[1]).toBe('LastName')
   })
 
+  // The race is chosen then, so the server would take over more than the button says.
+  it('stores nothing after a check that got lost, and checks again with a button', async () => {
+    check = () => json({ ...checked, unknownRaces: [{ text: 'Zehner', rows: 20 }] })
+    const { page } = await open()
+    await choose(page)
+    await press(page, 'Weiter: prüfen')
+    check = () => json({}, 500)
+    await page.get('#race-0').setValue('r1')
+    await settle()
+    const button = page.findAll<HTMLButtonElement>('button').find((b) => b.text() === '3 Meldungen übernehmen')!
+    expect(button.element.disabled).toBe(true)
+
+    check = () => json({ ...checked, added: 23 })
+    await press(page, 'Noch einmal prüfen')
+    expect(page.findAll('button').map((b) => b.text())).not.toContain('Noch einmal prüfen')
+    await press(page, '23 Meldungen übernehmen')
+    expect(sent.at(-1)!.url).toBe('')
+  })
+
   it('remembers the rows that were left out for the list', async () => {
     const left = { line: 7, firstName: 'Kim', lastName: 'Probe', outcome: 'Skipped' as const, problems: [problem('Race', 'Missing')] }
     store = () => json({ ...checked, skipped: 1, notable: 1, importId: 'i1', rows: [left, { ...left, line: 8, outcome: 'Added' }] })

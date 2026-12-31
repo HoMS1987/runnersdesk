@@ -329,6 +329,7 @@
     },
     "chooseRace": "Bitte wählen",
     "raceMissing": "Bitte einen Wettbewerb wählen.",
+    "timeStays": "Die gespeicherte Zeit bleibt. Wurde sie aus einer Uhrzeit berechnet, zählt sie noch ab dem Start des bisherigen Wettbewerbs. Lies die Datei mit den Zeiten dann noch einmal ein und lass die Zeit ersetzen.",
     "firstName": "Vorname",
     "firstNameMissing": "Bitte den Vornamen eintragen.",
     "lastName": "Nachname",
@@ -434,6 +435,7 @@
       "notable": "solltest du dir ansehen | solltest du dir ansehen"
     },
     "nothing": "In dieser Datei ist nichts zu übernehmen.",
+    "checkAgain": "Noch einmal prüfen",
     "racesTitle": "Unbekannte Wettbewerbe",
     "raceMeans": "„{text}“ in der Datei bedeutet",
     "withoutRace": "Zeilen ohne Wettbewerb gehören zu",
@@ -609,7 +611,6 @@
       "withoutTime": "Person in der Wertung bleibt ohne Zeit | Personen in der Wertung bleiben ohne Zeit"
     },
     "nothing": "In dieser Datei ist nichts zu übernehmen.",
-    "checkAgain": "Noch einmal prüfen",
     "takeOver": "{count} Zeit übernehmen | {count} Zeiten übernehmen",
     "done": "{count} Zeit ist übernommen. | {count} Zeiten sind übernommen.",
     "replace": "{count} Zeit weicht von der gespeicherten ab. Die gespeicherte durch die aus der Datei ersetzen | {count} Zeiten weichen von den gespeicherten ab. Die gespeicherten durch die aus der Datei ersetzen",

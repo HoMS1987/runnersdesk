@@ -329,6 +329,7 @@
     },
     "chooseRace": "Please choose",
     "raceMissing": "Please choose a race.",
+    "timeStays": "The stored time stays. If it was worked out from a time of day, it still counts from the start of the former race. In that case import the file with the times again and have the time replaced.",
     "firstName": "First name",
     "firstNameMissing": "Please enter the first name.",
     "lastName": "Last name",
@@ -434,6 +435,7 @@
       "notable": "is worth a look | are worth a look"
     },
     "nothing": "There is nothing to add in this file.",
+    "checkAgain": "Check again",
     "racesTitle": "Unknown races",
     "raceMeans": "“{text}” in the file means",
     "withoutRace": "Rows without a race belong to",
@@ -609,7 +611,6 @@
       "withoutTime": "runner in a race with scoring stays without a time | runners in races with scoring stay without a time"
     },
     "nothing": "There is nothing to take over in this file.",
-    "checkAgain": "Check again",
     "takeOver": "Take over {count} time | Take over {count} times",
     "done": "{count} time has been taken over. | {count} times have been taken over.",
     "replace": "{count} time differs from the stored one. Replace the stored one with the one from the file | {count} times differ from the stored ones. Replace the stored ones with those from the file",

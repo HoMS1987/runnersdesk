@@ -155,6 +155,25 @@ describe('RegistrationsPage', () => {
     expect(page.get('.message').text()).toBe('Die Meldung von Anne Muster ist gespeichert.')
   })
 
+  // A time worked out from a time of day counts from the start of the race somebody was in when the file was read.
+  it('says that a stored time may be wrong in another race', async () => {
+    list = [{ ...anna, hasTime: true }, person({ id: 't', firstName: 'Ida', lastName: 'Test' })]
+    const page = await open()
+    const hint = () => page.get('#registration-race-time').text()
+    await press(page, 'Ändern: Muster, Anna')
+    expect(hint()).toBe('')
+    await field(page, 'race').setValue('r2')
+    expect(hint()).toContain('Die gespeicherte Zeit bleibt.')
+    expect(field(page, 'race').attributes('aria-describedby')).toBe('registration-race-time')
+    await field(page, 'race').setValue('r1')
+    expect(hint()).toBe('')
+
+    await button(page, 'Abbrechen').trigger('click')
+    await press(page, 'Ändern: Test, Ida')
+    await field(page, 'race').setValue('r2')
+    expect(hint()).toBe('')
+  })
+
   it('says who has a start number before anything is sent, but not for the own one', async () => {
     const page = await open()
     await press(page, 'Ändern: Öhm-Weg, Özlem')
