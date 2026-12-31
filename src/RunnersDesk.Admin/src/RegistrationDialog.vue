@@ -48,6 +48,7 @@ function open(changed: Registration): void {
 }
 defineExpose({ open })
 
+/** Shows the question whether to remove the registration. */
 async function ask(): Promise<void> {
   asking.value = true
   await nextTick()
@@ -55,19 +56,24 @@ async function ask(): Promise<void> {
   cancel.value?.focus()
 }
 
+/** Closes the dialog after the form has stored the change. */
 function saved(): void {
   const text = t('registrations.saved', { name: fullName(input.value) })
   dialog.value?.close()
   emit('changed', text, false)
 }
 
+/** Removes the registration after somebody has confirmed the question. */
 async function remove(): Promise<void> {
   if (busy.value) return
   const { id, hasTime } = registration.value!
   busy.value = true
   problem.value = ''
   try {
-    const refusal: Refusal | null = await refusalOf(await fetch(`${props.address}/${id}${hasTime ? '?withTime=true' : ''}`, { method: 'DELETE' }))
+    // Tells the server that the question has warned about the time.
+    const warned = hasTime ? '?withTime=true' : ''
+    const response = await fetch(`${props.address}/${id}${warned}`, { method: 'DELETE' })
+    const refusal: Refusal | null = await refusalOf(response)
     if (refusal === 'HasTime') {
       // A time has arrived since. Now the question names it, and somebody can decide again.
       registration.value!.hasTime = true
@@ -96,7 +102,9 @@ async function remove(): Promise<void> {
       <p v-if="problem" role="alert">{{ t(problem) }}</p>
       <p v-if="registration.hasTime" class="note"><strong>{{ t('registrations.remove.time') }}</strong> {{ t('registrations.remove.timeHint') }}</p>
       <p>{{ t('registrations.remove.effect', { name, race: raceName }) }}</p>
-      <p v-if="registration.firstName !== null">{{ t(registration.deletesPerson ? 'registrations.remove.withPerson' : 'registrations.remove.personStays') }}</p>
+      <p v-if="registration.firstName !== null">
+        {{ t(registration.deletesPerson ? 'registrations.remove.withPerson' : 'registrations.remove.personStays') }}
+      </p>
       <div class="form-actions">
         <button type="button" class="primary" :disabled="busy" @click="remove">{{ t('registrations.remove.confirm') }}</button>
         <button ref="cancel" type="button" @click="dialog?.close()">{{ t('frame.cancel') }}</button>
@@ -104,7 +112,15 @@ async function remove(): Promise<void> {
     </template>
     <template v-else-if="registration">
       <h2 id="registration-title">{{ t('prepare.changeOne', { name }) }}</h2>
-      <RegistrationForm v-model="input" :races="races" :registrations="registrations" :address="address" :changed="registration" @saved="saved" @refused="emit('outdated')">
+      <RegistrationForm
+        v-model="input"
+        :races="races"
+        :registrations="registrations"
+        :address="address"
+        :changed="registration"
+        @saved="saved"
+        @refused="emit('outdated')"
+      >
         <template #actions="{ busy: saving }">
           <button type="submit" class="primary" :disabled="saving">{{ t('prepare.save') }}</button>
           <button type="button" @click="dialog?.close()">{{ t('frame.cancel') }}</button>
