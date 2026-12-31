@@ -137,9 +137,11 @@ describe('TimeFilePage', () => {
     expect(primary(page).exists()).toBe(true)
 
     const requests = sent.length
-    await set(page, '#ahead', '1,5')
-    expect(status(page)).toContain('ganze Sekunden')
-    expect(primary(page).exists()).toBe(false)
+    for (const wrong of ['1,5', '1.5', '', '86401']) {
+      await set(page, '#ahead', wrong)
+      expect(status(page)).toContain('ganze Sekunden')
+      expect(primary(page).exists()).toBe(false)
+    }
     expect(sent.length).toBe(requests)
   })
 
@@ -263,6 +265,17 @@ describe('TimeFilePage', () => {
     await settle()
     expect(primary(page).text()).toBe('22 Zeiten übernehmen')
     expect(primary(page).element.disabled).toBe(false)
+  })
+
+  it('offers no button for an old answer if the check of the new choice got lost', async () => {
+    columns = () => json({ ...looked, sheets: ['Lauf', 'Notizen'] })
+    check = ({ replace }) => (replace ? new Promise(() => {}) : json({ ...nothing, added: 1, different: 1 }))
+    const { page } = await openWith()
+    await set(page, '.replace input')
+    columns = () => json({}, 500)
+    await set(page, '#sheet', '1')
+    expect(page.find('[role="alert"]').exists()).toBe(true)
+    expect(primary(page).element.disabled).toBe(true)
   })
 
   it('stays and says it if storing does not work', async () => {
