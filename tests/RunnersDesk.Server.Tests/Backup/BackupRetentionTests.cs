@@ -25,12 +25,25 @@ public sealed class BackupRetentionTests
             .Should().BeEquivalentTo("2026-05-30T09:00", "2026-05-29T07:00");
 
     [Fact]
-    public void Expired_DropsWhatIsTooOldButNeverTheNewest()
+    public void Expired_DropsWhatIsTooOldButNothingWithoutARecentDay()
     {
         Expired(new(2, 500), At("2026-05-31T08:00"), At("2026-05-29T08:00"), At("2026-05-28T23:59"))
             .Should().Equal("2026-05-28T23:59");
-        Expired(new(2, 500), At("2026-01-02T08:00"), At("2026-01-01T08:00")).Should().Equal("2026-01-01T08:00");
+        Expired(new(2, 500), At("2026-01-02T08:00"), At("2026-01-01T08:00")).Should().BeEmpty();
     }
+
+    // The computer starts with a wrong date, or was away for a year. Which of the two it was, only a second day shows.
+    [Fact]
+    public void Expired_AfterALongGap_WaitsForASecondDay()
+    {
+        BackupFile[] before = [At("2025-05-02T08:00"), At("2025-05-01T08:00")];
+        Expired(new(30, 500), [At("2026-05-31T08:00"), .. before]).Should().BeEmpty();
+        Expired(new(30, 500), [At("2026-05-31T08:00"), At("2026-05-30T08:00"), .. before]).Should().Equal("2025-05-02T08:00", "2025-05-01T08:00");
+    }
+
+    [Fact]
+    public void Expired_ClockWasAheadForTwoDays_KeepsTheRealOnes() =>
+        Expired(new(30, 500), At("2031-01-02T08:00"), At("2031-01-01T08:00"), At("2026-05-31T08:00"), At("2026-05-30T08:00")).Should().BeEmpty();
 
     [Fact]
     public void Expired_OverTheSizeLimit_DropsTheOldestFirst() =>
