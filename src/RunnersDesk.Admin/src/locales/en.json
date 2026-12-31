@@ -154,7 +154,7 @@
     },
     "noDevice": {
       "title": "No device connected yet",
-      "hint": "Times come from a phone or tablet",
+      "hint": "To try it out. Times from phones do not reach the results yet.",
       "action": "Connect a device"
     },
     "copyMissing": {
@@ -166,6 +166,12 @@
       "title": "Time for a new copy on a USB drive",
       "hint": "Last copy: {when}",
       "action": "Go to backups"
+    },
+    "openEvent": "Open event",
+    "newEvent": {
+      "title": "New event",
+      "hint": "Everything begins with it: name, day and races.",
+      "action": "Go to events"
     }
   },
   "events": {
@@ -858,7 +864,8 @@
       "time": "Time",
       "deviceClock": "Device clock",
       "received": "Received"
-    }
+    },
+    "notInResults": "Times from phones and tablets do not reach the results yet. For the results, import a file under “Times” in the event."
   },
   "tasks": {
     "Registration": "Registration desk",

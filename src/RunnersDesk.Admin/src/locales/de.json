@@ -154,7 +154,7 @@
     },
     "noDevice": {
       "title": "Noch kein Gerät verbunden",
-      "hint": "Zeiten kommen von einem Handy oder Tablet",
+      "hint": "Zum Ausprobieren. Zeiten vom Handy kommen noch nicht in die Ergebnisse.",
       "action": "Gerät verbinden"
     },
     "copyMissing": {
@@ -166,6 +166,12 @@
       "title": "Zeit für eine neue Kopie auf einem USB-Stick",
       "hint": "Letzte Kopie: {when}",
       "action": "Zur Sicherung"
+    },
+    "openEvent": "Veranstaltung öffnen",
+    "newEvent": {
+      "title": "Neue Veranstaltung",
+      "hint": "Damit fängt alles an: Name, Tag und Wettbewerbe.",
+      "action": "Zu den Veranstaltungen"
     }
   },
   "events": {
@@ -858,7 +864,8 @@
       "time": "Zeit",
       "deviceClock": "Geräteuhr",
       "received": "Empfangen"
-    }
+    },
+    "notInResults": "Zeiten von Handys und Tablets kommen noch nicht in die Ergebnisse. Dafür liest du unter „Zeiten“ in der Veranstaltung eine Datei ein."
   },
   "tasks": {
     "Registration": "Meldestelle",
