@@ -9,6 +9,7 @@ configMapGenerator:
       - en.html
       - favicon.ico
       - favicon.svg
+      - github.svg
       - index.html
       - lang.js
       - social-preview.png
