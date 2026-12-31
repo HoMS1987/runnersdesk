@@ -29,14 +29,18 @@ export function nextStep(event: EventView, registrations: readonly Registration[
   if (registrations.length === 0) {
     return { key: 'registrations', stage: 'registration', right: 'ManageRegistrations', page: 'registrations/file' }
   }
+  // Once there are times, the race is over. Whoever has no number yet is then among those without a time.
+  if (registrations.some((r) => r.hasTime)) {
+    return registrations.some(lacksTime(event.races))
+      ? { key: 'times', stage: 'raceDay', right: 'ManageTimes', page: 'times/file' }
+      : { key: 'results', stage: 'results', right: 'SeeRegistrations', page: 'registrations' }
+  }
   // A race without scoring can do without numbers, so it must not hold up everything else.
   const scored = scoredRaces(event.races)
   if (registrations.some((r) => needsNumber(r) && scored.has(r.raceId))) {
     return { key: 'numbers', stage: 'registration', right: 'ManageRegistrations', page: 'registrations/numbers' }
   }
-  if (!registrations.some((r) => r.hasTime)) return { key: 'raceDay', stage: 'raceDay', right: 'ManageTimes', page: 'times/file' }
-  if (registrations.some(lacksTime(event.races))) return { key: 'times', stage: 'raceDay', right: 'ManageTimes', page: 'times/file' }
-  return { key: 'results', stage: 'results', right: 'SeeRegistrations', page: 'registrations' }
+  return { key: 'raceDay', stage: 'raceDay', right: 'ManageTimes', page: 'times/file' }
 }
 
 /** Name of the task that has a right somebody else may lack, as in ClubTasks (Rights.cs). */

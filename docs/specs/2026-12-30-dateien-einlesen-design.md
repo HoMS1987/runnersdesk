@@ -4,7 +4,7 @@ Stand: 30.12.2026. **[E]** = vom Eigentümer entschieden, **[V]** = Vorschlag, *
 
 ## Auf einen Blick
 
-- Der Server kann Läufer und Zeiten aus Dateien von Excel und LibreOffice und aus Textdateien (CSV) lesen. Für Meldungen gibt es dazu eine Seite, für Zeiten noch nicht.
+- Der Server kann Läufer und Zeiten aus Dateien von Excel und LibreOffice und aus Textdateien (CSV) lesen. Für beides gibt es eine Seite.
 - Trennzeichen, Umlaute und Überschriften erkennt die Software selbst. Die Zuordnung der Spalten ist ein Vorschlag, den der Verein später ändern kann.
 - Was unklar oder falsch ist, steht mit Zeilennummer und Grund dabei. Eine schlechte Zeile hält die anderen nicht auf.
 - Aus „48:42“ machen Excel und LibreOffice 48 Stunden. Die Software versteht es trotzdem als 48 Minuten und 42 Sekunden **[E]**.
@@ -69,7 +69,7 @@ Voranmeldungen (A-30), Läuferdaten (A-08) und Zeiten anderer Programme (A-54) s
 - **[O]** Überschriften der Anmeldeportale, die Vereine nutzen. Fehlende Wörter lassen sich leicht ergänzen; bis dahin ordnet der Verein die Spalte selbst zu.
 - **[O]** Eine echte Datei aus Tria. Der Aufbau stammt aus dem Quellcode von 2018 ([Analyse](../tria-analyse.md), Abschnitt „Aufbau der Exporte“). Eine eigene Zuordnung für Tria ist danach nicht nötig, die Überschriften werden erkannt.
 - **[O]** Das „X“ beim Geschlecht: Bei Tria heißt es gemischt (Staffeln), sonst meist divers. Der Baustein liest divers.
-- Mit der Seite für Zeiten kommen: Vorschau und Ändern der Zuordnung, Startzeit und Versatz bei Uhrzeiten, Schutz vor doppeltem Einlesen (ADR 0020). Das Merken der Zuordnung ist für beide Seiten offen.
+- Das Merken der Zuordnung ist für beide Seiten offen (ADR 0020).
 
 ## Geprüft
 

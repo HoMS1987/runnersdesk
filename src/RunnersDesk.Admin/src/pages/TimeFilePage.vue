@@ -301,7 +301,7 @@ watch(
           {{ t(`times.kinds.${kind}`) }}
         </label>
       </fieldset>
-      <div v-if="choices.kind === 'TimeOfDay'" class="note">
+      <div v-if="choices.kind === 'TimeOfDay'" class="starts">
         <p>{{ t('times.startsHint') }}</p>
         <div class="fields">
           <div v-for="race in races" :key="race.id">
@@ -457,10 +457,16 @@ h1:focus {
 .fields :is(select, input) {
   width: 100%;
 }
-.note p:first-child {
+.starts {
+  margin-bottom: 1rem;
+  padding: 0.75rem 0.875rem;
+  border-radius: 8px;
+  background: var(--surface);
+}
+.starts > p {
   margin-top: 0;
 }
-.note .fields {
+.starts .fields {
   margin-bottom: 0;
 }
 fieldset {

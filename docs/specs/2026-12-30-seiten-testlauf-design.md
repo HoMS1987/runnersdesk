@@ -5,7 +5,7 @@ Stand: 31.12.2026, im Bau. **[E]** = vom Eigentümer entschieden, **[V]** = Vors
 ## Auf einen Blick
 
 - Beim ersten Testlauf bleibt die Zeitnahme wie gewohnt. Die Software übernimmt Meldungen, Auswertung, Ergebnisliste und Urkunden.
-- Elf Seiten führen von der neuen Veranstaltung bis zum Abschluss. Gebaut sind die ersten sieben, von „Veranstaltungen“ bis „Übersicht“ (Abschnitt „Stand der Seiten“).
+- Elf Seiten führen von der neuen Veranstaltung bis zum Abschluss. Gebaut sind die ersten acht, von „Veranstaltungen“ bis „Zeiten einlesen“ (Abschnitt „Stand der Seiten“).
 - Meldungen lassen sich aus einer Datei einlesen oder einzeln eintippen **[E]**.
 - Vor jedem Einlesen zeigt eine Vorschau, was passiert. Gespeichert wird erst mit „Übernehmen“ **[E]**.
 - Eine abgeschlossene Veranstaltung ändert sich nicht mehr. Die Vereinsverwaltung kann sie nach einer Rückfrage wieder öffnen **[E]**.
@@ -23,7 +23,7 @@ Stand: 31.12.2026, im Bau. **[E]** = vom Eigentümer entschieden, **[V]** = Vors
 | Meldung eintippen | einzelne Meldungen ohne Datei | gebaut |
 | Startnummern vergeben | fehlende Nummern je Wettbewerb | gebaut |
 | Übersicht | nächster Schritt und was noch offen ist | gebaut |
-| Zeiten einlesen | Datei mit Startnummern und Zeiten | Skizze |
+| Zeiten einlesen | Datei mit Startnummern und Zeiten | gebaut |
 | Offene Fälle klären | fehlende, doppelte und gleiche Zeiten | Skizze |
 | Ergebnisse | Listen und Urkunden als PDF | Skizze |
 | Abschluss | abschließen und wieder öffnen | Skizze |
@@ -114,13 +114,29 @@ Beim Bauen festgelegt, **[V]**, wo nichts anderes steht:
 - **Noch offen:** nicht übernommene Zeilen der letzten Datei, Meldungen ohne Startnummer und Meldungen ohne Altersklasse. Wettbewerbe ohne Wertung brauchen keine Altersklasse.
 - **Sprung in die Liste [E]:** Die Meldeliste zeigt dann gleich nur die gemeinten Meldungen. Der Filter ist sichtbar und lässt sich abwählen.
 
-Bis es die Seite „Zeiten einlesen“ gibt, führt der Schritt „Lauftag“ zur Meldeliste.
+- **Nach dem Lauf:** Sobald es Zeiten gibt, nennt die Seite die Personen ohne Zeit, danach die Auswertung. Fehlende Startnummern sind dann kein nächster Schritt mehr, sie stehen unter „Noch offen“.
+
+Bis es die Seite „Ergebnisse“ gibt, führt der Schritt „Auswertung“ zur Meldeliste.
+
+## Zeiten einlesen
+
+Beim Bauen festgelegt, **[V]**, wo nichts anderes steht:
+
+- **Wer darf das:** Auswertung und Vereinsverwaltung.
+- **Eine Seite statt zwei Schritte:** Spalten, Art der Zeiten und Ergebnis der Prüfung stehen untereinander, weil nur zwei Spalten zählen. Gespeichert wird erst mit dem Knopf oben.
+- **Dateien ohne Überschriften:** Steht links eine Startnummer und daneben eine Zeit, wie bei TriaZeit, erkennt RunnersDesk die Spalten selbst.
+- **Uhrzeiten:** Für jeden Wettbewerb wird der tatsächliche Start eingetragen. Der geplante steht nicht im Feld, denn er wird nie verwendet. Fehlt ein Start, bleiben nur die Zeiten dieses Wettbewerbs liegen.
+- **Uhr im Ziel:** Ging sie vor oder nach, gleicht das ein Feld in Sekunden aus. Nötig ist es nur, wenn Start und Ziel verschiedene Uhren hatten.
+- **Mehrere Zeiten für eine Startnummer:** Die Seite fragt gleich hier, welche stimmt, und nicht erst bei den offenen Fällen wie in der Skizze. Der Server hebt von der Datei nichts auf, danach wären die beiden Zeiten also nicht mehr bekannt. Wer nichts wählt, lässt die Person ohne Zeit.
+- **Dieselbe Zeit mehrmals:** Das ist keine Frage. Manche Programme schreiben jede Person in die Gesamtliste und noch einmal in die ihrer Altersklasse.
+- **Vorhandene Zeiten:** Eine andere gespeicherte Zeit bleibt, bis jemand ausdrücklich das Ersetzen ankreuzt, zum Beispiel nach einer falschen Startzeit. Dieselbe Datei noch einmal einzulesen ändert nichts.
+- **Vorschau und Speichern** nutzen dieselbe Logik.
+- **Rückgängig machen:** Das gibt es für Zeiten nicht **[O]**. Eine falsche Datei lässt sich nur durch das Ersetzen mit der richtigen berichtigen.
 
 ## Beim Weiterbauen beachten
 
 Das sind Hinweise aus der unabhängigen Prüfung der Skizzen (eine KI ohne Vorwissen):
 
-- Auch beim Einlesen der Zeiten nutzen Vorschau und Speichern dieselbe Logik. Sonst verspricht die Vorschau etwas anderes, als danach geschieht.
 - Den Status einer Meldung kann der Server heute noch nach dem Abschluss ändern. Das muss die Seite „Offene Fälle klären“ mitbringen.
 - „Nicht gestartet“ trotz vorhandener Zeit ist ein Widerspruch und gehört zu den offenen Fällen.
 - Namen von Minderjährigen ausblenden (A-69) hat noch keinen Schalter.

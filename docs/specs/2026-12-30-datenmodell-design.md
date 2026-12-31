@@ -66,7 +66,7 @@ Jede Tabelle gehört einem Verein (`IClubOwned`, [ADR 0010](../adrs/0010-verein-
 - **Doppelte Startnummer in den Meldungen:** Die Meldung wird ohne Nummer gespeichert, damit niemand verloren geht.
 - **Unbekannter Wettbewerb:** Die Zeile wird nicht übernommen, solange der Verein sie keinem Wettbewerb zuordnet, denn ein geratener Wettbewerb ergäbe falsche Plätze.
 - **Alles oder nichts:** Eine Datei wird in einem Zug gespeichert. 1.000 Zeilen brauchten im Test auf dem Entwicklungsrechner knapp eine Sekunde.
-- **Mehrere Zeiten zu einer Nummer:** Keine davon wird übernommen. Eine schon gespeicherte Zeit ersetzt nur, wer das ausdrücklich verlangt, z. B. nach einer falschen Startzeit.
+- **Mehrere verschiedene Zeiten zu einer Nummer:** Keine davon wird übernommen, bis jemand die richtige wählt. Eine schon gespeicherte Zeit ersetzt nur, wer das ausdrücklich verlangt, z. B. nach einer falschen Startzeit.
 - **Uhrzeiten statt Laufzeiten (TriaZeit):** Dafür braucht es den tatsächlichen Start je Wettbewerb. Der geplante Start wird nie verwendet.
 - **Niemand verschwindet:** Wer keine Altersklasse oder kein Geschlecht hat, steht in der Liste danach unter „Ohne Platz“. Wer weder Zeit noch Grund hat, fehlt auf der Liste und wird dem Verein getrennt genannt.
 - **Urkunden** bekommen alle mit gültigem Ergebnis, in einem Wettbewerb ohne Wertung alle, die da waren. Auf der eigenen Urkunde steht der Name auch, wenn er in Listen fehlt.

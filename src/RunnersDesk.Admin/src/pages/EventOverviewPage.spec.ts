@@ -149,7 +149,8 @@ describe('EventOverviewPage', () => {
   it('names those without a time once there are some', async () => {
     list = [
       person({ hasTime: true }),
-      person({ id: 'b', number: 2 }),
+      // Without a start number as well: giving one out now would not help.
+      person({ id: 'b', number: null }),
       // Neither a race without scoring nor a deleted person needs a time.
       person({ id: 'c', number: 3, raceId: 'r2' }),
       person({ id: 'd', number: 4, firstName: null, lastName: null }),
