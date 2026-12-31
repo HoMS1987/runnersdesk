@@ -571,7 +571,7 @@ public abstract class UsersTests : IAsyncLifetime
 
         (await ViewAsync(kim)).Should().BeEquivalentTo(new View(
             "SignedIn", "Kim M.", ["Administration", "Registration"], ["ManageDevices", "SeeBackups", "ManageBackups", "ManageUsers", "SeeEvents", "ManageEvents", "SeeRegistrations", "ManageRegistrations", "ManageTimes"], true, false));
-        (await ViewAsync(robin)).Should().BeEquivalentTo(new View("SignedIn", "Robin", ["Results"], ["ManageDevices", "SeeBackups", "SeeEvents", "SeeRegistrations"], false, false));
+        (await ViewAsync(robin)).Should().BeEquivalentTo(new View("SignedIn", "Robin", ["Results"], ["ManageDevices", "SeeBackups", "SeeEvents", "SeeRegistrations", "ManageTimes"], false, false));
         (await SignInAsync(NewClient(), "kim m.", KimsPassword)).Should().Be(HttpStatusCode.NoContent);
         (await ChangeAsync(_alex, "Kim M.", "ROBIN", "Results")).Should().Be(HttpStatusCode.Conflict);
         (await ChangeAsync(_alex, "Kim M.", "Kim")).Should().Be(HttpStatusCode.BadRequest);
