@@ -158,6 +158,20 @@ th {
   font-size: 0.875rem;
   font-weight: 600;
 }
+/* Stay at the top while a long list scrolls below them. Otherwise nobody knows any more what a column means. */
+thead th {
+  position: sticky;
+  z-index: 1;
+  top: 0;
+  background: var(--background);
+  /* A real border would scroll away, because it belongs to the table and not to the heading. */
+  border-bottom: 0;
+  box-shadow: inset 0 -1px var(--line);
+}
+/* Whoever goes back with the Tab key must not end up on something that is hidden below the headings. */
+td :is(a, button, input, select) {
+  scroll-margin-top: 3.5rem;
+}
 
 /* Name, value and action or hint side by side, one below the other in narrow windows. */
 .rows {

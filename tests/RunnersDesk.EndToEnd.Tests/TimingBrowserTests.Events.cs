@@ -115,6 +115,42 @@ public sealed partial class TimingBrowserTests
         await Expect(names).ToHaveTextAsync(["Muster-Beispielhausen, Anna Katharina", "Probe, Kim"]);
     }
 
+    // Only a real browser scrolls. In a long list nobody knows any more what a column means once its heading has gone.
+    [Fact]
+    public async Task Registrations_OfManyPeople_KeepTheHeadingsInViewAndNoButtonBelowThem()
+    {
+        (RunningServer server, string _) = await StartServerAsync();
+        IPage page = await OpenLaptopAsync(server);
+        string list = await AddEventAsync(page, server) + "/registrations";
+        for (int i = 10; i < 50; i++)
+        {
+            await AddPersonAsync(page, server, list, "Kim", $"Probe{i}");
+        }
+
+        await page.GotoAsync(new Uri(server.BaseAddress, list).ToString());
+        ILocator buttons = page.Locator("tbody button");
+        await Expect(buttons).ToHaveCountAsync(41);
+        await buttons.Last.FocusAsync();
+
+        // What somebody sees in the middle of the heading: the heading itself, not a row above it.
+        bool isVisible = await page.GetByRole(AriaRole.Columnheader, new() { Name = "Jahrgang" }).EvaluateAsync<bool>(
+            "th => { const box = th.getBoundingClientRect(); return document.elementFromPoint(box.x + 5, box.y + box.height / 2) === th }");
+        isVisible.Should().BeTrue();
+        // Without a gap above it, in which rows would still be seen.
+        double gap = await page.EvaluateAsync<double>(
+            "() => document.querySelector('th').getBoundingClientRect().top - document.querySelector('main').getBoundingClientRect().top");
+        gap.Should().BeApproximately(0, 1);
+
+        // Backwards with the keyboard the list scrolls up below the heading. The button with the focus must not end up under it.
+        for (int i = 0; i < 30; i++)
+        {
+            await page.Keyboard.PressAsync("Shift+Tab");
+            double distance = await page.EvaluateAsync<double>(
+                "() => document.activeElement.getBoundingClientRect().top - document.querySelector('th').getBoundingClientRect().bottom");
+            distance.Should().BeGreaterThanOrEqualTo(0);
+        }
+    }
+
     // Only a real browser hands over a file. Locking takes the page away, and half the work must not be lost with it.
     [Fact]
     public async Task RegistrationFile_IsCheckedTakenOverAndUndone()

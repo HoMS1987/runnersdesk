@@ -320,7 +320,7 @@ watch(
 /* Outside the window until somebody reaches it with the keyboard. */
 .skip {
   position: fixed;
-  z-index: 2;
+  z-index: 3;
   top: 0.25rem;
   left: 0.5rem;
 }
@@ -433,12 +433,19 @@ nav a[aria-current='page'] {
 main {
   grid-area: main;
   overflow: auto;
-  padding: 1rem 2rem 1.5rem;
+  padding: 0 2rem 1.5rem;
+}
+/* The space at the top scrolls away. As a padding it would stay, and rows would be seen above the headings of a table. */
+main::before {
+  display: block;
+  height: 1rem;
+  content: '';
 }
 /* Stays at the top while the page scrolls below it, because it matters most to somebody who watches the last times. */
 .away {
   position: sticky;
-  z-index: 1;
+  /* Above the headings of a table, which stay at the top as well. */
+  z-index: 2;
   top: 0;
 }
 /* It only gets the focus from the script after a change of the page, never by the Tab key. */
@@ -560,7 +567,7 @@ main:focus {
   main {
     /* The whole page scrolls here. If this part could scroll as well, nothing in it would stay at the top of the window. */
     overflow: visible;
-    padding: 1rem;
+    padding: 0 1rem 1rem;
   }
 }
 </style>
