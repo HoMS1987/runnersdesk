@@ -81,6 +81,10 @@
       "title": "Give out start numbers",
       "help": "Everybody without a start number gets one here. The numbers follow the order of the names in each race. Numbers that are there never change. If the numbers are in a file or on a list already, do not give out new ones here."
     },
+    "timeFile": {
+      "title": "Import times",
+      "help": "This gives runners their times from a file. The start number decides whose time it is. Say whether the file has running times or times of day. Then check whether the fastest and the slowest time can be right. Nothing is stored before you press the button at the top."
+    },
     "timing": {
       "title": "Timing",
       "help": "Use the QR code to connect phones and tablets. Their times appear here by themselves. A device without a connection keeps saving and sends later."
@@ -241,7 +245,8 @@
     "steps": "Steps",
     "races": "no race yet | {count} race | {count} races",
     "registrations": "no registration yet | {count} registration | {count} registrations",
-    "noTimes": "no times yet",
+    "times": "no times yet | {count} time | {count} times",
+    "withoutTime": "{count} person in a race with scoring has no time yet. | {count} people in races with scoring have no time yet.",
     "afterTimes": "after the times",
     "atTheEnd": "at the end",
     "closed": "closed",
@@ -271,8 +276,17 @@
       },
       "raceDay": {
         "title": "Race day",
-        "hint": "Everything needed for registration is done. Late entries are still possible.",
+        "hint": "Everything needed for registration is done. Late entries are still possible. After the race the times come from a file.",
+        "action": "Import times"
+      },
+      "results": {
+        "title": "Results",
+        "hint": "Everybody in races with scoring has a time.",
         "action": "To the registrations"
+      },
+      "times": {
+        "title": "Missing times",
+        "action": "Import times"
       }
     },
     "open": "Still open",
@@ -489,7 +503,7 @@
       "Empty": "{file} is empty.",
       "Unreadable": "{file} is damaged. Open it in Excel or LibreOffice, save it again and choose it once more.",
       "Protected": "{file} is protected with a password. Open it in Excel, remove the password, save it and choose it once more.",
-      "TooLarge": "{file} is too large for a list of registrations. Is it the right file?",
+      "TooLarge": "{file} is too big for a list. Is it the right file?",
       "OtherFormat": "{file} is not a table. Open it in Excel or LibreOffice, save it as an Excel file (.xlsx) and choose that one.",
       "NotOpened": "{file} cannot be opened. Is it still open in another program? Close it there and choose it once more.",
       "NoName": "The name is still missing. Choose “First name” and “Last name”, or “First name last name” if both are in one column.",
@@ -558,6 +572,71 @@
       "refused": {
         "HasTime": "There are times by now, so the numbers cannot be taken back together any more. You can still change single ones.",
         "Closed": "The event has been closed in the meantime, so nothing has changed."
+      }
+    }
+  },
+  "times": {
+    "nothingStored": "Nothing is stored yet.",
+    "fileTitle": "File with the times",
+    "fileHint": "Excel, LibreOffice, CSV or TriaZeit, with one column for the start number and one for the time. The file itself is not changed.",
+    "columns": {
+      "Number": "The start number is in",
+      "Time": "The time is in"
+    },
+    "chooseColumn": "Choose a column",
+    "columnSample": "{column}, for example {sample}",
+    "question": "What is in the file?",
+    "kinds": {
+      "RaceTime": "Running times, e.g. 48:42",
+      "TimeOfDay": "Times of day, e.g. 10:48:42"
+    },
+    "startsHint": "Enter when each race really started. The running times are worked out from that.",
+    "startOf": "Actual start of {race}",
+    "ahead": "Clock at the finish was ahead by (seconds)",
+    "aheadHint": "Only needed if start and finish had different clocks. If it was behind, put a minus in front.",
+    "needed": {
+      "columns": "Choose the columns for start number and time.",
+      "kind": "Choose one, then you see how RunnersDesk understands the times.",
+      "starts": "Enter at least one start, then running times are worked out from it.",
+      "ahead": "Enter whole seconds for the clock at the finish, one day at most."
+    },
+    "counts": {
+      "taken": "time will be taken over | times will be taken over",
+      "present": "time is stored already | times are stored already",
+      "skipped": "row will not be taken over | rows will not be taken over",
+      "withoutTime": "runner in a race with scoring stays without a time | runners in races with scoring stay without a time"
+    },
+    "nothing": "There is nothing to take over in this file.",
+    "takeOver": "Take over {count} time | Take over {count} times",
+    "done": "{count} time has been taken over. | {count} times have been taken over.",
+    "replace": "{count} time differs from the stored one. Replace the stored one with the one from the file | {count} times differ from the stored ones. Replace the stored ones with those from the file",
+    "replaced": "Replace stored times that differ (none affected) | Replace stored times that differ ({count} affected) | Replace stored times that differ ({count} affected)",
+    "plausible": "Can these running times be right?",
+    "times": "Times",
+    "fastest": "Fastest",
+    "slowest": "Slowest",
+    "timeOf": "{time} (no. {number}, {name})",
+    "several": "Several times for one start number",
+    "severalHint": "Choose the right time. As long as nothing is chosen, no time is taken over for this start number.",
+    "severalOf": "{name} ({number})",
+    "takeNone": "Take over none",
+    "inLine": "{time} (row {line})",
+    "moreSeveral": "There are {count} more. Does the file have lap times, perhaps?",
+    "left": "This will not be taken over",
+    "time": "Running time",
+    "problems": {
+      "Number": {
+        "Missing": "The start number is missing.",
+        "Invalid": "“{text}” is not a start number.",
+        "Unknown": "Nobody has the start number {text}."
+      },
+      "Time": {
+        "Missing": "The time is missing.",
+        "Invalid": "“{text}” is not a running time.",
+        "InvalidClock": "“{text}” is not a time of day with seconds.",
+        "Different": "{name} has the time {stored} already, and that one stays.",
+        "StartUnknown": "The start of the race of {name} is missing.",
+        "BeforeStart": "The time of day of {name} is before the start."
       }
     }
   },

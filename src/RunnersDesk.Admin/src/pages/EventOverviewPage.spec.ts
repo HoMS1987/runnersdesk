@@ -137,6 +137,39 @@ describe('EventOverviewPage', () => {
     ])
   })
 
+  it('leads to the times, but keeps the way to the list for late entries', async () => {
+    const page = await open([...desk, 'ManageTimes'])
+    expect(ways(page)).toEqual([
+      ['Zur Meldeliste', '/events/e1/registrations'],
+      ['Zeiten einlesen', '/events/e1/times/file'],
+    ])
+    expect((await open()).get('.next > strong').text()).toBe('Das macht die Auswertung.')
+  })
+
+  it('names those without a time once there are some', async () => {
+    list = [
+      person({ hasTime: true }),
+      person({ id: 'b', number: 2 }),
+      // Neither a race without scoring nor a deleted person needs a time.
+      person({ id: 'c', number: 3, raceId: 'r2' }),
+      person({ id: 'd', number: 4, firstName: null, lastName: null }),
+    ]
+    const page = await open([...desk, 'ManageTimes'])
+    expect(heading(page)).toBe('Als Nächstes: Fehlende Zeiten')
+    expect(page.get('.next p').text()).toBe('1 Person in der Wertung hat noch keine Zeit.')
+    expect(ways(page)).toEqual([['Zeiten einlesen', '/events/e1/times/file']])
+    expect(current(page)).toEqual(['Lauftag'])
+    expect(steps(page)[2]).toEqual(['Lauftag', '1 Zeit'])
+  })
+
+  it('goes on to the results once everybody has a time', async () => {
+    list = [person({ hasTime: true }), person({ id: 'b', number: 2, hasTime: true })]
+    const page = await open()
+    expect(heading(page)).toBe('Als Nächstes: Auswertung')
+    expect(current(page)).toEqual(['Auswertung'])
+    expect(steps(page)[2]).toEqual(['Lauftag', '2 Zeiten'])
+  })
+
   it('lists what is missing without holding up race day, and leads to exactly these people', async () => {
     list = [
       person({}),

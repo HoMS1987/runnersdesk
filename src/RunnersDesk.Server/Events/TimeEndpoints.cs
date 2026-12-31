@@ -101,6 +101,7 @@ public sealed record TimesOfRace(Guid RaceId, int Times, TimeOfRunner Fastest, T
 /// <param name="Races">The times by race. Races without any are missing.</param>
 /// <param name="Several">Start numbers with different times.</param>
 /// <param name="Rows">Rows with another problem; at most <see cref="ImportEndpoints.MostRows"/>.</param>
+/// <param name="MoreRows">How many of them are left out for that reason.</param>
 public sealed record TimeCheckView(
     int Added,
     int Replaced,
@@ -110,7 +111,8 @@ public sealed record TimeCheckView(
     int WithoutTime,
     IReadOnlyList<TimesOfRace> Races,
     IReadOnlyList<SeveralTimes> Several,
-    IReadOnlyList<CheckedTime> Rows);
+    IReadOnlyList<CheckedTime> Rows,
+    int MoreRows);
 
 /// <summary>Files with times for the page "Zeiten einlesen" (A-54). As with registrations, the server keeps nothing of the file.</summary>
 internal static class TimeEndpoints
@@ -249,7 +251,8 @@ internal static class TimeEndpoints
             result.WithoutTime,
             races,
             [.. several.Select(DescribeSeveral)],
-            [.. look.Take(ImportEndpoints.MostRows).Select(Look)]);
+            [.. look.Take(ImportEndpoints.MostRows).Select(Look)],
+            MoreRows: Math.Max(0, look.Count - ImportEndpoints.MostRows));
 
         int Count(TimeOutcome outcome) => rows.Count(r => r.Outcome == outcome);
 

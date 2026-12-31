@@ -127,6 +127,12 @@ export function isNumberOrEmpty(text: string): boolean {
   return number === '' || (/^\d{1,6}$/.test(number) && Number(number) > 0)
 }
 
+/** Tells who still needs a time. Races without scoring can do without, and a deleted person gets none any more. */
+export function lacksTime(races: readonly Race[]): (registration: Registration) => boolean {
+  const scored = scoredRaces(races)
+  return (r) => !r.hasTime && r.lastName !== null && scored.has(r.raceId)
+}
+
 /** Only letters and digits, in lower case and without accents, so that "Müller-Weg" is found as "muller weg". The server compares names in the same way (ColumnMapping.Simplify). */
 export function plain(text: string): string {
   return text
