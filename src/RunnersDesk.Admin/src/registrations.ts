@@ -126,11 +126,14 @@ export function isNumberOrEmpty(text: string): boolean {
   return number === '' || (/^\d{1,6}$/.test(number) && Number(number) > 0)
 }
 
-/** Only letters and digits, in lower case and without accents, so that "Müller-Weg" is found as "muller weg". The server compares names in the same way. */
+/** Only letters and digits, in lower case and without accents, so that "Müller-Weg" is found as "muller weg". The server compares names in the same way (ColumnMapping.Simplify). */
 export function plain(text: string): string {
   return text
     .toLowerCase()
+    // These letters have no accent that could be split off below.
     .replaceAll('ß', 'ss')
+    .replaceAll('ł', 'l')
+    .replaceAll('ø', 'o')
     // Splits "ü" into "u" and its dots; what is no letter or digit goes away with them.
     .normalize('NFD')
     .replace(/[^\p{L}\p{N}]/gu, '')

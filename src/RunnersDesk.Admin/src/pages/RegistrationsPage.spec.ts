@@ -104,6 +104,14 @@ describe('RegistrationsPage', () => {
     expect(names(page)).toEqual(['Straßen, Anna'])
   })
 
+  // Unlike "ü", these letters are no letter with an accent for the browser.
+  it.each(['Łukasz', 'lukasz', 'sørensen', 'Sorensen'])('finds "ł" and "ø" as "%s"', async (text) => {
+    list = [person({ firstName: 'Łukasz', lastName: 'Sørensen' }), person({ id: 'b', firstName: 'Kim', lastName: 'Probe' })]
+    const page = await open()
+    await page.get('#search').setValue(text)
+    expect(names(page)).toEqual(['Sørensen, Łukasz'])
+  })
+
   it('shows one race alone and together with the search', async () => {
     const page = await open()
     expect(page.get('.found').text()).toBe('')
