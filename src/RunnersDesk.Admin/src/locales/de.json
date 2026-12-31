@@ -677,6 +677,18 @@
       "replaced": "{count} ersetzte Zeit bekommt ihren früheren Wert zurück. | {count} ersetzte Zeiten bekommen ihren früheren Wert zurück.",
       "again": "Danach kannst du die Datei noch einmal einlesen, zum Beispiel mit einer anderen Startzeit.",
       "laterFile": "Inzwischen wurde eine weitere Datei mit Zeiten eingelesen. Mach zuerst die rückgängig. Lade dafür die Seite neu."
+    },
+    "undecided": "Für {count} Startnummer mit mehreren Zeiten ist noch keine gewählt. Sie steht weiter unten. | Für {count} Startnummern mit mehreren Zeiten ist noch keine gewählt. Sie stehen weiter unten.",
+    "toOverview": "Zur Übersicht",
+    "odd": {
+      "RaceTime": {
+        "slow": "Sind das Uhrzeiten? Bei {race} wäre {time} die schnellste Laufzeit.",
+        "fast": "So schnell läuft niemand: Bei {race} wäre {time} die schnellste Laufzeit. Stimmen die Spalten und die Strecke?"
+      },
+      "TimeOfDay": {
+        "slow": "Stimmt die Startzeit? Bei {race} wäre {time} die schnellste Laufzeit.",
+        "fast": "So schnell läuft niemand: Bei {race} wäre {time} die schnellste Laufzeit. Stimmt die Startzeit?"
+      }
     }
   },
   "when": {

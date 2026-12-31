@@ -1,4 +1,5 @@
 /** Taking over times from a file (A-54): what the server says about them, and what has to survive while the computer is locked. */
+import type { Race } from './events'
 import type { FileView, TableChoices } from './registrationFile'
 
 /** What a column of the file can mean here. */
@@ -95,6 +96,29 @@ export function timeText(ms: number, locale: string): string {
   const fraction = String(ms % 1000).padStart(3, '0').replace(/0+$/, '')
   const whole = `${hours > 0 ? `${hours}:${pad(minutes)}` : minutes}:${pad(seconds % 60)}`
   return fraction ? whole + (locale === 'de' ? ',' : '.') + fraction : whole
+}
+
+/** Nobody runs a kilometre faster, in milliseconds. The best over 1000 m need about 2:12. */
+const fastestPerKm = 120_000
+/** The same for sprints; the best run 100 m in about 9.6 s. */
+const fastestPerKmInSprints = 90_000
+/** If even the fastest is slower than walking slowly, the times mean something else. */
+const slowestWinnerPerKm = 1_200_000
+/** The same without a known distance: six hours. */
+const slowestWinner = 21_600_000
+
+/** Why the times of a race cannot be right. */
+export type OddTimes = 'fast' | 'slow'
+/**
+ * Whether the times of a race can be right at all. Only what nobody can run counts, so a slow race is never doubted.
+ * @param race The race, with its distance if it is known.
+ * @param fastestMs Its fastest running time.
+ */
+export function oddTimes(race: Pick<Race, 'distanceMeters'>, fastestMs: number): OddTimes | null {
+  if (race.distanceMeters === null) return fastestMs >= slowestWinner ? 'slow' : null
+  const perKm = fastestMs / (race.distanceMeters / 1000)
+  if (perKm < (race.distanceMeters < 1000 ? fastestPerKmInSprints : fastestPerKm)) return 'fast'
+  return perKm > slowestWinnerPerKm ? 'slow' : null
 }
 
 /** The name of somebody with a time; empty for a deleted person. */

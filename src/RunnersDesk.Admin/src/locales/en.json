@@ -677,6 +677,18 @@
       "replaced": "{count} replaced time gets its former value back. | {count} replaced times get their former value back.",
       "again": "After that you can import the file again, for example with another start time.",
       "laterFile": "Another file with times has been imported in the meantime. Undo that one first. To do so, reload the page."
+    },
+    "undecided": "For {count} start number with several times, none is chosen yet. See further down. | For {count} start numbers with several times, none is chosen yet. See further down.",
+    "toOverview": "To the overview",
+    "odd": {
+      "RaceTime": {
+        "slow": "Are these times of day? In {race} the fastest running time would be {time}.",
+        "fast": "Nobody runs that fast: in {race} the fastest running time would be {time}. Are the columns and the distance right?"
+      },
+      "TimeOfDay": {
+        "slow": "Is the start time right? In {race} the fastest running time would be {time}.",
+        "fast": "Nobody runs that fast: in {race} the fastest running time would be {time}. Is the start time right?"
+      }
     }
   },
   "when": {

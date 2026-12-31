@@ -4,7 +4,7 @@ import { defineComponent, h, ref } from 'vue'
 import { createMemoryHistory, createRouter } from 'vue-router'
 import { provideEvent, type EventView, type Race } from '../events'
 import { sessionKey, type Right } from '../session'
-import { keepLeftOutTimes, keepTimeFile, keptLeftOutTimes, timeText, type CheckedTime, type TimeCheck, type TimeChoices, type TimeFileView } from '../timeFile'
+import { keepLeftOutTimes, keepTimeFile, keptLeftOutTimes, oddTimes, timeText, type CheckedTime, type TimeCheck, type TimeChoices, type TimeFileView } from '../timeFile'
 import TimeFilePage from './TimeFilePage.vue'
 
 enableAutoUnmount(afterEach)
@@ -172,6 +172,40 @@ describe('TimeFilePage', () => {
     expect(status(page)).toContain('7 Personen in der Wertung bleiben ohne Zeit')
   })
 
+  it.each([
+    [10_000, 1_199_000, 'fast'],
+    [10_000, 1_560_000, null],
+    [10_000, 12_000_000, null],
+    [10_000, 12_001_000, 'slow'],
+    // Sprints are faster per kilometre than any long race.
+    [100, 9_600, null],
+    [100, 8_900, 'fast'],
+    [null, 60_000, null],
+    [null, 21_599_000, null],
+    [null, 32_400_000, 'slow'],
+  ])('judges %s m in %s ms as %s', (distanceMeters, fastest, odd) => {
+    expect(oddTimes({ distanceMeters }, fastest)).toBe(odd)
+  })
+
+  it('says so when nobody can have run these times', async () => {
+    stored.races[0]!.distanceMeters = 10_000
+    const at = (timeMs: number) => ({ ...anna, timeMs })
+    check = () => json({
+      ...nothing,
+      added: 5,
+      races: [
+        { raceId: 'r1', times: 3, fastest: at(38_400_000), slowest: at(40_000_000) },
+        { raceId: 'r2', times: 2, fastest: at(1_200_000), slowest: at(2_000_000) },
+      ],
+    })
+    const { page } = await openWith()
+    expect(page.findAll('.note').map((one) => one.text())).toEqual(['Sind das Uhrzeiten? Bei 10 km wäre 10:40:00 die schnellste Laufzeit.'])
+    await set(page, 'input[value="TimeOfDay"]')
+    await set(page, '#start-r1', '09:00')
+    await set(page, '#start-r2', '09:00')
+    expect(page.findAll('.note').map((one) => one.text())).toEqual(['Stimmt die Startzeit? Bei 10 km wäre 10:40:00 die schnellste Laufzeit.'])
+  })
+
   it('asks which of several times is right', async () => {
     check = ({ picks }) => json({
       ...nothing,
@@ -180,16 +214,29 @@ describe('TimeFilePage', () => {
     })
     const { page } = await openWith()
     expect(page.get('label[for="several-12"]').text()).toBe('Anna Muster (12)')
+    // The question is far below the button for taking the times over.
+    const undecided = 'Für 1 Startnummer mit mehreren Zeiten ist noch keine gewählt. Sie steht weiter unten.'
+    expect(page.findAll('.lead').map((one) => one.text())).toContain(undecided)
     expect(page.findAll('#several-12 option').map((option) => option.text())).toEqual(['Keine übernehmen', '49:05 (Zeile 102)', '51:47 (Zeile 118)'])
     expect(primary(page).exists()).toBe(false)
 
     await set(page, '#several-12', '118')
     expect(last().choices.picks).toEqual([{ number: 12, line: 118 }])
     expect(page.get<HTMLSelectElement>('#several-12').element.value).toBe('118')
+    expect(page.findAll('.lead').map((one) => one.text())).not.toContain(undecided)
     expect(primary(page).text()).toBe('1 Zeit übernehmen')
 
     await set(page, '#several-12', '')
     expect(last().choices.picks).toEqual([])
+  })
+
+  // The stored time stays, so nothing is missing.
+  it('does not ask for a choice when a time is stored already', async () => {
+    const times = [{ line: 102, timeMs: 2_945_000 }, { line: 118, timeMs: 3_107_000 }]
+    check = () => json({ ...nothing, several: [{ ...anna, picked: null, storedMs: 2_900_000, times }] })
+    const { page } = await openWith()
+    expect(page.find('#several-12').exists()).toBe(true)
+    expect(page.text()).not.toContain('noch keine gewählt')
   })
 
   it('suggests laps if very many numbers have several times', async () => {
