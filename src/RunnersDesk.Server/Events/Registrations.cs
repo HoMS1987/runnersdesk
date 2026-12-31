@@ -42,6 +42,8 @@ public enum RegistrationProblem
 /// <param name="Town">Town on race day; null if unknown.</param>
 /// <param name="AgeClass">Age class; null if none fits or a value for it is missing.</param>
 /// <param name="HasTime">Whether there is a time, which would be lost with the registration.</param>
+/// <param name="Status">Whether the club has said that the person did not start, gave up or was disqualified.</param>
+/// <param name="SameTime">Whether somebody else has exactly the same time and the club has not said yet who was first.</param>
 /// <param name="DeletesPerson">Whether removing the registration also deletes the person, see <see cref="Registrations.RemoveAsync"/>.</param>
 /// <param name="Version">Version of the person, for <see cref="Registrations.ChangeAsync"/>; 0 after the person was deleted.</param>
 public sealed record RegistrationView(
@@ -57,6 +59,8 @@ public sealed record RegistrationView(
     string? Town,
     string? AgeClass,
     bool HasTime,
+    RunnerStatus Status,
+    bool SameTime,
     bool DeletesPerson,
     int Version)
 {
@@ -89,6 +93,9 @@ internal sealed class Registrations(
         Dictionary<Guid, string> clubs = await ClubNamesAsync(eventId, cancellationToken).ConfigureAwait(false);
         HashSet<Guid?> withSeveral = await RunnersWithSeveralEntriesAsync(eventId, cancellationToken).ConfigureAwait(false);
 
+        HashSet<Guid> scored = await OpenCases.ScoredRacesAsync(db, eventId, cancellationToken).ConfigureAwait(false);
+        HashSet<Guid> sameTime = OpenCases.Undecided(entries, scored);
+
         List<RegistrationView> views = new(entries.Count);
         foreach (RaceEntry entry in entries)
         {
@@ -110,6 +117,8 @@ internal sealed class Registrations(
                 entry.TownIn(cipher),
                 entry.AgeClass,
                 HasTime: entry.TimeMs is not null,
+                entry.Status,
+                SameTime: sameTime.Contains(entry.Id),
                 deletesPerson,
                 person?.Version ?? 0));
         }
@@ -206,8 +215,7 @@ internal sealed class Registrations(
             if (entry.RaceId != raceId)
             {
                 // What the club decided about equal times was about the other race.
-                entry.OrderAtSameTime = null;
-                entry.SharedPlace = null;
+                entry.ForgetSameTime();
             }
 
             // A number somebody has chosen stays when a file is undone.

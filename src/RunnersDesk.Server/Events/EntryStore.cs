@@ -128,18 +128,19 @@ internal sealed class EntryStore(RunnersDeskDbContext db, RunnerStore runners, C
     /// <param name="status">The new status.</param>
     /// <param name="reason">Why; null without a reason. Replaces the one before.</param>
     /// <param name="cancellationToken">Stops the work.</param>
-    /// <returns>False if there is no such entry.</returns>
+    /// <returns>Null if it worked; otherwise that there is no such entry or that the event is closed.</returns>
     /// <exception cref="ArgumentException">The reason is longer than <see cref="RaceEntry.ReasonMaxLength"/>.</exception>
-    public async Task<bool> SetStatusAsync(Guid entryId, RunnerStatus status, string? reason, CancellationToken cancellationToken)
+    public async Task<RegistrationProblem?> SetStatusAsync(Guid entryId, RunnerStatus status, string? reason, CancellationToken cancellationToken)
     {
         string? text = string.IsNullOrWhiteSpace(reason) ? null : reason.Trim();
         // The database cannot check the length of an encrypted text.
         if (text?.Length > RaceEntry.ReasonMaxLength) throw new ArgumentException("The reason is too long.", nameof(reason));
-        if (await db.Entries.SingleOrDefaultAsync(e => e.Id == entryId, cancellationToken).ConfigureAwait(false) is not { } entry) return false;
+        if (await db.Entries.SingleOrDefaultAsync(e => e.Id == entryId, cancellationToken).ConfigureAwait(false) is not { } entry) return RegistrationProblem.Unknown;
+        if (await IsClosedAsync(entry.EventId, cancellationToken).ConfigureAwait(false)) return RegistrationProblem.Closed;
         entry.Status = status;
         entry.StatusReason = cipher.Encrypt(nameof(RunnersDeskDbContext.Entries), nameof(RaceEntry.StatusReason), entryId, text);
         await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
-        return true;
+        return null;
     }
 
     /// <summary>The reason for the status in plain text; null without one.</summary>

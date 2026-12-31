@@ -74,6 +74,22 @@ public sealed class RaceEntry : IClubOwned
     /// </summary>
     public Guid? NumberImportId { get; set; }
 
+    /// <summary>Sets the time. What the club decided about equal times was about the former one, so it is forgotten with it.</summary>
+    /// <param name="timeMs">Running time in milliseconds; null for none.</param>
+    internal void SetTime(long? timeMs)
+    {
+        if (TimeMs == timeMs) return;
+        TimeMs = timeMs;
+        ForgetSameTime();
+    }
+
+    /// <summary>Forgets the order among runners with the same time and a shared place.</summary>
+    internal void ForgetSameTime()
+    {
+        OrderAtSameTime = null;
+        SharedPlace = null;
+    }
+
     /// <summary>Takes over what the result needs from the runner and works out the age class.</summary>
     /// <param name="runner">The runner as stored.</param>
     /// <param name="raceEvent">The event of the entry.</param>

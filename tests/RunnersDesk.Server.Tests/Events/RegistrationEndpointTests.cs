@@ -21,7 +21,7 @@ public abstract class RegistrationEndpointTests(PostgresServer? postgres) : Club
 
     private sealed record Answer(
         Guid Id, Guid RaceId, int? Number, string? FirstName, string? LastName, string? Gender, int? BirthYear, string? BirthDate, string? Club, string? Town,
-        string? AgeClass, bool HasTime, bool DeletesPerson, int Version);
+        string? AgeClass, bool HasTime, string Status, bool SameTime, bool DeletesPerson, int Version);
 
     private sealed record EventAnswer(List<RaceAnswer> Races);
 
@@ -42,7 +42,7 @@ public abstract class RegistrationEndpointTests(PostgresServer? postgres) : Club
             .Status.Should().Be(HttpStatusCode.NoContent);
 
         Answer stored = (await ListAsync(id)).Should().ContainSingle().Subject;
-        stored.Should().Be(new Answer(stored.Id, race, 48, "Anna", "Muster", "Female", 1987, "1987-10-03", "SV Musterdorf", "Musterdorf", "W40", false, true, 1));
+        stored.Should().Be(new Answer(stored.Id, race, 48, "Anna", "Muster", "Female", 1987, "1987-10-03", "SV Musterdorf", "Musterdorf", "W40", false, "Regular", false, true, 1));
         (await ListAsync(other)).Should().BeEmpty();
     }
 
@@ -57,7 +57,7 @@ public abstract class RegistrationEndpointTests(PostgresServer? postgres) : Club
             .Status.Should().Be(HttpStatusCode.NoContent);
 
         Answer stored = (await ListAsync(id)).Should().ContainSingle().Subject;
-        stored.Should().Be(new Answer(stored.Id, race, null, "Kim", "Probe", null, null, null, null, null, null, false, true, 1));
+        stored.Should().Be(new Answer(stored.Id, race, null, "Kim", "Probe", null, null, null, null, null, null, false, "Regular", false, true, 1));
     }
 
     [Theory]
@@ -190,7 +190,7 @@ public abstract class RegistrationEndpointTests(PostgresServer? postgres) : Club
 
         (await ChangeAsync(id, before, new { raceId = race, firstName = "Anna", lastName = "Muster" })).Status.Should().Be(HttpStatusCode.NoContent);
 
-        (await ListAsync(id)).Should().Equal(new Answer(before.Id, race, null, "Anna", "Muster", null, null, null, null, null, null, false, true, 2));
+        (await ListAsync(id)).Should().Equal(new Answer(before.Id, race, null, "Anna", "Muster", null, null, null, null, null, null, false, "Regular", false, true, 2));
     }
 
     // An event of last year that nobody closed: correcting the number there must not bring back the old club.
@@ -349,7 +349,7 @@ public abstract class RegistrationEndpointTests(PostgresServer? postgres) : Club
         });
 
         Answer nobody = (await ListAsync(id)).Should().ContainSingle().Subject;
-        nobody.Should().Be(new Answer(nobody.Id, race, 7, null, null, "Female", null, null, null, null, "W40", false, false, 0));
+        nobody.Should().Be(new Answer(nobody.Id, race, 7, null, null, "Female", null, null, null, null, "W40", false, "Regular", false, false, 0));
         (await ChangeAsync(id, nobody, new { raceId = race, firstName = "Kim", lastName = "Probe" })).Status.Should().Be(HttpStatusCode.NotFound);
         (await SendAsync("DELETE", $"/api/events/{id}")).Status.Should().Be(HttpStatusCode.Conflict);
 
