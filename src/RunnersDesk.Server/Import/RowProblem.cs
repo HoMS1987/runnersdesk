@@ -27,7 +27,7 @@ public enum RowProblemKind
     /// <summary>A time of day, but nobody has said when this race started.</summary>
     StartUnknown,
 
-    /// <summary>A time of day before the start of the race.</summary>
+    /// <summary>A time of day that is not after the start of the race.</summary>
     BeforeStart,
 }
 

@@ -24,7 +24,8 @@
     "signOut": "Sign out",
     "cancel": "Cancel",
     "changeEvent": "{name}, change event",
-    "registration": "Registration"
+    "registration": "Registration",
+    "times": "Times"
   },
   "quit": {
     "action": "Quit RunnersDesk",
@@ -59,7 +60,7 @@
     },
     "eventOverview": {
       "title": "Overview",
-      "help": "Here you see how far the event is. At the top is the next step with a button that leads there. Below it is what is still open. On the left you can go to every step at any time."
+      "help": "Here you see how far the event is. At the top is the next step with a button that leads there. Below it is what is still open. On the left you can go to the other pages of the event at any time."
     },
     "prepare": {
       "title": "Prepare",
@@ -293,6 +294,7 @@
     "show": "Show",
     "showOne": "Show: {what}",
     "leftOut": "{count} row was not taken over | {count} rows were not taken over",
+    "leftOutTimes": "{count} time was not taken over | {count} times were not taken over",
     "leftOutFrom": "From {file}",
     "number": {
       "title": "{count} registration without a start number | {count} registrations without a start number",
@@ -607,6 +609,7 @@
       "withoutTime": "runner in a race with scoring stays without a time | runners in races with scoring stay without a time"
     },
     "nothing": "There is nothing to take over in this file.",
+    "checkAgain": "Check again",
     "takeOver": "Take over {count} time | Take over {count} times",
     "done": "{count} time has been taken over. | {count} times have been taken over.",
     "replace": "{count} time differs from the stored one. Replace the stored one with the one from the file | {count} times differ from the stored ones. Replace the stored ones with those from the file",
@@ -619,10 +622,14 @@
     "several": "Several times for one start number",
     "severalHint": "Choose the right time. As long as nothing is chosen, no time is taken over for this start number.",
     "severalOf": "{name} ({number})",
+    "severalOpen": "There are several times for {name}: {times}.",
     "takeNone": "Take over none",
+    "keepStored": "Keep the stored time {time}",
     "inLine": "{time} (row {line})",
     "moreSeveral": "There are {count} more. Does the file have lap times, perhaps?",
     "left": "This will not be taken over",
+    "showLeftOut": "Show times that were not taken over ({count})",
+    "leftOutHint": "Correct the file or the start numbers and import it again. Times that are stored already stay.",
     "time": "Running time",
     "problems": {
       "Number": {
@@ -636,7 +643,7 @@
         "InvalidClock": "“{text}” is not a time of day with seconds.",
         "Different": "{name} has the time {stored} already, and that one stays.",
         "StartUnknown": "The start of the race of {name} is missing.",
-        "BeforeStart": "The time of day of {name} is before the start."
+        "BeforeStart": "The time of day of {name} is not after the start."
       }
     }
   },

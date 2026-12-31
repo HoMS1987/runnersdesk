@@ -13,11 +13,13 @@ import FileOptions from '../FileOptions.vue'
 import { useFileRequest } from '../fileRequest'
 import { readFile } from '../registrationFile'
 import { useSession } from '../session'
+import TimeProblems from '../TimeProblems.vue'
 import {
+  keepLeftOutTimes,
   keepTimeFile,
   keptTimeFile,
+  nameOfRunner,
   timeText,
-  type CheckedTime,
   type SeveralTimes,
   type TimeCheck,
   type TimeChoices,
@@ -182,17 +184,30 @@ async function recheck(): Promise<void> {
   check.value = answer
   checkedFor.value = asked
 }
+/** Asks once more after the answer got lost. The button goes with the click, so the focus needs another place. */
+async function checkAgain(): Promise<void> {
+  await recheck()
+  heading.value?.focus()
+}
 /** What is shown belongs to what is chosen now. Only then may it be stored. */
 const isCurrent = computed(() => !busy.value && checkedFor.value === choices.value)
 
 /** How many times the button would store. */
 const count = computed(() => (check.value ? check.value.added + check.value.replaced : 0))
-/** Stores the times and shows where the event stands then. */
+/** Stores the times and shows where the event stands then, with what was not taken over. */
 async function takeOver(): Promise<void> {
   if (!isCurrent.value) return
   const done = await ask<TimeCheck>('', file.value!, choices.value)
   if (!done) return
   keepTimeFile(null)
+  const { rows, moreRows } = done
+  const several = done.several.filter((one) => one.picked === null)
+  const isLeft = rows.length > 0 || several.length > 0
+  keepLeftOutTimes(
+    isLeft
+      ? { eventId: event.value!.id, user: user.value, fileName: file.value!.name, kind: choices.value.kind, rows, moreRows, several }
+      : null,
+  )
   const stored = done.added + done.replaced
   notice.value = t('times.done', { count: n(stored) }, stored)
   await router.push(overview.value)
@@ -204,8 +219,7 @@ function giveUp(): void {
 
 const time = (ms: number) => timeText(ms, locale.value)
 /** The name of somebody; for a deleted person a text that says so. */
-const nameOf = ({ firstName, lastName }: Pick<TimeOfRunner, 'firstName' | 'lastName'>) =>
-  [firstName, lastName].filter(Boolean).join(' ') || t('registrations.deletedPerson')
+const nameOf = (runner: Parameters<typeof nameOfRunner>[0]) => nameOfRunner(runner) || t('registrations.deletedPerson')
 /** Somebody's time with number and name, for example "34:12 (Nr. 5, Jonas Beispiel)". */
 const timeOf = (runner: TimeOfRunner) =>
   t('times.timeOf', { time: time(runner.timeMs), number: runner.number, name: nameOf(runner) })
@@ -216,17 +230,6 @@ const raceRows = computed(() =>
     return found ? [{ ...found, id: race.id, name: race.name }] : []
   }),
 )
-/** What is wrong with a row, as a sentence. */
-function sentence(row: CheckedTime, { field, kind, text }: CheckedTime['problems'][number]): string {
-  // "10:48" is a running time, but no time of day that could be used, so the text has to say what is missing.
-  const clock = field === 'Time' && kind === 'Invalid' && choices.value.kind === 'TimeOfDay' ? 'Clock' : ''
-  return t(`times.problems.${field}.${kind}${clock}`, {
-    text: text ?? '',
-    name: nameOf(row),
-    stored: row.storedMs === null ? '' : time(row.storedMs),
-  })
-}
-const listed = computed(() => (check.value?.rows ?? []).map((row) => ({ ...row, id: String(row.line) })))
 const severalLabel = (one: SeveralTimes) => t('times.severalOf', { name: nameOf(one), number: one.number })
 
 // Back after the computer was locked, or from another page: go on where it was.
@@ -341,6 +344,7 @@ watch(
           <li><strong>{{ n(check.withoutTime) }}</strong> {{ t('times.counts.withoutTime', check.withoutTime) }}</li>
         </ul>
       </div>
+      <button v-if="problem && !needed && !check" type="button" @click="checkAgain">{{ t('times.checkAgain') }}</button>
       <template v-if="check">
         <p v-if="!count">{{ t('times.nothing') }}</p>
         <label v-if="check.different || choices.replace" class="note replace">
@@ -381,7 +385,9 @@ watch(
                 :value="one.picked ?? ''"
                 @change="pick(one.number, ($event.target as HTMLSelectElement).value)"
               >
-                <option value="">{{ t('times.takeNone') }}</option>
+                <option value="">
+                  {{ one.storedMs === null ? t('times.takeNone') : t('times.keepStored', { time: time(one.storedMs) }) }}
+                </option>
                 <option v-for="possible in one.times" :key="possible.line" :value="possible.line">
                   {{ t('times.inLine', { time: time(possible.timeMs), line: possible.line }) }}
                 </option>
@@ -392,26 +398,9 @@ watch(
             {{ t('times.moreSeveral', { count: n(check.several.length - mostSeveral) }) }}
           </p>
         </template>
-        <template v-if="listed.length">
+        <template v-if="check.rows.length">
           <h2>{{ t('times.left') }}</h2>
-          <p v-if="check.moreRows" class="muted">{{ t('import.firstOnly', { count: n(listed.length) }) }}</p>
-          <DataTable
-            :label="t('times.left')"
-            :rows="listed"
-            :columns="[
-              { key: 'line', label: t('import.line'), right: true },
-              { key: 'number', label: t('registrations.columns.number'), right: true },
-              { key: 'time', label: t('times.time') },
-              { key: 'problem', label: t('import.problem') },
-            ]"
-          >
-            <template #line="{ row }">{{ row.line }}</template>
-            <template #number="{ row }">{{ row.number }}</template>
-            <template #time="{ row }">{{ row.timeMs === null ? '' : time(row.timeMs) }}</template>
-            <template #problem="{ row }">
-              <span v-for="(one, index) in row.problems" :key="index" class="sentence">{{ sentence(row, one) }}</span>
-            </template>
-          </DataTable>
+          <TimeProblems :rows="check.rows" :more-rows="check.moreRows" :kind="choices.kind" :label="t('times.left')" />
         </template>
       </template>
     </template>
@@ -512,9 +501,5 @@ fieldset input,
   display: block;
   font-size: 1.5rem;
   line-height: 1.2;
-}
-.sentence {
-  display: block;
-  overflow-wrap: anywhere;
 }
 </style>

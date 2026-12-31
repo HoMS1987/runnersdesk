@@ -4,7 +4,7 @@ import { defineComponent, h, ref } from 'vue'
 import { createMemoryHistory, createRouter } from 'vue-router'
 import { provideEvent, type EventView, type Race } from '../events'
 import { sessionKey, type Right } from '../session'
-import { keepTimeFile, timeText, type CheckedTime, type TimeCheck, type TimeChoices, type TimeFileView } from '../timeFile'
+import { keepLeftOutTimes, keepTimeFile, keptLeftOutTimes, timeText, type CheckedTime, type TimeCheck, type TimeChoices, type TimeFileView } from '../timeFile'
 import TimeFilePage from './TimeFilePage.vue'
 
 enableAutoUnmount(afterEach)
@@ -93,6 +93,7 @@ describe('TimeFilePage', () => {
     user = 'Alex'
     notice.value = ''
     keepTimeFile(null)
+    keepLeftOutTimes(null)
     columns = () => json(looked)
     check = () => json({ ...nothing, added: 156 })
     store = () => json({ ...nothing, added: 150, replaced: 6 })
@@ -167,7 +168,7 @@ describe('TimeFilePage', () => {
     check = ({ picks }) => json({
       ...nothing,
       added: picks.length,
-      several: [{ ...anna, picked: picks[0]?.line ?? null, times: [{ line: 102, timeMs: 2_945_000 }, { line: 118, timeMs: 3_107_000 }] }],
+      several: [{ ...anna, picked: picks[0]?.line ?? null, storedMs: null, times: [{ line: 102, timeMs: 2_945_000 }, { line: 118, timeMs: 3_107_000 }] }],
     })
     const { page } = await openWith()
     expect(page.get('label[for="several-12"]').text()).toBe('Anna Muster (12)')
@@ -185,7 +186,7 @@ describe('TimeFilePage', () => {
 
   it('suggests laps if very many numbers have several times', async () => {
     const times = [{ line: 1, timeMs: 1 }, { line: 2, timeMs: 2 }]
-    check = () => json({ ...nothing, several: Array.from({ length: 25 }, (_, i) => ({ ...anna, number: i + 1, picked: null, times })) })
+    check = () => json({ ...nothing, several: Array.from({ length: 25 }, (_, i) => ({ ...anna, number: i + 1, picked: null, storedMs: null, times })) })
     const { page } = await openWith()
     expect(page.findAll('.several select').length).toBe(20)
     expect(page.text()).toContain('Es gibt noch 5 weitere. Stehen in der Datei vielleicht Rundenzeiten?')
@@ -225,7 +226,7 @@ describe('TimeFilePage', () => {
       ['3', '12', '48:42', 'Anna Muster hat schon die Zeit 50:00, und die bleibt.'],
       ['4', '12', '', '„10:48“ ist keine Laufzeit.'],
       ['5', '12', '', 'Für den Wettbewerb von Anna Muster fehlt die Startzeit.'],
-      ['6', '12', '', 'Die Uhrzeit von Anna Muster liegt vor dem Start.'],
+      ['6', '12', '', 'Die Uhrzeit von Anna Muster liegt nicht nach dem Start.'],
     ])
     expect(page.text()).toContain('Hier stehen nur die ersten 5 Zeilen.')
 
@@ -276,6 +277,48 @@ describe('TimeFilePage', () => {
     await set(page, '#sheet', '1')
     expect(page.find('[role="alert"]').exists()).toBe(true)
     expect(primary(page).element.disabled).toBe(true)
+  })
+
+  it('says that the stored time stays if somebody picks none of several', async () => {
+    const times = [{ line: 2, timeMs: 1_200_000 }, { line: 3, timeMs: 1_260_000 }]
+    check = () => json({ ...nothing, several: [{ ...anna, picked: null, storedMs: 1_320_000, times }] })
+    const { page } = await openWith()
+    expect(page.get('#several-12 option').text()).toBe('Gespeicherte Zeit 22:00 behalten')
+  })
+
+  it('checks again with a button after the check got lost', async () => {
+    check = () => json({}, 500)
+    const { page } = await openWith()
+    expect(page.get('[role="alert"]').text()).toContain('Das hat nicht geklappt')
+    const again = () => page.findAll('button').find((button) => button.text() === 'Noch einmal prüfen')
+    check = () => json({ ...nothing, added: 2 })
+    await again()!.trigger('click')
+    await settle()
+    expect(primary(page).text()).toBe('2 Zeiten übernehmen')
+    expect(again()).toBeUndefined()
+    expect(document.activeElement?.tagName).toBe('H1')
+  })
+
+  // What was stored counts, not what the check said: somebody else may have changed a number in between.
+  it('keeps what was not taken over for the overview, and forgets it with the next file', async () => {
+    const unknown: CheckedTime = {
+      line: 9, number: 412, firstName: null, lastName: null, timeMs: null, storedMs: null, problems: [{ field: 'Number', kind: 'Unknown', text: '412' }],
+    }
+    const times = [{ line: 2, timeMs: 1_200_000 }, { line: 5, timeMs: 1_260_000 }]
+    const several = [{ ...anna, picked: null, storedMs: null, times }, { ...deleted, picked: 7, storedMs: null, times }]
+    store = () => json({ ...nothing, added: 1, rows: [unknown], moreRows: 3, several })
+    const { page } = await openWith()
+    await primary(page).trigger('click')
+    await settle()
+    expect(keptLeftOutTimes('e1', 'Alex')).toEqual({ eventId: 'e1', user: 'Alex', fileName: 'zeiten.csv', kind: 'RaceTime', rows: [unknown], moreRows: 3, several: [several[0]] })
+    expect(keptLeftOutTimes('e2', 'Alex')).toBeNull()
+    page.unmount()
+
+    store = () => json({ ...nothing, added: 1 })
+    const next = await openWith()
+    await primary(next.page).trigger('click')
+    await settle()
+    expect(keptLeftOutTimes('e1', 'Alex')).toBeNull()
   })
 
   it('stays and says it if storing does not work', async () => {

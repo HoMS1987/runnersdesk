@@ -127,6 +127,10 @@ public sealed partial class TimingBrowserTests
         await page.GetByLabel("Uhr im Ziel ging vor um (Sekunden)").BlurAsync();
         await Expect(page.GetByRole(AriaRole.Heading, new() { Name = "Mehrere Zeiten für eine Startnummer" })).ToBeVisibleAsync();
         barriers.AddRange(await FindBarriersAsync(page, "times"));
+        await page.GetByRole(AriaRole.Button, new() { Name = "1 Zeit übernehmen" }).ClickAsync();
+        await page.GetByRole(AriaRole.Button, new() { Name = "Nicht übernommene Zeiten ansehen (2)" }).ClickAsync();
+        await Expect(page.GetByRole(AriaRole.Dialog)).ToBeVisibleAsync();
+        barriers.AddRange(await FindBarriersAsync(page, "times left out"));
 
         await page.GotoAsync(server.BaseAddress.ToString());
         await page.GetByRole(AriaRole.Button, new() { Name = "Menü" }).ClickAsync();

@@ -127,9 +127,12 @@ Beim Bauen festgelegt, **[V]**, wo nichts anderes steht:
 - **Dateien ohne Überschriften:** Steht links eine Startnummer und daneben eine Zeit, wie bei TriaZeit, erkennt RunnersDesk die Spalten selbst.
 - **Uhrzeiten:** Für jeden Wettbewerb wird der tatsächliche Start eingetragen. Der geplante steht nicht im Feld, denn er wird nie verwendet. Fehlt ein Start, bleiben nur die Zeiten dieses Wettbewerbs liegen.
 - **Uhr im Ziel:** Ging sie vor oder nach, gleicht das ein Feld in Sekunden aus. Nötig ist es nur, wenn Start und Ziel verschiedene Uhren hatten.
-- **Mehrere Zeiten für eine Startnummer:** Die Seite fragt gleich hier, welche stimmt, und nicht erst bei den offenen Fällen wie in der Skizze. Der Server hebt von der Datei nichts auf, danach wären die beiden Zeiten also nicht mehr bekannt. Wer nichts wählt, lässt die Person ohne Zeit.
+- **Mehrere Zeiten für eine Startnummer:** Die Seite fragt gleich hier, welche stimmt, und nicht erst bei den offenen Fällen wie in der Skizze. Der Server hebt von der Datei nichts auf, danach wären die beiden Zeiten also nicht mehr bekannt. Wer nichts wählt, ändert für diese Person nichts: Eine gespeicherte Zeit bleibt, auch beim Ersetzen, und die Auswahl nennt sie.
 - **Dieselbe Zeit mehrmals:** Das ist keine Frage. Manche Programme schreiben jede Person in die Gesamtliste und noch einmal in die ihrer Altersklasse.
 - **Vorhandene Zeiten:** Eine andere gespeicherte Zeit bleibt, bis jemand ausdrücklich das Ersetzen ankreuzt, zum Beispiel nach einer falschen Startzeit. Dieselbe Datei noch einmal einzulesen ändert nichts.
+- **Laufzeit 0:** „0:00:00“ zählt nicht als Laufzeit, sonst wäre diese Person die Erste. Dasselbe gilt für eine Uhrzeit, die nicht nach dem Start liegt.
+- **Nicht übernommene Zeiten:** Sie stehen danach mit dem Grund in der Übersicht unter „Noch offen“, wie bei den Meldungen nur, bis die Seite neu geladen wird.
+- **Immer erreichbar:** „Zeiten“ steht auch links in der Navigation. Eine falsche Startzeit fällt oft erst auf, wenn alle eine Zeit haben und die Übersicht schon zur Auswertung führt.
 - **Vorschau und Speichern** nutzen dieselbe Logik.
 - **Rückgängig machen:** Das gibt es für Zeiten nicht **[O]**. Eine falsche Datei lässt sich nur durch das Ersetzen mit der richtigen berichtigen.
 

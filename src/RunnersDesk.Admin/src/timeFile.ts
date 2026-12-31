@@ -57,6 +57,8 @@ export interface SeveralTimes {
   lastName: string | null
   /** Line of the time somebody has picked; null as long as it is open. */
   picked: number | null
+  /** The time that is stored and stays if nobody picks one; null if there is none. */
+  storedMs: number | null
   times: { line: number; timeMs: number }[]
 }
 
@@ -93,6 +95,10 @@ export function timeText(ms: number, locale: string): string {
   return fraction ? whole + (locale === 'de' ? ',' : '.') + fraction : whole
 }
 
+/** The name of somebody with a time; empty for a deleted person. */
+export const nameOfRunner = ({ firstName, lastName }: Pick<TimeOfRunner, 'firstName' | 'lastName'>): string =>
+  [firstName, lastName].filter(Boolean).join(' ')
+
 /** A file with times somebody is still working on. */
 export interface OpenTimeFile {
   eventId: string
@@ -102,8 +108,19 @@ export interface OpenTimeFile {
   choices: TimeChoices
 }
 
+/** What was not taken over from the last file with times. */
+export interface LeftOutTimes extends Pick<TimeCheck, 'rows' | 'moreRows' | 'several'> {
+  eventId: string
+  /** Who has read the file. */
+  user: string | null
+  fileName: string
+  /** What the times mean; the problems of times of day have texts of their own. */
+  kind: TimeKind | null
+}
+
 // Only in the memory of this window, for the same reason as the file with registrations (registrationFile.ts).
 let openFile: OpenTimeFile | null = null
+let leftOut: LeftOutTimes | null = null
 
 /** Remembers the file somebody works on; null once it is taken over or given up. */
 export function keepTimeFile(file: OpenTimeFile | null): void {
@@ -113,4 +130,13 @@ export function keepTimeFile(file: OpenTimeFile | null): void {
 export function keptTimeFile(eventId: string, user: string | null): OpenTimeFile | null {
   if (openFile && openFile.user !== user) openFile = null
   return openFile?.eventId === eventId ? openFile : null
+}
+/** Remembers what was not taken over from the last file, for the overview; null to forget it. */
+export function keepLeftOutTimes(times: LeftOutTimes | null): void {
+  leftOut = times
+}
+/** What was not taken over from the last file for this event; null if nothing is known, and for somebody else. */
+export function keptLeftOutTimes(eventId: string, user: string | null): LeftOutTimes | null {
+  if (leftOut && leftOut.user !== user) leftOut = null
+  return leftOut?.eventId === eventId ? leftOut : null
 }

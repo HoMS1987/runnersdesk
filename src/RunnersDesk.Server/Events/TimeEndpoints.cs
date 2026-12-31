@@ -66,8 +66,10 @@ public sealed record TimeInLine(int Line, long TimeMs);
 /// <param name="FirstName">First name of the runner; null if deleted.</param>
 /// <param name="LastName">Last name.</param>
 /// <param name="Picked">Line somebody has picked; null as long as it is open.</param>
+/// <param name="StoredMs">The time that is stored and stays if nobody picks one; null if there is none.</param>
 /// <param name="Times">The different times.</param>
-public sealed record SeveralTimes(int Number, string? FirstName, string? LastName, int? Picked, IReadOnlyList<TimeInLine> Times)
+public sealed record SeveralTimes(
+    int Number, string? FirstName, string? LastName, int? Picked, long? StoredMs, IReadOnlyList<TimeInLine> Times)
 {
     /// <summary>Only the type.</summary>
     public override string ToString() => nameof(SeveralTimes);
@@ -278,7 +280,8 @@ internal static class TimeEndpoints
             // As long as nobody has picked one, every row has a problem.
             AssignedTime? picked = group.FirstOrDefault(r => !IsDuplicate(r) && (r.Outcome != TimeOutcome.Skipped || IsDifferent(r)));
             TimeInLine[] times = [.. group.DistinctBy(r => r.TimeMs).Select(r => new TimeInLine(r.Row.Line, r.TimeMs!.Value))];
-            return new SeveralTimes(first.Row.Number!.Value, person?.FirstName, person?.LastName, picked?.Row.Line, times);
+            return new SeveralTimes(
+                first.Row.Number!.Value, person?.FirstName, person?.LastName, picked?.Row.Line, first.StoredMs, times);
         }
 
         CheckedTime Look(AssignedTime row)

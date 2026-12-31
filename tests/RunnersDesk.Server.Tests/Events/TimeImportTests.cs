@@ -146,6 +146,21 @@ public sealed class TimeImportTests(PostgresServer postgres)
         (await StoredAsync(north, id)).Should().Equal(101, 200, null);
     }
 
+    // A running time of 0 would be the first place.
+    [Fact]
+    public async Task Assign_TimeOfDayExactlyAtTheStart_IsNoRunningTime()
+    {
+        using RunnersDatabase database = await RunnersDatabase.CreateAsync(DatabaseSetup.Sqlite, postgres);
+        await using ClubData north = database.Open(database.North);
+        (Guid id, Guid big, _) = await AddRunnersAsync(north);
+        Dictionary<Guid, TimeSpan> starts = new() { [big] = TimeSpan.FromSeconds(5) };
+
+        TimeImportResult result = await north.Times.AssignAsync(id, [Time(1, 1, 5_000), Time(2, 2, 5_001)], new TimeRules(starts), Token);
+
+        Open(result).Should().Equal((1, new RowProblem(ImportField.Time, RowProblemKind.BeforeStart, "1")));
+        (await StoredAsync(north, id)).Should().Equal(null, 1, null);
+    }
+
     // TriaZeit writes times of day. Each race has its own start.
     [Fact]
     public async Task Assign_TimesOfDay_CountFromTheStartOfTheRace()

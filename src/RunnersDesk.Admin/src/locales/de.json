@@ -24,7 +24,8 @@
     "signOut": "Abmelden",
     "cancel": "Abbrechen",
     "changeEvent": "{name}, Veranstaltung wechseln",
-    "registration": "Anmeldung"
+    "registration": "Anmeldung",
+    "times": "Zeiten"
   },
   "quit": {
     "action": "RunnersDesk beenden",
@@ -59,7 +60,7 @@
     },
     "eventOverview": {
       "title": "Übersicht",
-      "help": "Hier siehst du, wie weit die Veranstaltung ist. Oben steht der nächste Schritt mit einem Knopf dorthin. Darunter steht, was noch offen ist. Links wechselst du jederzeit zu jedem Schritt."
+      "help": "Hier siehst du, wie weit die Veranstaltung ist. Oben steht der nächste Schritt mit einem Knopf dorthin. Darunter steht, was noch offen ist. Links wechselst du jederzeit zu den anderen Seiten der Veranstaltung."
     },
     "prepare": {
       "title": "Vorbereiten",
@@ -293,6 +294,7 @@
     "show": "Ansehen",
     "showOne": "Ansehen: {what}",
     "leftOut": "{count} Zeile wurde nicht übernommen | {count} Zeilen wurden nicht übernommen",
+    "leftOutTimes": "{count} Zeit wurde nicht übernommen | {count} Zeiten wurden nicht übernommen",
     "leftOutFrom": "Aus {file}",
     "number": {
       "title": "{count} Meldung ohne Startnummer | {count} Meldungen ohne Startnummer",
@@ -607,6 +609,7 @@
       "withoutTime": "Person in der Wertung bleibt ohne Zeit | Personen in der Wertung bleiben ohne Zeit"
     },
     "nothing": "In dieser Datei ist nichts zu übernehmen.",
+    "checkAgain": "Noch einmal prüfen",
     "takeOver": "{count} Zeit übernehmen | {count} Zeiten übernehmen",
     "done": "{count} Zeit ist übernommen. | {count} Zeiten sind übernommen.",
     "replace": "{count} Zeit weicht von der gespeicherten ab. Die gespeicherte durch die aus der Datei ersetzen | {count} Zeiten weichen von den gespeicherten ab. Die gespeicherten durch die aus der Datei ersetzen",
@@ -619,10 +622,14 @@
     "several": "Mehrere Zeiten für eine Startnummer",
     "severalHint": "Wähle die richtige Zeit. Solange nichts gewählt ist, wird für diese Startnummer keine Zeit übernommen.",
     "severalOf": "{name} ({number})",
+    "severalOpen": "Für {name} gibt es mehrere Zeiten: {times}.",
     "takeNone": "Keine übernehmen",
+    "keepStored": "Gespeicherte Zeit {time} behalten",
     "inLine": "{time} (Zeile {line})",
     "moreSeveral": "Es gibt noch {count} weitere. Stehen in der Datei vielleicht Rundenzeiten?",
     "left": "Das wird nicht übernommen",
+    "showLeftOut": "Nicht übernommene Zeiten ansehen ({count})",
+    "leftOutHint": "Verbessere die Datei oder die Startnummern und lies sie noch einmal ein. Zeiten, die schon gespeichert sind, bleiben.",
     "time": "Laufzeit",
     "problems": {
       "Number": {
@@ -636,7 +643,7 @@
         "InvalidClock": "„{text}“ ist keine Uhrzeit mit Sekunden.",
         "Different": "{name} hat schon die Zeit {stored}, und die bleibt.",
         "StartUnknown": "Für den Wettbewerb von {name} fehlt die Startzeit.",
-        "BeforeStart": "Die Uhrzeit von {name} liegt vor dem Start."
+        "BeforeStart": "Die Uhrzeit von {name} liegt nicht nach dem Start."
       }
     }
   },

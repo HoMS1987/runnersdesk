@@ -6,6 +6,7 @@ import { provideEvent, type EventView, type Race } from '../events'
 import { keepLeftOut } from '../registrationFile'
 import type { Registration } from '../registrations'
 import { sessionKey, type Right } from '../session'
+import { keepLeftOutTimes, type LeftOutTimes } from '../timeFile'
 import EventOverviewPage from './EventOverviewPage.vue'
 
 enableAutoUnmount(afterEach)
@@ -73,6 +74,7 @@ const openItems = (page: Page) =>
 // Proves that the page names the step that is really next, and that nothing optional stands in the way of it.
 describe('EventOverviewPage', () => {
   beforeEach(() => {
+    keepLeftOutTimes(null)
     stored = {
       id: 'e1',
       name: 'Herbstlauf',
@@ -200,6 +202,30 @@ describe('EventOverviewPage', () => {
 
     const reader = await open(['SeeEvents', 'SeeRegistrations'])
     expect(openItems(reader)).toEqual([])
+  })
+
+  it('names the rows with times that were not taken over', async () => {
+    const times = [{ line: 2, timeMs: 1_200_000 }, { line: 5, timeMs: 1_260_000 }]
+    const left: LeftOutTimes = {
+      eventId: 'e1', user: 'Alex', fileName: 'zeiten.trz', kind: 'TimeOfDay', moreRows: 3,
+      rows: [{ line: 4, number: 9, firstName: null, lastName: null, timeMs: null, storedMs: null, problems: [{ field: 'Time', kind: 'Invalid', text: '10:48' }] }],
+      several: [{ number: 12, firstName: 'Anna', lastName: 'Muster', picked: null, storedMs: null, times }],
+    }
+    keepLeftOutTimes(left)
+    const page = await open([...desk, 'ManageTimes'])
+    expect(openItems(page)).toEqual([['5 Zeiten wurden nicht übernommen', 'Nicht übernommene Zeiten ansehen (5)']])
+    expect(page.get('ul li').text()).toContain('Aus zeiten.trz')
+    await page.get('ul button').trigger('click')
+    expect(page.get<HTMLDialogElement>('dialog').element.open).toBe(true)
+    expect(page.findAll('dialog tbody tr').map((row) => row.findAll('td').map((cell) => cell.text()))).toEqual([
+      ['2', '12', '', 'Für Anna Muster gibt es mehrere Zeiten: 20:00 und 21:00.'],
+      ['4', '9', '', '„10:48“ ist keine Uhrzeit mit Sekunden.'],
+    ])
+    expect(page.get('dialog').text()).toContain('Hier stehen nur die ersten 2 Zeilen.')
+
+    expect(openItems(await open())).toEqual([])
+    keepLeftOutTimes({ ...left, user: 'Kim' })
+    expect(openItems(await open([...desk, 'ManageTimes']))).toEqual([])
   })
 
   it.each([

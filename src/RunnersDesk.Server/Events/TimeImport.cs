@@ -181,7 +181,7 @@ internal sealed class TimeImport(RunnersDeskDbContext db)
         return done;
     }
 
-    /// <summary>The running time in milliseconds; null if the start is unknown or lies after the finish.</summary>
+    /// <summary>The running time in milliseconds; null if the start is unknown or the finish is not after it.</summary>
     /// <param name="row">The row.</param>
     /// <param name="entry">The entry it belongs to.</param>
     /// <param name="starts">See <see cref="TimeRules.Starts"/>.</param>
@@ -193,7 +193,7 @@ internal sealed class TimeImport(RunnersDeskDbContext db)
         if (!starts.TryGetValue(entry.RaceId, out TimeSpan start)) return null;
         problem = RowProblemKind.BeforeStart;
         long timeMs = row.TimeMs!.Value - (long)start.TotalMilliseconds;
-        return timeMs >= 0 ? timeMs : null;
+        return timeMs > 0 ? timeMs : null;
     }
 
     /// <summary>A row that is not taken over.</summary>

@@ -38,7 +38,7 @@ public abstract class TimeEndpointTests(PostgresServer? postgres) : ClubServerTe
 
     private sealed record InLine(int Line, long TimeMs);
 
-    private sealed record Several(int Number, string? FirstName, string? LastName, int? Picked, List<InLine> Times);
+    private sealed record Several(int Number, string? FirstName, string? LastName, int? Picked, long? StoredMs, List<InLine> Times);
 
     private sealed record Runner(int Number, string? FirstName, string? LastName, long TimeMs);
 
@@ -98,7 +98,7 @@ public abstract class TimeEndpointTests(PostgresServer? postgres) : ClubServerTe
         check.Should().BeEquivalentTo(new { Added = 1, Replaced = 0, Present = 1, Different = 1, Skipped = 6, WithoutTime = 2 });
         check.Races.Should().Equal(new OfRace(races[0], 2, new Runner(12, "Anna", "Muster", 2_922_300), new Runner(7, "Kim", "Probe", 3_063_000)));
         check.Several.Should().ContainSingle().Which.Should().BeEquivalentTo(
-            new Several(21, "Pia", "Vorlage", null, [new InLine(5, 1_200_000), new InLine(6, 1_260_000)]));
+            new Several(21, "Pia", "Vorlage", null, null, [new InLine(5, 1_200_000), new InLine(6, 1_260_000)]));
         static string Describe(Problem p) => $"{p.Field}:{p.Kind}:{p.Text}";
         check.Rows.Select(r => (r.Line, r.Number, r.LastName, r.TimeMs, r.StoredMs, Describe(r.Problems.Single()))).Should().Equal(
             (4, 30, "Test", 3_240_000, 3_300_000, "Time:Different:30"),
@@ -111,6 +111,18 @@ public abstract class TimeEndpointTests(PostgresServer? postgres) : ClubServerTe
 
         done.Should().BeEquivalentTo(check);
         (await StoredAsync()).Should().Equal((7, 3_063_000), (12, 2_922_300), (21, null), (22, null), (30, 3_300_000), (90, null));
+    }
+
+    // Whoever picks nothing keeps the stored time, so the page has to know it.
+    [Fact]
+    public async Task Check_SeveralTimesForSomebodyWithATime_NamesTheStoredOne()
+    {
+        (Guid id, _) = await AddEventAsync();
+        await ImportAsync(id, "Nr;Zeit\n21;22:00", new { kind = "RaceTime" });
+
+        Checked check = await CheckAsync(id, "Nr;Zeit\n21;20:00\n21;21:00", new { kind = "RaceTime", replace = true });
+
+        check.Several.Should().ContainSingle().Which.StoredMs.Should().Be(1_320_000);
     }
 
     [Fact]
@@ -126,7 +138,7 @@ public abstract class TimeEndpointTests(PostgresServer? postgres) : ClubServerTe
         done.Should().BeEquivalentTo(new { Added = 1, Replaced = 1, Present = 0, Different = 0, Skipped = 0 });
         // The same time is only offered once.
         done.Several.Should().ContainSingle().Which.Should().BeEquivalentTo(
-            new Several(21, "Pia", "Vorlage", 4, [new InLine(3, 1_200_000), new InLine(4, 1_260_000)]));
+            new Several(21, "Pia", "Vorlage", 4, null, [new InLine(3, 1_200_000), new InLine(4, 1_260_000)]));
         (await StoredAsync()).Should().Equal((7, 3_064_000), (12, 2_922_000), (21, 1_260_000), (22, null), (30, null), (90, null));
     }
 

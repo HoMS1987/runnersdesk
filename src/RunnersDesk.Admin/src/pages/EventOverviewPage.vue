@@ -4,10 +4,13 @@ import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { nextStep, stages, taskWith, type Stage } from '../eventOverview'
 import { dateOf, useEvent } from '../events'
+import LeftOutDialog from '../LeftOutDialog.vue'
 import LeftOutRows from '../LeftOutRows.vue'
 import { keptLeftOut } from '../registrationFile'
 import { lacksAgeClass, lacksTime, needsNumber, useRegistrations } from '../registrations'
 import { useSession } from '../session'
+import { keptLeftOutTimes } from '../timeFile'
+import TimeProblems from '../TimeProblems.vue'
 
 const { t, n, d } = useI18n()
 const { can, session } = useSession()
@@ -17,6 +20,17 @@ const { registrations, failed, reload } = useRegistrations(() => event.value?.id
 const leftOut = computed(() => {
   if (!event.value || event.value.state === 'Closed' || !can('ManageRegistrations')) return null
   return keptLeftOut(event.value.id, session.value?.user ?? null)
+})
+/** The same for the last file with times. */
+const leftOutTimes = computed(() => {
+  if (!event.value || event.value.state === 'Closed' || !can('ManageTimes')) return null
+  return keptLeftOutTimes(event.value.id, session.value?.user ?? null)
+})
+/** How many that are. A start number with several times counts once. */
+const leftOutTimesCount = computed(() => {
+  if (!leftOutTimes.value) return 0
+  const { rows, moreRows, several } = leftOutTimes.value
+  return rows.length + moreRows + several.length
 })
 const base = computed(() => `/events/${event.value?.id}`)
 /** Day and place, for example "Sa., 09.10.2027 in Musterdorf". */
@@ -119,7 +133,7 @@ const withoutTime = computed(() => registrations.value?.filter(lacksTime(event.v
           <span class="muted">{{ facts[stage] }}</span>
         </li>
       </ol>
-      <template v-if="leftOut || open.length">
+      <template v-if="leftOut || leftOutTimes || open.length">
         <h2>{{ t('eventOverview.open') }}</h2>
         <ul>
           <li v-if="leftOut">
@@ -128,6 +142,25 @@ const withoutTime = computed(() => registrations.value?.filter(lacksTime(event.v
               <span class="muted">{{ t('eventOverview.leftOutFrom', { file: leftOut.fileName }) }}</span>
             </span>
             <LeftOutRows :left-out="leftOut" />
+          </li>
+          <li v-if="leftOutTimes">
+            <span class="text">
+              <strong>{{ t('eventOverview.leftOutTimes', { count: n(leftOutTimesCount) }, leftOutTimesCount) }}</strong>
+              <span class="muted">{{ t('eventOverview.leftOutFrom', { file: leftOutTimes.fileName }) }}</span>
+            </span>
+            <LeftOutDialog
+              :action="t('times.showLeftOut', { count: n(leftOutTimesCount) })"
+              :file-name="leftOutTimes.fileName"
+              :hint="t('times.leftOutHint')"
+            >
+              <TimeProblems
+                :rows="leftOutTimes.rows"
+                :more-rows="leftOutTimes.moreRows"
+                :several="leftOutTimes.several"
+                :kind="leftOutTimes.kind"
+                :label="t('import.leftOut', { file: leftOutTimes.fileName })"
+              />
+            </LeftOutDialog>
           </li>
           <li v-for="item in open" :key="item.key">
             <span class="text">

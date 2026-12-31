@@ -55,7 +55,7 @@ public sealed partial record ImportedTime(int Line, int? Number, long? TimeMs, I
 
     /// <summary>
     /// Reads "48:42", "1:02:04" or "48:42,3". Two parts are minutes and seconds. A time of day needs all three parts: without seconds it says
-    /// nothing about a finish.
+    /// nothing about a finish. A running time of 0 is none.
     /// </summary>
     internal static long? ReadTime(string text, ImportedTimeKind kind)
     {
@@ -73,7 +73,9 @@ public sealed partial record ImportedTime(int Line, int? Number, long? TimeMs, I
         // What follows the comma, as milliseconds: "3" becomes "300", "35" becomes "350", and more than three digits are cut off.
         string fraction = match.Groups["fraction"].Value.PadRight(3, '0')[..3];
         long wholeSeconds = (((hours * 60) + minutes) * 60) + seconds;
-        return (wholeSeconds * 1000) + long.Parse(fraction, CultureInfo.InvariantCulture);
+        long time = (wholeSeconds * 1000) + long.Parse(fraction, CultureInfo.InvariantCulture);
+        // As a running time, "0:00:00" would be the first place. It stands for somebody without a time.
+        return time == 0 && !timeOfDay ? null : time;
 
         long Part(string name) => long.Parse(match.Groups[name].Value, CultureInfo.InvariantCulture);
     }

@@ -227,7 +227,12 @@ public sealed partial class TimingBrowserTests
         await page.GetByRole(AriaRole.Button, new() { Name = "1 Zeit übernehmen" }).ClickAsync();
         await Expect(page.GetByRole(AriaRole.Heading, new() { Name = "Als Nächstes: Auswertung" })).ToBeVisibleAsync();
 
-        await page.GotoAsync(new Uri(server.BaseAddress, open + "/times/file").ToString());
+        await page.GetByRole(AriaRole.Button, new() { Name = "Nicht übernommene Zeiten ansehen (1)" }).ClickAsync();
+        await Expect(page.GetByRole(AriaRole.Dialog)).ToContainTextAsync("Die Startnummer 99 ist nicht vergeben.");
+        await page.GetByRole(AriaRole.Dialog).GetByRole(AriaRole.Button, new() { Name = "Schließen" }).ClickAsync();
+
+        // Everybody has a time now, so only the way on the left still leads there.
+        await page.GetByRole(AriaRole.Link, new() { Name = "Zeiten", Exact = true }).ClickAsync();
         await page.Locator("input[type=file]").SetInputFilesAsync(TimesFile());
         await page.GetByLabel("Uhrzeiten, z. B. 10:48:42").CheckAsync();
         await page.GetByLabel("Tatsächlicher Start Halbmarathon").FillAsync("10:03:00");
