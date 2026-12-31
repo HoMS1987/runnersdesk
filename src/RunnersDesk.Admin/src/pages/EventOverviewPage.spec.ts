@@ -300,6 +300,18 @@ describe('EventOverviewPage', () => {
     expect(notice.value).toBe('')
   })
 
+  it('is content if somebody else has undone the file already', async () => {
+    last = { id: 'f1', fileName: 'zeiten.csv', importedAt: 0, added: 1, replaced: 0 }
+    undoing = () => new Response(null, { status: 404 })
+    const page = await open([...desk, 'ManageTimes'])
+    last = null
+    await page.get('.last > button').trigger('click')
+    await page.get('.last dialog .primary').trigger('click')
+    await flushPromises()
+    expect(page.find('.last').exists()).toBe(false)
+    expect(notice.value).toContain('rückgängig gemacht')
+  })
+
   it('offers undoing only to those who may, and not in a closed event', async () => {
     last = { id: 'f1', fileName: 'zeiten.csv', importedAt: 0, added: 1, replaced: 0 }
     expect((await open()).find('.last').exists()).toBe(false)
