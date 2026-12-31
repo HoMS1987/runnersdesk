@@ -83,7 +83,7 @@ public static partial class DeviceLog
     }
 
     /// <summary>One line without control characters, cut to <see cref="MaxDetailLength"/>.</summary>
-    private static string Clean(string? detail)
+    internal static string Clean(string? detail)
     {
         string text = detail ?? "";
         return LineBreaking().Replace(text.Length > MaxDetailLength ? text[..MaxDetailLength] : text, " ");
