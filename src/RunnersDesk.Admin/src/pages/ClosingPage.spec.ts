@@ -62,6 +62,10 @@ let sent: [string, unknown][]
 /** Answers a change; it may change `stored` and `cases` as the server would. */
 let reply: () => Response
 const notice = ref('')
+/** The event in the address. */
+const shown = ref('e1')
+/** Answers the cases of the event e1 only after this. */
+let slow: Promise<void>
 
 async function open(rights: Right[] = ['SeeRegistrations', 'ManageTimes', 'ManageEvents']) {
   vi.stubGlobal('fetch', vi.fn(async (url: string, init?: RequestInit) => {
@@ -70,14 +74,19 @@ async function open(rights: Right[] = ['SeeRegistrations', 'ManageTimes', 'Manag
       sent.push([url, JSON.parse(init.body as string)])
       return reply()
     }
-    if (url.endsWith('/cases')) return json(cases, broken ? 500 : 200)
-    return json(url.endsWith('/registrations') ? list : stored)
+    if (url === '/api/events/e2/cases') return json({ cases: [], sameTimes: [] })
+    if (url.endsWith('/cases')) {
+      const answer = json(cases, broken ? 500 : 200)
+      await slow
+      return answer
+    }
+    return json(url.endsWith('/registrations') ? list : { ...stored, id: shown.value })
   }))
   const session = { session: ref({ user: 'Alex' }), notice, can: (right: Right) => rights.includes(right) }
   const router = createRouter({ history: createMemoryHistory(), routes: [{ path: '/:rest(.*)*', component: { render: () => null } }] })
   // The frame around the page loads the event and knows the clock of the server.
   const hub = { on: () => {}, onreconnecting: () => {}, onreconnected: () => {}, onclose: () => {}, start: () => Promise.resolve(), stop: () => Promise.resolve() }
-  const Frame = defineComponent({ setup: () => (provideTiming(() => hub), provideEvent(() => 'e1'), () => h(ClosingPage)) })
+  const Frame = defineComponent({ setup: () => (provideTiming(() => hub), provideEvent(() => shown.value), () => h(ClosingPage)) })
   const page = mount(Frame, { attachTo: document.body, global: { plugins: [router], provide: { [sessionKey as symbol]: session } } })
   await flushPromises()
   return page
@@ -114,6 +123,8 @@ describe('ClosingPage', () => {
     cases = { cases: [], sameTimes: [] }
     list = [registration]
     broken = false
+    shown.value = 'e1'
+    slow = Promise.resolve()
     sent = []
     notice.value = ''
     reply = () => new Response(null, { status: 204 })
@@ -221,6 +232,23 @@ describe('ClosingPage', () => {
     await confirm(page, 'Veranstaltung abschließen')
     expect(dialog(page).get('[role="alert"]').text()).toContain('Das hat nicht geklappt')
     expect(notice.value).toBe('')
+    // The next time it begins without the old message.
+    await button(page, 'Abbrechen')!.trigger('click')
+    await button(page, 'Veranstaltung abschließen')!.trigger('click')
+    expect(dialog(page).find('[role="alert"]').exists()).toBe(false)
+  })
+
+  it('never shows the open cases of another event', async () => {
+    cases.cases = [oneCase('a')]
+    let answer = () => {}
+    slow = new Promise((resolve) => (answer = resolve))
+    const page = await open()
+    shown.value = 'e2'
+    await flushPromises()
+    answer()
+    await flushPromises()
+    expect(lines(page)).toEqual([])
+    expect(page.text()).toContain('Es ist nichts offen.')
   })
 
   it('does not offer closing without knowing what is open', async () => {

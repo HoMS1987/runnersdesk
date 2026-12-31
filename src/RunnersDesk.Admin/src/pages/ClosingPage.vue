@@ -85,7 +85,7 @@ function ask(dialog: HTMLDialogElement | null): void {
 
 /** Sends the answer to one of the questions. Closes its dialog if the event is as wanted now. */
 async function change(action: 'close' | 'reopen', body: object): Promise<void> {
-  if (busy.value || !event.value) return
+  if (!event.value) return
   const { id, name } = event.value
   busy.value = true
   problem.value = ''
