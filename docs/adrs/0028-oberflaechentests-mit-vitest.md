@@ -22,18 +22,18 @@ Test-Explorer erscheinen. Alle Abhängigkeiten müssen OSI-lizenziert sein ([ADR
   bei jeder Änderung. Die CI führt sie nach den .NET-Tests aus.
 - Die esproj-Dateien setzen `JavaScriptTestFramework` auf `Vitest`, damit der Test-Explorer von Visual Studio die Tests
   findet.
-- Vitest bleibt vorerst auf **Version 4**. Die Anbindung in Visual Studio 2026 braucht `vitest/runners`, das Vitest 5
-  nicht mehr enthält. Geprüft am 2026-12-21: Das Skript, mit dem Visual Studio Tests findet, findet mit Vitest 4.1
-  alle Tests. Vitest 5.1 führt `vitest/runners` nicht mehr unter seinen Exporten.
+- Vitest bekommt Aktualisierungen wie jede andere Abhängigkeit, auch wenn der Test-Explorer dadurch zeitweise keine
+  Oberflächentests zeigt. Das hat der Eigentümer am 2026-12-31 entschieden. Bis dahin sollte Vitest auf Version 4
+  bleiben: Die Anbindung in Visual Studio 2026 braucht `vitest/runners`, das Vitest 5 nicht mehr enthält. Geprüft am
+  2026-12-31 mit den Skripten aus Visual Studio 18.13.2: Mit Vitest 5.1 finden sie keinen Test, mit Vitest 4.1 alle.
 - Ende-zu-Ende-Tests in einem echten Browser bekommen eine eigene Entscheidung, sobald die Zeitnahme sie braucht, etwa
   um zu prüfen, dass nach einem Neuladen ohne Netz keine Zeit verloren geht. jsdom kann das nicht ehrlich nachstellen.
 
 ## Konsequenzen
 
-- Oberflächentests laufen in rund zwei Sekunden ohne Browser, in Visual Studio, auf der Kommandozeile und in der CI.
+- Oberflächentests laufen ohne Browser, auf der Kommandozeile und in der CI. In Visual Studio erscheinen sie erst wieder,
+  wenn es Vitest 5 unterstützt.
 - jsdom ist kein echter Browser. Was vom Browser abhängt (IndexedDB, Wake Lock, Service Worker), prüfen erst die
   Ende-zu-Ende-Tests.
-- Sobald Visual Studio Vitest 5 unterstützt, lässt sich die Version anheben. Wie lange Vitest 4 noch gepflegt wird, ist
-  nicht geprüft.
 - Vue Test Utils bringt über `js-beautify` eine ältere Version von `minimatch` mit, für die `npm audit` eine Schwachstelle
   mittlerer Stufe meldet. Sie betrifft nur die Entwicklung, nicht die ausgelieferte App.
