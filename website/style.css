@@ -110,7 +110,9 @@ h2 {
 
 /* The collage fades out at its edges and stays blurred, so it reads as a glimpse, not a finished design */
 .collage {
-  --card: color-mix(in srgb, var(--text) 6%, var(--background));
+  --card: color-mix(in srgb, var(--text) 3%, var(--background));
+  --quiet: color-mix(in srgb, var(--text) 7%, var(--background));
+  --selected: color-mix(in srgb, #5B7CFF 20%, var(--background));
   --line: color-mix(in srgb, var(--text) 18%, var(--background));
   position: relative;
   height: clamp(18rem, 42vw, 26rem);
@@ -133,13 +135,28 @@ h2 {
 .bar { height: .5rem; border-radius: .25rem; background: var(--line); margin: .5rem 0; width: 70%; }
 .bar.short { width: 40%; }
 
+.desk {
+  width: 34rem;
+  left: 10%;
+  top: 6%;
+  transform: rotate(-2deg);
+  filter: blur(1px);
+}
+
+.desk .bar { display: block; }
+.next, .steps .now { background: var(--selected); }
+.next { padding: .9rem 1rem; border-radius: .7rem; font-size: 1.05rem; }
+.next .bar { margin-bottom: 0; }
+.steps { display: grid; grid-template-columns: repeat(4, 1fr); gap: .4rem; margin: .5rem 0 1.2rem; }
+.steps span { padding: .5rem .6rem; border-radius: .5rem; background: var(--quiet); font-weight: 650; }
+
 .phone {
-  width: 13rem;
-  left: 6%;
-  top: 8%;
+  width: 14.5rem;
+  left: 4%;
+  bottom: 5%;
   transform: rotate(-6deg);
   border-radius: 1.6rem;
-  filter: blur(.6px);
+  filter: blur(.7px);
 }
 
 .tap {
@@ -159,44 +176,24 @@ h2 {
 .faint { opacity: .6; }
 .fainter { opacity: .3; }
 
-.tiles {
-  display: grid;
-  grid-template-columns: repeat(4, 3rem);
-  gap: .4rem;
-  left: 34%;
-  top: 42%;
-  transform: rotate(4deg);
-  filter: blur(1.2px);
-}
-
-.tiles span {
-  display: grid;
-  place-items: center;
-  height: 2.6rem;
-  border-radius: .5rem;
-  background: var(--line);
-  font-weight: 650;
-}
-
-.tiles .done { background: var(--primary); color: var(--background); }
-
 .list {
-  width: 20rem;
+  width: 21rem;
   right: 4%;
-  top: 6%;
+  top: 14%;
   transform: rotate(3deg);
-  filter: blur(1.6px);
+  filter: blur(1.3px);
 }
 
-.line { display: flex; gap: .6rem; margin: .6rem 0; }
-.line i { display: block; height: .55rem; width: 3rem; border-radius: .25rem; background: var(--line); }
-.line i.w { flex: 1; }
-.line.head { height: .7rem; width: 45%; border-radius: .25rem; background: var(--primary); opacity: .7; }
+.line { display: flex; gap: .8rem; align-items: center; padding: .35rem 0; border-bottom: 1px solid var(--line); }
+.line b { width: 2rem; text-align: right; }
+.line .bar { margin: 0; }
+.line span { margin-left: auto; }
+.line.head { height: .7rem; width: 45%; margin-bottom: .6rem; padding: 0; border: 0; border-radius: .25rem; background: var(--primary); opacity: .7; }
 
 .certificate {
   width: 15rem;
-  right: 14%;
-  bottom: 4%;
+  right: 20%;
+  bottom: 3%;
   transform: rotate(-3deg);
   text-align: center;
   filter: blur(1px);
@@ -222,7 +219,10 @@ footer a, section a {
 
 @media (max-width: 40rem) {
   .list { display: none; }
-  .tiles { left: auto; right: 4%; }
+  .collage { height: 27rem; }
+  .desk { left: 0; }
+  .phone { left: 3%; bottom: 24%; width: 13.5rem; }
+  .certificate { right: 2%; bottom: 4%; width: 12rem; }
 }
 
 @media (prefers-reduced-motion: no-preference) {
