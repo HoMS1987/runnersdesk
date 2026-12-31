@@ -69,7 +69,27 @@ section { max-width: 34rem; }
   position: absolute;
   top: clamp(1rem, 3vw, 2rem);
   right: clamp(1.5rem, 6vw, 6rem);
+  display: flex;
+  align-items: center;
+  gap: 1rem;
   font-weight: 650;
+}
+
+/* GitHub allows its logo in black or white only. The margin makes up for the padding, which is there to hit it with a finger. */
+.lang .github {
+  width: 2.75rem;
+  height: 2.75rem;
+  margin: -.55rem;
+  padding: .55rem;
+  border-radius: .5rem;
+}
+.lang .github::before {
+  content: "";
+  display: block;
+  height: 100%;
+  background: light-dark(#000, #fff);
+  -webkit-mask: url(github.svg) center / contain no-repeat;
+  mask: url(github.svg) center / contain no-repeat;
 }
 
 .lang a {
@@ -233,6 +253,8 @@ footer a, section a {
 }
 
 @media (max-width: 40rem) {
+  /* Room for the links in the corner, which would touch the mark otherwise */
+  main { padding-top: 4rem; }
   .list { display: none; }
   .desk { left: 0; }
   .collage { height: 34rem; }
