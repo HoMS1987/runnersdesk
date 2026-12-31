@@ -224,8 +224,9 @@ public sealed class RaceResultsTests(PostgresServer postgres)
             (id, race, _) = await north.AddEventAsync();
             IReadOnlyList<ImportedEntry> entries = await north.Import.ImportAsync(id, ImportedRunner.Read(people, ColumnMapping.Suggest(people), RunnersDatabase.RaceDay), null, Token);
             entries.Should().HaveCount(4).And.OnlyContain(e => e.EntryId != null && e.Problems.Count == 0);
-            IReadOnlyList<UnassignedTime> open = await north.Times.AssignAsync(id, ImportedTime.Read(times, ColumnMapping.Suggest(times), ImportedTimeKind.RaceTime), null, false, Token);
-            open.Should().ContainSingle().Which.Line.Should().Be(5);
+            TimeImportResult assigned = await north.Times.AssignAsync(
+                id, ImportedTime.Read(times, ColumnMapping.Suggest(times), ImportedTimeKind.RaceTime), new TimeRules(), Token);
+            assigned.Rows.Should().ContainSingle(r => r.Outcome == TimeOutcome.Skipped).Which.Row.Line.Should().Be(5);
         }
 
         await using ClubData again = database.Open(database.North);

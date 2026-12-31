@@ -2,75 +2,205 @@ using System.Globalization;
 using Microsoft.EntityFrameworkCore;
 using RunnersDesk.Server.Data;
 using RunnersDesk.Server.Import;
+using RunnersDesk.Server.Scoring;
 
 namespace RunnersDesk.Server.Events;
 
-/// <summary>A time of a file that could not be stored.</summary>
-/// <param name="Line">Line in the file.</param>
-/// <param name="Problem">Why.</param>
-internal sealed record UnassignedTime(int Line, RowProblem Problem);
+/// <summary>What a time of a file leads to.</summary>
+public enum TimeOutcome
+{
+    /// <summary>The runner had no time and gets this one.</summary>
+    Added,
+
+    /// <summary>The time takes the place of another one that was stored.</summary>
+    Replaced,
+
+    /// <summary>The runner has exactly this time already, from an earlier file or an earlier row.</summary>
+    Present,
+
+    /// <summary>The time is not taken over.</summary>
+    Skipped,
+}
+
+/// <summary>How the times of a file are to be understood and what happens to stored ones.</summary>
+/// <param name="Starts">
+/// For times of day: when each race really started, as time of day on the clock of the file. Null if the file has running times. The planned start
+/// of a race is never used, because races start late.
+/// </param>
+/// <param name="Replace">
+/// Whether these times take the place of stored ones, for example after a wrong start. Otherwise a different stored time stays and the new one
+/// comes back as a problem.
+/// </param>
+/// <param name="Picks">For start numbers with several times: the line of the right one.</param>
+internal sealed record TimeRules(
+    IReadOnlyDictionary<Guid, TimeSpan>? Starts = null, bool Replace = false, IReadOnlyDictionary<int, int>? Picks = null);
+
+/// <summary>What became of a row of the file.</summary>
+/// <param name="Row">The row as it was read.</param>
+/// <param name="Entry">The entry with its start number; null if there is none.</param>
+/// <param name="TimeMs">The running time; null if it is not known.</param>
+/// <param name="StoredMs">The time that was stored before; null if there was none.</param>
+/// <param name="Outcome">What the row leads to.</param>
+/// <param name="Problems">What there is to look at.</param>
+internal sealed record AssignedTime(
+    ImportedTime Row, RaceEntry? Entry, long? TimeMs, long? StoredMs, TimeOutcome Outcome, IReadOnlyList<RowProblem> Problems);
+
+/// <summary>What became of a file with times.</summary>
+/// <param name="Rows">One result for each row, in the same order.</param>
+/// <param name="WithoutTime">How many runners in races with scoring still have neither a time nor a reason for it.</param>
+internal sealed record TimeImportResult(IReadOnlyList<AssignedTime> Rows, int WithoutTime);
 
 /// <summary>Gives the times of a file to the entries of an event by their start numbers (A-54).</summary>
 /// <param name="db">The database.</param>
 internal sealed class TimeImport(RunnersDeskDbContext db)
 {
+    /// <summary>What <see cref="AssignAsync"/> would do now, without storing anything. Both go the same way, so what somebody sees here is what happens.</summary>
+    /// <param name="eventId">The event.</param>
+    /// <param name="times">The times as the file names them.</param>
+    /// <param name="rules">How to understand them.</param>
+    /// <param name="cancellationToken">Stops the work.</param>
+    /// <exception cref="ArgumentException">There is no such event.</exception>
+    /// <exception cref="InvalidOperationException">The event is closed.</exception>
+    public async Task<TimeImportResult> CheckAsync(
+        Guid eventId, IReadOnlyList<ImportedTime> times, TimeRules rules, CancellationToken cancellationToken)
+    {
+        try
+        {
+            return await PrepareAsync(eventId, times, rules, cancellationToken).ConfigureAwait(false);
+        }
+        finally
+        {
+            // The times are only set in memory. Nobody who uses the same context later may save them.
+            db.ChangeTracker.Clear();
+        }
+    }
+
     /// <summary>Stores the times that are beyond doubt. Everything else comes back as a problem; nothing is guessed.</summary>
     /// <param name="eventId">The event.</param>
     /// <param name="times">The times as the file names them.</param>
-    /// <param name="starts">
-    /// For times of day: when each race really started, as time of day. Null if the file has running times. The planned start of a race is never
-    /// used, because races start late.
-    /// </param>
-    /// <param name="replace">
-    /// Whether these times take the place of stored ones, for example after a wrong start. Otherwise a different stored time stays and the new one
-    /// comes back as a problem.
-    /// </param>
+    /// <param name="rules">How to understand them.</param>
     /// <param name="cancellationToken">Stops the work.</param>
-    /// <returns>The times that were not stored. Rows that could not be read are not among them, their problems are known already.</returns>
     /// <exception cref="ArgumentException">There is no such event.</exception>
     /// <exception cref="InvalidOperationException">The event is closed.</exception>
-    public async Task<IReadOnlyList<UnassignedTime>> AssignAsync(
-        Guid eventId, IReadOnlyList<ImportedTime> times, IReadOnlyDictionary<Guid, TimeSpan>? starts, bool replace, CancellationToken cancellationToken)
+    public async Task<TimeImportResult> AssignAsync(
+        Guid eventId, IReadOnlyList<ImportedTime> times, TimeRules rules, CancellationToken cancellationToken)
     {
-        RaceEvent raceEvent = await db.RaceEvents.AsNoTracking().SingleOrDefaultAsync(e => e.Id == eventId, cancellationToken).ConfigureAwait(false)
+        // Two people could otherwise exchange start numbers between reading the entries and saving the times.
+        await EntryImport.OneAtATime.WaitAsync(cancellationToken).ConfigureAwait(false);
+        try
+        {
+            TimeImportResult result = await PrepareAsync(eventId, times, rules, cancellationToken).ConfigureAwait(false);
+            await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+            return result;
+        }
+        finally
+        {
+            EntryImport.OneAtATime.Release();
+        }
+    }
+
+    /// <summary>Does everything in memory and leaves the saving to the caller.</summary>
+    private async Task<TimeImportResult> PrepareAsync(
+        Guid eventId, IReadOnlyList<ImportedTime> times, TimeRules rules, CancellationToken cancellationToken)
+    {
+        RaceEvent raceEvent = await db.RaceEvents.AsNoTracking()
+            .SingleOrDefaultAsync(e => e.Id == eventId, cancellationToken).ConfigureAwait(false)
             ?? throw new ArgumentException("There is no such event.", nameof(eventId));
         if (raceEvent.State == RaceEventState.Closed) throw new InvalidOperationException("The event is closed.");
-        Dictionary<int, RaceEntry> entries = await db.Entries.Where(e => e.EventId == eventId && e.Number != null)
-            .ToDictionaryAsync(e => e.Number!.Value, cancellationToken).ConfigureAwait(false);
 
-        List<UnassignedTime> open = [];
+        List<RaceEntry> entries = await db.Entries
+            .Where(e => e.EventId == eventId)
+            .ToListAsync(cancellationToken).ConfigureAwait(false);
+        Dictionary<int, RaceEntry> byNumber = entries
+            .Where(e => e.Number is not null)
+            .ToDictionary(e => e.Number!.Value);
+
+        List<AssignedTime> rows = [.. times
+            .Where(t => !t.IsUsable)
+            .Select(t => new AssignedTime(t, Find(t.Number), null, null, TimeOutcome.Skipped, t.Problems))];
         foreach (IGrouping<int, ImportedTime> sameNumber in times.Where(t => t.IsUsable).GroupBy(t => t.Number!.Value))
         {
-            ImportedTime first = sameNumber.First();
-            ImportedTime? second = sameNumber.Skip(1).FirstOrDefault();
-            if (second is not null)
-            {
-                // Laps, or a number read wrongly. Which of the times is right, only the club can know, so none of them is taken.
-                open.AddRange(sameNumber.Select(t => Unassigned(t, ImportField.Number, RowProblemKind.Duplicate, t == first ? second.Line : first.Line)));
-            }
-            else if (!entries.TryGetValue(sameNumber.Key, out RaceEntry? entry)) open.Add(Unassigned(first, ImportField.Number, RowProblemKind.Unknown));
-            else if (RunningTime(first, entry, starts) is not { } timeMs) open.Add(Unassigned(first, ImportField.Time, RowProblemKind.Invalid));
-            else if (entry.TimeMs is null || replace) entry.TimeMs = timeMs;
-            // The same file once more is fine, but another time must not replace a stored one unnoticed.
-            else if (entry.TimeMs != timeMs) open.Add(Unassigned(first, ImportField.Time, RowProblemKind.Duplicate));
+            rows.AddRange(Find(sameNumber.Key) is { } entry
+                ? AssignTo(entry, [.. sameNumber], rules)
+                : sameNumber.Select(t => Skip(t, null, null, ImportField.Number, RowProblemKind.Unknown)));
         }
 
-        await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
-        return [.. open.OrderBy(t => t.Line)];
+        List<Guid> scored = await db.Races
+            .Where(r => r.EventId == eventId && !r.WithoutScoring)
+            .Select(r => r.Id)
+            .ToListAsync(cancellationToken).ConfigureAwait(false);
+        int withoutTime = entries.Count(e => e is { TimeMs: null, Status: RunnerStatus.Regular } && scored.Contains(e.RaceId));
+        return new TimeImportResult([.. rows.OrderBy(r => r.Row.Line)], withoutTime);
+
+        RaceEntry? Find(int? number) => number is { } known ? byNumber.GetValueOrDefault(known) : null;
+    }
+
+    /// <summary>Decides what the rows with the start number of an entry lead to, and sets its time if there is no doubt.</summary>
+    private static List<AssignedTime> AssignTo(RaceEntry entry, IReadOnlyList<ImportedTime> sameNumber, TimeRules rules)
+    {
+        List<AssignedTime> done = [];
+        List<(ImportedTime Row, long TimeMs)> possible = [];
+        foreach (ImportedTime row in sameNumber)
+        {
+            if (RunningTime(row, entry, rules.Starts, out RowProblemKind problem) is { } timeMs) possible.Add((row, timeMs));
+            else done.Add(Skip(row, entry, null, ImportField.Time, problem));
+        }
+
+        // Laps, or a number read wrongly. Which of the times is right, only the club can know. The same time several times is no question: some
+        // programs write everybody into the overall list and once more into the one of the age class.
+        int? pick = rules.Picks is { } picks && picks.TryGetValue(sameNumber[0].Number!.Value, out int line) ? line : null;
+        long[] different = [.. possible.Select(p => p.TimeMs).Distinct()];
+        bool picked = possible.Any(p => p.Row.Line == pick);
+        if (different.Length > 1 && !picked)
+        {
+            int first = possible[0].Row.Line;
+            int other = possible.First(p => p.TimeMs != possible[0].TimeMs).Row.Line;
+            done.AddRange(possible.Select(p =>
+                Skip(p.Row, entry, p.TimeMs, ImportField.Number, RowProblemKind.Duplicate, p.Row.Line == first ? other : first)));
+            return done;
+        }
+
+        long? stored = entry.TimeMs;
+        bool isTaken = false;
+        foreach ((ImportedTime row, long timeMs) in possible)
+        {
+            bool isRight = different.Length == 1 || row.Line == pick;
+            // Somebody has decided against this one, so there is nothing left to look at.
+            if (!isRight) done.Add(new AssignedTime(row, entry, timeMs, stored, TimeOutcome.Skipped, []));
+            // The same file once more is fine, but another time must not replace a stored one unnoticed.
+            else if (stored is not null && stored != timeMs && !rules.Replace) done.Add(Skip(row, entry, timeMs, ImportField.Time, RowProblemKind.Different));
+            else
+            {
+                TimeOutcome outcome = isTaken || stored == timeMs ? TimeOutcome.Present : stored is null ? TimeOutcome.Added : TimeOutcome.Replaced;
+                done.Add(new AssignedTime(row, entry, timeMs, stored, outcome, []));
+                entry.TimeMs = timeMs;
+                isTaken = true;
+            }
+        }
+
+        return done;
     }
 
     /// <summary>The running time in milliseconds; null if the start is unknown or lies after the finish.</summary>
-    private static long? RunningTime(ImportedTime time, RaceEntry entry, IReadOnlyDictionary<Guid, TimeSpan>? starts)
+    /// <param name="row">The row.</param>
+    /// <param name="entry">The entry it belongs to.</param>
+    /// <param name="starts">See <see cref="TimeRules.Starts"/>.</param>
+    /// <param name="problem">Why there is none. Says nothing if there is one.</param>
+    private static long? RunningTime(ImportedTime row, RaceEntry entry, IReadOnlyDictionary<Guid, TimeSpan>? starts, out RowProblemKind problem)
     {
-        if (starts is null) return time.TimeMs;
+        problem = RowProblemKind.StartUnknown;
+        if (starts is null) return row.TimeMs;
         if (!starts.TryGetValue(entry.RaceId, out TimeSpan start)) return null;
-        long timeMs = time.TimeMs!.Value - (long)start.TotalMilliseconds;
+        problem = RowProblemKind.BeforeStart;
+        long timeMs = row.TimeMs!.Value - (long)start.TotalMilliseconds;
         return timeMs >= 0 ? timeMs : null;
     }
 
-    private static UnassignedTime Unassigned(ImportedTime time, ImportField field, RowProblemKind kind, int? otherLine = null)
+    /// <summary>A row that is not taken over.</summary>
+    private static AssignedTime Skip(
+        ImportedTime row, RaceEntry? entry, long? timeMs, ImportField field, RowProblemKind kind, int? otherLine = null)
     {
-        string number = time.Number!.Value.ToString(CultureInfo.InvariantCulture);
-        return new UnassignedTime(time.Line, new RowProblem(field, kind, number, otherLine));
+        string number = row.Number!.Value.ToString(CultureInfo.InvariantCulture);
+        return new AssignedTime(row, entry, timeMs, entry?.TimeMs, TimeOutcome.Skipped, [new RowProblem(field, kind, number, otherLine)]);
     }
 }

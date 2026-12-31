@@ -151,6 +151,7 @@ internal static class ServerApplication
         app.MapEvents();
         app.MapRegistrations();
         app.MapImports();
+        app.MapTimes();
         app.MapTiming();
         app.MapAndroidApp(version);
         app.MapBackups(settings);
