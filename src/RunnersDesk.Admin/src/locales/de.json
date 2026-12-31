@@ -408,7 +408,10 @@
       "AlreadyEntered": "Diese Person ist für diesen Wettbewerb schon gemeldet. Ist es jemand anderes, trage bei beiden das vollständige Geburtsdatum ein.",
       "ChangedMeanwhile": "Diese Person wurde inzwischen an einem anderen Computer geändert. Schließe das Fenster und öffne sie noch einmal, dann siehst du den neuen Stand.",
       "Unknown": "Diese Meldung oder ihren Wettbewerb gibt es nicht mehr."
-    }
+    },
+    "nobodyFound": "Zu dieser Suche gibt es keine Meldung. Vielleicht ist der Name anders geschrieben.",
+    "nobodyChosen": "Zu dieser Auswahl gibt es keine Meldung.",
+    "showAll": "Alle Meldungen anzeigen"
   },
   "import": {
     "open": "Datei einlesen",

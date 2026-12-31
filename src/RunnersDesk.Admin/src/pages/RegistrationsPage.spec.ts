@@ -113,6 +113,33 @@ describe('RegistrationsPage', () => {
     expect(page.get('.found').text()).toBe(`${expected.length} von 4`)
   })
 
+  it('says that nobody fits the search and shows everybody again', async () => {
+    const page = await open()
+    await page.get('#search').setValue('niemand')
+    expect(page.find('table').exists()).toBe(false)
+    expect(page.get('.nobody').text()).toContain('Zu dieser Suche gibt es keine Meldung. Vielleicht ist der Name anders geschrieben.')
+
+    await page.get('.nobody button').trigger('click')
+    expect(names(page)).toHaveLength(4)
+    expect(page.find('.nobody').exists()).toBe(false)
+    // The button has gone, and the next name is typed here.
+    expect(document.activeElement?.id).toBe('search')
+  })
+
+  // Anna is registered, only not for this race and not without a number. The search alone would not explain that.
+  it('says that a choice hides somebody and undoes all of them together', async () => {
+    const page = await open()
+    await page.get('#race').setValue('r2')
+    await page.get('.check input').setValue(true)
+    await page.get('#search').setValue('anna')
+    expect(page.get('.nobody').text()).toContain('Zu dieser Auswahl gibt es keine Meldung.')
+
+    await page.get('.nobody button').trigger('click')
+    expect(names(page)).toHaveLength(4)
+    expect(page.get<HTMLSelectElement>('#race').element.value).toBe('')
+    expect(page.get<HTMLInputElement>('.check input').element.checked).toBe(false)
+  })
+
   it.each(['strass', 'Straß'])('finds "ß" as "%s"', async (text) => {
     list = [person({ lastName: 'Straßen' }), person({ id: 'b', lastName: 'Strand' })]
     const page = await open()
