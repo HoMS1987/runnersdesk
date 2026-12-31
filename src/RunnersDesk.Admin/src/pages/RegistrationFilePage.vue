@@ -224,8 +224,9 @@ async function takeOver(): Promise<void> {
   const done = await ask<CheckView>('', file.value!, choices.value)
   if (!done) return
   keepOpenFile(null)
-  const skipped = done.rows.filter((row) => row.outcome === 'Skipped')
-  keepLeftOut(done.importId ? { importId: done.importId, user: user.value, rows: skipped } : null)
+  const { importId } = done
+  const rows = done.rows.filter((row) => row.outcome === 'Skipped')
+  keepLeftOut(importId ? { eventId: event.value!.id, importId, fileName: file.value!.name, user: user.value, rows } : null)
   notice.value = t('import.done', { added: n(done.added), skipped: n(done.skipped) })
   // The page for preparing the event says how many registrations there are.
   void reloadEvent()

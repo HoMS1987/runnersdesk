@@ -443,8 +443,8 @@
     "last": "imported {when}: {content}",
     "entries": "{count} registration | {count} registrations",
     "numbers": "{count} start number | {count} start numbers",
-    "showLeftOut": "Show the row that was not added | Show the {count} rows that were not added",
-    "leftOut": "Not added",
+    "showLeftOut": "Show rows that were not taken over ({count})",
+    "leftOut": "Not taken over from {file}",
     "leftOutHint": "Correct the file and import it again. Nobody is added twice, and missing start numbers are filled in.",
     "undo": {
       "open": "Undo the import",

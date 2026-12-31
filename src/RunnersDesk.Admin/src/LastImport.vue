@@ -4,9 +4,9 @@ import { computed, ref, useTemplateRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import AppIcon from './AppIcon.vue'
 import { useWhen } from './backups'
-import { keptLeftOut } from './registrationFile'
+import LeftOutRows from './LeftOutRows.vue'
+import { keepLeftOut, keptLeftOut } from './registrationFile'
 import { refusalOf } from './registrations'
-import RowProblems from './RowProblems.vue'
 import { useSession } from './session'
 
 /** Answer of GET …/imports/last. */
@@ -38,8 +38,13 @@ const { when } = useWhen()
 const { session } = useSession()
 /** The file that can be undone; null if there is none. */
 const last = ref<Import | null>(null)
-/** Its rows that were not taken over, as long as this window remembers them. */
-const leftOut = computed(() => (last.value ? keptLeftOut(last.value.id, session.value?.user ?? null) : []))
+/** The rows that were not taken over, as long as this window remembers them. */
+const leftOut = computed(() => {
+  const { value: shown } = last
+  const kept = keptLeftOut(props.eventId, session.value?.user ?? null)
+  // They stay while start numbers are given out, but beside another file they would seem to come from that one.
+  return shown && (shown.fileName === null || shown.id === kept?.importId) ? kept : null
+})
 
 /** Counts loads so a slow, older answer cannot overwrite a newer one. */
 let generation = 0
@@ -70,7 +75,6 @@ const content = computed(() => {
 /** Where the texts for undoing are: a file and numbers without one need different words. */
 const texts = computed(() => (last.value?.fileName == null ? 'startNumbers.undo' : 'import.undo'))
 
-const rowsDialog = useTemplateRef('rowsDialog')
 const undoDialog = useTemplateRef('undoDialog')
 const problem = ref('')
 const busy = ref(false)
@@ -94,6 +98,7 @@ async function undo(): Promise<void> {
       // Unknown: somebody else was faster, and it is undone as wanted.
       const text = t(`${texts.value}.done`, { file: last.value!.fileName ?? '' })
       undoDialog.value?.close()
+      if (leftOut.value?.importId === last.value!.id) keepLeftOut(null)
       emit('undone', text)
     }
   } catch {
@@ -110,20 +115,9 @@ async function undo(): Promise<void> {
       <strong>{{ last.fileName ?? t('startNumbers.undo.last') }}</strong>
       {{ t(last.fileName === null ? 'startNumbers.undo.when' : 'import.last', { when: when(last.importedAt), content }) }}
     </span>
-    <button v-if="leftOut.length" type="button" class="quiet" aria-haspopup="dialog" @click="rowsDialog?.showModal()">
-      {{ t('import.showLeftOut', { count: n(leftOut.length) }, leftOut.length) }}
-    </button>
+    <LeftOutRows v-if="leftOut" :left-out="leftOut" quiet />
     <button type="button" class="quiet" aria-haspopup="dialog" @click="ask">{{ t(`${texts}.open`) }}</button>
 
-    <dialog ref="rowsDialog" class="wide" aria-labelledby="left-out-title">
-      <!-- Has the focus first, because the button is below the rows and would scroll them away. -->
-      <h2 id="left-out-title" tabindex="-1" autofocus>{{ t('import.leftOut') }}</h2>
-      <RowProblems :rows="leftOut" :label="t('import.leftOut')" />
-      <p>{{ t('import.leftOutHint') }}</p>
-      <div class="form-actions">
-        <button type="button" @click="rowsDialog?.close()">{{ t('frame.close') }}</button>
-      </div>
-    </dialog>
     <dialog ref="undoDialog" aria-labelledby="undo-title">
       <h2 id="undo-title">{{ t(`${texts}.title`) }}</h2>
       <p v-if="problem" role="alert">{{ t(problem) }}</p>
@@ -143,9 +137,6 @@ async function undo(): Promise<void> {
 </template>
 
 <style scoped>
-h2:focus {
-  outline: none;
-}
 .last {
   display: flex;
   flex-wrap: wrap;
@@ -160,8 +151,5 @@ h2:focus {
   flex: 1 1 12rem;
   min-width: 0;
   overflow-wrap: anywhere;
-}
-.wide {
-  width: min(760px, calc(100vw - 2rem));
 }
 </style>

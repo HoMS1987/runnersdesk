@@ -345,13 +345,14 @@ describe('RegistrationsPage', () => {
   it('shows the last file and what was left out of it', async () => {
     last = { id: 'i1', fileName: 'herbst.xlsx', importedAt: new Date(2027, 8, 1, 9, 7).getTime(), entries: 2, numbers: 1 }
     const skipped = (line: number, lastName: string) => ({ line, firstName: 'Kim', lastName, outcome: 'Skipped' as const, problems: [{ field: 'Race' as const, kind: 'Missing' as const, text: null, otherLine: null }] })
-    keepLeftOut({ importId: 'i1', user: 'Alex', rows: [skipped(7, 'Probe'), skipped(9, 'Muster')] })
+    keepLeftOut({ eventId: 'e1', importId: 'i1', fileName: 'herbst.xlsx', user: 'Alex', rows: [skipped(7, 'Probe'), skipped(9, 'Muster')] })
     const page = await open()
     expect(page.get('.last .text').text()).toBe('herbst.xlsx eingelesen 01.09.2027, 09:07: 2 Meldungen und 1 Startnummer')
     expect(lastAsked).toBe(1)
 
-    await page.findAll('.last button').find((b) => b.text() === 'Die 2 nicht übernommenen ansehen')!.trigger('click')
+    await page.findAll('.last button').find((b) => b.text() === 'Nicht übernommene Zeilen ansehen (2)')!.trigger('click')
     expect(page.get<HTMLDialogElement>('dialog.wide').element.open).toBe(true)
+    expect(page.get('dialog.wide h2').text()).toBe('Nicht übernommen aus herbst.xlsx')
     expect(page.findAll('dialog.wide tbody tr').map((row) => row.findAll('td').map((cell) => cell.text()))).toEqual([['7', 'Kim Probe', 'Es steht kein Wettbewerb dabei.'], ['9', 'Kim Muster', 'Es steht kein Wettbewerb dabei.']])
   })
 
@@ -360,7 +361,8 @@ describe('RegistrationsPage', () => {
     ['somebody else', 'i1', 'Kim'],
   ])('does not show what was left out for %s', async (_, importId, user) => {
     last = { id: 'i1', fileName: 'herbst.xlsx', importedAt: 0, entries: 2, numbers: 0 }
-    keepLeftOut({ importId, user, rows: [{ line: 7, firstName: 'Kim', lastName: 'Probe', outcome: 'Skipped', problems: [] }] })
+    const row = { line: 7, firstName: 'Kim', lastName: 'Probe', outcome: 'Skipped' as const, problems: [] }
+    keepLeftOut({ eventId: 'e1', importId, fileName: 'andere.xlsx', user, rows: [row] })
     const page = await open()
     expect(page.findAll('.last > button').map((b) => b.text())).toEqual(['Einlesen rückgängig machen'])
   })
@@ -402,6 +404,32 @@ describe('RegistrationsPage', () => {
     expect(question.element.open).toBe(true)
     expect(question.get('[role="alert"]').text()).toContain(expected)
     expect(question.text()).not.toContain('Startnummer')
+  })
+
+  // Giving out numbers is the next step after a file, and those rows still have to be typed.
+  it('still shows the rows that were left out after start numbers were given out, but not in another event', async () => {
+    const row = { line: 7, firstName: 'Kim', lastName: 'Probe', outcome: 'Skipped' as const, problems: [] }
+    keepLeftOut({ eventId: 'e1', importId: 'i1', fileName: 'herbst.xlsx', user: 'Alex', rows: [row] })
+    last = { id: 'g1', fileName: null, importedAt: 0, entries: 0, numbers: 4 }
+    const page = await open()
+    expect(page.findAll('.last > button').map((b) => b.text())).toEqual(['Nicht übernommene Zeilen ansehen (1)', 'Vergabe zurücknehmen'])
+
+    keepLeftOut({ eventId: 'e2', importId: 'i1', fileName: 'ostern.xlsx', user: 'Alex', rows: [row] })
+    const other = await open()
+    expect(other.findAll('.last > button').map((b) => b.text())).toEqual(['Vergabe zurücknehmen'])
+  })
+
+  it('forgets the rows that were left out once their file is undone', async () => {
+    const row = { line: 7, firstName: 'Kim', lastName: 'Probe', outcome: 'Skipped' as const, problems: [] }
+    keepLeftOut({ eventId: 'e1', importId: 'i1', fileName: 'herbst.xlsx', user: 'Alex', rows: [row] })
+    last = { id: 'i1', fileName: 'herbst.xlsx', importedAt: 0, entries: 4, numbers: 0 }
+    const page = await open()
+    await page.findAll('.last > button').at(-1)!.trigger('click')
+    // What was done before is offered next.
+    last = { id: 'g0', fileName: null, importedAt: 0, entries: 0, numbers: 4 }
+    await button(page, 'Rückgängig machen').trigger('click')
+    await flushPromises()
+    expect(page.findAll('.last > button').map((b) => b.text())).toEqual(['Vergabe zurücknehmen'])
   })
 
   it('takes back start numbers that were given out together', async () => {

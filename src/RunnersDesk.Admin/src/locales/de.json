@@ -443,8 +443,8 @@
     "last": "eingelesen {when}: {content}",
     "entries": "{count} Meldung | {count} Meldungen",
     "numbers": "{count} Startnummer | {count} Startnummern",
-    "showLeftOut": "Die nicht übernommene Zeile ansehen | Die {count} nicht übernommenen ansehen",
-    "leftOut": "Nicht übernommen",
+    "showLeftOut": "Nicht übernommene Zeilen ansehen ({count})",
+    "leftOut": "Nicht übernommen aus {file}",
     "leftOutHint": "Verbessere die Datei und lies sie noch einmal ein. Wer schon gemeldet ist, wird nicht doppelt angelegt, und fehlende Startnummern werden ergänzt.",
     "undo": {
       "open": "Einlesen rückgängig machen",
