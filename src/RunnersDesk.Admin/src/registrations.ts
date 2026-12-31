@@ -45,7 +45,7 @@ export interface RegistrationInput {
 export interface LoadedRegistrations {
   /** All registrations; kept while a later load fails, null before the first answer. */
   registrations: Readonly<Ref<Registration[] | null>>
-  /** The server has not answered the last time. */
+  /** The last load has failed. */
   failed: Readonly<Ref<boolean>>
   /** Loads them again, for example after a change. */
   reload: () => Promise<void>
@@ -101,27 +101,39 @@ export function emptyInput(raceId = ''): RegistrationInput {
  */
 export function inputOf(from: Registration, language: string): RegistrationInput {
   return {
-    raceId: from.raceId, firstName: from.firstName ?? '', lastName: from.lastName ?? '', birth: birthOf(from, language), gender: from.gender ?? '',
-    number: from.number === null ? '' : String(from.number), club: from.club ?? '', town: from.town ?? '',
+    raceId: from.raceId,
+    firstName: from.firstName ?? '',
+    lastName: from.lastName ?? '',
+    birth: birthOf(from, language),
+    gender: from.gender ?? '',
+    number: from.number === null ? '' : String(from.number),
+    club: from.club ?? '',
+    town: from.town ?? '',
   }
 }
 
 /** Date or year of birth in a form the server reads (BirthText.cs), as somebody of this language would type it; empty if unknown. */
 export function birthOf({ birthDate, birthYear }: Registration, language: string): string {
+  // "1987-10-03" becomes "03.10.1987" in German and stays as it is in English.
   if (birthDate) return language === 'de' ? birthDate.split('-').reverse().join('.') : birthDate
   return birthYear === null ? '' : String(birthYear)
 }
 
 /** Whether the text is empty or a start number the server takes. */
 export function isNumberOrEmpty(text: string): boolean {
-  return /^\d{0,6}$/.test(text.trim()) && (text.trim() === '' || Number(text) > 0)
+  const number = text.trim()
+  // At most six digits, as LargestNumber in ImportedRunner.cs.
+  return number === '' || (/^\d{1,6}$/.test(number) && Number(number) > 0)
 }
 
-/** Only letters and digits, in lower case and without accents, so that "Müller-Weg" is found as "muller weg". The server compares names in the same way. */
+/** Only letters and digits, in lower case and without accents, so that "Müller-Weg" is found as "muller weg". The server compares names in the same way (ColumnMapping.Simplify). */
 export function plain(text: string): string {
   return text
     .toLowerCase()
+    // These letters have no accent that could be split off below.
     .replaceAll('ß', 'ss')
+    .replaceAll('ł', 'l')
+    .replaceAll('ø', 'o')
     // Splits "ü" into "u" and its dots; what is no letter or digit goes away with them.
     .normalize('NFD')
     .replace(/[^\p{L}\p{N}]/gu, '')
