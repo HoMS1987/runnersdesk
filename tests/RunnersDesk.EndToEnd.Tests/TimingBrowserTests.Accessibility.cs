@@ -52,7 +52,7 @@ public sealed partial class TimingBrowserTests
         await page.GotoAsync(new Uri(server.BaseAddress, prepare).ToString());
         await page.GetByRole(AriaRole.Button, new() { Name = "Ändern: Halbmarathon" }).ClickAsync();
         // With a mistake, because its colour and text are the hardest to read.
-        await page.GetByLabel("Strecke in Metern").FillAsync("weit");
+        await page.GetByLabel("Strecke (freiwillig)").FillAsync("weit");
         await page.Keyboard.PressAsync("Enter");
         await Expect(page.Locator(".invalid")).ToBeVisibleAsync();
         barriers.AddRange(await FindBarriersAsync(page, "race"));

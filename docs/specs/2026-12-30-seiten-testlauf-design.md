@@ -52,6 +52,8 @@ Beim Bauen festgelegt, alles **[V]**:
 - **Anderer Tag oder andere Altersklassen:** Alle Meldungen bekommen ihre Altersklasse neu.
 - **Altersklassen:** Neue Veranstaltungen beginnen mit dem DLV-Standard. Eine ältere Veranstaltung behält ihre Fassung, auch wenn es inzwischen eine neuere gibt ([ADR 0015](../adrs/0015-konfigurierbare-altersklassen.md)).
 - **Wettbewerbe:** Zwei mit gleichem Namen gibt es in einer Veranstaltung nicht, auch nicht „10 km“ und „10km“, denn eine Datei mit Meldungen könnte sie nicht unterscheiden. Entfernen geht nur ohne Meldungen.
+- **Zwei Computer [V]:** Hat jemand inzwischen denselben Wettbewerb geändert, wird nichts überschrieben. Die Seite lädt den neuen Stand und bittet, ihn noch einmal zu öffnen.
+- **Strecke [V]:** in Metern oder Kilometern, zum Beispiel „10000“, „10 km“ oder „21,1 km“. Bei einer Zahl unter 100 ohne Einheit fragt die Seite nach, denn „10“ meint fast immer Kilometer.
 - **Teilnehmer in der Liste:** Wer zwei Strecken läuft, zählt einmal.
 - **Ablauf links:** In einer Veranstaltung zeigt die Navigation nur deren Seiten, der Name oben führt zurück zu allen. Außerhalb bleibt die allgemeine „Übersicht“ mit ihren Hinweisen zu Geräten und Sicherungen. Beide heißen gleich **[E]**, denn in der Navigation steht immer nur eine.
 
@@ -130,6 +132,7 @@ Beim Bauen festgelegt, **[V]**, wo nichts anderes steht:
 - **Mehrere Zeiten für eine Startnummer:** Die Seite fragt gleich hier, welche stimmt, und nicht erst bei den offenen Fällen wie in der Skizze. Der Server hebt von der Datei nichts auf, danach wären die beiden Zeiten also nicht mehr bekannt. Wer nichts wählt, ändert für diese Person nichts: Eine gespeicherte Zeit bleibt, auch beim Ersetzen, und die Auswahl nennt sie.
 - **Dieselbe Zeit mehrmals:** Das ist keine Frage. Manche Programme schreiben jede Person in die Gesamtliste und noch einmal in die ihrer Altersklasse.
 - **Vorhandene Zeiten:** Eine andere gespeicherte Zeit bleibt, bis jemand ausdrücklich das Ersetzen ankreuzt, zum Beispiel nach einer falschen Startzeit. Dieselbe Datei noch einmal einzulesen ändert nichts.
+- **Unmögliche Zeiten [V]:** Ist die schnellste Laufzeit eines Wettbewerbs für die Strecke unmöglich, sagt die Seite das und nennt die wahrscheinliche Ursache, etwa Uhrzeiten statt Laufzeiten. Zu schnell heißt unter 2:00 min je Kilometer (unter 1000 m: 1:30), zu langsam über 20 min je Kilometer oder ohne bekannte Strecke ab sechs Stunden. Übernehmen geht trotzdem.
 - **Laufzeit 0:** „0:00:00“ zählt nicht als Laufzeit, sonst wäre diese Person die Erste. Dasselbe gilt für eine Uhrzeit, die nicht nach dem Start liegt.
 - **Nicht übernommene Zeiten:** Sie stehen danach mit dem Grund in der Übersicht unter „Noch offen“, wie bei den Meldungen nur, bis die Seite neu geladen wird.
 - **Immer erreichbar:** „Zeiten“ steht auch links in der Navigation. Eine falsche Startzeit fällt oft erst auf, wenn alle eine Zeit haben und die Übersicht schon zur Auswertung führt.
@@ -144,7 +147,8 @@ Beim Bauen festgelegt, alles **[V]**:
 
 - **Was die Seite zeigt:** Personen ohne Zeit in Wettbewerben mit Wertung, alle mit genau gleicher Zeit und alle, zu denen der Verein schon etwas entschieden hat. „Nicht gestartet“ trotz vorhandener Zeit ist ein Widerspruch und zählt als offen.
 - **Speichern:** Jede Entscheidung wird sofort gespeichert. Entschiedenes bleibt an seinem Platz stehen und lässt sich ändern, bis die Veranstaltung abgeschlossen ist.
-- **Entscheidungen ohne Zeit:** „Nicht gestartet“, „Aufgegeben“ und „Disqualifiziert“. Alternativ lässt sich eine Laufzeit eintippen, zum Beispiel von einem Zettel. Eine vorhandene Zeit ersetzt das nie.
+- **Entscheidungen ohne Zeit:** „Nicht gestartet“, „Aufgegeben“ und „Disqualifiziert“. Alternativ lässt sich eine Laufzeit eintippen, zum Beispiel von einem Zettel. Eine Zeit aus einer Datei ersetzt das nie.
+- **Eingetippte Zeit ändern [E]:** Sie bleibt auf der Seite stehen und lässt sich mit „Zeit ändern“ berichtigen oder wieder entfernen, 31.12.2026. Zeiten aus einer Datei ändert man weiterhin über die Datei. Hat inzwischen jemand an einem anderen Computer die Zeit geändert, zeigt die Seite zuerst den neuen Stand.
 - **Eine Person mit Zeit disqualifizieren:** Das geht auf der Seite „Ergebnisse“, denn hier stehen nur offene und entschiedene Fälle. Danach steht die Person auch hier, und die Entscheidung lässt sich ändern.
 - **Grund einer Disqualifikation [E]:** Ein freiwilliges Feld, höchstens 500 Zeichen, verschlüsselt gespeichert. Bisher zeigt ihn nur diese Seite. Wählt jemand eine andere Entscheidung, wird der Grund gelöscht.
 - **Gleiche Zeit bei dreien oder mehr:** Jede Person bekommt eine Zahl, gleiche Zahlen bedeuten einen gemeinsamen Platz. Gespeichert wird, sobald alle eine Zahl haben.
@@ -156,6 +160,7 @@ Beim Bauen festgelegt, alles **[V]**:
 Beim Bauen festgelegt, **[V]**, wo nichts anderes steht:
 
 - **Was die Seite zeigt:** Plätze und Zeiten eines Wettbewerbs, zuerst eines mit Wertung. Über der Tabelle steht, was noch zu klären ist, mit dem Weg dorthin.
+- **Fehlende Altersklasse [V]:** Die Seite und der Abschluss nennen, bei wie vielen im Ziel sie fehlt, und führen in die gefilterte Meldeliste. In einer Liste nach Altersklasse oder Geschlecht stehen diese Personen unter der Tabelle mit ihrer Zeit und dem Grund.
 - **Gleiche Zeit ohne Entscheidung:** Der Platz ist „offen“, auf der Seite und in der PDF bleibt er leer. Offen ist er nur dort, wo es darauf ankommt: Eine Frau und ein Mann mit gleicher Zeit haben trotzdem beide ihren Platz in der eigenen Wertung.
 - **Ergebnisliste:** gesamt, nach Geschlecht oder nach Altersklasse. Die Skizze nannte zusätzlich „Nach Altersklasse und Geschlecht“. Beim DLV sind die Altersklassen schon nach Geschlecht getrennt, deshalb fehlt diese Auswahl.
 - **Kinder und Jugendliche ausblenden (A-69):** Ein Schalter, anfangs aus **[E]**, 31.12.2026. Es gilt der Tag der Veranstaltung. Ist nur der Jahrgang bekannt, zählt das ganze Jahr des 18. Geburtstags noch dazu. Ohne Jahrgang kann RunnersDesk das nicht erkennen, dann nennt die Seite die Anzahl.

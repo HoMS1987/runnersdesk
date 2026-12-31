@@ -189,19 +189,24 @@ public abstract class EventEndpointTests(PostgresServer? postgres) : ClubServerT
         await SendAsync("POST", $"/api/events/{id}/races", Race10);
         Guid race = (await GetAsync(id)).Races.Single().Id;
         await EntryImport.OneAtATime.WaitAsync(Token);
-        Task<(HttpStatusCode Status, string Body)> change;
+        Task<(HttpStatusCode Status, string Body)>[] changes;
         try
         {
-            change = SendAsync("PUT", $"/api/events/{id}/races/{race}", """{ "name": "5 km" }""");
+            changes =
+            [
+                SendAsync("PUT", $"/api/events/{id}/races/{race}", """{ "name": "5 km" }"""),
+                SendAsync("POST", $"/api/events/{id}/races", """{ "name": "Bambinilauf" }"""),
+                SendAsync("PATCH", $"/api/events/{id}", """{ "name": "Winterlauf" }"""),
+            ];
             await Task.Delay(300, Token);
-            change.IsCompleted.Should().BeFalse();
+            changes.Select(c => c.IsCompleted).Should().Equal(false, false, false);
         }
         finally
         {
             EntryImport.OneAtATime.Release();
         }
 
-        (await change).Status.Should().Be(HttpStatusCode.NoContent);
+        (await Task.WhenAll(changes)).Select(c => c.Status).Should().AllBeEquivalentTo(HttpStatusCode.NoContent);
     }
 
     [Theory]
@@ -366,11 +371,9 @@ public abstract class EventEndpointTests(PostgresServer? postgres) : ClubServerT
         {
             day = SendAsync("PATCH", $"/api/events/{id}", """{ "day": "2028-01-08" }""");
             name = SendAsync("PATCH", $"/api/events/{id}", """{ "name": "Winterlauf" }""");
-
-            // Has nothing to do with the age classes.
-            (await name).Status.Should().Be(HttpStatusCode.NoContent);
             await Task.Delay(300, Token);
-            day.IsCompleted.Should().BeFalse();
+            // The name waits as well: whoever holds the lock could be closing the event.
+            (day.IsCompleted, name.IsCompleted).Should().Be((false, false));
             (await GetAsync(id)).Day.Should().Be("2027-10-09");
         }
         finally
@@ -379,6 +382,7 @@ public abstract class EventEndpointTests(PostgresServer? postgres) : ClubServerT
         }
 
         (await day).Status.Should().Be(HttpStatusCode.NoContent);
+        (await name).Status.Should().Be(HttpStatusCode.NoContent);
         EventAnswer changed = await GetAsync(id);
         (changed.Name, changed.Day).Should().Be(("Winterlauf", "2028-01-08"));
     }

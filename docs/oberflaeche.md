@@ -37,7 +37,7 @@ Stand: 30.12.2026. Anforderungen an Aufbau und Verhalten der Verwaltungsoberflä
 
 - Alles dreht sich um die geöffnete Veranstaltung **[E]**. Links steht der Ablauf: Übersicht, Vorbereiten, Anmeldung,
   Lauftag, Auswertung, Abschluss. Er dient der Orientierung, man kann jederzeit springen.
-- Die Übersicht zeigt, was noch zu tun ist, und führt mit einem Klick dorthin.
+- Die Übersicht zeigt, was noch zu tun ist, und führt mit einem Klick dorthin. Außerhalb einer Veranstaltung steht oben die nächste, die ansteht, sonst die letzte nicht abgeschlossene **[V]**.
 - Wer von dort in eine Liste springt, sieht sie gleich passend gefiltert: „Nummern vergeben“ zeigt die Meldungen ohne
   Startnummer, „Liste ansehen“ die offenen Zahlungen **[E]**. Der gesetzte Filter ist sichtbar und lässt sich abwählen.
 - Läuferdatei und Einstellungen liegen außerhalb der Veranstaltung.
@@ -50,7 +50,8 @@ Stand: 30.12.2026. Anforderungen an Aufbau und Verhalten der Verwaltungsoberflä
   - Auf Listen und der Live-Anzeige steht das Vereinslogo groß und das Icon von RunnersDesk klein am Rand.
 - In schmalen Fenstern stehen Logo, Vereinsname und die Knöpfe zum Sperren, für Menü und Hilfe in der ersten Zeile, die Knöpfe rechts wie am Laptop **[E]**, 25.12.2026. Der Zustand (Geräte, Sicherung, Uhrzeit) steht darunter.
 - Als Knöpfe stehen oben rechts nur Schloss, Menü ☰ und „?“ **[E]**, 24.12.2026. Das Schloss sperrt sofort. Im Menü stehen die angemeldete Person mit ihren Aufgaben, Einstellungen (Zahnrad), „Über RunnersDesk“ und Abmelden ([Entwurf zur Anmeldung](specs/2026-12-24-anmeldung-design.md)). Am Laptop selbst steht darunter „RunnersDesk beenden“ **[E]**, 25.12.2026.
-- Gesperrt zeigt die Seite oben eine Leiste „Gesperrt. Zeiten laufen weiter, Namen sind ausgeblendet.“ mit dem Knopf „Entsperren“. Übersicht und Zeitnahme bleiben, Einstellungen und alles zum Ändern verschwinden **[E]**, 24.12.2026.
+- Gesperrt zeigt die Seite oben eine Leiste „Gesperrt. Zeiten laufen weiter, Namen sind ausgeblendet.“ mit dem Knopf „Entsperren“. Übersicht und Zeitnahme bleiben, Einstellungen und alles zum Ändern verschwinden **[E]**, 24.12.2026. Entsperrt dieselbe Person, steht sie wieder auf der Seite von vorher, und eine halb eingetippte Meldung ist noch da **[V]**.
+- Eine Meldung über etwas Erledigtes verschwindet mit der Seite, zu der sie gehört, und beim Sperren **[V]**.
 - Zwischen hell und dunkel wechselt ein Eintrag mit Sonne oder Mond im Menü **[E]**, 24.12.2026. Er zeigt, wohin er wechselt. Ohne eigene Wahl gilt die Einstellung des Geräts ([ADR 0021](adrs/0021-helles-und-dunkles-design.md)).
 - Die Navigation zeigt nur Seiten, die es schon gibt **[E]**, 24.12.2026. Außerhalb einer Veranstaltung sind das Übersicht, Veranstaltungen und Zeitnahme, in einer Veranstaltung bisher Übersicht, Vorbereiten und Anmeldung ([ADR 0042](adrs/0042-rahmen-der-verwaltung.md), [Entwurf zu den Seiten](specs/2026-12-30-seiten-testlauf-design.md)).
 

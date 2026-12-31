@@ -13,7 +13,7 @@ public sealed partial class TimingBrowserTests
     {
         (RunningServer server, string _) = await StartServerAsync();
         IPage page = await OpenLaptopAsync(server);
-        await page.GetByRole(AriaRole.Link, new() { Name = "Veranstaltungen" }).ClickAsync();
+        await page.GetByRole(AriaRole.Link, new() { Name = "Veranstaltungen", Exact = true }).ClickAsync();
         await page.GetByRole(AriaRole.Button, new() { Name = "Neue Veranstaltung" }).ClickAsync();
         await Expect(page.GetByLabel("Name")).ToBeFocusedAsync();
         await page.Keyboard.TypeAsync("Herbstlauf 2027");
@@ -38,7 +38,7 @@ public sealed partial class TimingBrowserTests
         await page.GetByRole(AriaRole.Button, new() { Name = "Wettbewerb hinzufügen" }).ClickAsync();
         await Expect(page.Locator("#race-name")).ToBeFocusedAsync();
         await page.Keyboard.TypeAsync("10 km");
-        await page.GetByLabel("Strecke in Metern").FillAsync("10.000");
+        await page.GetByLabel("Strecke (freiwillig)").FillAsync("10.000");
         await page.GetByLabel("Geplanter Start").FillAsync("10:00");
         await page.Keyboard.PressAsync("Enter");
         ILocator race = page.GetByRole(AriaRole.Row).Filter(new() { HasText = "10 km" });
@@ -135,11 +135,8 @@ public sealed partial class TimingBrowserTests
 
         await page.GetByRole(AriaRole.Button, new() { Name = "Sperren", Exact = true }).ClickAsync();
         await Expect(page.GetByText("Probe")).ToHaveCountAsync(0);
+        // Leads back to the page from before.
         await UnlockAsync(page);
-        await page.GetByRole(AriaRole.Link, new() { Name = "Veranstaltungen" }).ClickAsync();
-        await page.Locator("tbody a").First.ClickAsync();
-        await page.GetByRole(AriaRole.Link, new() { Name = "Anmeldung" }).ClickAsync();
-        await page.GetByRole(AriaRole.Link, new() { Name = "Datei einlesen" }).ClickAsync();
         await page.GetByRole(AriaRole.Button, new() { Name = "2 Meldungen übernehmen" }).ClickAsync();
 
         ILocator names = page.Locator("tbody tr td:nth-child(2)");
@@ -262,9 +259,9 @@ public sealed partial class TimingBrowserTests
 
         await page.GetByRole(AriaRole.Button, new() { Name = "Ergebnisliste (PDF)" }).ClickAsync();
         await page.GetByLabel("Namen", new() { Exact = true }).SelectOptionAsync("Gekürzt: Anna M.");
-        await SavePdfAsync(page, "Ergebnisliste Halbmarathon.pdf");
+        await SavePdfAsync(page, "Herbstlauf der Lauffreundinnen und Lauffreunde 2027, Ergebnisliste Halbmarathon.pdf");
         await page.GetByRole(AriaRole.Button, new() { Name = "Urkunden (PDF)" }).ClickAsync();
-        await SavePdfAsync(page, "Urkunden Halbmarathon.pdf");
+        await SavePdfAsync(page, "Herbstlauf der Lauffreundinnen und Lauffreunde 2027, Urkunden Halbmarathon.pdf");
 
         await page.GetByRole(AriaRole.Button, new() { Name = "Jemanden disqualifizieren" }).ClickAsync();
         await page.GetByLabel("Wer", new() { Exact = true }).SelectOptionAsync("48: Anna Katharina Muster-Beispielhausen");

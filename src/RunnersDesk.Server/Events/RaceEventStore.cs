@@ -129,11 +129,8 @@ internal sealed class RaceEventStore(RunnersDeskDbContext db, EntryStore entries
     /// <returns>Null if it worked.</returns>
     public async Task<EventProblem?> ChangeAsync(Guid id, EventChange change, CancellationToken cancellationToken)
     {
-        bool mayMoveClasses = change.Day is not null || change.AgeClasses is not null;
-        if (!mayMoveClasses) return await ChangeAloneAsync(id, change, cancellationToken).ConfigureAwait(false);
-
         // A file that is just being taken over has read the old day already. Its registrations would come after the others were worked out anew
-        // and keep the wrong age class.
+        // and keep the wrong age class. And nobody may close the event between asking whether it is closed and saving.
         await EntryImport.OneAtATime.WaitAsync(cancellationToken).ConfigureAwait(false);
         try
         {
@@ -145,7 +142,7 @@ internal sealed class RaceEventStore(RunnersDeskDbContext db, EntryStore entries
         }
     }
 
-    /// <summary>The same as <see cref="ChangeAsync"/>, for a caller who has made sure that nobody stores registrations meanwhile if that matters.</summary>
+    /// <summary>The same as <see cref="ChangeAsync"/>, for a caller who holds <see cref="EntryImport.OneAtATime"/>.</summary>
     private async Task<EventProblem?> ChangeAloneAsync(Guid id, EventChange change, CancellationToken cancellationToken)
     {
         if (await db.RaceEvents.SingleOrDefaultAsync(e => e.Id == id, cancellationToken).ConfigureAwait(false) is not { } found) return EventProblem.Unknown;
@@ -194,13 +191,30 @@ internal sealed class RaceEventStore(RunnersDeskDbContext db, EntryStore entries
     /// <returns>Null if it worked.</returns>
     public async Task<EventProblem?> AddRaceAsync(Guid eventId, RaceDetails details, CancellationToken cancellationToken)
     {
-        if (await FindProblemAsync(eventId, null, details.Name, cancellationToken).ConfigureAwait(false) is { } problem) return problem;
-        int last = await db.Races.Where(r => r.EventId == eventId).MaxAsync(r => (int?)r.Position, cancellationToken).ConfigureAwait(false) ?? 0;
-        Race added = new() { Id = Guid.CreateVersion7(), EventId = eventId, Name = details.Name, Position = last + 1 };
-        Fill(added, details);
-        db.Races.Add(added);
-        await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
-        return null;
+        // As for a change: a closed event must not get another race.
+        await EntryImport.OneAtATime.WaitAsync(cancellationToken).ConfigureAwait(false);
+        try
+        {
+            EventProblem? problem = await FindProblemAsync(eventId, null, details.Name, cancellationToken).ConfigureAwait(false);
+            if (problem is not null) return problem;
+
+            int last = await db.Races.Where(r => r.EventId == eventId).MaxAsync(r => (int?)r.Position, cancellationToken).ConfigureAwait(false) ?? 0;
+            Race added = new()
+            {
+                Id = Guid.CreateVersion7(),
+                EventId = eventId,
+                Name = details.Name,
+                Position = last + 1,
+            };
+            Fill(added, details);
+            db.Races.Add(added);
+            await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+            return null;
+        }
+        finally
+        {
+            EntryImport.OneAtATime.Release();
+        }
     }
 
     /// <summary>Changes a race.</summary>
