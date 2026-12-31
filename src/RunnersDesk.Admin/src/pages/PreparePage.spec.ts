@@ -24,6 +24,8 @@ let sent: [string, unknown][]
 let reply: (request: string, body: Partial<EventView>) => Response | Promise<Response>
 /** The status of GET /api/events/{id}. */
 let loading: number
+/** The open event; null after somebody has gone back to all events. */
+const openId = ref<string | null>('e1')
 /** What the frame says after the page has gone. */
 const notice = ref('')
 const router = createRouter({ history: createMemoryHistory(), routes: [{ path: '/:rest(.*)*', component: { render: () => null } }] })
@@ -37,7 +39,7 @@ async function open(rights: Right[] = ['SeeEvents', 'ManageEvents']) {
   }))
   const session = { session: ref(null), failed: ref(false), notice, newPassword: ref(null), reload: () => Promise.resolve(), can: (right: Right) => rights.includes(right) }
   // The frame around the page loads the event.
-  const Frame = defineComponent({ setup: () => (provideEvent(() => 'e1'), () => h(PreparePage)) })
+  const Frame = defineComponent({ setup: () => (provideEvent(() => openId.value ?? undefined), () => (openId.value ? h(PreparePage) : null)) })
   const page = mount(Frame, { attachTo: document.body, global: { plugins: [router], provide: { [sessionKey as symbol]: session }, stubs: { RouterLink: true } } })
   await flushPromises()
   return page
@@ -69,6 +71,7 @@ describe('PreparePage', () => {
     sent = []
     loading = 200
     notice.value = ''
+    openId.value = 'e1'
     reply = (_, body) => {
       Object.assign(stored, body)
       return new Response(null, { status: 204 })
@@ -164,6 +167,27 @@ describe('PreparePage', () => {
     expect(field(page, 'event-location').element.value).toBe('Beispiel')
     // Somebody at another computer has changed this one.
     expect(field(page, 'event-classes').element.value).toBe('WMA')
+  })
+
+  it.each([
+    [204, ''],
+    [500, 'Das konnte nicht gespeichert werden. Bitte versuche es noch einmal.'],
+  ])('stores what is still waiting after somebody has left (%i)', async (status, said) => {
+    const finish: (() => void)[] = []
+    reply = () => new Promise((resolve) => finish.push(() => resolve(new Response(null, { status: finish.length === 2 ? status : 204 }))))
+    const page = await open()
+    await type(page, 'event-name', 'Winterlauf')
+    await type(page, 'event-location', 'Beispiel')
+    openId.value = null
+    await flushPromises()
+
+    finish[0]()
+    await flushPromises()
+    finish[1]?.()
+    await flushPromises()
+
+    expect(sent).toEqual([['PATCH /api/events/e1', { name: 'Winterlauf' }], ['PATCH /api/events/e1', { location: 'Beispiel' }]])
+    expect(notice.value).toBe(said)
   })
 
   it('stores two changes of one field in their order', async () => {
