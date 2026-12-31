@@ -53,7 +53,7 @@ Beim Bauen festgelegt, alles **[V]**:
 - **Altersklassen:** Neue Veranstaltungen beginnen mit dem DLV-Standard. Eine ältere Veranstaltung behält ihre Fassung, auch wenn es inzwischen eine neuere gibt ([ADR 0015](../adrs/0015-konfigurierbare-altersklassen.md)).
 - **Wettbewerbe:** Zwei mit gleichem Namen gibt es in einer Veranstaltung nicht, auch nicht „10 km“ und „10km“, denn eine Datei mit Meldungen könnte sie nicht unterscheiden. Entfernen geht nur ohne Meldungen.
 - **Teilnehmer in der Liste:** Wer zwei Strecken läuft, zählt einmal.
-- **Ablauf links:** In einer Veranstaltung zeigt die Navigation nur deren Seiten, der Name oben führt zurück zu allen. Außerhalb bleibt die allgemeine „Übersicht“ mit ihren Hinweisen zu Geräten und Sicherungen.
+- **Ablauf links:** In einer Veranstaltung zeigt die Navigation nur deren Seiten, der Name oben führt zurück zu allen. Außerhalb bleibt die allgemeine „Übersicht“ mit ihren Hinweisen zu Geräten und Sicherungen. Beide heißen gleich **[E]**, denn in der Navigation steht immer nur eine.
 
 Noch nicht auf der Seite, obwohl die Datenbank es kennt oder eine Anforderung es verlangt: Zielschluss (A-12), Läufe auf der Bahn und andere Rundung (A-110), eigene Altersklassen für einen Wettbewerb (A-25) und das Vorjahr als Vorlage (A-10).
 
@@ -110,7 +110,7 @@ Beim Bauen festgelegt, **[V]**, wo nichts anderes steht:
 
 - **Einstieg:** Wer eine Veranstaltung in der Liste öffnet, landet hier. Eine neue beginnt bei „Vorbereiten“, weil sie zuerst Wettbewerbe braucht.
 - **Nächster Schritt:** Die Seite nennt genau einen, in dieser Reihenfolge: Wettbewerbe anlegen, Meldungen aufnehmen, Startnummern vergeben, Lauftag. Wer ihn nicht machen darf, liest zum Beispiel „Das macht die Meldestelle“ **[E]**.
-- **Wettbewerbe ohne Wertung:** Fehlende Startnummern halten den Ablauf dort nicht auf, denn ein Lauf für Kinder kommt oft ohne aus. Sie stehen dann unter „Noch offen“.
+- **Wettbewerbe ohne Wertung [E]:** Fehlende Startnummern halten den Ablauf dort nicht auf, denn ein Lauf für Kinder kann ohne auskommen. Sie stehen unter „Noch offen“, und die Meldeliste bietet „Startnummern vergeben“ weiter an.
 - **Noch offen:** nicht übernommene Zeilen der letzten Datei, Meldungen ohne Startnummer und Meldungen ohne Altersklasse. Wettbewerbe ohne Wertung brauchen keine Altersklasse.
 - **Sprung in die Liste [E]:** Die Meldeliste zeigt dann gleich nur die gemeinten Meldungen. Der Filter ist sichtbar und lässt sich abwählen.
 
