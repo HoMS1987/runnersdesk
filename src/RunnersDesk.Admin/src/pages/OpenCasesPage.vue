@@ -135,12 +135,9 @@ function firstOf({ runners }: SameTime): string {
   return a!.position < b!.position ? a!.id : b!.id
 }
 /** Stores who of two was first. */
-async function setFirst(group: SameTime, field: HTMLSelectElement): Promise<void> {
-  const { value } = field
+async function setFirst(group: SameTime, value: string): Promise<void> {
   const place = (id: string) => (value === '' ? null : value === 'shared' || value === id ? 1 : 2)
   await store('same-time', { positions: group.runners.map(({ id }) => ({ id, position: place(id) })) })
-  const stored = found.value?.sameTimes.find((one) => one.runners.some((runner) => runner.id === group.runners[0]!.id))
-  if (stored?.runners.length === 2) field.value = firstOf(stored)
 }
 
 /** After a typed time: its row is gone, so the focus needs another place. */
@@ -188,7 +185,7 @@ async function stored(name: string): Promise<void> {
           <select
             :id="`first-${group.runners[0]!.id}`"
             :value="firstOf(group)"
-            @change="setFirst(group, $event.target as HTMLSelectElement)"
+            @change="setFirst(group, ($event.target as HTMLSelectElement).value)"
           >
             <option value="">{{ t('openCases.stillOpen') }}</option>
             <option v-for="runner in group.runners" :key="runner.id" :value="runner.id">

@@ -143,6 +143,33 @@ describe('OpenCasesPage', () => {
     expect(choice(page, 'Kim Früh').element.value).toBe('Regular')
   })
 
+  it('goes back to what was stored when the server cannot be reached at all', async () => {
+    cases.cases = [person('a', 5, 'Früh')]
+    cases.sameTimes = [same(100_000, [runner('b', 1, 'B', 1), runner('c', 2, 'C', 2)])]
+    const page = await open()
+    reply = () => {
+      throw new TypeError('Failed to fetch')
+    }
+    broken = true
+    await choose(choice(page, 'Kim Früh'), 'DidNotStart')
+    expect(choice(page, 'Kim Früh').element.value).toBe('Regular')
+    const first = page.get<HTMLSelectElement>('.group select')
+    await choose(first, 'shared')
+    expect(first.element.value).toBe('b')
+  })
+
+  it('shows that the event is closed when somebody else closed it', async () => {
+    cases.cases = [person('a', 5, 'Früh')]
+    const page = await open()
+    reply = () => {
+      stored.state = 'Closed'
+      return json({ reason: 'Closed' }, 409)
+    }
+    await choose(choice(page, 'Kim Früh'), 'DidNotStart')
+    expect(page.find('.note').exists()).toBe(true)
+    expect(page.find('select').exists()).toBe(false)
+  })
+
   it('moves the focus when a time counts again and its row is gone', async () => {
     cases.cases = [person('a', 5, 'Früh', { timeMs: 2_400_000, status: 'Disqualified', isOpen: false })]
     const page = await open()
@@ -212,6 +239,12 @@ describe('OpenCasesPage', () => {
     reply = () => new Response(null, { status: 500 })
     await choose(fields()[1]!, '3')
     expect(values()).toEqual(['', '', ''])
+
+    cases.sameTimes = three(1, 2, 3)
+    const decided = await open()
+    const last = () => decided.findAll<HTMLSelectElement>('fieldset select').map((one) => one.element.value)
+    await choose(decided.findAll<HTMLSelectElement>('fieldset select')[1]!, '')
+    expect(last()).toEqual(['1', '2', '3'])
   })
 
   it('takes a typed time', async () => {

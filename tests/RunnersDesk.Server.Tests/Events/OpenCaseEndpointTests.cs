@@ -36,7 +36,7 @@ public abstract class OpenCaseEndpointTests(PostgresServer? postgres) : ClubServ
 
         Cases cases = await ListAsync(id);
 
-        // 21 is in a race without scoring, where nobody needs a time. 2 has a time and is said not to have started.
+        // 21 and 22 are in a race without scoring, where nobody needs a time. 2 has a time and is said not to have started.
         cases.People.OrderBy(c => c.Number).Select(c => (c.Number, c.LastName, c.TimeMs, c.Status, c.IsOpen)).Should().Equal(
             (2, "B", 200, "DidNotStart", true),
             (3, "C", 300, "Disqualified", false),
@@ -82,12 +82,12 @@ public abstract class OpenCaseEndpointTests(PostgresServer? postgres) : ClubServ
         (await ListAsync(id)).People.Select(c => c.Number).Should().NotContain(4);
     }
 
-    // Two groups with the same time and one more in another race, which has nothing to do with them.
+    // Two groups with the same time, and the same time again in a race without scoring, where nobody has a place.
     [Fact]
     public async Task SameTime_OrderAndSharedPlace_ReachTheResults()
     {
         Guid id = await AddEventAsync();
-        await TimesAsync(id, (1, 100), (2, 100), (3, 100), (4, 900), (5, 900), (21, 100));
+        await TimesAsync(id, (1, 100), (2, 100), (3, 100), (4, 900), (5, 900), (21, 100), (22, 100));
 
         List<SameTime> open = (await ListAsync(id)).SameTimes;
         open.OrderBy(s => s.TimeMs).Select(s => (s.TimeMs, s.IsOpen, string.Join(' ', s.Runners.Select(r => r.Number)))).Should().Equal(
@@ -219,7 +219,7 @@ public abstract class OpenCaseEndpointTests(PostgresServer? postgres) : ClubServ
         foreach ((int number, long timeMs) in times) (await db.Entries.SingleAsync(e => e.EventId == id && e.Number == number, Token)).TimeMs = timeMs;
     });
 
-    /// <summary>Creates an event with five people in a race with scoring (1 to 5) and one in a race without (21).</summary>
+    /// <summary>Creates an event with five people in a race with scoring (1 to 5) and two in a race without (21, 22).</summary>
     private async Task<Guid> AddEventAsync()
     {
         Guid id = await CreateAsync("Herbstlauf", "2027-10-09", null);
@@ -230,7 +230,7 @@ public abstract class OpenCaseEndpointTests(PostgresServer? postgres) : ClubServ
 
         using JsonDocument stored = JsonDocument.Parse((await SendAsync("GET", $"/api/events/{id}")).Body);
         Guid[] races = [.. stored.RootElement.GetProperty("races").EnumerateArray().Select(r => r.GetProperty("id").GetGuid())];
-        foreach ((int number, string lastName, int race) in new[] { (1, "A", 0), (2, "B", 0), (3, "C", 0), (4, "D", 0), (5, "E", 0), (21, "F", 1) })
+        foreach ((int number, string lastName, int race) in new[] { (1, "A", 0), (2, "B", 0), (3, "C", 0), (4, "D", 0), (5, "E", 0), (21, "F", 1), (22, "G", 1) })
         {
             string body = JsonSerializer.Serialize(new { raceId = races[race], firstName = "Kim", lastName, number });
             (await SendAsync("POST", $"/api/events/{id}/registrations", body)).Status.Should().Be(HttpStatusCode.NoContent);
