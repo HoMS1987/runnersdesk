@@ -68,7 +68,10 @@ public sealed class RaceEntry : IClubOwned
     /// <summary>The file this entry came from; null if somebody typed it.</summary>
     public Guid? ImportId { get; set; }
 
-    /// <summary>The file that added the start number to an entry that was there before; null once somebody has changed the number.</summary>
+    /// <summary>
+    /// The <see cref="RegistrationImport"/> that added the start number to an entry that was there before: a file, or numbers given out together.
+    /// Null once somebody has changed the number.
+    /// </summary>
     public Guid? NumberImportId { get; set; }
 
     /// <summary>Takes over what the result needs from the runner and works out the age class.</summary>

@@ -33,7 +33,7 @@ Jede Tabelle gehört einem Verein (`IClubOwned`, [ADR 0010](../adrs/0010-verein-
 | Veranstaltung | `RaceEvent` | Name, Tag, Ort, Kopie des Altersklassen-Standards, Zustand (geplant, läuft, abgeschlossen) |
 | Wettbewerb | `Race` | Name, Reihenfolge, Strecke, Straße oder Bahn, Rundung, geplanter Start, Zielschluss, ohne Wertung (A-18), eigene Altersklassen, z. B. fürs Walking (A-25) |
 | Meldung | `RaceEntry` | **geheim:** Wohnort am Lauftag, Grund für den Status, z. B. bei einer Disqualifikation. **Lesbar:** Läufer, Wettbewerb, Startnummer, Status (A-57), ohne Wertung, Kopie von Jahrgang, Geschlecht, Team und Altersklasse, genaue Zeit, Entscheidung des Vereins bei gleicher Zeit (A-111) |
-| Eingelesene Datei | `RegistrationImport` | **geheim:** Dateiname. **Lesbar:** Veranstaltung und Zeitpunkt. Jede Meldung merkt sich, aus welcher Datei sie und ihre Startnummer kamen, damit sich das Einlesen rückgängig machen lässt |
+| Eingelesene Datei | `RegistrationImport` | **geheim:** Dateiname. **Lesbar:** Veranstaltung und Zeitpunkt. Jede Meldung merkt sich, aus welcher Datei sie und ihre Startnummer kamen, damit sich das Einlesen rückgängig machen lässt. Eine Vergabe von Startnummern steht hier ebenso, mit leerem Dateinamen |
 | Gelöschte Läufer | `DeletedRunner` | nur die frühere Kennung und der Zeitpunkt, damit eine alte Sicherung die Person nicht zurückbringt (ADR 0019) |
 
 ## Regeln

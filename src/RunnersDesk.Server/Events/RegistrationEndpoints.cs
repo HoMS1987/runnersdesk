@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Mvc;
 using RunnersDesk.Server.Import;
 using RunnersDesk.Server.Runners;
 using RunnersDesk.Server.Scoring;
@@ -30,10 +31,18 @@ public sealed record RegistrationRequest(
     public override string ToString() => nameof(RegistrationRequest);
 }
 
-/// <summary>Registrations for the pages "Meldeliste" and "Meldung eintippen".</summary>
+/// <summary>A start number for a registration without one.</summary>
+/// <param name="EntryId">The registration.</param>
+/// <param name="Number">The number.</param>
+public sealed record StartNumber(Guid EntryId, int Number);
+
+/// <summary>Registrations for the pages "Meldeliste", "Meldung eintippen" and "Startnummern vergeben".</summary>
 internal static class RegistrationEndpoints
 {
     private const string Prefix = "/api/events/{id:guid}/registrations";
+
+    /// <summary>Largest request with start numbers: enough for more than twenty thousand registrations.</summary>
+    private const int MaxNumbersBytes = 2_000_000;
 
     /// <summary>Maps the endpoints.</summary>
     /// <param name="app">The application.</param>
@@ -65,6 +74,33 @@ internal static class RegistrationEndpoints
             Guid id, Guid entryId, bool? withTime, Registrations registrations, CancellationToken ct) =>
             Answer(await registrations.RemoveAsync(id, entryId, withTime ?? false, ct).ConfigureAwait(false)))
             .AllowSignedIn(Right.ManageRegistrations);
+
+        app.MapPost("/api/events/{id:guid}/start-numbers", async (
+            Guid id, IReadOnlyList<StartNumber> numbers, Registrations registrations, TimeProvider time, CancellationToken ct) =>
+        {
+            Dictionary<Guid, int>? chosen = Read(numbers);
+            if (chosen is null) return Results.BadRequest();
+            long now = time.GetUtcNow().ToUnixTimeMilliseconds();
+            return Answer(await registrations.GiveNumbersAsync(id, chosen, now, ct).ConfigureAwait(false));
+        }).WithMetadata(new RequestSizeLimitAttribute(MaxNumbersBytes)).AllowSignedIn(Right.ManageRegistrations);
+    }
+
+    /// <summary>The number for each registration.</summary>
+    /// <returns>Null if there are none, one is too small or too large, or a number or a registration is there twice.</returns>
+    private static Dictionary<Guid, int>? Read(IReadOnlyList<StartNumber> numbers)
+    {
+        if (numbers.Count == 0) return null;
+        Dictionary<Guid, int> chosen = [];
+        HashSet<int> seen = [];
+        foreach (StartNumber? one in numbers)
+        {
+            // The sender can put null into the list, whatever the type says.
+            if (one is not { Number: > 0 and <= ImportedRunner.LargestNumber }) return null;
+            // Both add and say whether it was new.
+            if (!seen.Add(one.Number) || !chosen.TryAdd(one.EntryId, one.Number)) return null;
+        }
+
+        return chosen;
     }
 
     /// <summary>The answer after storing, changing or removing: 204 if it worked, otherwise the reason.</summary>

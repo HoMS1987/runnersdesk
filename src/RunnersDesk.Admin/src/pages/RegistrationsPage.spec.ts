@@ -93,7 +93,7 @@ describe('RegistrationsPage', () => {
       ['7', 'Gelöschte Person', '', '', 'W40', '5 km', 'Entfernen'],
     ])
     expect(page.get('.lead').text()).toBe('4 Meldungen: 10 km 2, 5 km 2')
-    expect(page.findAll('a.primary').map((link) => link.attributes('href'))).toEqual(['/events/e1/registrations/new'])
+    expect(page.findAll('a.primary').map((link) => link.attributes('href'))).toEqual(['/events/e1/registrations/numbers'])
     expect(page.find('.last').exists()).toBe(false)
   })
 
@@ -318,6 +318,30 @@ describe('RegistrationsPage', () => {
     expect(page.text()).toContain('Lies eine Datei ein oder tippe die erste ein.')
   })
 
+  it('offers typing first once everybody but a deleted person has a number', async () => {
+    list = [anna, { ...nobody, number: null }]
+    const page = await open()
+    expect(page.findAll('.heading a').map((link) => [link.text(), link.classes('primary')])).toEqual([['Datei einlesen', false], ['Meldung eintippen', true]])
+    expect(page.find('.check').exists()).toBe(false)
+  })
+
+  it('shows only those without a start number and everybody again once there are none', async () => {
+    const page = await open()
+    expect(page.get('.check').text()).toBe('Nur ohne Startnummer (2)')
+    await page.get('.check input').setValue(true)
+    expect(names(page)).toEqual(['Öhm-Weg, Özlem', 'Test, Ida'])
+    expect(page.get('.found').text()).toBe('2 von 4')
+    await page.get('#race').setValue('r2')
+    expect(names(page)).toEqual(['Test, Ida'])
+    await page.get('#race').setValue('')
+
+    await press(page, 'Ändern: Test, Ida')
+    list = people.map((p, i) => ({ ...p, number: p.number ?? 100 + i }))
+    await submit(page)
+    expect(names(page).length).toBe(4)
+    expect(page.get('.found').text()).toBe('')
+  })
+
   it('shows the last file and what was left out of it', async () => {
     last = { id: 'i1', fileName: 'herbst.xlsx', importedAt: new Date(2027, 8, 1, 9, 7).getTime(), entries: 2, numbers: 1 }
     const skipped = (line: number, lastName: string) => ({ line, firstName: 'Kim', lastName, outcome: 'Skipped' as const, problems: [{ field: 'Race' as const, kind: 'Missing' as const, text: null, otherLine: null }] })
@@ -380,10 +404,40 @@ describe('RegistrationsPage', () => {
     expect(question.text()).not.toContain('Startnummer')
   })
 
+  it('takes back start numbers that were given out together', async () => {
+    last = { id: 'g1', fileName: null, importedAt: new Date(2027, 8, 1, 9, 7).getTime(), entries: 0, numbers: 4 }
+    const page = await open()
+    expect(page.get('.last .text').text()).toBe('Startnummern vergeben 01.09.2027, 09:07: 4 Startnummern')
+    expect(page.get('.last > button').text()).toBe('Vergabe zurücknehmen')
+    await page.get('.last > button').trigger('click')
+    const text = page.get('dialog[aria-labelledby="undo-title"]').text()
+    expect(text).toContain('4 Startnummern werden wieder gelöscht.')
+    expect(text).toContain('Sind die Nummern schon ausgegeben')
+    expect(text).not.toContain('Datei')
+    last = null
+    await button(page, 'Zurücknehmen').trigger('click')
+    await flushPromises()
+    expect(sent).toEqual([['DELETE /api/events/e1/imports/g1', undefined]])
+    expect(page.text()).toContain('Die Startnummern sind zurückgenommen.')
+    expect(page.find('.last').exists()).toBe(false)
+  })
+
+  it('says why the start numbers cannot be taken back any more', async () => {
+    last = { id: 'g1', fileName: null, importedAt: 0, entries: 0, numbers: 4 }
+    const page = await open()
+    reply = () => json({ reason: 'HasTime' }, 409)
+    await page.get('.last > button').trigger('click')
+    await button(page, 'Zurücknehmen').trigger('click')
+    await flushPromises()
+    expect(page.get('dialog[aria-labelledby="undo-title"] [role="alert"]').text()).toContain('nicht mehr gemeinsam zurücknehmen')
+  })
+
   it('offers neither a file nor undoing to somebody who only sees the list', async () => {
     last = { id: 'i1', fileName: 'herbst.xlsx', importedAt: 0, entries: 3, numbers: 0 }
     const page = await open(['SeeEvents', 'SeeRegistrations'])
     expect(page.findAll('.heading a')).toEqual([])
+    // Looking for them is useful for everybody.
+    expect(page.find('.check').exists()).toBe(true)
     expect(page.find('.last').exists()).toBe(false)
     expect(lastAsked).toBe(0)
   })

@@ -6,7 +6,7 @@ import DataTable from '../DataTable.vue'
 import { useEditable, useEvent } from '../events'
 import LastImport from '../LastImport.vue'
 import RegistrationDialog from '../RegistrationDialog.vue'
-import { listName, plain, useRegistrations, type Registration } from '../registrations'
+import { byName, listName, plain, useRegistrations, type Registration } from '../registrations'
 import { useSession } from '../session'
 import StatusMessage from '../StatusMessage.vue'
 
@@ -23,20 +23,15 @@ const address = computed(() => `/api/events/${event.value?.id}/registrations`)
 const search = ref('')
 /** The race to show; empty for all. */
 const raceId = ref('')
+/** Show only those without a start number. */
+const numberless = ref(false)
 
 /** Everybody by last name, then first name; deleted people have no name and stand at the end, by start number. */
-const sorted = computed(() => {
-  const order = new Intl.Collator(locale.value, { numeric: true })
-  return [...(registrations.value ?? [])].sort(
-    // Each line only counts if the ones above it say that both are equal (0).
-    (a, b) =>
-      // 0 with a name and 1 without one, so that those without come last.
-      Number(a.lastName === null) - Number(b.lastName === null) ||
-      order.compare(a.lastName ?? '', b.lastName ?? '') ||
-      order.compare(a.firstName ?? '', b.firstName ?? '') ||
-      (a.number ?? 0) - (b.number ?? 0),
-  )
-})
+const sorted = computed(() => [...(registrations.value ?? [])].sort(byName(locale.value)))
+/** How many still need a start number. A deleted person does not. */
+const withoutNumber = computed(() => sorted.value.filter((r) => r.number === null && r.lastName !== null).length)
+/** Whether only those without a number are shown. Once everybody has one, the choice is gone and must not hide the list. */
+const filtersNumbers = computed(() => numberless.value && withoutNumber.value > 0)
 /** What the search looks at in one registration. */
 function searchTexts(r: Registration): string[] {
   const first = r.firstName ?? ''
@@ -46,12 +41,13 @@ function searchTexts(r: Registration): string[] {
 }
 /** These texts for each registration, by its id. Kept, so that they are not made again for every letter somebody types. */
 const texts = computed(() => new Map(sorted.value.map((r) => [r.id, searchTexts(r)])))
-/** What is left after the choice of the race and the search. */
+/** What is left after the choices and the search. */
 const shown = computed(() => {
   const wanted = plain(search.value)
   return sorted.value.filter((r) => {
     const inRace = !raceId.value || r.raceId === raceId.value
-    return inRace && texts.value.get(r.id)!.some((text) => text.includes(wanted))
+    const numberFits = !filtersNumbers.value || r.number === null
+    return inRace && numberFits && texts.value.get(r.id)!.some((text) => text.includes(wanted))
   })
 })
 /** How many there are in each race, for example "10 km 34, 5 km 12". */
@@ -89,8 +85,17 @@ async function changed(text: string, removed: boolean): Promise<void> {
       <RouterLink :to="`/events/${event!.id}/registrations/file`" class="button" :class="{ primary: registrations?.length === 0 }">
         {{ t('import.open') }}
       </RouterLink>
-      <RouterLink ref="addLink" :to="`/events/${event!.id}/registrations/new`" class="button" :class="{ primary: registrations?.length }">
+      <RouterLink
+        ref="addLink"
+        :to="`/events/${event!.id}/registrations/new`"
+        class="button"
+        :class="{ primary: registrations?.length && !withoutNumber }"
+      >
         {{ t('pages.newRegistration.title') }}
+      </RouterLink>
+      <!-- The next step, as long as somebody needs it. -->
+      <RouterLink v-if="withoutNumber" :to="`/events/${event!.id}/registrations/numbers`" class="button primary">
+        {{ t('pages.startNumbers.title') }}
       </RouterLink>
     </div>
   </div>
@@ -125,10 +130,14 @@ async function changed(text: string, removed: boolean): Promise<void> {
             <option v-for="race in races" :key="race.id" :value="race.id">{{ race.name }}</option>
           </select>
         </div>
+        <label v-if="withoutNumber" class="check">
+          <input v-model="numberless" type="checkbox" />
+          {{ t('registrations.numberless', { count: n(withoutNumber) }) }}
+        </label>
       </div>
       <!-- Always there, so that a screen reader reads out what the search has found. -->
       <p class="muted found" role="status">
-        {{ search || raceId ? t('registrations.found', { count: n(shown.length), all: n(registrations.length) }) : '' }}
+        {{ search || raceId || filtersNumbers ? t('registrations.found', { count: n(shown.length), all: n(registrations.length) }) : '' }}
       </p>
       <DataTable
         v-if="shown.length"
@@ -210,7 +219,21 @@ label {
   margin-bottom: 0.3rem;
   font-weight: 650;
 }
-.filter :is(input, select) {
+/* On the line of the fields beside it. */
+.filter .check {
+  display: flex;
+  align-items: center;
+  align-self: flex-end;
+  gap: 0.625rem;
+  min-height: 44px;
+  margin: 0;
+}
+.filter .check input {
+  width: 1.25rem;
+  min-height: 1.25rem;
+  margin: 0;
+}
+.filter > div > :is(input, select) {
   width: 100%;
 }
 .found {

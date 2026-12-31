@@ -229,6 +229,68 @@ internal sealed class Registrations(
         }
     }
 
+    /// <summary>Gives start numbers to registrations without one, all or none.</summary>
+    /// <remarks>The page chooses the numbers, so that what somebody saw there is what is stored.</remarks>
+    /// <param name="eventId">The event.</param>
+    /// <param name="numbers">The number for each registration; no number twice.</param>
+    /// <param name="at">Now, in milliseconds since 1970 (UTC). What was given out last is taken back first.</param>
+    /// <param name="cancellationToken">Stops the work.</param>
+    /// <returns>Null if it worked.</returns>
+    public async Task<RegistrationProblem?> GiveNumbersAsync(
+        Guid eventId, IReadOnlyDictionary<Guid, int> numbers, long at, CancellationToken cancellationToken)
+    {
+        await EntryImport.OneAtATime.WaitAsync(cancellationToken).ConfigureAwait(false);
+        try
+        {
+            RaceEventState? state = await db.RaceEvents
+                .Where(e => e.Id == eventId)
+                // Nullable, because without an event the answer would otherwise be the first state.
+                .Select(e => (RaceEventState?)e.State)
+                .SingleOrDefaultAsync(cancellationToken).ConfigureAwait(false);
+            if (state is null) return RegistrationProblem.Unknown;
+            if (state == RaceEventState.Closed) return RegistrationProblem.Closed;
+
+            List<RaceEntry> stored = await db.Entries
+                .Where(e => e.EventId == eventId)
+                .ToListAsync(cancellationToken).ConfigureAwait(false);
+            HashSet<int> taken = [.. stored.Select(e => e.Number).OfType<int>()];
+            if (numbers.Values.Any(taken.Contains)) return RegistrationProblem.NumberTaken;
+
+            List<RaceEntry> chosen = stored.FindAll(e => numbers.ContainsKey(e.Id));
+            bool someRemoved = chosen.Count != numbers.Count;
+            // A number from another desk may be on a bib already and stays.
+            bool someNumbered = chosen.Exists(e => e.Number is not null);
+            if (someRemoved || someNumbered) return RegistrationProblem.ChangedMeanwhile;
+
+            // Remembered like a file, so that RegistrationImports can take the numbers back.
+            Guid importId = Guid.CreateVersion7();
+            byte[] noFileName = cipher.Encrypt(
+                nameof(RunnersDeskDbContext.RegistrationImports), nameof(RegistrationImport.FileName), importId, "")!;
+            db.RegistrationImports.Add(new RegistrationImport
+            {
+                Id = importId,
+                EventId = eventId,
+                ImportedAt = at,
+                FileName = noFileName,
+            });
+            foreach (RaceEntry entry in chosen)
+            {
+                entry.Number = numbers[entry.Id];
+                entry.NumberImportId = importId;
+            }
+
+            // A registration that is open at another desk still shows no number. Saving there must not take the new one away.
+            HashSet<Guid> people = [.. chosen.Select(e => e.RunnerId).OfType<Guid>()];
+            await runners.TouchAsync(eventId, people, cancellationToken).ConfigureAwait(false);
+            await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+            return null;
+        }
+        finally
+        {
+            EntryImport.OneAtATime.Release();
+        }
+    }
+
     /// <summary>
     /// Removes a registration. Somebody who has no other one and never agreed to being remembered (A-34) is deleted with it, because the club has
     /// no reason left to keep the data.

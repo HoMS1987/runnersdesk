@@ -422,6 +422,114 @@ public abstract class RegistrationEndpointTests(PostgresServer? postgres) : Club
         (await ListAsync(id)).Should().ContainSingle();
     }
 
+    [Fact]
+    public async Task StartNumbers_AreGivenOutTogether()
+    {
+        (Guid id, Guid big, Guid small) = await AddEventAsync();
+        (Guid other, Guid otherRace, _) = await AddEventAsync("Osterlauf");
+        await AddAsync(other, new { raceId = otherRace, firstName = "Mia", lastName = "Muster", number = 1 });
+        await AddFourAsync(id, big, small);
+        Dictionary<string, Answer> before = (await ListAsync(id)).ToDictionary(a => a.FirstName!);
+
+        (await GiveAsync(id, (before["Kim"], 1), (before["Pia"], 101))).Should().Be((HttpStatusCode.NoContent, ""));
+
+        List<Answer> after = await ListAsync(id);
+        after.Select(a => (a.FirstName, a.Number)).Should().BeEquivalentTo(
+            [("Anna", (int?)null), ("Kim", 1), ("Ole", 2), ("Pia", 101)]);
+        // Another desk that still shows Kim without a number must not take it away.
+        (await ChangeAsync(id, before["Kim"], new { raceId = big, firstName = "Kim", lastName = "Test" }))
+            .Should().Be(Refused("ChangedMeanwhile"));
+        (await ChangeAsync(id, before["Anna"], new { raceId = big, firstName = "Anna", lastName = "Test", number = 3 }))
+            .Status.Should().Be(HttpStatusCode.NoContent);
+        (await ListAsync(other)).Single().Number.Should().Be(1);
+    }
+
+    [Fact]
+    public async Task StartNumbers_AreRefusedAltogetherIfOneDoesNotFit()
+    {
+        (Guid id, Guid big, _) = await AddEventAsync();
+        (Guid other, Guid otherRace, _) = await AddEventAsync("Osterlauf");
+        await AddAsync(other, new { raceId = otherRace, firstName = "Mia", lastName = "Muster" });
+        Answer mia = (await ListAsync(other)).Single();
+        await AddAsync(id, new { raceId = big, firstName = "Anna", lastName = "Test" });
+        await AddAsync(id, new { raceId = big, firstName = "Kim", lastName = "Test" });
+        await AddAsync(id, new { raceId = big, firstName = "Ole", lastName = "Test", number = 2 });
+        Dictionary<string, Answer> list = (await ListAsync(id)).ToDictionary(a => a.FirstName!);
+        (Answer anna, Answer kim, Answer ole) = (list["Anna"], list["Kim"], list["Ole"]);
+
+        (await GiveAsync(id, (anna, 1), (kim, 2))).Should().Be(Refused("NumberTaken"));
+        (await GiveAsync(id, (anna, 1), (ole, 3))).Should().Be(Refused("ChangedMeanwhile"));
+        (await GiveAsync(id, (anna, 1), (mia, 3))).Should().Be(Refused("ChangedMeanwhile"));
+        (Answer, int)[][] invalid = [[], [(anna, 1), (kim, 1)], [(anna, 1), (anna, 3)], [(anna, 0)], [(anna, 1_000_000)]];
+        foreach ((Answer, int)[] wrong in invalid)
+        {
+            (await GiveAsync(id, wrong)).Status.Should().Be(HttpStatusCode.BadRequest);
+        }
+
+        (await SendAsync("POST", NumbersAddress(id), "[null]")).Status.Should().Be(HttpStatusCode.BadRequest);
+        (await GiveAsync(Guid.CreateVersion7(), (anna, 1))).Status.Should().Be(HttpStatusCode.NotFound);
+        await InDatabaseAsync(async (db, _) => (await db.RaceEvents.SingleAsync(e => e.Id == id, Token)).State = RaceEventState.Closed);
+        (await GiveAsync(id, (anna, 1))).Should().Be(Refused("Closed"));
+        (await ListAsync(id)).Select(a => a.Number).Should().BeEquivalentTo([(int?)null, null, 2]);
+        (await ListAsync(other)).Single().Number.Should().BeNull();
+    }
+
+    // A wrong first number is only noticed in the list. What was there before, what somebody has typed since, and other events stay.
+    [Fact]
+    public async Task StartNumbers_GivenOutTogether_AreTakenBackTogether()
+    {
+        (Guid id, Guid big, Guid small) = await AddEventAsync();
+        (Guid other, Guid otherRace, _) = await AddEventAsync("Osterlauf");
+        await AddAsync(other, new { raceId = otherRace, firstName = "Mia", lastName = "Muster" });
+        await GiveAsync(other, ((await ListAsync(other)).Single(), 1));
+        await AddFourAsync(id, big, small);
+        (await SendAsync("GET", Last(id))).Status.Should().Be(HttpStatusCode.NoContent);
+        Dictionary<string, Answer> list = (await ListAsync(id)).ToDictionary(a => a.FirstName!);
+        // Given out in two steps. After that somebody chooses another number for Kim.
+        await GiveAsync(id, (list["Anna"], 11), (list["Kim"], 12));
+        await GiveAsync(id, (list["Pia"], 101));
+        Dictionary<string, Answer> given = (await ListAsync(id)).ToDictionary(a => a.FirstName!);
+        await ChangeAsync(id, given["Kim"], new { raceId = big, firstName = "Kim", lastName = "Test", number = 77 });
+
+        Given second = (await Alex.GetFromJsonAsync<Given>(Last(id), Token))!;
+        second.Should().BeEquivalentTo(new { FileName = (string?)null, Entries = 0, Numbers = 1 });
+        (await SendAsync("DELETE", $"/api/events/{id}/imports/{second.Id}")).Should().Be((HttpStatusCode.NoContent, ""));
+        (await NumbersAsync()).Should().BeEquivalentTo([("Anna", (int?)11), ("Kim", 77), ("Ole", 2), ("Pia", null)]);
+
+        Given earlier = (await Alex.GetFromJsonAsync<Given>(Last(id), Token))!;
+        earlier.Numbers.Should().Be(1);
+        (await SendAsync("DELETE", $"/api/events/{id}/imports/{earlier.Id}")).Should().Be((HttpStatusCode.NoContent, ""));
+        (await NumbersAsync()).Should().BeEquivalentTo([("Anna", (int?)null), ("Kim", 77), ("Ole", 2), ("Pia", null)]);
+        (await SendAsync("GET", Last(id))).Status.Should().Be(HttpStatusCode.NoContent);
+        // Another desk that still shows the number must not bring it back.
+        (await ChangeAsync(id, given["Anna"], new { raceId = big, firstName = "Anna", lastName = "Test", number = 11 }))
+            .Should().Be(Refused("ChangedMeanwhile"));
+        (await ListAsync(other)).Single().Number.Should().Be(1);
+
+        static string Last(Guid eventId) => $"/api/events/{eventId}/imports/last";
+        async Task<IEnumerable<(string?, int?)>> NumbersAsync() => (await ListAsync(id)).Select(a => (a.FirstName, a.Number));
+    }
+
+    private sealed record Given(Guid Id, string? FileName, int Entries, int Numbers);
+
+    private static string NumbersAddress(Guid eventId) => $"/api/events/{eventId}/start-numbers";
+
+    /// <summary>Gives out start numbers together.</summary>
+    private Task<(HttpStatusCode Status, string Body)> GiveAsync(Guid eventId, params (Answer Entry, int Number)[] numbers)
+    {
+        string body = JsonSerializer.Serialize(numbers.Select(n => new { entryId = n.Entry.Id, number = n.Number }));
+        return SendAsync("POST", NumbersAddress(eventId), body);
+    }
+
+    /// <summary>Registers Anna, Kim and Ole for the first race and Pia for the second. Only Ole has a number: 2.</summary>
+    private async Task AddFourAsync(Guid eventId, Guid big, Guid small)
+    {
+        await AddAsync(eventId, new { raceId = big, firstName = "Anna", lastName = "Test" });
+        await AddAsync(eventId, new { raceId = big, firstName = "Kim", lastName = "Test" });
+        await AddAsync(eventId, new { raceId = big, firstName = "Ole", lastName = "Test", number = 2 });
+        await AddAsync(eventId, new { raceId = small, firstName = "Pia", lastName = "Test" });
+    }
+
     /// <summary>The answer to a request that was refused for this reason.</summary>
     private static (HttpStatusCode Status, string Body) Refused(string reason) => (HttpStatusCode.Conflict, $$"""{"reason":"{{reason}}"}""");
 

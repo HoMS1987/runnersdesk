@@ -6,19 +6,22 @@ using RunnersDesk.Server.Runners;
 
 namespace RunnersDesk.Server.Events;
 
-/// <summary>A file that can still be undone.</summary>
+/// <summary>A file, or start numbers given out together, that can still be undone.</summary>
 /// <param name="Id">Identifies it.</param>
-/// <param name="FileName">Its name.</param>
+/// <param name="FileName">Its name; null for start numbers given out without a file.</param>
 /// <param name="ImportedAt">When it was taken over, in milliseconds since 1970 (UTC).</param>
 /// <param name="Entries">How many registrations came from it and are still there.</param>
 /// <param name="Numbers">How many start numbers it added to registrations that were there before.</param>
-public sealed record RegistrationImportView(Guid Id, string FileName, long ImportedAt, int Entries, int Numbers)
+public sealed record RegistrationImportView(Guid Id, string? FileName, long ImportedAt, int Entries, int Numbers)
 {
     /// <summary>Only the type, because the file name can name a person.</summary>
     public override string ToString() => nameof(RegistrationImportView);
 }
 
-/// <summary>Finds and undoes files with registrations that were taken over. Storing them is the task of <see cref="EntryImport"/>.</summary>
+/// <summary>
+/// Finds and undoes files with registrations that were taken over, and start numbers given out together. Storing them is the task of
+/// <see cref="EntryImport"/> and <see cref="Registrations"/>.
+/// </summary>
 /// <param name="db">The database.</param>
 /// <param name="runners">The runners of the current club.</param>
 /// <param name="cipher">Decrypts with the key of the current club.</param>
@@ -45,7 +48,8 @@ internal sealed class RegistrationImports(RunnersDeskDbContext db, RunnerStore r
             nameof(RunnersDeskDbContext.RegistrationImports), nameof(RegistrationImport.FileName), last.Id, last.FileName)!;
         int entries = await db.Entries.CountAsync(e => e.ImportId == last.Id, cancellationToken).ConfigureAwait(false);
         int numbers = await db.Entries.CountAsync(e => e.NumberImportId == last.Id, cancellationToken).ConfigureAwait(false);
-        return new RegistrationImportView(last.Id, fileName, last.ImportedAt, entries, numbers);
+        // Start numbers given out without a file are stored with an empty name.
+        return new RegistrationImportView(last.Id, fileName.Length == 0 ? null : fileName, last.ImportedAt, entries, numbers);
     }
 
     /// <summary>

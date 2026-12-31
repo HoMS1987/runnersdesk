@@ -73,6 +73,10 @@
       "title": "Import registrations",
       "help": "Take over a list from Excel, LibreOffice or a registration portal. First RunnersDesk shows what it has recognised in the columns. Then you see the rows with something missing or twice. Nothing is saved before the last button. You can import the same file again later: nobody is added twice."
     },
+    "startNumbers": {
+      "title": "Give out start numbers",
+      "help": "Everybody without a start number gets one here. The numbers follow the order of the names in each race. Numbers that are there never change. If the numbers are in a file or on a list already, do not give out new ones here."
+    },
     "timing": {
       "title": "Timing",
       "help": "Use the QR code to connect phones and tablets. Their times appear here by themselves. A device without a connection keeps saving and sends later."
@@ -239,6 +243,7 @@
     "search": "Search",
     "allRaces": "All",
     "found": "{count} of {all}",
+    "numberless": "Only without a start number ({count})",
     "race": "Race",
     "deletedPerson": "Deleted person",
     "removeOne": "Remove: {name}",
@@ -452,6 +457,48 @@
       "failed": "That did not work. Please try again.",
       "refused": {
         "HasTime": "There are times by now, so the import cannot be undone any more. You can still remove single registrations.",
+        "Closed": "The event has been closed in the meantime, so nothing has changed."
+      }
+    }
+  },
+  "startNumbers": {
+    "missing": "{count} registration has no start number yet. | {count} registrations have no start number yet.",
+    "none": "Every registration has a start number. Change single ones in the list of registrations.",
+    "nobody": "Nobody is registered yet.",
+    "question": "Do the runners have start numbers already, for example from the program used so far?",
+    "yes": "Yes, the numbers are fixed",
+    "no": "No, RunnersDesk gives them out",
+    "keep": "Then do not give out new ones here.",
+    "keepHint": "Otherwise the times end up with the wrong people. Import a file with the start numbers. RunnersDesk adds them to the registrations that are there.",
+    "toFile": "Import a file with start numbers",
+    "how": "The numbers are given out race by race in the order of the names. Numbers that are there stay. You can change single ones in the list afterwards. If a race needs no numbers, clear its field.",
+    "races": "Start numbers of each race",
+    "without": "Without a number",
+    "first": "First number",
+    "firstOf": "First number for {race}",
+    "numbers": "Numbers",
+    "range": "{from} to {to}",
+    "skipped": "({count} in between is taken) | ({count} in between are taken)",
+    "empty": "none",
+    "invalid": "Please enter a number from 1 on. The largest one is 999999.",
+    "clash": "The numbers of {one} and {other} overlap. Every number may exist only once. Change one of the first numbers.",
+    "examples": "Examples",
+    "give": "Give out {count} number | Give out {count} numbers",
+    "done": "{count} start number is given out. | {count} start numbers are given out.",
+    "changed": "Something has changed on another computer in the meantime. No number is given out yet. Please check the numbers again.",
+    "closed": "The event has been closed or deleted in the meantime, so nothing has changed.",
+    "failed": "That did not work. Please try again.",
+    "undo": {
+      "last": "Start numbers given out",
+      "when": "{when}: {content}",
+      "open": "Take the numbers back",
+      "title": "Take the numbers back?",
+      "numbers": "{count} start number will be removed again. Numbers that were there before or that somebody has changed since then stay. | {count} start numbers will be removed again. Numbers that were there before or that somebody has changed since then stay.",
+      "warning": "If the numbers have been handed out already, do not take them back. Otherwise the times end up with the wrong people.",
+      "confirm": "Take back",
+      "done": "The start numbers are taken back.",
+      "refused": {
+        "HasTime": "There are times by now, so the numbers cannot be taken back together any more. You can still change single ones.",
         "Closed": "The event has been closed in the meantime, so nothing has changed."
       }
     }
