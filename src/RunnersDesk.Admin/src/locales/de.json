@@ -742,7 +742,7 @@
     "restoreOne": "Stand von {when} wiederherstellen",
     "confirm": {
       "title": "Stand „{name}“ wiederherstellen?",
-      "lost": "Was danach geändert wurde, ist dann nicht mehr zu sehen. Vorher wird der aktuelle Stand gesichert, du kannst also zurück.",
+      "lost": "Auch Meldungen, Startnummern und Ergebnisse gehen auf diesen Stand zurück. Was danach dazukam oder geändert wurde, ist dann nicht mehr zu sehen. Vorher wird der aktuelle Stand gesichert, du kannst also zurück.",
       "devices": "Zeiten, die danach genommen wurden, senden die Geräte von selbst noch einmal. Geräte, die erst danach verbunden wurden, müssen den QR-Code neu scannen.",
       "access": "Geräte, deren Verbindung du seitdem getrennt hast, haben danach wieder Zugang, und der QR-Code von damals gilt wieder. Trenne sie dann noch einmal und nimm unter „Zeitnahme“ einen neuen Code.",
       "cancel": "Abbrechen",
