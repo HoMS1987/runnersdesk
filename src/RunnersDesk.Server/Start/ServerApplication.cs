@@ -153,6 +153,7 @@ internal static class ServerApplication
         app.MapImports();
         app.MapTimes();
         app.MapOpenCases();
+        app.MapResults();
         app.MapTiming();
         app.MapAndroidApp(version);
         app.MapBackups(settings);

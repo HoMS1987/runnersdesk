@@ -5,7 +5,7 @@ Stand: 31.12.2026, im Bau. **[E]** = vom Eigentümer entschieden, **[V]** = Vors
 ## Auf einen Blick
 
 - Beim ersten Testlauf bleibt die Zeitnahme wie gewohnt. Die Software übernimmt Meldungen, Auswertung, Ergebnisliste und Urkunden.
-- Elf Seiten führen von der neuen Veranstaltung bis zum Abschluss. Gebaut sind die ersten neun, von „Veranstaltungen“ bis „Offene Fälle klären“ (Abschnitt „Stand der Seiten“).
+- Elf Seiten führen von der neuen Veranstaltung bis zum Abschluss. Gebaut sind die ersten zehn, von „Veranstaltungen“ bis „Ergebnisse“ (Abschnitt „Stand der Seiten“).
 - Meldungen lassen sich aus einer Datei einlesen oder einzeln eintippen **[E]**.
 - Vor jedem Einlesen zeigt eine Vorschau, was passiert. Gespeichert wird erst mit „Übernehmen“ **[E]**.
 - Eine abgeschlossene Veranstaltung ändert sich nicht mehr. Die Vereinsverwaltung kann sie nach einer Rückfrage wieder öffnen **[E]**.
@@ -25,7 +25,7 @@ Stand: 31.12.2026, im Bau. **[E]** = vom Eigentümer entschieden, **[V]** = Vors
 | Übersicht | nächster Schritt und was noch offen ist | gebaut |
 | Zeiten einlesen | Datei mit Startnummern und Zeiten | gebaut |
 | Offene Fälle klären | fehlende und gleiche Zeiten, Disqualifikation | gebaut |
-| Ergebnisse | Listen und Urkunden als PDF | Skizze |
+| Ergebnisse | Listen und Urkunden als PDF, jemanden disqualifizieren | gebaut |
 | Abschluss | abschließen und wieder öffnen | Skizze |
 
 ## Entscheidungen vom 30.12.2026
@@ -116,7 +116,7 @@ Beim Bauen festgelegt, **[V]**, wo nichts anderes steht:
 
 - **Nach dem Lauf:** Sobald es Zeiten gibt, nennt die Seite die Personen ohne Zeit, danach die Auswertung. Fehlende Startnummern sind dann kein nächster Schritt mehr, sie stehen unter „Noch offen“.
 
-Bis es die Seite „Ergebnisse“ gibt, führt der Schritt „Auswertung“ zur Meldeliste.
+Der Schritt „Auswertung“ führt zur Seite „Ergebnisse“.
 
 ## Zeiten einlesen
 
@@ -145,14 +145,25 @@ Beim Bauen festgelegt, alles **[V]**:
 - **Was die Seite zeigt:** Personen ohne Zeit in Wettbewerben mit Wertung, alle mit genau gleicher Zeit und alle, zu denen der Verein schon etwas entschieden hat. „Nicht gestartet“ trotz vorhandener Zeit ist ein Widerspruch und zählt als offen.
 - **Speichern:** Jede Entscheidung wird sofort gespeichert. Entschiedenes bleibt an seinem Platz stehen und lässt sich ändern, bis die Veranstaltung abgeschlossen ist.
 - **Entscheidungen ohne Zeit:** „Nicht gestartet“, „Aufgegeben“ und „Disqualifiziert“. Alternativ lässt sich eine Laufzeit eintippen, zum Beispiel von einem Zettel. Eine vorhandene Zeit ersetzt das nie.
-- **Eine Person mit Zeit disqualifizieren:** Das geht auf dieser Seite noch nicht, denn sie zeigt nur offene Fälle. Der passende Platz ist die Ergebnisseite **[O]**.
+- **Eine Person mit Zeit disqualifizieren:** Das geht auf der Seite „Ergebnisse“, denn hier stehen nur offene und entschiedene Fälle. Danach steht die Person auch hier, und die Entscheidung lässt sich ändern.
 - **Grund einer Disqualifikation [E]:** Ein freiwilliges Feld, höchstens 500 Zeichen, verschlüsselt gespeichert. Bisher zeigt ihn nur diese Seite. Wählt jemand eine andere Entscheidung, wird der Grund gelöscht.
 - **Gleiche Zeit bei dreien oder mehr:** Jede Person bekommt eine Zahl, gleiche Zahlen bedeuten einen gemeinsamen Platz. Gespeichert wird, sobald alle eine Zahl haben.
 - **Neue Zeit nach der Entscheidung:** Ändert sich eine der gleichen Zeiten, ist die Entscheidung für diese Person vergessen. Sonst könnten sich zwei einen Platz teilen, obwohl eine schneller war.
 - **Wer was darf:** Nur die Auswertung und die Vereinsverwaltung.
 
-## Beim Weiterbauen beachten
+## Ergebnisse
 
-Das sind Hinweise aus der unabhängigen Prüfung der Skizzen (eine KI ohne Vorwissen):
+Beim Bauen festgelegt, alles **[V]**:
 
-- Namen von Minderjährigen ausblenden (A-69) hat noch keinen Schalter.
+- **Was die Seite zeigt:** Plätze und Zeiten eines Wettbewerbs, zuerst eines mit Wertung. Über der Tabelle steht, was noch zu klären ist, mit dem Weg dorthin.
+- **Gleiche Zeit ohne Entscheidung:** Der Platz ist „offen“, auf der Seite und in der PDF bleibt er leer. Offen ist er nur dort, wo es darauf ankommt: Eine Frau und ein Mann mit gleicher Zeit haben trotzdem beide ihren Platz in der eigenen Wertung.
+- **Ergebnisliste:** gesamt, nach Geschlecht oder nach Altersklasse. Die Skizze nannte zusätzlich „Nach Altersklasse und Geschlecht“. Beim DLV sind die Altersklassen schon nach Geschlecht getrennt, deshalb fehlt diese Auswahl.
+- **Kinder und Jugendliche ausblenden (A-69):** Ein Schalter, anfangs aus. Es gilt der Tag der Veranstaltung. Ist nur der Jahrgang bekannt, zählt das ganze Jahr des 18. Geburtstags noch dazu. Ohne Jahrgang kann RunnersDesk das nicht erkennen, dann nennt die Seite die Anzahl.
+- **Urkunden:** für alle im Ziel oder die ersten drei gesamt, je Geschlecht oder je Altersklasse. Können bei gleicher Zeit noch mehrere Dritte werden, bekommen alle davon eine Urkunde. Die Urkunde sagt, worin der Platz gilt, zum Beispiel „Altersklasse W40“ oder „Gesamtwertung“.
+- **Teilnahmeurkunde:** Das ist die Auswahl „Kein Platz“ statt einer eigenen Vorlage wie in der Skizze. In einem Wettbewerb ohne Wertung ist es die einzige Art, und eine Ergebnisliste gibt es dort nicht.
+- **Jemanden disqualifizieren:** Ein Knopf über der Tabelle öffnet die Auswahl der Person. Ein Knopf in jeder Zeile würde die Tabelle verbreitern und wäre schnell versehentlich gedrückt. Den Grund zeigt nur die Seite „Offene Fälle klären“, denn die Ergebnisse sehen mehr Personen.
+- **Wer was darf:** Wer die Meldungen sehen darf, sieht auch die Ergebnisse und erstellt PDFs. Disqualifizieren dürfen nur die Auswertung und die Vereinsverwaltung.
+- **Nach dem Abschluss:** Listen und Urkunden lassen sich weiter erstellen.
+- **Zeiten neu einlesen:** Dafür steht „Zeiten“ links in der Navigation, einen eigenen Knopf wie in der Skizze gibt es nicht.
+
+Noch nicht auf der Seite: Spalten wählen und Vereinslogo (A-62), eigene Urkundenvorlage (A-64), Farbe des Vereins (A-67). Bis dahin haben die PDFs das Blau von RunnersDesk.

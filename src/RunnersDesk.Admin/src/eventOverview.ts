@@ -33,7 +33,7 @@ export function nextStep(event: EventView, registrations: readonly Registration[
   if (registrations.some((r) => r.hasTime)) {
     return registrations.some(isOpenCase(event.races))
       ? { key: 'cases', stage: 'raceDay', right: 'ManageTimes', page: 'times/open' }
-      : { key: 'results', stage: 'results', right: 'SeeRegistrations', page: 'registrations' }
+      : { key: 'results', stage: 'results', right: 'SeeRegistrations', page: 'results' }
   }
   // A race without scoring can do without numbers, so it must not hold up everything else.
   const scored = scoredRaces(event.races)

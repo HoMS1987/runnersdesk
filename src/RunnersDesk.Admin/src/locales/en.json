@@ -134,6 +134,10 @@
     "openCases": {
       "title": "Settle open cases",
       "help": "This lists what only you can know: why somebody has no time, and who was first when the times are exactly the same. Every decision is stored at once and can be changed here until the event is closed."
+    },
+    "results": {
+      "title": "Results",
+      "help": "Here you see the places and times of each race. At the top you create result lists to put up and certificates as PDF. RunnersDesk asks first what they should look like. As long as something is open, it says so above the list."
     }
   },
   "overview": {
@@ -287,7 +291,7 @@
       "results": {
         "title": "Results",
         "hint": "Everybody in races with scoring has a time or a decision.",
-        "action": "To the registrations"
+        "action": "To the results"
       },
       "cases": {
         "title": "Settle open cases",
@@ -1098,5 +1102,73 @@
     "closed": "The event has been closed in the meantime, so nothing has changed.",
     "changedMeanwhile": "Something has changed in the meantime. This is the new state, please decide again.",
     "saveFailed": "This was not stored. Please try again."
+  },
+  "results": {
+    "loadFailed": "The results could not be loaded.",
+    "noRaces": "This event has no race yet.",
+    "nobodyRegistered": "Nobody is registered for this race.",
+    "lead": "{race}: nobody has finished yet | {race}: {count} person has finished | {race}: {count} people have finished",
+    "unscoredLead": "{race}: nobody registered | {race}: {count} person, without times and places | {race}: {count} people, without times and places",
+    "unscored": "This race has no scoring. You can create certificates of participation without place and time for everybody.",
+    "decide": "Settle now",
+    "openHint": "Something is still open: people without a time are missing in the PDF. With an equal time, the place is missing.",
+    "missing": "missing",
+    "undecided": "open",
+    "place": "Place",
+    "year": "Born",
+    "club": "Club/town",
+    "ageClass": "Class",
+    "ageClassPlace": "Place in class",
+    "genderPlace": "Place m/f",
+    "time": "Time",
+    "list": "Result list (PDF)",
+    "listOf": "Result list {race}",
+    "kind": "Kind of list",
+    "kinds": {
+      "Overall": "Overall",
+      "OverallByGender": "By gender",
+      "AgeClasses": "By age class"
+    },
+    "names": "Names",
+    "nameDisplays": {
+      "Full": "Full: Anna Muster",
+      "Shortened": "Shortened: Anna M.",
+      "None": "Start number only"
+    },
+    "hideMinors": "Hide the names of children and teenagers",
+    "unknownAge": "The year of birth of {count} person is not known. The name stays visible. | The year of birth of {count} people is not known. Their names stay visible.",
+    "town": "Show the town of people without a club",
+    "certificates": "Certificates (PDF)",
+    "certificatesOf": "Certificates {race}",
+    "recipient": "For whom",
+    "recipients": {
+      "Everybody": "Everybody who finished",
+      "FirstThreeOfAgeClass": "The first 3 of each age class",
+      "FirstThreeOfGender": "The first 3 of each gender",
+      "FirstThree": "The first 3 overall"
+    },
+    "placeOn": "Place on the certificate",
+    "places": {
+      "AgeClass": "In the age class",
+      "Gender": "Among the women or men",
+      "Overall": "Overall",
+      "None": "No place, only the participation"
+    },
+    "forEverybody": "Everybody gets a certificate of participation without place and time.",
+    "signatures": "Lines for signatures",
+    "create": "Create PDF",
+    "creating": "Creating the PDF …",
+    "saved": "“{file}” is ready and in your downloads.",
+    "nobody": "Nobody has a result for this yet.",
+    "failed": "The PDF could not be created. Please try again.",
+    "disqualifyOne": "Disqualify somebody",
+    "disqualifyIn": "Disqualify: {race}",
+    "disqualifyHint": "The person loses the place, and everybody behind moves up. You can change this under “Settle open cases”.",
+    "who": "Who",
+    "choose": "Please choose",
+    "runner": "{number}: {name}",
+    "whoMissing": "Choose who it is about.",
+    "disqualify": "Disqualify",
+    "disqualified": "{name} is disqualified. You can change this under “Settle open cases”."
   }
 }

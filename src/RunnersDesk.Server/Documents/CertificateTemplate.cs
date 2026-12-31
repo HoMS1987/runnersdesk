@@ -1,4 +1,5 @@
 using System.Globalization;
+using RunnersDesk.Server.Scoring;
 
 namespace RunnersDesk.Server.Documents;
 
@@ -43,6 +44,19 @@ public sealed record CertificateField(
     string Text, double Left, double Top, double Width, double Size, CertificateFont Font = CertificateFont.Sans, bool Bold = false,
     string Color = "#12151C", FieldAlignment Alignment = FieldAlignment.Center, bool LineAbove = false);
 
+/// <summary>Which place a certificate names (A-64).</summary>
+public enum CertificatePlace
+{
+    /// <summary>The place among all.</summary>
+    Overall,
+
+    /// <summary>The place within the gender.</summary>
+    Gender,
+
+    /// <summary>The place within the age class.</summary>
+    AgeClass,
+}
+
 /// <summary>What a certificate looks like. Plain data, so a club can keep it as JSON (ADR 0011); the background is a file of its own.</summary>
 /// <param name="Fields">The texts.</param>
 /// <param name="PageWidth">Width of the page in millimetres. The fields are placed for this size. A PDF as background brings its own.</param>
@@ -57,11 +71,11 @@ public sealed record CertificateTemplate(
     public const double A4Height = 297;
 
     /// <summary>A template to start with, for A4 upright without a background.</summary>
-    /// <param name="withPlace">With place, age class and time; otherwise a certificate for having taken part (A-124).</param>
+    /// <param name="place">Which place it names, together with the time; null for a certificate for having taken part (A-124).</param>
     /// <param name="withSignatures">With two lines to sign on.</param>
     /// <param name="color">Main colour of the club for heading and name.</param>
     /// <param name="culture">The language of the texts. The club can change them afterwards.</param>
-    public static CertificateTemplate Suggest(bool withPlace, bool withSignatures, DocumentColor color, CultureInfo culture)
+    public static CertificateTemplate Suggest(CertificatePlace? place, bool withSignatures, DocumentColor color, CultureInfo culture)
     {
         ArgumentNullException.ThrowIfNull(culture);
         const double left = 25, width = 160;
@@ -75,10 +89,18 @@ public sealed record CertificateTemplate(
             new("{name}", left, 128, width, 34, CertificateFont.Serif, Bold: true, main),
             new("{club}", left, 146, width, 14),
         ];
-        if (withPlace)
+        if (place is { } named)
         {
+            // Without this line, the winner of an age class could be taken for the winner of the race.
+            string ranking = named switch
+            {
+                CertificatePlace.Overall => DocumentTexts.Get("ListOverall", culture),
+                CertificatePlace.Gender => "{gender}",
+                CertificatePlace.AgeClass => DocumentTexts.Get("CertificateAgeClass", culture),
+                _ => throw new ArgumentOutOfRangeException(nameof(place), place, "Unknown place."),
+            };
             fields.Add(new CertificateField(DocumentTexts.Get("CertificatePlace", culture), left, 166, width, 30, CertificateFont.Serif, Bold: true));
-            fields.Add(new CertificateField(DocumentTexts.Get("CertificateAgeClass", culture), left, 183, width, 15));
+            fields.Add(new CertificateField(ranking, left, 183, width, 15));
             fields.Add(new CertificateField(DocumentTexts.Get("CertificateRaceTime", culture), left, 197, width, 18, Bold: true));
         }
         else
@@ -107,9 +129,11 @@ public sealed record CertificateTemplate(
 /// <param name="AgeClass">Age class.</param>
 /// <param name="TimeMs">Running time, already rounded by <see cref="Scoring.RoundingRule"/>.</param>
 /// <param name="Tenths">Whether the time shows tenths of a second.</param>
+/// <param name="Gender">Gender, for the place within it.</param>
 public sealed record CertificateValues(
     string? Event = null, string? Race = null, DateOnly? Day = null, string? Name = null, int? Number = null, string? Club = null,
-    int? Place = null, string? AgeClass = null, long? TimeMs = null, bool Tenths = false)
+    int? Place = null, string? AgeClass = null, long? TimeMs = null, bool Tenths = false,
+    Gender? Gender = null)
 {
     /// <summary>Only the type: a record would otherwise write names, for example into a log or an error message.</summary>
     public override string ToString() => nameof(CertificateValues);

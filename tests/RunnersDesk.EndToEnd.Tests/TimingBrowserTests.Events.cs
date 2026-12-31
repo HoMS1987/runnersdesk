@@ -244,6 +244,63 @@ public sealed partial class TimingBrowserTests
         await Expect(page.GetByRole(AriaRole.Heading, new() { Name = "Als Nächstes: Auswertung" })).ToBeVisibleAsync();
     }
 
+    // Only a real browser saves a file. Anna is first until she is disqualified.
+    [Fact]
+    public async Task Results_BecomePdfsAndChangeWithADisqualification()
+    {
+        (RunningServer server, string _) = await StartServerAsync();
+        IPage page = await OpenLaptopAsync(server);
+        string open = await AddEventAsync(page, server);
+        await AddPersonAsync(page, server, open + "/registrations", "Kim", "Probe");
+        await page.GotoAsync(new Uri(server.BaseAddress, open + "/times/open").ToString());
+        await AddTimeAsync(page, "Anna Katharina Muster-Beispielhausen", "1:44:05");
+        await AddTimeAsync(page, "Kim Probe", "1:50:00");
+        await page.GetByRole(AriaRole.Link, new() { Name = "Weiter zur Übersicht" }).ClickAsync();
+        await page.GetByRole(AriaRole.Link, new() { Name = "Zu den Ergebnissen" }).ClickAsync();
+        ILocator names = page.Locator("tbody tr td:nth-child(3) strong");
+        await Expect(names).ToHaveTextAsync(["Anna Katharina Muster-Beispielhausen", "Kim Probe"]);
+
+        await page.GetByRole(AriaRole.Button, new() { Name = "Ergebnisliste (PDF)" }).ClickAsync();
+        await page.GetByLabel("Namen", new() { Exact = true }).SelectOptionAsync("Gekürzt: Anna M.");
+        await SavePdfAsync(page, "Ergebnisliste Halbmarathon.pdf");
+        await page.GetByRole(AriaRole.Button, new() { Name = "Urkunden (PDF)" }).ClickAsync();
+        await SavePdfAsync(page, "Urkunden Halbmarathon.pdf");
+
+        await page.GetByRole(AriaRole.Button, new() { Name = "Jemanden disqualifizieren" }).ClickAsync();
+        await page.GetByLabel("Wer", new() { Exact = true }).SelectOptionAsync("48: Anna Katharina Muster-Beispielhausen");
+        await page.GetByRole(AriaRole.Button, new() { Name = "Disqualifizieren", Exact = true }).ClickAsync();
+        await Expect(names).ToHaveTextAsync(["Kim Probe", "Anna Katharina Muster-Beispielhausen"]);
+        await Expect(page.Locator("tbody tr").Nth(1)).ToContainTextAsync("Disqualifiziert");
+
+        await page.GetByRole(AriaRole.Button, new() { Name = "Bambinilauf rund um den Sportplatz" }).ClickAsync();
+        await Expect(page.GetByRole(AriaRole.Main)).ToContainTextAsync("Für diesen Wettbewerb ist niemand gemeldet.");
+    }
+
+    /// <summary>Types a time for somebody on the page with the open cases.</summary>
+    /// <param name="page">The page.</param>
+    /// <param name="name">First and last name.</param>
+    /// <param name="time">The running time.</param>
+    private static async Task AddTimeAsync(IPage page, string name, string time)
+    {
+        await page.GetByRole(AriaRole.Button, new() { Name = $"Zeit eintragen für {name}" }).ClickAsync();
+        await page.GetByLabel("Laufzeit").FillAsync(time);
+        await page.Keyboard.PressAsync("Enter");
+        await Expect(page.GetByRole(AriaRole.Dialog)).ToHaveCountAsync(0);
+    }
+
+    /// <summary>Creates the PDF of the open dialog and checks the saved file.</summary>
+    /// <param name="page">The page.</param>
+    /// <param name="fileName">The expected name.</param>
+    private static async Task SavePdfAsync(IPage page, string fileName)
+    {
+        ILocator create = page.GetByRole(AriaRole.Button, new() { Name = "PDF erstellen" });
+        IDownload download = await page.RunAndWaitForDownloadAsync(() => create.ClickAsync());
+        download.SuggestedFilename.Should().Be(fileName);
+        byte[] content = await File.ReadAllBytesAsync(await download.PathAsync());
+        Encoding.ASCII.GetString(content, 0, 5).Should().Be("%PDF-");
+        await Expect(page.GetByRole(AriaRole.Dialog)).ToHaveCountAsync(0);
+    }
+
     // Anna has the number 48. A wrong start is put right by reading the same file again.
     [Fact]
     public async Task TimeFile_WithTimesOfDay_IsCheckedTakenOverAndReplaced()

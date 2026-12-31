@@ -208,7 +208,7 @@ describe('EventOverviewPage', () => {
     list = [person({ hasTime: true }), person({ id: 'b', number: 2, hasTime: true })]
     const page = await open()
     expect(heading(page)).toBe('Als Nächstes: Auswertung')
-    expect(ways(page)).toEqual([['Zur Meldeliste', '/events/e1/registrations']])
+    expect(ways(page)).toEqual([['Zu den Ergebnissen', '/events/e1/results']])
     expect(ways(await open([...desk, 'ManageTimes']))[0]).toEqual(['Entscheidungen ändern', '/events/e1/times/open'])
     expect(current(page)).toEqual(['Auswertung'])
     expect(steps(page)[2]).toEqual(['Lauftag', '2 Zeiten'])
