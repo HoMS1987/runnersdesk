@@ -137,8 +137,8 @@ h2 {
 
 .desk {
   width: 34rem;
-  left: 10%;
-  top: 6%;
+  left: 22%;
+  top: 5%;
   transform: rotate(-2deg);
   filter: blur(1px);
 }
@@ -150,14 +150,45 @@ h2 {
 .steps { display: grid; grid-template-columns: repeat(4, 1fr); gap: .4rem; margin: .5rem 0 1.2rem; }
 .steps span { padding: .5rem .6rem; border-radius: .5rem; background: var(--quiet); font-weight: 650; }
 
+/* The thick frame and the speaker make it a phone at first sight */
 .phone {
   width: 14.5rem;
-  left: 4%;
-  bottom: 5%;
+  height: 23rem;
+  left: 5%;
+  top: 12%;
+  padding: .7rem .9rem;
   transform: rotate(-6deg);
-  border-radius: 1.6rem;
+  border: .5rem solid color-mix(in srgb, var(--text) 72%, var(--background));
+  border-radius: 2.2rem;
   filter: blur(.7px);
 }
+
+.phone .tap { padding: 2.6rem 0; }
+.phone .row { gap: .4rem; font-size: .8rem; }
+.phone .chip { padding-inline: .4rem; font-size: .7rem; }
+.speaker { width: 3.2rem; height: .4rem; margin: 0 auto 1.4rem; border-radius: .2rem; background: var(--line); }
+
+/* Start numbers, some of them given out */
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(4, 3.2rem);
+  gap: .4rem;
+  left: 33%;
+  bottom: 5%;
+  transform: rotate(4deg);
+  filter: blur(1px);
+}
+
+.tiles span {
+  display: grid;
+  place-items: center;
+  height: 2.6rem;
+  border-radius: .5rem;
+  background: var(--line);
+  font-weight: 650;
+}
+
+.tiles .done { background: var(--primary); color: var(--background); }
 
 .tap {
   background: var(--accent);
@@ -192,7 +223,7 @@ h2 {
 
 .certificate {
   width: 15rem;
-  right: 20%;
+  right: 9%;
   bottom: 3%;
   transform: rotate(-3deg);
   text-align: center;
@@ -219,10 +250,11 @@ footer a, section a {
 
 @media (max-width: 40rem) {
   .list { display: none; }
-  .collage { height: 27rem; }
   .desk { left: 0; }
-  .phone { left: 3%; bottom: 24%; width: 13.5rem; }
-  .certificate { right: 2%; bottom: 4%; width: 12rem; }
+  .collage { height: 34rem; }
+  .phone { left: 3%; top: 17%; }
+  .tiles { left: auto; right: 1%; bottom: 4%; z-index: 1; }
+  .certificate { display: none; }
 }
 
 @media (prefers-reduced-motion: no-preference) {
