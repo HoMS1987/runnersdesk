@@ -1,6 +1,7 @@
 using System.Globalization;
 using Microsoft.EntityFrameworkCore;
 using RunnersDesk.Server.Data;
+using RunnersDesk.Server.Encryption;
 using RunnersDesk.Server.Import;
 using RunnersDesk.Server.Scoring;
 
@@ -48,11 +49,13 @@ internal sealed record AssignedTime(
 /// <summary>What became of a file with times.</summary>
 /// <param name="Rows">One result for each row, in the same order.</param>
 /// <param name="WithoutTime">How many runners in races with scoring still have neither a time nor a reason for it.</param>
-internal sealed record TimeImportResult(IReadOnlyList<AssignedTime> Rows, int WithoutTime);
+/// <param name="FileId">Identifies the file for undoing it, see <see cref="TimeFiles"/>; null if it has changed nothing.</param>
+internal sealed record TimeImportResult(IReadOnlyList<AssignedTime> Rows, int WithoutTime, Guid? FileId = null);
 
 /// <summary>Gives the times of a file to the entries of an event by their start numbers (A-54).</summary>
 /// <param name="db">The database.</param>
-internal sealed class TimeImport(RunnersDeskDbContext db)
+/// <param name="cipher">Encrypts the name of the file.</param>
+internal sealed class TimeImport(RunnersDeskDbContext db, ClubCipher cipher)
 {
     /// <summary>What <see cref="AssignAsync"/> would do now, without storing anything. Both go the same way, so what somebody sees here is what happens.</summary>
     /// <param name="eventId">The event.</param>
@@ -79,24 +82,55 @@ internal sealed class TimeImport(RunnersDeskDbContext db)
     /// <param name="eventId">The event.</param>
     /// <param name="times">The times as the file names them.</param>
     /// <param name="rules">How to understand them.</param>
+    /// <param name="file">The file, so that it can be undone later.</param>
     /// <param name="cancellationToken">Stops the work.</param>
     /// <exception cref="ArgumentException">There is no such event.</exception>
     /// <exception cref="InvalidOperationException">The event is closed.</exception>
     public async Task<TimeImportResult> AssignAsync(
-        Guid eventId, IReadOnlyList<ImportedTime> times, TimeRules rules, CancellationToken cancellationToken)
+        Guid eventId, IReadOnlyList<ImportedTime> times, TimeRules rules, ImportedFile file, CancellationToken cancellationToken)
     {
         // Two people could otherwise exchange start numbers between reading the entries and saving the times.
         await EntryImport.OneAtATime.WaitAsync(cancellationToken).ConfigureAwait(false);
         try
         {
             TimeImportResult result = await PrepareAsync(eventId, times, rules, cancellationToken).ConfigureAwait(false);
+            Guid? fileId = RememberFile(file, eventId, result.Rows);
             await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
-            return result;
+            return result with { FileId = fileId };
         }
         finally
         {
             EntryImport.OneAtATime.Release();
         }
+    }
+
+    /// <summary>Notes what the file changes, so that it can be undone.</summary>
+    /// <returns>Identifies the file; null if it changes nothing.</returns>
+    private Guid? RememberFile(ImportedFile file, Guid eventId, IReadOnlyList<AssignedTime> rows)
+    {
+        List<AssignedTime> changed = [.. rows.Where(r => r.Outcome is TimeOutcome.Added or TimeOutcome.Replaced)];
+        if (changed.Count == 0) return null;
+
+        Guid fileId = Guid.CreateVersion7();
+        db.TimeFiles.Add(new TimeFile
+        {
+            Id = fileId,
+            EventId = eventId,
+            ImportedAt = file.At,
+            FileName = cipher.Encrypt(nameof(RunnersDeskDbContext.TimeFiles), nameof(TimeFile.FileName), fileId, file.ShortName)!,
+        });
+        foreach (AssignedTime row in changed)
+        {
+            db.TimeChanges.Add(new TimeChange
+            {
+                FileId = fileId,
+                EntryId = row.Entry!.Id,
+                BeforeMs = row.StoredMs,
+                AfterMs = row.TimeMs!.Value,
+            });
+        }
+
+        return fileId;
     }
 
     /// <summary>Does everything in memory and leaves the saving to the caller.</summary>

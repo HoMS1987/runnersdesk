@@ -85,6 +85,12 @@ public class RunnersDeskDbContext : DbContext
     /// <summary>Which files with registrations were taken over.</summary>
     public DbSet<RegistrationImport> RegistrationImports => Set<RegistrationImport>();
 
+    /// <summary>Which files with times were taken over.</summary>
+    public DbSet<TimeFile> TimeFiles => Set<TimeFile>();
+
+    /// <summary>What those files have changed.</summary>
+    public DbSet<TimeChange> TimeChanges => Set<TimeChange>();
+
     /// <summary>The current club. EF Core reads it for each query, so the filter follows a change.</summary>
     private Guid? CurrentClubId => _currentClub.ClubId;
 
@@ -258,6 +264,16 @@ public class RunnersDeskDbContext : DbContext
             // Restrict: emptying the link would also empty the club, which is part of it. RegistrationImports takes the entries away first.
             e.HasOne<RegistrationImport>().WithMany().HasForeignKey(x => new { x.ClubId, x.ImportId }).HasPrincipalKey(x => new { x.ClubId, x.Id }).OnDelete(DeleteBehavior.Restrict);
             e.HasOne<RegistrationImport>().WithMany().HasForeignKey(x => new { x.ClubId, x.NumberImportId }).HasPrincipalKey(x => new { x.ClubId, x.Id }).OnDelete(DeleteBehavior.Restrict);
+        });
+
+        modelBuilder.Entity<TimeFile>(e =>
+            e.HasOne<RaceEvent>().WithMany().HasForeignKey(x => new { x.ClubId, x.EventId }).HasPrincipalKey(x => new { x.ClubId, x.Id }).OnDelete(DeleteBehavior.Cascade));
+
+        modelBuilder.Entity<TimeChange>(e =>
+        {
+            e.HasOne<TimeFile>().WithMany().HasForeignKey(x => new { x.ClubId, x.FileId }).HasPrincipalKey(x => new { x.ClubId, x.Id }).OnDelete(DeleteBehavior.Cascade);
+            // Without the entry there is no time to bring back.
+            e.HasOne<RaceEntry>().WithMany().HasForeignKey(x => new { x.ClubId, x.EntryId }).HasPrincipalKey(x => new { x.ClubId, x.Id }).OnDelete(DeleteBehavior.Cascade);
         });
     }
 

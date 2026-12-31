@@ -7,6 +7,7 @@ import { keepLeftOut } from '../registrationFile'
 import type { Registration } from '../registrations'
 import { sessionKey, type Right } from '../session'
 import { keepLeftOutTimes, type LeftOutTimes } from '../timeFile'
+import { provideTiming } from '../timing'
 import EventOverviewPage from './EventOverviewPage.vue'
 
 enableAutoUnmount(afterEach)
@@ -44,16 +45,29 @@ let stored: EventView
 let list: Registration[]
 /** Status of the answer with the registrations. */
 let loading: number
+/** The file with times that can be undone, and how the server answers to undoing it. */
+let last: { id: string; fileName: string; importedAt: number; added: number; replaced: number } | null
+let undoing: () => Response
+/** Addresses the page has deleted something at. */
+let deleted: string[]
+const notice = ref('')
 
 async function open(rights: Right[] = desk) {
-  vi.stubGlobal('fetch', vi.fn(async (url: string) => {
+  vi.stubGlobal('fetch', vi.fn(async (url: string, init?: RequestInit) => {
+    if (url === '/api/timing/events') return json({ taps: [], devices: [], now: Date.now() })
+    if (init?.method === 'DELETE') {
+      deleted.push(url)
+      return undoing()
+    }
+    if (url === '/api/events/e1/times/last') return last ? json(last) : new Response(null, { status: 204 })
     return url.endsWith('/registrations') ? json(list, loading) : json(stored)
   }))
-  const session = { session: ref({ user: 'Alex' }), notice: ref(''), can: (right: Right) => rights.includes(right) }
+  const session = { session: ref({ user: 'Alex' }), notice, can: (right: Right) => rights.includes(right) }
   const router = createRouter({ history: createMemoryHistory(), routes: [{ path: '/:rest(.*)*', component: { render: () => null } }] })
   // The frame around the page loads the event.
-  const Frame = defineComponent({ setup: () => (provideEvent(() => 'e1'), () => h(EventOverviewPage)) })
-  const page = mount(Frame, { global: { plugins: [router], provide: { [sessionKey as symbol]: session } } })
+  const hub = { on: () => {}, onreconnecting: () => {}, onreconnected: () => {}, onclose: () => {}, start: () => Promise.resolve(), stop: () => Promise.resolve() }
+  const Frame = defineComponent({ setup: () => (provideTiming(() => hub), provideEvent(() => 'e1'), () => h(EventOverviewPage)) })
+  const page = mount(Frame, { attachTo: document.body, global: { plugins: [router], provide: { [sessionKey as symbol]: session } } })
   await flushPromises()
   return page
 }
@@ -87,6 +101,10 @@ describe('EventOverviewPage', () => {
     }
     list = [person({}), person({ id: 'b', number: 2, lastName: 'Probe' })]
     loading = 200
+    last = null
+    undoing = () => new Response(null, { status: 204 })
+    deleted = []
+    notice.value = ''
     keepLeftOut(null)
   })
 
@@ -207,7 +225,7 @@ describe('EventOverviewPage', () => {
   it('names the rows with times that were not taken over', async () => {
     const times = [{ line: 2, timeMs: 1_200_000 }, { line: 5, timeMs: 1_260_000 }]
     const left: LeftOutTimes = {
-      eventId: 'e1', user: 'Alex', fileName: 'zeiten.trz', kind: 'TimeOfDay', moreRows: 3,
+      eventId: 'e1', user: 'Alex', fileName: 'zeiten.trz', fileId: 'f1', kind: 'TimeOfDay', moreRows: 3,
       rows: [{ line: 4, number: 9, firstName: null, lastName: null, timeMs: null, storedMs: null, problems: [{ field: 'Time', kind: 'Invalid', text: '10:48' }] }],
       several: [{ number: 12, firstName: 'Anna', lastName: 'Muster', picked: null, storedMs: null, times }],
     }
@@ -226,6 +244,67 @@ describe('EventOverviewPage', () => {
     expect(openItems(await open())).toEqual([])
     keepLeftOutTimes({ ...left, user: 'Kim' })
     expect(openItems(await open([...desk, 'ManageTimes']))).toEqual([])
+  })
+
+  it('undoes the last file with times after a question', async () => {
+    list = [person({ hasTime: true }), person({ id: 'b', number: 2, hasTime: true })]
+    last = { id: 'f1', fileName: 'zeiten.csv', importedAt: Date.now(), added: 2, replaced: 1 }
+    keepLeftOutTimes({ eventId: 'e1', user: 'Alex', fileName: 'zeiten.csv', fileId: 'f1', kind: 'RaceTime', moreRows: 1, rows: [], several: [] })
+    const page = await open([...desk, 'ManageTimes'])
+    expect(page.get('.last > .text').text()).toMatch(/^zeiten\.csv eingelesen heute, \d\d:\d\d: 3 Zeiten$/)
+    expect(openItems(page)).toHaveLength(1)
+
+    await page.get('.last > button').trigger('click')
+    const text = page.get('.last dialog').text()
+    expect(text).toContain('2 Zeiten aus zeiten.csv werden entfernt.')
+    expect(text).toContain('1 ersetzte Zeit bekommt ihren früheren Wert zurück.')
+    expect(deleted).toEqual([])
+
+    list = [person({}), person({ id: 'b', number: 2 })]
+    last = { id: 'f0', fileName: 'vorher.csv', importedAt: 0, added: 1, replaced: 0 }
+    await page.get('.last dialog .primary').trigger('click')
+    await flushPromises()
+    expect(deleted).toEqual(['/api/events/e1/times/f1'])
+    expect(notice.value).toBe('Das Einlesen von zeiten.csv ist rückgängig gemacht. Die Datei auf deinem Computer ist unverändert.')
+    expect(heading(page)).toBe('Als Nächstes: Lauftag')
+    expect(page.get('.last strong').text()).toBe('vorher.csv')
+    expect(openItems(page)).toEqual([])
+    expect(document.activeElement?.tagName).toBe('H1')
+    page.unmount()
+    expect(openItems(await open([...desk, 'ManageTimes']))).toEqual([])
+  })
+
+  it('keeps what another file has left out', async () => {
+    last = { id: 'f1', fileName: 'zeiten.csv', importedAt: 0, added: 1, replaced: 0 }
+    keepLeftOutTimes({ eventId: 'e1', user: 'Alex', fileName: 'neu.csv', fileId: null, kind: 'RaceTime', moreRows: 1, rows: [], several: [] })
+    const page = await open([...desk, 'ManageTimes'])
+    await page.get('.last > button').trigger('click')
+    await page.get('.last dialog .primary').trigger('click')
+    await flushPromises()
+    expect(openItems(page)).toHaveLength(1)
+  })
+
+  it.each([
+    ['another file came later', () => json({ reason: 'ChangedMeanwhile' }, 409), 'Inzwischen wurde eine weitere Datei mit Zeiten eingelesen.'],
+    ['the event was closed', () => json({ reason: 'Closed' }, 409), 'Die Veranstaltung wurde inzwischen abgeschlossen.'],
+    ['the server has a problem', () => json({}, 500), 'Das hat nicht geklappt.'],
+  ])('says why nothing was undone if %s', async (_, answer, expected) => {
+    last = { id: 'f1', fileName: 'zeiten.csv', importedAt: 0, added: 1, replaced: 0 }
+    undoing = answer
+    const page = await open([...desk, 'ManageTimes'])
+    await page.get('.last > button').trigger('click')
+    await page.get('.last dialog .primary').trigger('click')
+    await flushPromises()
+    expect(page.get('.last [role="alert"]').text()).toContain(expected)
+    expect(page.get<HTMLDialogElement>('.last dialog').element.open).toBe(true)
+    expect(notice.value).toBe('')
+  })
+
+  it('offers undoing only to those who may, and not in a closed event', async () => {
+    last = { id: 'f1', fileName: 'zeiten.csv', importedAt: 0, added: 1, replaced: 0 }
+    expect((await open()).find('.last').exists()).toBe(false)
+    stored.state = 'Closed'
+    expect((await open([...desk, 'ManageTimes'])).find('.last').exists()).toBe(false)
   })
 
   it.each([

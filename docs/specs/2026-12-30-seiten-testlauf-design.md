@@ -134,7 +134,7 @@ Beim Bauen festgelegt, **[V]**, wo nichts anderes steht:
 - **Nicht übernommene Zeiten:** Sie stehen danach mit dem Grund in der Übersicht unter „Noch offen“, wie bei den Meldungen nur, bis die Seite neu geladen wird.
 - **Immer erreichbar:** „Zeiten“ steht auch links in der Navigation. Eine falsche Startzeit fällt oft erst auf, wenn alle eine Zeit haben und die Übersicht schon zur Auswertung führt.
 - **Vorschau und Speichern** nutzen dieselbe Logik.
-- **Rückgängig machen:** Das gibt es für Zeiten nicht **[O]**. Eine falsche Datei lässt sich nur durch das Ersetzen mit der richtigen berichtigen.
+- **Rückgängig machen [E]:** Die Übersicht der Veranstaltung bietet es für die zuletzt eingelesene Datei mit Zeiten an, danach für die davor. Neue Zeiten werden entfernt, ersetzte bekommen ihren früheren Wert zurück **[V]**. Hat jemand eine Zeit danach geändert, bleibt sie **[V]**. Nach dem Abschluss geht es nicht mehr. Sind alle Zeiten wieder weg, lässt sich auch das Einlesen der Meldungen rückgängig machen. Dateien, die vor dieser Änderung eingelesen wurden, kennt RunnersDesk nicht.
 
 ## Beim Weiterbauen beachten
 

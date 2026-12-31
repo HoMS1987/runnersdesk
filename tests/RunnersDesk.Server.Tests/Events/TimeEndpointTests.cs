@@ -45,7 +45,10 @@ public abstract class TimeEndpointTests(PostgresServer? postgres) : ClubServerTe
     private sealed record OfRace(Guid RaceId, int Times, Runner Fastest, Runner Slowest);
 
     private sealed record Checked(
-        int Added, int Replaced, int Present, int Different, int Skipped, int WithoutTime, List<OfRace> Races, List<Several> Several, List<Row> Rows);
+        int Added, int Replaced, int Present, int Different, int Skipped, int WithoutTime, List<OfRace> Races, List<Several> Several, List<Row> Rows,
+        Guid? FileId);
+
+    private sealed record Undoable(Guid Id, string FileName, long ImportedAt, int Added, int Replaced);
 
     [Fact]
     public async Task Columns_OnlyNumberAndTime_HaveAMeaning()
@@ -109,7 +112,9 @@ public abstract class TimeEndpointTests(PostgresServer? postgres) : ClubServerTe
 
         Checked done = await ImportAsync(id, file, new { kind = "RaceTime" });
 
-        done.Should().BeEquivalentTo(check);
+        // Only a file that is taken over can be undone.
+        done.FileId.Should().NotBeNull();
+        (done with { FileId = null }).Should().BeEquivalentTo(check);
         (await StoredAsync()).Should().Equal((7, 3_063_000), (12, 2_922_300), (21, null), (22, null), (30, 3_300_000), (90, null));
     }
 
@@ -205,6 +210,126 @@ public abstract class TimeEndpointTests(PostgresServer? postgres) : ClubServerTe
             (await UploadAsync(id, step, "Nr;Zeit\n12;48:42", new { kind = "RaceTime" }, kim)).Status.Should().Be(expected);
         }
     }
+
+    // Undoing brings back what was there before, whether that was another time or none, and leaves alone what the file did not change.
+    [Fact]
+    public async Task Undo_BringsBackWhatWasThereBefore()
+    {
+        (Guid id, _) = await AddEventAsync();
+        Guid other = await CreateAsync("Frühlingslauf", "2027-04-10", null);
+        await ImportAsync(id, "Nr;Zeit\n7;51:03\n30;55:00", new { kind = "RaceTime" });
+        Checked second = await ImportAsync(id, "Nr;Zeit\n7;51:03\n30;54:00\n12;48:42\n21;20:00\n22;21:00", new { kind = "RaceTime", replace = true });
+
+        Undoable last = (await LastAsync(id))!;
+        (last.Id, last.FileName, last.Added, last.Replaced).Should().Be((second.FileId!.Value, "zeiten.csv", 3, 1));
+        last.ImportedAt.Should().BeCloseTo(DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(), 60_000);
+        (await LastAsync(other)).Should().BeNull();
+
+        (await UndoAsync(other, last.Id)).Status.Should().Be(HttpStatusCode.NotFound);
+        (await UndoAsync(id, last.Id)).Status.Should().Be(HttpStatusCode.NoContent);
+
+        (await StoredAsync()).Should().Equal((7, 3_063_000), (12, null), (21, null), (22, null), (30, 3_300_000), (90, null));
+        (await UndoAsync(id, last.Id)).Status.Should().Be(HttpStatusCode.NotFound);
+    }
+
+    // The same runner in three files: each step back leads to the time before, the last one to none. Then the registrations can be undone again.
+    [Fact]
+    public async Task Undo_SeveralFiles_GoesBackOneAfterTheOther()
+    {
+        (Guid id, _) = await AddEventAsync();
+        List<Guid> files = [];
+        foreach (string time in new[] { "50:00", "40:00", "50:00" })
+        {
+            files.Add((await ImportAsync(id, $"Nr;Zeit\n7;{time}", new { kind = "RaceTime", replace = true })).FileId!.Value);
+        }
+
+        (await UndoAsync(id, files[1])).Should().Be((HttpStatusCode.Conflict, """{"reason":"ChangedMeanwhile"}"""));
+        foreach ((int file, long? before) in new (int, long?)[] { (2, 2_400_000), (1, 3_000_000), (0, null) })
+        {
+            (await SendAsync("GET", $"/api/events/{id}/imports/last")).Status.Should().Be(HttpStatusCode.NoContent);
+            (await LastAsync(id))!.Id.Should().Be(files[file]);
+            (await UndoAsync(id, files[file])).Status.Should().Be(HttpStatusCode.NoContent);
+            (await StoredAsync()).Should().Contain((7, before));
+        }
+
+        (await LastAsync(id)).Should().BeNull();
+        (await SendAsync("GET", $"/api/events/{id}/imports/last")).Status.Should().Be(HttpStatusCode.OK);
+        await InDatabaseAsync(async (db, _) => (await db.TimeChanges.AnyAsync(Token)).Should().BeFalse());
+    }
+
+    // A time somebody has corrected since is worth more than the one before the file.
+    [Fact]
+    public async Task Undo_TimeChangedSinceOrRegistrationGone_IsPassedOver()
+    {
+        (Guid id, _) = await AddEventAsync();
+        Guid first = (await ImportAsync(id, "Nr;Zeit\n21;20:00", new { kind = "RaceTime" })).FileId!.Value;
+        Guid second = (await ImportAsync(id, "Nr;Zeit\n7;51:03\n12;48:42\n30;54:00", new { kind = "RaceTime" })).FileId!.Value;
+        await InDatabaseAsync(async (db, _) =>
+        {
+            (await db.Entries.SingleAsync(e => e.Number == 7, Token)).TimeMs = 1_000;
+            db.Entries.Remove(await db.Entries.SingleAsync(e => e.Number == 12, Token));
+            await db.SaveChangesAsync(Token);
+        });
+
+        (await LastAsync(id))!.Added.Should().Be(1);
+        (await UndoAsync(id, second)).Status.Should().Be(HttpStatusCode.NoContent);
+        (await StoredAsync()).Should().Equal((7, 1_000), (21, 1_200_000), (22, null), (30, null), (90, null));
+
+        // Of this one nothing is left at all, so there is nothing to offer.
+        await InDatabaseAsync(async (db, _) =>
+        {
+            (await db.Entries.SingleAsync(e => e.Number == 21, Token)).TimeMs = 2_000;
+            await db.SaveChangesAsync(Token);
+        });
+        (await LastAsync(id)).Should().BeNull();
+        (await UndoAsync(id, first)).Status.Should().Be(HttpStatusCode.NoContent);
+        (await StoredAsync()).Should().Contain((21, 2_000));
+    }
+
+    [Fact]
+    public async Task Undo_AfterClosing_IsRefused()
+    {
+        (Guid id, _) = await AddEventAsync();
+        Guid file = (await ImportAsync(id, "Nr;Zeit\n7;51:03", new { kind = "RaceTime" })).FileId!.Value;
+        await InDatabaseAsync(async (db, _) =>
+        {
+            (await db.RaceEvents.SingleAsync(e => e.Id == id, Token)).State = RaceEventState.Closed;
+            await db.SaveChangesAsync(Token);
+        });
+
+        (await LastAsync(id)).Should().BeNull();
+        (await UndoAsync(id, file)).Should().Be((HttpStatusCode.Conflict, """{"reason":"Closed"}"""));
+        (await StoredAsync()).Should().Contain((7, 3_063_000));
+    }
+
+    // Nothing to undo: neither a check nor a file that brings nothing new may take the place of the one before.
+    [Fact]
+    public async Task Undo_CheckOrFileWithoutChange_IsNotRemembered()
+    {
+        (Guid id, _) = await AddEventAsync();
+        const string file = "Nr;Zeit\n7;51:03";
+        (await CheckAsync(id, file, new { kind = "RaceTime" })).FileId.Should().BeNull();
+        (await LastAsync(id)).Should().BeNull();
+
+        Guid first = (await ImportAsync(id, file, new { kind = "RaceTime" })).FileId!.Value;
+        (await ImportAsync(id, file, new { kind = "RaceTime" })).FileId.Should().BeNull();
+
+        (await LastAsync(id))!.Id.Should().Be(first);
+        await InDatabaseAsync(async (db, _) =>
+        {
+            TimeFile stored = await db.TimeFiles.SingleAsync(Token);
+            Encoding.UTF8.GetString(stored.FileName).Should().NotContain("zeiten");
+        });
+    }
+
+    /// <summary>The file with times that can be undone; null if there is none.</summary>
+    private async Task<Undoable?> LastAsync(Guid id)
+    {
+        (HttpStatusCode status, string body) = await SendAsync("GET", $"/api/events/{id}/times/last");
+        return status == HttpStatusCode.NoContent ? null : JsonSerializer.Deserialize<Undoable>(body, JsonSerializerOptions.Web);
+    }
+
+    private Task<(HttpStatusCode Status, string Body)> UndoAsync(Guid id, Guid file) => SendAsync("DELETE", $"/api/events/{id}/times/{file}");
 
     private Task<Checked> CheckAsync(Guid id, string file, object choices) => ReadAsync<Checked>(id, "check", file, choices);
 

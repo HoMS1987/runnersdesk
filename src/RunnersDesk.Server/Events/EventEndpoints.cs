@@ -56,6 +56,7 @@ internal static class EventEndpoints
         builder.Services.AddScoped<EntryImport>();
         builder.Services.AddScoped<Registrations>();
         builder.Services.AddScoped<RegistrationImports>();
+        builder.Services.AddScoped<TimeFiles>();
         builder.Services.AddScoped<TimeImport>();
     }
 

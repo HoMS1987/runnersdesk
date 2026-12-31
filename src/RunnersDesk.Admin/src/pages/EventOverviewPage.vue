@@ -1,19 +1,20 @@
 <script setup lang="ts">
 /** Where the open event stands: the next step with the way there, all steps in order, and what is still open. */
-import { computed } from 'vue'
+import { computed, ref, useTemplateRef } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { nextStep, stages, taskWith, type Stage } from '../eventOverview'
 import { dateOf, useEvent } from '../events'
+import LastTimes from '../LastTimes.vue'
 import LeftOutDialog from '../LeftOutDialog.vue'
 import LeftOutRows from '../LeftOutRows.vue'
 import { keptLeftOut } from '../registrationFile'
 import { lacksAgeClass, lacksTime, needsNumber, useRegistrations } from '../registrations'
 import { useSession } from '../session'
-import { keptLeftOutTimes } from '../timeFile'
+import { keepLeftOutTimes, keptLeftOutTimes } from '../timeFile'
 import TimeProblems from '../TimeProblems.vue'
 
 const { t, n, d } = useI18n()
-const { can, session } = useSession()
+const { can, notice, session } = useSession()
 const { event, problem: missing, reload: reloadEvent } = useEvent()
 const { registrations, failed, reload } = useRegistrations(() => event.value?.id)
 /** What was left out of the last file. Only those who may take over files can do something about it. */
@@ -21,10 +22,13 @@ const leftOut = computed(() => {
   if (!event.value || event.value.state === 'Closed' || !can('ManageRegistrations')) return null
   return keptLeftOut(event.value.id, session.value?.user ?? null)
 })
+/** Id of the file with times that was undone here last. */
+const undoneFile = ref('')
 /** The same for the last file with times. */
 const leftOutTimes = computed(() => {
   if (!event.value || event.value.state === 'Closed' || !can('ManageTimes')) return null
-  return keptLeftOutTimes(event.value.id, session.value?.user ?? null)
+  const kept = keptLeftOutTimes(event.value.id, session.value?.user ?? null)
+  return kept?.fileId === undoneFile.value ? null : kept
 })
 /** How many that are. A start number with several times counts once. */
 const leftOutTimesCount = computed(() => {
@@ -32,6 +36,16 @@ const leftOutTimesCount = computed(() => {
   const { rows, moreRows, several } = leftOutTimes.value
   return rows.length + moreRows + several.length
 })
+const heading = useTemplateRef('heading')
+/** Says that the times of a file are gone, and shows where the event stands now. */
+async function undone(file: { id: string; fileName: string }): Promise<void> {
+  if (leftOutTimes.value?.fileId === file.id) keepLeftOutTimes(null)
+  undoneFile.value = file.id
+  notice.value = t('import.undo.done', { file: file.fileName })
+  // The button goes with the file, so the focus needs another place.
+  heading.value?.focus()
+  await reload()
+}
 const base = computed(() => `/events/${event.value?.id}`)
 /** Day and place, for example "Sa., 09.10.2027 in Musterdorf". */
 const dayAndPlace = computed(() => {
@@ -91,7 +105,7 @@ const withoutTime = computed(() => registrations.value?.filter(lacksTime(event.v
 </script>
 
 <template>
-  <h1>{{ t('pages.eventOverview.title') }}</h1>
+  <h1 ref="heading" tabindex="-1">{{ t('pages.eventOverview.title') }}</h1>
   <template v-if="missing">
     <p role="alert">{{ t(`prepare.${missing}`) }}</p>
     <button v-if="missing === 'loadFailed'" type="button" @click="reloadEvent">{{ t('events.retry') }}</button>
@@ -133,6 +147,13 @@ const withoutTime = computed(() => registrations.value?.filter(lacksTime(event.v
           <span class="muted">{{ facts[stage] }}</span>
         </li>
       </ol>
+      <LastTimes
+        v-if="event.state !== 'Closed' && can('ManageTimes')"
+        class="last-times"
+        :event-id="event.id"
+        :version="registrations"
+        @undone="undone"
+      />
       <template v-if="leftOut || leftOutTimes || open.length">
         <h2>{{ t('eventOverview.open') }}</h2>
         <ul>
@@ -211,6 +232,9 @@ ol li {
   padding: 0.625rem 0.75rem;
   border-radius: 8px;
   background: var(--surface);
+}
+.last-times {
+  margin-top: 1rem;
 }
 ol li[aria-current] {
   background: var(--selected);

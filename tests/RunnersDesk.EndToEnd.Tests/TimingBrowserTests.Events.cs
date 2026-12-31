@@ -242,6 +242,19 @@ public sealed partial class TimingBrowserTests
         await Expect(page.GetByRole(AriaRole.Main)).ToContainTextAsync("1:43:05 (Nr. 48");
         await page.GetByRole(AriaRole.Button, new() { Name = "1 Zeit übernehmen" }).ClickAsync();
         await Expect(page.GetByRole(AriaRole.Heading, new() { Name = "Als Nächstes: Auswertung" })).ToBeVisibleAsync();
+
+        // The first step back leads to the time before, the second one to none.
+        foreach (string next in new[] { "Als Nächstes: Auswertung", "Als Nächstes: Lauftag" })
+        {
+            await page.GetByRole(AriaRole.Button, new() { Name = "Einlesen rückgängig machen" }).ClickAsync();
+            ILocator confirm = page.GetByRole(AriaRole.Dialog).GetByRole(AriaRole.Button, new() { Name = "Rückgängig machen", Exact = true });
+            // Both files have the same name, so only the answer tells when the page shows the one before.
+            await page.RunAndWaitForResponseAsync(() => confirm.ClickAsync(), r => r.Url.EndsWith("/times/last", StringComparison.Ordinal));
+            await Expect(page.GetByRole(AriaRole.Dialog)).ToHaveCountAsync(0);
+            await Expect(page.GetByRole(AriaRole.Heading, new() { Name = next })).ToBeVisibleAsync();
+        }
+
+        await Expect(page.GetByRole(AriaRole.Button, new() { Name = "Einlesen rückgängig machen" })).ToHaveCountAsync(0);
     }
 
     /// <summary>A file as TriaZeit writes it: times of day without headings. Nobody has the number 99.</summary>

@@ -68,7 +68,7 @@ internal sealed class ClubData(RunnersDeskDbContext db, CurrentClub club, DataKe
 
     public EntryImport Import => new(db, Runners, Teams, Cipher);
 
-    public TimeImport Times => new(db);
+    public TimeImport Times => new(db, Cipher);
 
     public ResultStore Results => new(db, Runners, Cipher);
 
