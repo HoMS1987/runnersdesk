@@ -220,12 +220,12 @@
     "change": "Ändern",
     "changeOne": "Ändern: {name}",
     "raceNameHint": "So heißt er auch in Listen und auf Urkunden.",
-    "distanceMeters": "Strecke in Metern (freiwillig)",
-    "distanceRange": "Bitte eine ganze Zahl von 1 bis {largest}, zum Beispiel 10000.",
+    "distanceMeters": "Strecke (freiwillig)",
+    "distanceRange": "Bitte höchstens {largest} Meter eintragen, zum Beispiel 10000 oder 10 km.",
     "startOptional": "Geplanter Start (freiwillig)",
     "startHint": "Nur zur Information. Die Uhr startet dadurch nicht von selbst.",
     "startIncomplete": "Bitte Stunde und Minute eintragen oder das Feld leeren.",
-    "unscoredHint": "Alle bekommen eine Zeit, aber keinen Platz. Das passt zum Beispiel für einen Bambinilauf.",
+    "unscoredHint": "Niemand braucht eine Zeit, und es gibt keine Plätze. Das passt zum Beispiel für einen Bambinilauf.",
     "add": "Hinzufügen",
     "save": "Speichern",
     "remove": "Entfernen",
@@ -236,7 +236,8 @@
     "refused": {
       "Closed": "Die Veranstaltung wurde inzwischen abgeschlossen. Diese Änderung ist nicht gespeichert.",
       "NameTaken": "Einen Wettbewerb mit diesem Namen gibt es hier schon. Bitte wähle einen anderen.",
-      "HasEntries": "Inzwischen gibt es Meldungen für diesen Wettbewerb. Deshalb lässt er sich nicht entfernen."
+      "HasEntries": "Inzwischen gibt es Meldungen für diesen Wettbewerb. Deshalb lässt er sich nicht entfernen.",
+      "ChangedMeanwhile": "Dieser Wettbewerb wurde inzwischen an einem anderen Computer geändert. Schließe das Fenster und öffne ihn noch einmal, dann siehst du den neuen Stand."
     },
     "delete": {
       "open": "Veranstaltung löschen",
@@ -251,7 +252,9 @@
         "HasEntries": "Inzwischen gibt es Meldungen für diese Veranstaltung. Deshalb lässt sie sich nicht löschen."
       }
     },
-    "next": "Weiter: Meldeliste"
+    "next": "Weiter: Meldeliste",
+    "distanceHint": "Zum Beispiel 10000 oder 10 km.",
+    "distanceUnit": "Meinst du {number} km oder {number} m? Schreib die Einheit dazu."
   },
   "eventOverview": {
     "dayAndPlace": "{day} in {location}",

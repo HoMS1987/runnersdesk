@@ -163,6 +163,47 @@ public abstract class EventEndpointTests(PostgresServer? postgres) : ClubServerT
         (await GetAsync(id)).Races.Should().BeEquivalentTo([new RaceAnswer(races[0].Id, "10 KM", 9_800, "09:30:00", true, 0), races[1]], o => o.WithStrictOrdering());
     }
 
+    // Two computers have the same page open. All values are sent together, so the second one would take back the change of the first.
+    [Fact]
+    public async Task Race_ChangedFromAnOldPage_IsRefused()
+    {
+        Guid id = await CreateAsync("Herbstlauf", "2027-10-09", null);
+        await SendAsync("POST", $"/api/events/{id}/races", Race10);
+        string address = $"/api/events/{id}/races/{(await GetAsync(id)).Races.Single().Id}";
+        const string seen = """{ "name": "10 km", "distanceMeters": 10000, "plannedStart": "10:00:00", "withoutScoring": false }""";
+
+        string first = $$"""{ "name": "10 km", "distanceMeters": 10000, "plannedStart": "10:00:00", "withoutScoring": true, "known": {{seen}} }""";
+        (await SendAsync("PUT", address, first)).Status.Should().Be(HttpStatusCode.NoContent);
+        string second = $$"""{ "name": "10 km", "distanceMeters": 9800, "plannedStart": "10:00:00", "withoutScoring": false, "known": {{seen}} }""";
+        (await SendAsync("PUT", address, second)).Should().Be((HttpStatusCode.Conflict, """{"reason":"ChangedMeanwhile"}"""));
+
+        RaceAnswer stored = (await GetAsync(id)).Races.Single();
+        (stored.DistanceMeters, stored.WithoutScoring).Should().Be((10_000, true));
+    }
+
+    // Closing holds the same lock, so that scoring cannot change in an event that has just been closed.
+    [Fact]
+    public async Task Race_WhileSomethingIsStored_WaitsForIt()
+    {
+        Guid id = await CreateAsync("Herbstlauf", "2027-10-09", null);
+        await SendAsync("POST", $"/api/events/{id}/races", Race10);
+        Guid race = (await GetAsync(id)).Races.Single().Id;
+        await EntryImport.OneAtATime.WaitAsync(Token);
+        Task<(HttpStatusCode Status, string Body)> change;
+        try
+        {
+            change = SendAsync("PUT", $"/api/events/{id}/races/{race}", """{ "name": "5 km" }""");
+            await Task.Delay(300, Token);
+            change.IsCompleted.Should().BeFalse();
+        }
+        finally
+        {
+            EntryImport.OneAtATime.Release();
+        }
+
+        (await change).Status.Should().Be(HttpStatusCode.NoContent);
+    }
+
     [Theory]
     [InlineData("""{ "name": " " }""")]
     [InlineData("""{ "distanceMeters": 5000 }""")]

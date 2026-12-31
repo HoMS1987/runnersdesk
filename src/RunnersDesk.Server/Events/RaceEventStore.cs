@@ -21,7 +21,7 @@ public enum EventProblem
     /// <summary>Somebody is registered for the race.</summary>
     HasEntries,
 
-    /// <summary>More or less is open than the person knew who wanted to close the event.</summary>
+    /// <summary>Something is no longer as the person has seen it: the open cases of an event to be closed, or a race.</summary>
     ChangedMeanwhile,
 }
 
@@ -77,7 +77,7 @@ internal sealed record EventChange(string? Name, DateOnly? Day, string? Location
 /// <param name="DistanceMeters">Its length; null if it is not known.</param>
 /// <param name="PlannedStart">Planned start in local time; null if there is none.</param>
 /// <param name="WithoutScoring">Whether nobody gets a place.</param>
-internal sealed record RaceDetails(string Name, int? DistanceMeters, TimeOnly? PlannedStart, bool WithoutScoring);
+public sealed record RaceDetails(string Name, int? DistanceMeters, TimeOnly? PlannedStart, bool WithoutScoring);
 
 /// <summary>Creates and changes the events of the current club and their races (A-10, A-11).</summary>
 /// <param name="db">The database.</param>
@@ -207,15 +207,34 @@ internal sealed class RaceEventStore(RunnersDeskDbContext db, EntryStore entries
     /// <param name="eventId">The event.</param>
     /// <param name="raceId">The race.</param>
     /// <param name="details">All values, also the unchanged ones.</param>
+    /// <param name="known">
+    /// The values the person has seen before changing them; null for no check. All values are stored together, so that without it an old page would
+    /// take back what somebody at another computer has changed since.
+    /// </param>
     /// <param name="cancellationToken">Stops the work.</param>
     /// <returns>Null if it worked.</returns>
-    public async Task<EventProblem?> ChangeRaceAsync(Guid eventId, Guid raceId, RaceDetails details, CancellationToken cancellationToken)
+    public async Task<EventProblem?> ChangeRaceAsync(
+        Guid eventId, Guid raceId, RaceDetails details, RaceDetails? known, CancellationToken cancellationToken)
     {
-        if (await db.Races.SingleOrDefaultAsync(r => r.Id == raceId && r.EventId == eventId, cancellationToken).ConfigureAwait(false) is not { } race) return EventProblem.Unknown;
-        if (await FindProblemAsync(eventId, raceId, details.Name, cancellationToken).ConfigureAwait(false) is { } problem) return problem;
-        Fill(race, details);
-        await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
-        return null;
+        // Scoring decides about places, so nobody may close the event between asking whether it is closed and saving.
+        await EntryImport.OneAtATime.WaitAsync(cancellationToken).ConfigureAwait(false);
+        try
+        {
+            Race? race = await db.Races.SingleOrDefaultAsync(r => r.Id == raceId && r.EventId == eventId, cancellationToken).ConfigureAwait(false);
+            if (race is null) return EventProblem.Unknown;
+            EventProblem? problem = await FindProblemAsync(eventId, raceId, details.Name, cancellationToken).ConfigureAwait(false);
+            if (problem is not null) return problem;
+            RaceDetails stored = new(race.Name, race.DistanceMeters, race.PlannedStart, race.WithoutScoring);
+            if (known is not null && known != stored) return EventProblem.ChangedMeanwhile;
+
+            Fill(race, details);
+            await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+            return null;
+        }
+        finally
+        {
+            EntryImport.OneAtATime.Release();
+        }
     }
 
     /// <summary>Removes a race nobody is registered for.</summary>

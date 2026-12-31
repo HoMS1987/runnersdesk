@@ -220,12 +220,12 @@
     "change": "Change",
     "changeOne": "Change: {name}",
     "raceNameHint": "Lists and certificates use this name as well.",
-    "distanceMeters": "Distance in metres (optional)",
-    "distanceRange": "Please enter a whole number from 1 to {largest}, for example 10000.",
+    "distanceMeters": "Distance (optional)",
+    "distanceRange": "Please enter {largest} metres at most, for example 10000 or 10 km.",
     "startOptional": "Planned start (optional)",
     "startHint": "For information only. It does not start the clock.",
     "startIncomplete": "Please enter hour and minute, or empty the field.",
-    "unscoredHint": "Everybody gets a time but no place. That suits a race for small children, for example.",
+    "unscoredHint": "Nobody needs a time, and there are no places. That suits a race for small children, for example.",
     "add": "Add",
     "save": "Save",
     "remove": "Remove",
@@ -236,7 +236,8 @@
     "refused": {
       "Closed": "The event has been closed in the meantime. This change is not saved.",
       "NameTaken": "This event already has a race with that name. Please choose another one.",
-      "HasEntries": "There are registrations for this race by now, so it cannot be removed."
+      "HasEntries": "There are registrations for this race by now, so it cannot be removed.",
+      "ChangedMeanwhile": "This race has been changed at another computer in the meantime. Close this window and open the race again to see the new state."
     },
     "delete": {
       "open": "Delete event",
@@ -251,7 +252,9 @@
         "HasEntries": "There are registrations for this event now, so it cannot be deleted."
       }
     },
-    "next": "Next: registrations"
+    "next": "Next: registrations",
+    "distanceHint": "For example 10000 or 10 km.",
+    "distanceUnit": "Do you mean {number} km or {number} m? Please add the unit."
   },
   "eventOverview": {
     "dayAndPlace": "{day} in {location}",
