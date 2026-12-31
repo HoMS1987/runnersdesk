@@ -104,6 +104,7 @@ public sealed record TimesOfRace(Guid RaceId, int Times, TimeOfRunner Fastest, T
 /// <param name="Several">Start numbers with different times.</param>
 /// <param name="Rows">Rows with another problem; at most <see cref="ImportEndpoints.MostRows"/>.</param>
 /// <param name="MoreRows">How many of them are left out for that reason.</param>
+/// <param name="FileId">Identifies the file for undoing it; null after a check, and if the file has changed nothing.</param>
 public sealed record TimeCheckView(
     int Added,
     int Replaced,
@@ -114,7 +115,8 @@ public sealed record TimeCheckView(
     IReadOnlyList<TimesOfRace> Races,
     IReadOnlyList<SeveralTimes> Several,
     IReadOnlyList<CheckedTime> Rows,
-    int MoreRows);
+    int MoreRows,
+    Guid? FileId);
 
 /// <summary>Files with times for the page "Zeiten einlesen" (A-54). As with registrations, the server keeps nothing of the file.</summary>
 internal static class TimeEndpoints
@@ -144,22 +146,35 @@ internal static class TimeEndpoints
 
         app.MapPost(Prefix + "/check", (
             Guid id, HttpRequest request, IOptions<JsonOptions> json, TimeImport import, RunnerStore runners, CancellationToken ct) =>
-            RunAsync(id, request, json.Value.SerializerOptions, runners, import.CheckAsync, ct))
+            RunAsync(id, request, json.Value.SerializerOptions, runners, (times, rules, _) => import.CheckAsync(id, times, rules, ct), ct))
             .WithMetadata(largest).AllowSignedIn(Right.ManageTimes);
 
         app.MapPost(Prefix, (
-            Guid id, HttpRequest request, IOptions<JsonOptions> json, TimeImport import, RunnerStore runners, CancellationToken ct) =>
-            RunAsync(id, request, json.Value.SerializerOptions, runners, import.AssignAsync, ct))
+            Guid id, HttpRequest request, IOptions<JsonOptions> json, TimeImport import, RunnerStore runners, TimeProvider time, CancellationToken ct) =>
+            RunAsync(id, request, json.Value.SerializerOptions, runners, (times, rules, fileName) =>
+            {
+                ImportedFile file = new(fileName, time.GetUtcNow().ToUnixTimeMilliseconds());
+                return import.AssignAsync(id, times, rules, file, ct);
+            }, ct))
             .WithMetadata(largest).AllowSignedIn(Right.ManageTimes);
+
+        // 204 if there is nothing to undo.
+        app.MapGet(Prefix + "/last", async (Guid id, TimeFiles files, CancellationToken ct) =>
+        {
+            TimeFileUndoView? last = await files.LastAsync(id, ct).ConfigureAwait(false);
+            return last is null ? Results.NoContent() : Results.Ok(last);
+        }).AllowSignedIn(Right.ManageTimes);
+
+        app.MapDelete(Prefix + "/{importId:guid}", async (Guid id, Guid importId, TimeFiles files, CancellationToken ct) =>
+            RegistrationEndpoints.Answer(await files.UndoAsync(id, importId, ct).ConfigureAwait(false)))
+            .AllowSignedIn(Right.ManageTimes);
     }
 
     /// <summary>Checks or stores the times of a file.</summary>
-    /// <param name="eventId">The event.</param>
     /// <param name="times">The times.</param>
     /// <param name="rules">How to understand them.</param>
-    /// <param name="cancellationToken">Stops the work.</param>
-    private delegate Task<TimeImportResult> TimesHandler(
-        Guid eventId, IReadOnlyList<ImportedTime> times, TimeRules rules, CancellationToken cancellationToken);
+    /// <param name="fileName">Name of the file.</param>
+    private delegate Task<TimeImportResult> TimesHandler(IReadOnlyList<ImportedTime> times, TimeRules rules, string fileName);
 
     /// <summary>Reads the file and hands its times to the check or to the import.</summary>
     private static async Task<IResult> RunAsync(
@@ -176,7 +191,7 @@ internal static class TimeEndpoints
         IReadOnlyList<ImportedTime> times = ImportedTime.Read(upload.Sheet, mapping, kind);
         try
         {
-            TimeImportResult result = await run(eventId, times, rules, cancellationToken).ConfigureAwait(false);
+            TimeImportResult result = await run(times, rules, upload.Name).ConfigureAwait(false);
             IReadOnlyDictionary<Guid, RunnerDetails> people = await runners.OfEventAsync(eventId, cancellationToken).ConfigureAwait(false);
             return Results.Ok(Summarise(result, people));
         }
@@ -254,7 +269,8 @@ internal static class TimeEndpoints
             races,
             [.. several.Select(DescribeSeveral)],
             [.. look.Take(ImportEndpoints.MostRows).Select(Look)],
-            MoreRows: Math.Max(0, look.Count - ImportEndpoints.MostRows));
+            MoreRows: Math.Max(0, look.Count - ImportEndpoints.MostRows),
+            result.FileId);
 
         int Count(TimeOutcome outcome) => rows.Count(r => r.Outcome == outcome);
 

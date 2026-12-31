@@ -50,6 +50,9 @@ internal sealed record ImportResult(IReadOnlyList<ImportedEntry> Rows, IReadOnly
 /// <param name="At">When, in milliseconds since 1970 (UTC).</param>
 internal sealed record ImportedFile(string Name, long At)
 {
+    /// <summary>The name as it is kept: the end of a very long one is cut off.</summary>
+    public string ShortName => Name.Length > RegistrationImport.FileNameMaxLength ? Name[..RegistrationImport.FileNameMaxLength] : Name;
+
     /// <summary>Only the type, because the file name can name a person.</summary>
     public override string ToString() => nameof(ImportedFile);
 }
@@ -281,14 +284,12 @@ internal sealed class EntryImport(RunnersDeskDbContext db, RunnerStore runners, 
     /// <summary>Notes that this file was taken over, so that it can be undone.</summary>
     private void RememberFile(ImportedFile file, Guid eventId, Guid importId)
     {
-        const int longest = RegistrationImport.FileNameMaxLength;
-        string name = file.Name.Length > longest ? file.Name[..longest] : file.Name;
         db.RegistrationImports.Add(new RegistrationImport
         {
             Id = importId,
             EventId = eventId,
             ImportedAt = file.At,
-            FileName = cipher.Encrypt(nameof(RunnersDeskDbContext.RegistrationImports), nameof(RegistrationImport.FileName), importId, name)!,
+            FileName = cipher.Encrypt(nameof(RunnersDeskDbContext.RegistrationImports), nameof(RegistrationImport.FileName), importId, file.ShortName)!,
         });
     }
 

@@ -25,6 +25,7 @@ import {
   type TimeChoices,
   type TimeField,
   type TimeFileView,
+  type TimeKind,
   type TimeOfRunner,
 } from '../timeFile'
 
@@ -174,6 +175,11 @@ async function change(changed: Partial<TimeChoices>): Promise<void> {
   choices.value = { ...choices.value, ...changed }
   await recheck()
 }
+/** Says what the times mean. For times of day each race has a field, so races somebody has added elsewhere meanwhile have to be known. */
+async function setKind(kind: TimeKind): Promise<void> {
+  if (kind === 'TimeOfDay') void reloadEvent()
+  await change({ kind })
+}
 /** Asks the server what taking over the file would do now. */
 async function recheck(): Promise<void> {
   keep()
@@ -200,12 +206,21 @@ async function takeOver(): Promise<void> {
   const done = await ask<TimeCheck>('', file.value!, choices.value)
   if (!done) return
   keepTimeFile(null)
-  const { rows, moreRows } = done
+  const { rows, moreRows, fileId } = done
   const several = done.several.filter((one) => one.picked === null)
   const isLeft = rows.length > 0 || several.length > 0
   keepLeftOutTimes(
     isLeft
-      ? { eventId: event.value!.id, user: user.value, fileName: file.value!.name, kind: choices.value.kind, rows, moreRows, several }
+      ? {
+          eventId: event.value!.id,
+          user: user.value,
+          fileName: file.value!.name,
+          fileId,
+          kind: choices.value.kind,
+          rows,
+          moreRows,
+          several,
+        }
       : null,
   )
   const stored = done.added + done.replaced
@@ -300,7 +315,7 @@ watch(
       <fieldset>
         <legend>{{ t('times.question') }}</legend>
         <label v-for="kind in ['RaceTime', 'TimeOfDay'] as const" :key="kind">
-          <input type="radio" name="kind" :value="kind" :checked="choices.kind === kind" @change="change({ kind })" />
+          <input type="radio" name="kind" :value="kind" :checked="choices.kind === kind" @change="setKind(kind)" />
           {{ t(`times.kinds.${kind}`) }}
         </label>
       </fieldset>

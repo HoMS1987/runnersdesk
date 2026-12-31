@@ -25,7 +25,7 @@ const looked: TimeFileView = {
     { index: 3, heading: 'Zeit', field: 'Time', samples: ['48:42'] },
   ],
 }
-const nothing: TimeCheck = { added: 0, replaced: 0, present: 0, different: 0, skipped: 0, withoutTime: 0, races: [], several: [], rows: [], moreRows: 0 }
+const nothing: TimeCheck = { added: 0, replaced: 0, present: 0, different: 0, skipped: 0, withoutTime: 0, races: [], several: [], rows: [], moreRows: 0, fileId: null }
 const anna = { number: 12, firstName: 'Anna', lastName: 'Muster' }
 const deleted = { number: 7, firstName: null, lastName: null }
 
@@ -118,6 +118,14 @@ describe('TimeFilePage', () => {
     expect(last()).toEqual({ step: '', choices: shown })
     expect(notice.value).toBe('156 Zeiten sind übernommen.')
     expect(router.currentRoute.value.path).toBe('/events/e1')
+  })
+
+  it('has a start for a race somebody has added elsewhere meanwhile', async () => {
+    const { page } = await open()
+    await choose(page)
+    stored = { ...stored, races: [...stored.races, race('r3', 'Walking')] }
+    await set(page, 'input[value="TimeOfDay"]')
+    expect(page.find('#start-r3').exists()).toBe(true)
   })
 
   it('needs a start for times of day and never takes the planned one', async () => {
@@ -306,11 +314,11 @@ describe('TimeFilePage', () => {
     }
     const times = [{ line: 2, timeMs: 1_200_000 }, { line: 5, timeMs: 1_260_000 }]
     const several = [{ ...anna, picked: null, storedMs: null, times }, { ...deleted, picked: 7, storedMs: null, times }]
-    store = () => json({ ...nothing, added: 1, rows: [unknown], moreRows: 3, several })
+    store = () => json({ ...nothing, added: 1, rows: [unknown], moreRows: 3, several, fileId: 'f1' })
     const { page } = await openWith()
     await primary(page).trigger('click')
     await settle()
-    expect(keptLeftOutTimes('e1', 'Alex')).toEqual({ eventId: 'e1', user: 'Alex', fileName: 'zeiten.csv', kind: 'RaceTime', rows: [unknown], moreRows: 3, several: [several[0]] })
+    expect(keptLeftOutTimes('e1', 'Alex')).toEqual({ eventId: 'e1', user: 'Alex', fileName: 'zeiten.csv', fileId: 'f1', kind: 'RaceTime', rows: [unknown], moreRows: 3, several: [several[0]] })
     expect(keptLeftOutTimes('e2', 'Alex')).toBeNull()
     page.unmount()
 

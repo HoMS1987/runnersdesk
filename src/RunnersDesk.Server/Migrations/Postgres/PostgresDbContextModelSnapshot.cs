@@ -266,6 +266,62 @@ namespace RunnersDesk.Server.Migrations.Postgres
                     b.ToTable("RegistrationImports");
                 });
 
+            modelBuilder.Entity("RunnersDesk.Server.Events.TimeChange", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<long>("AfterMs")
+                        .HasColumnType("bigint");
+
+                    b.Property<long?>("BeforeMs")
+                        .HasColumnType("bigint");
+
+                    b.Property<Guid>("ClubId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("EntryId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("FileId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ClubId", "EntryId");
+
+                    b.HasIndex("ClubId", "FileId");
+
+                    b.ToTable("TimeChanges");
+                });
+
+            modelBuilder.Entity("RunnersDesk.Server.Events.TimeFile", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("ClubId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("EventId")
+                        .HasColumnType("uuid");
+
+                    b.Property<byte[]>("FileName")
+                        .IsRequired()
+                        .HasColumnType("bytea");
+
+                    b.Property<long>("ImportedAt")
+                        .HasColumnType("bigint");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ClubId", "EventId");
+
+                    b.ToTable("TimeFiles");
+                });
+
             modelBuilder.Entity("RunnersDesk.Server.Runners.DeletedRunner", b =>
                 {
                     b.Property<Guid>("Id")
@@ -661,6 +717,45 @@ namespace RunnersDesk.Server.Migrations.Postgres
                 });
 
             modelBuilder.Entity("RunnersDesk.Server.Events.RegistrationImport", b =>
+                {
+                    b.HasOne("RunnersDesk.Server.Data.Club", null)
+                        .WithMany()
+                        .HasForeignKey("ClubId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("RunnersDesk.Server.Events.RaceEvent", null)
+                        .WithMany()
+                        .HasForeignKey("ClubId", "EventId")
+                        .HasPrincipalKey("ClubId", "Id")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("RunnersDesk.Server.Events.TimeChange", b =>
+                {
+                    b.HasOne("RunnersDesk.Server.Data.Club", null)
+                        .WithMany()
+                        .HasForeignKey("ClubId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("RunnersDesk.Server.Events.RaceEntry", null)
+                        .WithMany()
+                        .HasForeignKey("ClubId", "EntryId")
+                        .HasPrincipalKey("ClubId", "Id")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("RunnersDesk.Server.Events.TimeFile", null)
+                        .WithMany()
+                        .HasForeignKey("ClubId", "FileId")
+                        .HasPrincipalKey("ClubId", "Id")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("RunnersDesk.Server.Events.TimeFile", b =>
                 {
                     b.HasOne("RunnersDesk.Server.Data.Club", null)
                         .WithMany()

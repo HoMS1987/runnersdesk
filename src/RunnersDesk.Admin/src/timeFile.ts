@@ -81,6 +81,8 @@ export interface TimeCheck {
   rows: CheckedTime[]
   /** How many rows are missing in {@link rows}. */
   moreRows: number
+  /** Identifies the file for undoing it; null after a check, and if the file has changed nothing. */
+  fileId: string | null
 }
 
 /** A time as people write it, for example "48:42", "1:02:04" or "48:42,3". Nothing is rounded here. */
@@ -109,7 +111,7 @@ export interface OpenTimeFile {
 }
 
 /** What was not taken over from the last file with times. */
-export interface LeftOutTimes extends Pick<TimeCheck, 'rows' | 'moreRows' | 'several'> {
+export interface LeftOutTimes extends Pick<TimeCheck, 'rows' | 'moreRows' | 'several' | 'fileId'> {
   eventId: string
   /** Who has read the file. */
   user: string | null

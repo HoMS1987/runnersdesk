@@ -16,6 +16,9 @@ namespace RunnersDesk.Server.Tests.Events;
 /// <summary>Checks places, lists and certificates of a race. All people are made up.</summary>
 public sealed class RaceResultsTests(PostgresServer postgres)
 {
+    /// <summary>The file the times come from.</summary>
+    private static readonly ImportedFile TimesCsv = new("zeiten.csv", 0);
+
     private static readonly DateTime Now = new(2027, 5, 1, 13, 5, 0, DateTimeKind.Local);
     private static readonly RaceEvent Event = new() { Name = "Testlauf", Day = RunnersDatabase.RaceDay, Location = "Musterdorf", AgeClasses = DlvAgeClasses.Standard };
     private static readonly Dictionary<Guid, string> Teams = new() { [Guid.CreateVersion7()] = "SV Beispiel" };
@@ -225,7 +228,7 @@ public sealed class RaceResultsTests(PostgresServer postgres)
             IReadOnlyList<ImportedEntry> entries = await north.Import.ImportAsync(id, ImportedRunner.Read(people, ColumnMapping.Suggest(people), RunnersDatabase.RaceDay), null, Token);
             entries.Should().HaveCount(4).And.OnlyContain(e => e.EntryId != null && e.Problems.Count == 0);
             TimeImportResult assigned = await north.Times.AssignAsync(
-                id, ImportedTime.Read(times, ColumnMapping.Suggest(times), ImportedTimeKind.RaceTime), new TimeRules(), Token);
+                id, ImportedTime.Read(times, ColumnMapping.Suggest(times), ImportedTimeKind.RaceTime), new TimeRules(), TimesCsv, Token);
             assigned.Rows.Should().ContainSingle(r => r.Outcome == TimeOutcome.Skipped).Which.Row.Line.Should().Be(5);
         }
 
