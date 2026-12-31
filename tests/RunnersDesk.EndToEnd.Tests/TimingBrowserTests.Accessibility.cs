@@ -132,6 +132,18 @@ public sealed partial class TimingBrowserTests
         await Expect(page.GetByRole(AriaRole.Dialog)).ToBeVisibleAsync();
         barriers.AddRange(await FindBarriersAsync(page, "times left out"));
 
+        await page.GotoAsync(new Uri(server.BaseAddress, open + "/times/open").ToString());
+        await page.GetByRole(AriaRole.Button, new() { NameRegex = new("^Zeit eintragen für") }).First.ClickAsync();
+        await page.GetByLabel("Laufzeit").FillAsync("viel");
+        await page.Keyboard.PressAsync("Enter");
+        await Expect(page.Locator(".invalid")).ToBeVisibleAsync();
+        barriers.AddRange(await FindBarriersAsync(page, "wrong time"));
+        // The same time as the one from the file, which finished at 11:46:05 after a start at 10:02:00.
+        await page.GetByLabel("Laufzeit").FillAsync("1:44:05");
+        await page.Keyboard.PressAsync("Enter");
+        await Expect(page.GetByRole(AriaRole.Heading, new() { Name = "Gleiche Zeit" })).ToBeVisibleAsync();
+        barriers.AddRange(await FindBarriersAsync(page, "open cases"));
+
         await page.GotoAsync(server.BaseAddress.ToString());
         await page.GetByRole(AriaRole.Button, new() { Name = "Menü" }).ClickAsync();
         barriers.AddRange(await FindBarriersAsync(page, "menu"));

@@ -225,7 +225,11 @@ watch(
         <AppIcon name="list" />{{ t('frame.registration') }}
       </RouterLink>
       <!-- Always there: a wrong start is often noticed only when everybody has a time. -->
-      <RouterLink v-if="can('ManageTimes')" :to="`/events/${route.params.event}/times/file`">
+      <RouterLink
+        v-if="can('ManageTimes')"
+        :to="`/events/${route.params.event}/times/file`"
+        :aria-current="route.path.includes('/times/') ? 'page' : undefined"
+      >
         <AppIcon name="timing" />{{ t('frame.times') }}
       </RouterLink>
     </template>

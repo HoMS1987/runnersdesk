@@ -6,6 +6,9 @@ import en from './locales/en.json'
 /** Source of every component, to look for texts that bypass the translation files. */
 const components = import.meta.glob<string>('./**/*.vue', { query: '?raw', import: 'default', eager: true })
 
+/** Source of everything that is delivered, to look for the names of texts. */
+const sources = import.meta.glob<string>(['./**/*.vue', './**/*.ts', '!./**/*.spec.ts'], { query: '?raw', import: 'default', eager: true })
+
 /** All texts of a file as `path -> text`. */
 function flatten(node: object, path = ''): Record<string, string> {
   return Object.fromEntries(
@@ -33,6 +36,19 @@ describe('i18n', () => {
       expect(english[key].split('|').length, key).toBe(text.split('|').length)
       expect(english[key].trim(), key).not.toBe('')
     }
+  })
+
+  // Without this, a wrong name shows up on the page itself. Names put together from parts are not covered.
+  it('has a text for every name in quotes', () => {
+    const german = flatten(de)
+    const groups = Object.keys(de).join('|')
+    const names = Object.entries(sources).flatMap(([file, source]) =>
+      [...source.matchAll(new RegExp(`'((?:${groups})(?:\\.\\w+)+)'`, 'g'))].map((match) => ({ file, name: match[1]! })),
+    )
+    expect(names.length).toBeGreaterThan(300)
+    // Some components take the name of a group of texts.
+    const texts = Object.keys(german)
+    expect(names.filter(({ name }) => !texts.some((key) => key === name || key.startsWith(`${name}.`)))).toEqual([])
   })
 
   it('finds no fixed text in the templates', () => {

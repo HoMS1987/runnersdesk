@@ -8,7 +8,7 @@ import LastTimes from '../LastTimes.vue'
 import LeftOutDialog from '../LeftOutDialog.vue'
 import LeftOutRows from '../LeftOutRows.vue'
 import { keptLeftOut } from '../registrationFile'
-import { lacksAgeClass, lacksTime, needsNumber, useRegistrations } from '../registrations'
+import { isOpenCase, lacksAgeClass, lacksTime, needsNumber, useRegistrations } from '../registrations'
 import { useSession } from '../session'
 import { keepLeftOutTimes, keptLeftOutTimes } from '../timeFile'
 import TimeProblems from '../TimeProblems.vue'
@@ -102,6 +102,15 @@ const open = computed(() => {
 const withoutNumber = computed(() => registrations.value?.filter(needsNumber).length ?? 0)
 /** How many have no time yet, for the text of that step. */
 const withoutTime = computed(() => registrations.value?.filter(lacksTime(event.value?.races ?? [])).length ?? 0)
+/** What only the club can decide, in one or two sentences. */
+const openCases = computed(() => {
+  const sentences: string[] = []
+  const missing = withoutTime.value
+  const others = (registrations.value?.filter(isOpenCase(event.value?.races ?? [])).length ?? 0) - missing
+  if (missing > 0) sentences.push(t('eventOverview.withoutTime', { count: n(missing) }, missing))
+  if (others > 0) sentences.push(t('eventOverview.otherCases', { count: n(others) }, others))
+  return sentences.join(' ')
+})
 </script>
 
 <template>
@@ -123,7 +132,7 @@ const withoutTime = computed(() => registrations.value?.filter(lacksTime(event.v
         <div class="text">
           <h2 id="next-title">{{ t('eventOverview.next.heading', { what: t(`eventOverview.next.${next.key}.title`) }) }}</h2>
           <p v-if="next.key === 'numbers'">{{ t('startNumbers.missing', { count: n(withoutNumber) }, withoutNumber) }}</p>
-          <p v-else-if="next.key === 'times'">{{ t('eventOverview.withoutTime', { count: n(withoutTime) }, withoutTime) }}</p>
+          <p v-else-if="next.key === 'cases'">{{ openCases }}</p>
           <p v-else>{{ t(`eventOverview.next.${next.key}.hint`) }}</p>
         </div>
         <!-- Whoever may not do it learns who does, instead of looking for the button. -->
@@ -132,10 +141,16 @@ const withoutTime = computed(() => registrations.value?.filter(lacksTime(event.v
         <RouterLink v-if="next.key === 'raceDay' && can('SeeRegistrations')" :to="`${base}/registrations`" class="button">
           {{ t('registrations.toList') }}
         </RouterLink>
+        <!-- A decision can be wrong, so there is a way back to it. -->
+        <RouterLink v-if="next.key === 'results' && can('ManageTimes')" :to="`${base}/times/open`" class="button">
+          {{ t('eventOverview.decisions') }}
+        </RouterLink>
         <template v-if="can(next.right)">
           <RouterLink v-if="next.key === 'registrations'" :to="`${base}/registrations/new`" class="button">
             {{ t('pages.newRegistration.title') }}
           </RouterLink>
+          <!-- The time may come from another file as well. -->
+          <RouterLink v-if="next.key === 'cases'" :to="`${base}/times/file`" class="button">{{ t('pages.timeFile.title') }}</RouterLink>
           <RouterLink :to="`${base}/${next.page}`" class="button" :class="{ primary: next.key !== 'results' }">
             {{ t(`eventOverview.next.${next.key}.action`) }}
           </RouterLink>

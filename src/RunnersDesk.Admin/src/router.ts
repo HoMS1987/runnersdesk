@@ -6,6 +6,7 @@ import ForgotPage from './pages/ForgotPage.vue'
 import InvitePage from './pages/InvitePage.vue'
 import NewRecoveryKeyPage from './pages/NewRecoveryKeyPage.vue'
 import NewRegistrationPage from './pages/NewRegistrationPage.vue'
+import OpenCasesPage from './pages/OpenCasesPage.vue'
 import OverviewPage from './pages/OverviewPage.vue'
 import PreparePage from './pages/PreparePage.vue'
 import RegistrationFilePage from './pages/RegistrationFilePage.vue'
@@ -22,7 +23,7 @@ import type { Right } from './session'
 declare module 'vue-router' {
   interface RouteMeta {
     /** Key of the page below `pages` in the translations: its title and its help text. */
-    page: 'overview' | 'events' | 'eventOverview' | 'prepare' | 'registrations' | 'newRegistration' | 'registrationFile' | 'startNumbers' | 'timeFile' | 'timing' | 'backups' | 'retention' | 'recovery' | 'users' | 'rules' | 'invite' | 'forgot'
+    page: 'overview' | 'events' | 'eventOverview' | 'prepare' | 'registrations' | 'newRegistration' | 'registrationFile' | 'startNumbers' | 'timeFile' | 'openCases' | 'timing' | 'backups' | 'retention' | 'recovery' | 'users' | 'rules' | 'invite' | 'forgot'
     /** What the person must be allowed to see the page; without it everybody may who sees the interface. */
     right?: Right
     /** The page needs no sign-in and appears without the frame. */
@@ -48,6 +49,7 @@ export function createAppRouter(history: RouterHistory = createWebHistory()): Ro
       { path: '/events/:event/registrations/file', component: RegistrationFilePage, meta: { page: 'registrationFile', right: 'ManageRegistrations' } },
       { path: '/events/:event/registrations/numbers', component: StartNumbersPage, meta: { page: 'startNumbers', right: 'ManageRegistrations' } },
       { path: '/events/:event/times/file', component: TimeFilePage, meta: { page: 'timeFile', right: 'ManageTimes' } },
+      { path: '/events/:event/times/open', component: OpenCasesPage, meta: { page: 'openCases', right: 'ManageTimes' } },
       { path: '/timing', component: TimingPage, meta: { page: 'timing' } },
       {
         path: '/settings',

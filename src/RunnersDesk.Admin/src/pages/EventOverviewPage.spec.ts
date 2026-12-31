@@ -34,6 +34,8 @@ const person = (over: Partial<Registration>): Registration => ({
   town: null,
   ageClass: 'W40',
   hasTime: false,
+  status: 'Regular',
+  sameTime: false,
   deletesPerson: true,
   version: 1,
   ...over,
@@ -174,19 +176,40 @@ describe('EventOverviewPage', () => {
       // Neither a race without scoring nor a deleted person needs a time.
       person({ id: 'c', number: 3, raceId: 'r2' }),
       person({ id: 'd', number: 4, firstName: null, lastName: null }),
+      // The club has said already why there is none.
+      person({ id: 'e', number: 5, status: 'DidNotStart' }),
     ]
     const page = await open([...desk, 'ManageTimes'])
-    expect(heading(page)).toBe('Als Nächstes: Fehlende Zeiten')
+    expect(heading(page)).toBe('Als Nächstes: Offene Fälle klären')
     expect(page.get('.next p').text()).toBe('1 Person in der Wertung hat noch keine Zeit.')
-    expect(ways(page)).toEqual([['Zeiten einlesen', '/events/e1/times/file']])
+    expect(ways(page)).toEqual([
+      ['Zeiten einlesen', '/events/e1/times/file'],
+      ['Offene Fälle klären', '/events/e1/times/open'],
+    ])
     expect(current(page)).toEqual(['Lauftag'])
     expect(steps(page)[2]).toEqual(['Lauftag', '1 Zeit'])
+  })
+
+  it('names those with a time about whom something is open', async () => {
+    list = [
+      person({ hasTime: true, sameTime: true }),
+      person({ id: 'b', number: 2, hasTime: true, sameTime: true }),
+      person({ id: 'c', number: 3, hasTime: true, status: 'DidNotStart' }),
+      person({ id: 'd', number: 4, hasTime: true, status: 'Disqualified' }),
+    ]
+    expect((await open()).get('.next p').text()).toBe('Bei 3 Personen mit Zeit ist noch etwas zu klären.')
+    list.push(person({ id: 'e', number: 5 }))
+    expect((await open()).get('.next p').text()).toBe(
+      '1 Person in der Wertung hat noch keine Zeit. Bei 3 Personen mit Zeit ist noch etwas zu klären.',
+    )
   })
 
   it('goes on to the results once everybody has a time', async () => {
     list = [person({ hasTime: true }), person({ id: 'b', number: 2, hasTime: true })]
     const page = await open()
     expect(heading(page)).toBe('Als Nächstes: Auswertung')
+    expect(ways(page)).toEqual([['Zur Meldeliste', '/events/e1/registrations']])
+    expect(ways(await open([...desk, 'ManageTimes']))[0]).toEqual(['Entscheidungen ändern', '/events/e1/times/open'])
     expect(current(page)).toEqual(['Auswertung'])
     expect(steps(page)[2]).toEqual(['Lauftag', '2 Zeiten'])
   })

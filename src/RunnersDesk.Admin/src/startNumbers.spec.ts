@@ -20,6 +20,8 @@ const person = (raceId: string, number: number | null, lastName: string | null =
   town: null,
   ageClass: null,
   hasTime: false,
+  status: 'Regular',
+  sameTime: false,
   deletesPerson: true,
   version: 1,
 })

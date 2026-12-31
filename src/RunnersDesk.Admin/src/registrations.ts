@@ -5,6 +5,9 @@ import { scoredRaces, type Race } from './events'
 /** Genders as the server names them (AgeClass.cs), in the order of the choice. */
 export const genders = ['Female', 'Male', 'NonBinary'] as const
 
+/** What the club has said about somebody's result, as the server names it (Places.cs). */
+export type RunnerStatus = 'Regular' | 'DidNotStart' | 'DidNotFinish' | 'Disqualified'
+
 /** One registration in the answer of GET /api/events/{id}/registrations. */
 export interface Registration {
   id: string
@@ -24,6 +27,10 @@ export interface Registration {
   ageClass: string | null
   /** There is a time, which would be lost with the registration. */
   hasTime: boolean
+  /** Whether the person did not start, gave up or was disqualified. */
+  status: RunnerStatus
+  /** Somebody else has exactly the same time, and nobody has said yet who was first. */
+  sameTime: boolean
   /** Removing the registration deletes the person as well. */
   deletesPerson: boolean
   /** Version of the person; the server refuses a change that is based on an old one. */
@@ -127,10 +134,16 @@ export function isNumberOrEmpty(text: string): boolean {
   return number === '' || (/^\d{1,6}$/.test(number) && Number(number) > 0)
 }
 
-/** Tells who still needs a time. Races without scoring can do without, and a deleted person gets none any more. */
+/** Tells who still needs a time. Races without scoring can do without, whoever gave up has none, and a deleted person gets none any more. */
 export function lacksTime(races: readonly Race[]): (registration: Registration) => boolean {
   const scored = scoredRaces(races)
-  return (r) => !r.hasTime && r.lastName !== null && scored.has(r.raceId)
+  return (r) => !r.hasTime && r.status === 'Regular' && r.lastName !== null && scored.has(r.raceId)
+}
+
+/** Tells about whom the club still has to say something after the race. The server has the same rule (OpenCases.cs). */
+export function isOpenCase(races: readonly Race[]): (registration: Registration) => boolean {
+  const withoutTime = lacksTime(races)
+  return (r) => withoutTime(r) || r.sameTime || (r.hasTime && r.status === 'DidNotStart')
 }
 
 /** Only letters and digits, in lower case and without accents, so that "Müller-Weg" is found as "muller weg". The server compares names in the same way (ColumnMapping.Simplify). */
