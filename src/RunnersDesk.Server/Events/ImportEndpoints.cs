@@ -225,8 +225,8 @@ internal static class ImportEndpoints
             TableFile file = TableFile.Read(content, choices.Letters);
             if (choices.Sheet < 0 || choices.Sheet >= file.Sheets.Count) return (null, Results.BadRequest());
 
-            // The name alone, should a path come with it.
-            string name = Path.GetFileName(sent.FileName);
+            // The name alone, should a path come with it. Not Path.GetFileName: on Linux it does not know the "\" of a computer with Windows.
+            string name = sent.FileName[(sent.FileName.LastIndexOfAny(['/', '\\']) + 1)..];
             return (new Upload(file, file.Sheets[choices.Sheet], name, choices), null);
         }
         catch (UnusableTableException e)
