@@ -98,7 +98,9 @@ internal sealed class TimeImport(RunnersDeskDbContext db, ClubCipher cipher)
         try
         {
             TimeImportResult result = await PrepareAsync(eventId, times, rules, cancellationToken).ConfigureAwait(false);
-            Guid? fileId = RememberFile(file, eventId, result.Rows);
+            long at = await ImportOrder.AfterLastAsync(
+                db.TimeFiles.Where(f => f.EventId == eventId).Select(f => f.ImportedAt), file.At, cancellationToken).ConfigureAwait(false);
+            Guid? fileId = RememberFile(file with { At = at }, eventId, result.Rows);
             await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
             return result with { FileId = fileId };
         }

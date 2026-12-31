@@ -181,7 +181,9 @@ internal sealed class EntryImport(RunnersDeskDbContext db, RunnerStore runners, 
         {
             HashSet<Guid> numbered = [.. work.Present.Values.Where(p => p.Entry.NumberImportId == importId).Select(p => p.Entry.RunnerId!.Value)];
             await runners.TouchAsync(eventId, numbered, cancellationToken).ConfigureAwait(false);
-            RememberFile(file, eventId, importId);
+            long at = await ImportOrder.AfterLastAsync(
+                db.RegistrationImports.Where(i => i.EventId == eventId).Select(i => i.ImportedAt), file.At, cancellationToken).ConfigureAwait(false);
+            RememberFile(file with { At = at }, eventId, importId);
             stored = importId;
         }
 

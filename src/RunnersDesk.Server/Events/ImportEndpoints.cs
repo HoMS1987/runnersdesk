@@ -141,6 +141,11 @@ internal static class ImportEndpoints
         {
             return RegistrationEndpoints.Answer(RegistrationProblem.Unknown);
         }
+        catch (ObjectDisposedException)
+        {
+            // Somebody has locked the computer in another tab, which wipes the key of the session. Nothing was stored.
+            return Results.Unauthorized();
+        }
         catch (InvalidOperationException)
         {
             return RegistrationEndpoints.Answer(RegistrationProblem.Closed);
