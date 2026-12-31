@@ -1055,11 +1055,14 @@ describe('App, signing in', () => {
     await router.push('/events/e1')
     await flushPromises()
 
-    expect(router.currentRoute.value.path).toBe('/events/e1/prepare')
-    expect(app.findAll('header ~ nav a').map((link) => link.text())).toEqual(['Vorbereiten', 'Anmeldung'])
-    expect(app.findAll('nav [aria-current="page"]').map((link) => link.text())).toEqual(['Vorbereiten'])
+    expect(app.findAll('header ~ nav a').map((link) => link.text())).toEqual(['Übersicht', 'Vorbereiten', 'Anmeldung'])
+    expect(app.findAll('nav [aria-current="page"]').map((link) => link.text())).toEqual(['Übersicht'])
     expect(app.get('header a.event').text()).toBe('Herbstlauf 2027')
-    expect(document.title).toBe('Vorbereiten – RunnersDesk')
+    expect(document.title).toBe('Übersicht – RunnersDesk')
+
+    await router.push('/events/e1/prepare')
+    await flushPromises()
+    expect(app.findAll('nav [aria-current="page"]').map((link) => link.text())).toEqual(['Vorbereiten'])
 
     await app.get('header a.event').trigger('click')
     await flushPromises()

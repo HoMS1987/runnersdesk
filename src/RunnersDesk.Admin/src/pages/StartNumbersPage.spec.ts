@@ -118,7 +118,7 @@ describe('StartNumbersPage', () => {
       { entryId: 'b1', number: 201 },
     ]
     expect(sent).toEqual([['POST /api/events/e1/start-numbers', numbers]])
-    expect(router.currentRoute.value.path).toBe('/events/e1/registrations')
+    expect(router.currentRoute.value.path).toBe('/events/e1')
     expect(notice.value).toBe('4 Startnummern sind vergeben.')
   })
 
@@ -165,7 +165,7 @@ describe('StartNumbersPage', () => {
     reply = () => new Response(null, { status: 204 })
     await press(page)
     expect(sent.length).toBe(2)
-    expect(router.currentRoute.value.path).toBe('/events/e1/registrations')
+    expect(router.currentRoute.value.path).toBe('/events/e1')
   })
 
   it('says that it did not work and gives the numbers once if somebody presses twice', async () => {

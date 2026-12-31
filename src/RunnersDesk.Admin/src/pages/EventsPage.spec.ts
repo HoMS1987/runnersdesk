@@ -62,7 +62,7 @@ describe('EventsPage', () => {
     await flushPromises()
 
     expect(sent).toEqual([{ name: 'Osterlauf 2028', day: '2028-04-16', location: '' }])
-    expect(router.currentRoute.value.path).toBe('/events/e9')
+    expect(router.currentRoute.value.path).toBe('/events/e9/prepare')
     expect(page.get<HTMLDialogElement>('dialog').element.open).toBe(false)
   })
 

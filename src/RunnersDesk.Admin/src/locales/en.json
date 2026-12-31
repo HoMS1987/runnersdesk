@@ -57,6 +57,10 @@
       "title": "Events",
       "help": "All events of the club, the latest first. Click on a name to open an event. Its name at the very top always leads back here."
     },
+    "eventOverview": {
+      "title": "Overview",
+      "help": "Here you see how far the event is. At the top is the next step with a button that leads there. Below it is what is still open. On the left you can go to every step at any time."
+    },
     "prepare": {
       "title": "Prepare",
       "help": "What has to be settled before registrations come in. There is no button for saving: a field is saved as soon as you leave it. After another day or other age classes, RunnersDesk works out the age class of everybody registered again. An event can have several races, for example 10 km, 5 km and a race for small children."
@@ -232,6 +236,59 @@
     },
     "next": "Next: registrations"
   },
+  "eventOverview": {
+    "dayAndPlace": "{day} in {location}",
+    "steps": "Steps",
+    "races": "no race yet | {count} race | {count} races",
+    "registrations": "no registration yet | {count} registration | {count} registrations",
+    "noTimes": "no times yet",
+    "afterTimes": "after the times",
+    "atTheEnd": "at the end",
+    "closed": "closed",
+    "stages": {
+      "prepare": "Prepare",
+      "registration": "Registration",
+      "raceDay": "Race day",
+      "results": "Results",
+      "closing": "Closing"
+    },
+    "next": {
+      "heading": "Next: {what}",
+      "doneBy": "Done by: {task}.",
+      "races": {
+        "title": "Add races",
+        "hint": "Registrations need at least one race, for example 10 km.",
+        "action": "Go to preparation"
+      },
+      "registrations": {
+        "title": "Take registrations",
+        "hint": "Import a file with registrations or type them one by one.",
+        "action": "Import a file"
+      },
+      "numbers": {
+        "title": "Give out start numbers",
+        "action": "Give out start numbers"
+      },
+      "raceDay": {
+        "title": "Race day",
+        "hint": "Everything needed for registration is done. Late entries are still possible.",
+        "action": "To the registrations"
+      }
+    },
+    "open": "Still open",
+    "show": "Show",
+    "showOne": "Show: {what}",
+    "leftOut": "{count} row was not taken over | {count} rows were not taken over",
+    "leftOutFrom": "From {file}",
+    "number": {
+      "title": "{count} registration without a start number | {count} registrations without a start number",
+      "hint": "A race without scoring can do without numbers."
+    },
+    "ageClass": {
+      "title": "{count} registration without an age class | {count} registrations without an age class",
+      "hint": "Usually the year of birth or the gender is missing."
+    }
+  },
   "registrations": {
     "count": "{count} registration: {races} | {count} registrations: {races}",
     "reading": "The registration desk adds and changes registrations. You can see here who is registered.",
@@ -244,6 +301,7 @@
     "allRaces": "All",
     "found": "{count} of {all}",
     "numberless": "Only without a start number ({count})",
+    "classless": "Only without an age class ({count})",
     "race": "Race",
     "deletedPerson": "Deleted person",
     "removeOne": "Remove: {name}",

@@ -3,7 +3,7 @@
  * than the one shown.
  */
 import type { Race } from './events'
-import { byName, type Registration } from './registrations'
+import { byName, needsNumber, type Registration } from './registrations'
 
 /** Largest start number the server takes (ImportedRunner.cs). */
 const largest = 999_999
@@ -25,7 +25,7 @@ export interface RacePlan extends Waiting {
 
 /** Who still needs a number, for each race with somebody who does. */
 export function waitingIn(races: readonly Race[], registrations: readonly Registration[], language: string): Waiting[] {
-  const open = registrations.filter((r) => r.number === null && r.lastName !== null).sort(byName(language))
+  const open = registrations.filter(needsNumber).sort(byName(language))
   return races
     .map((race) => ({ race, entries: open.filter((r) => r.raceId === race.id) }))
     .filter(({ entries }) => entries.length > 0)

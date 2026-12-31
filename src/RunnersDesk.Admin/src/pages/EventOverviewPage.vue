@@ -1,0 +1,190 @@
+<script setup lang="ts">
+/** Where the open event stands: the next step with the way there, all steps in order, and what is still open. */
+import { computed } from 'vue'
+import { useI18n } from 'vue-i18n'
+import { nextStep, stages, taskWith, type Stage } from '../eventOverview'
+import { dateOf, useEvent } from '../events'
+import LeftOutRows from '../LeftOutRows.vue'
+import { keptLeftOut } from '../registrationFile'
+import { lacksAgeClass, needsNumber, useRegistrations } from '../registrations'
+import { useSession } from '../session'
+
+const { t, n, d } = useI18n()
+const { can, session } = useSession()
+const { event, problem: missing, reload: reloadEvent } = useEvent()
+const { registrations, failed, reload } = useRegistrations(() => event.value?.id)
+/** What was left out of the last file. Only those who may take over files can do something about it. */
+const leftOut = computed(() => {
+  if (!event.value || event.value.state === 'Closed' || !can('ManageRegistrations')) return null
+  return keptLeftOut(event.value.id, session.value?.user ?? null)
+})
+const base = computed(() => `/events/${event.value?.id}`)
+/** Day and place, for example "Sa., 09.10.2027 in Musterdorf". */
+const dayAndPlace = computed(() => {
+  if (!event.value) return ''
+  const day = d(dateOf(event.value.day), 'day')
+  const { location } = event.value
+  return location ? t('eventOverview.dayAndPlace', { day, location }) : day
+})
+
+/** Null until everything is loaded, and once the event is closed. */
+const next = computed(() => (event.value && registrations.value ? nextStep(event.value, registrations.value) : null))
+const current = computed<Stage>(() => next.value?.stage ?? 'closing')
+/** What is known about each step in a few words. */
+const facts = computed<Record<Stage, string>>(() => {
+  const races = event.value?.races.length ?? 0
+  const entries = registrations.value?.length ?? 0
+  return {
+    prepare: t('eventOverview.races', { count: n(races) }, races),
+    registration: t('eventOverview.registrations', { count: n(entries) }, entries),
+    raceDay: t('eventOverview.noTimes'),
+    results: t('eventOverview.afterTimes'),
+    closing: t(event.value?.state === 'Closed' ? 'eventOverview.closed' : 'eventOverview.atTheEnd'),
+  }
+})
+
+/** What could be completed. Nothing of it holds up the next step. */
+const open = computed(() => {
+  const found: { key: string; title: string; hint: string; to: string }[] = []
+  if (!event.value || !registrations.value || event.value.state === 'Closed') return found
+  const list = `${base.value}/registrations`
+  const numberless = registrations.value.filter(needsNumber).length
+  // As the next step it is mentioned already.
+  if (numberless > 0 && next.value?.key !== 'numbers') {
+    found.push({
+      key: 'number',
+      title: t('eventOverview.number.title', { count: n(numberless) }, numberless),
+      hint: t('eventOverview.number.hint'),
+      to: `${list}?only=number`,
+    })
+  }
+  const classless = registrations.value.filter(lacksAgeClass(event.value.races)).length
+  if (classless > 0) {
+    found.push({
+      key: 'ageClass',
+      title: t('eventOverview.ageClass.title', { count: n(classless) }, classless),
+      hint: t('eventOverview.ageClass.hint'),
+      to: `${list}?only=ageClass`,
+    })
+  }
+  return found
+})
+/** How many need a number, for the text of that step. */
+const withoutNumber = computed(() => registrations.value?.filter(needsNumber).length ?? 0)
+</script>
+
+<template>
+  <h1>{{ t('pages.eventOverview.title') }}</h1>
+  <template v-if="missing">
+    <p role="alert">{{ t(`prepare.${missing}`) }}</p>
+    <button v-if="missing === 'loadFailed'" type="button" @click="reloadEvent">{{ t('events.retry') }}</button>
+    <RouterLink v-else to="/events" class="button">{{ t('prepare.toEvents') }}</RouterLink>
+  </template>
+  <template v-if="event">
+    <p class="muted lead">{{ dayAndPlace }}</p>
+    <template v-if="failed">
+      <p role="alert">{{ t('registrations.loadFailed') }}</p>
+      <button type="button" @click="reload">{{ t('events.retry') }}</button>
+    </template>
+    <template v-if="registrations">
+      <p v-if="event.state === 'Closed'" class="note">{{ t('prepare.closed') }}</p>
+      <section v-else-if="next" class="next" aria-labelledby="next-title">
+        <div class="text">
+          <h2 id="next-title">{{ t('eventOverview.next.heading', { what: t(`eventOverview.next.${next.key}.title`) }) }}</h2>
+          <p v-if="next.key === 'numbers'">{{ t('startNumbers.missing', { count: n(withoutNumber) }, withoutNumber) }}</p>
+          <p v-else>{{ t(`eventOverview.next.${next.key}.hint`) }}</p>
+        </div>
+        <!-- Whoever may not do it learns who does, instead of looking for the button. -->
+        <strong v-if="!can(next.right)">{{ t('eventOverview.next.doneBy', { task: t(`tasks.${taskWith[next.right]}`) }) }}</strong>
+        <template v-else>
+          <RouterLink v-if="next.key === 'registrations'" :to="`${base}/registrations/new`" class="button">
+            {{ t('pages.newRegistration.title') }}
+          </RouterLink>
+          <RouterLink :to="`${base}/${next.page}`" class="button" :class="{ primary: next.key !== 'raceDay' }">
+            {{ t(`eventOverview.next.${next.key}.action`) }}
+          </RouterLink>
+        </template>
+      </section>
+      <ol :aria-label="t('eventOverview.steps')">
+        <li v-for="stage in stages" :key="stage" :aria-current="stage === current ? 'step' : undefined">
+          <strong>{{ t(`eventOverview.stages.${stage}`) }}</strong>
+          <span class="muted">{{ facts[stage] }}</span>
+        </li>
+      </ol>
+      <template v-if="leftOut || open.length">
+        <h2>{{ t('eventOverview.open') }}</h2>
+        <ul>
+          <li v-if="leftOut">
+            <span class="text">
+              <strong>{{ t('eventOverview.leftOut', { count: n(leftOut.rows.length) }, leftOut.rows.length) }}</strong>
+              <span class="muted">{{ t('eventOverview.leftOutFrom', { file: leftOut.fileName }) }}</span>
+            </span>
+            <LeftOutRows :left-out="leftOut" />
+          </li>
+          <li v-for="item in open" :key="item.key">
+            <span class="text">
+              <strong>{{ item.title }}</strong>
+              <span class="muted">{{ item.hint }}</span>
+            </span>
+            <RouterLink :to="item.to" class="button" :aria-label="t('eventOverview.showOne', { what: item.title })">
+              {{ t('eventOverview.show') }}
+            </RouterLink>
+          </li>
+        </ul>
+      </template>
+    </template>
+  </template>
+</template>
+
+<style scoped>
+.next {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1rem;
+  margin: 0 0 1rem;
+  padding: 1.125rem 1.25rem;
+  border-radius: 12px;
+  background: var(--selected);
+}
+.next :is(h2, p) {
+  margin: 0;
+}
+.next .text {
+  flex: 1 1 20rem;
+}
+:is(ol, ul) {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+ol {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+ol li {
+  display: flex;
+  flex: 1 1 8rem;
+  flex-direction: column;
+  padding: 0.625rem 0.75rem;
+  border-radius: 8px;
+  background: var(--surface);
+}
+ol li[aria-current] {
+  background: var(--selected);
+}
+ul li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.375rem 1rem;
+  padding: 0.625rem 0;
+  border-bottom: 1px solid var(--line);
+}
+ul .text {
+  display: flex;
+  flex: 1 1 18rem;
+  flex-direction: column;
+}
+</style>
