@@ -75,15 +75,23 @@ section { max-width: 34rem; }
   font-weight: 650;
 }
 
-/* GitHub allows its logo in black or white only. The margin makes up for the padding, which is there to hit it with a finger. */
-.lang .github {
+/* The margin makes up for the padding, which is there to hit a symbol with a finger. GitHub allows its logo in black or white only. */
+.lang .symbol {
   width: 2.75rem;
   height: 2.75rem;
   margin: -.55rem;
   padding: .55rem;
   border-radius: .5rem;
 }
-.lang .github::before {
+.symbol svg {
+  display: block;
+  fill: none;
+  stroke: light-dark(#000, #fff);
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.github::before {
   content: "";
   display: block;
   height: 100%;
