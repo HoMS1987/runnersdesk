@@ -23,6 +23,12 @@ public enum RowProblemKind
 
     /// <summary>Another value is stored already, and that one stays.</summary>
     Different,
+
+    /// <summary>A time of day, but nobody has said when this race started.</summary>
+    StartUnknown,
+
+    /// <summary>A time of day that is not after the start of the race.</summary>
+    BeforeStart,
 }
 
 /// <summary>Something to look at in a row.</summary>

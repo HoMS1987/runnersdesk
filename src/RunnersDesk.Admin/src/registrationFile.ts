@@ -8,21 +8,25 @@ export type Field = (typeof fields)[number]
 /** Letters of a text file that does not say which it uses (LegacyLetters in TableFile.cs). */
 export const letterSets = ['Western', 'CentralEuropean'] as const
 
-/** What somebody has chosen for a file; the server gets it with the file each time. */
-export interface Choices {
+/** What somebody can choose for every kind of file; the server gets it with the file each time. */
+export interface TableChoices<Meaning extends string> {
   letters: (typeof letterSets)[number]
   /** Index of the sheet. */
   sheet: number
   /** Index of the first row with data. */
   firstRow: number
   /** The meaning of each column from left to right; null altogether to get a suggestion. */
-  columns: (Field | null)[] | null
+  columns: (Meaning | null)[] | null
+}
+
+/** What somebody has chosen for a file with registrations. */
+export interface Choices extends TableChoices<Field> {
   /** The race for each name the event does not know; the empty text is for rows without a race. */
   races: { text: string; raceId: string }[]
 }
 
-/** Answer of POST …/imports/columns. */
-export interface FileView {
+/** Answer of POST …/imports/columns and …/times/columns. */
+export interface FileView<Meaning extends string = Field> {
   /** Names of the sheets; one empty name for a text file. */
   sheets: string[]
   sheet: number
@@ -34,7 +38,7 @@ export interface FileView {
   /** The headings were recognised, so nobody has to say where the data begin. */
   headingsKnown: boolean
   /** The columns with something in them. */
-  columns: { index: number; heading: string | null; field: Field | null; samples: string[] }[]
+  columns: { index: number; heading: string | null; field: Meaning | null; samples: string[] }[]
   /** If first and last name share a column: the first ones, taken apart. */
   names: { firstName: string; lastName: string }[]
 }
@@ -107,7 +111,7 @@ export async function readFile(chosen: File): Promise<File | FileProblem> {
 }
 
 /** Sends the file to the server; the answer is what the server found or why it did not work. */
-export async function sendFile<Answer>(address: string, file: File, choices: Choices): Promise<Answer | FileProblem> {
+export async function sendFile<Answer>(address: string, file: File, choices: object): Promise<Answer | FileProblem> {
   const form = new FormData()
   form.append('file', file)
   form.append('choices', JSON.stringify(choices))

@@ -209,6 +209,49 @@ public sealed partial class TimingBrowserTests
         await Expect(page.Locator("tbody tr")).ToHaveCountAsync(2);
     }
 
+    // Anna has the number 48. A wrong start is put right by reading the same file again.
+    [Fact]
+    public async Task TimeFile_WithTimesOfDay_IsCheckedTakenOverAndReplaced()
+    {
+        (RunningServer server, string _) = await StartServerAsync();
+        IPage page = await OpenLaptopAsync(server);
+        string open = await AddEventAsync(page, server);
+        await page.GotoAsync(new Uri(server.BaseAddress, open).ToString());
+        await page.GetByRole(AriaRole.Link, new() { Name = "Zeiten einlesen" }).ClickAsync();
+        await page.Locator("input[type=file]").SetInputFilesAsync(TimesFile());
+        await page.GetByLabel("Uhrzeiten, z. B. 10:48:42").CheckAsync();
+        await page.GetByLabel("Tatsächlicher Start Halbmarathon").FillAsync("10:02:00");
+        await page.GetByLabel("Tatsächlicher Start Halbmarathon").BlurAsync();
+        await Expect(page.GetByRole(AriaRole.Main)).ToContainTextAsync("1:44:05 (Nr. 48, Anna Katharina Muster-Beispielhausen)");
+        await Expect(page.GetByRole(AriaRole.Main)).ToContainTextAsync("Die Startnummer 99 ist nicht vergeben.");
+        await page.GetByRole(AriaRole.Button, new() { Name = "1 Zeit übernehmen" }).ClickAsync();
+        await Expect(page.GetByRole(AriaRole.Heading, new() { Name = "Als Nächstes: Auswertung" })).ToBeVisibleAsync();
+
+        await page.GetByRole(AriaRole.Button, new() { Name = "Nicht übernommene Zeiten ansehen (1)" }).ClickAsync();
+        await Expect(page.GetByRole(AriaRole.Dialog)).ToContainTextAsync("Die Startnummer 99 ist nicht vergeben.");
+        await page.GetByRole(AriaRole.Dialog).GetByRole(AriaRole.Button, new() { Name = "Schließen" }).ClickAsync();
+
+        // Everybody has a time now, so only the way on the left still leads there.
+        await page.GetByRole(AriaRole.Link, new() { Name = "Zeiten", Exact = true }).ClickAsync();
+        await page.Locator("input[type=file]").SetInputFilesAsync(TimesFile());
+        await page.GetByLabel("Uhrzeiten, z. B. 10:48:42").CheckAsync();
+        await page.GetByLabel("Tatsächlicher Start Halbmarathon").FillAsync("10:03:00");
+        await page.GetByLabel("Tatsächlicher Start Halbmarathon").BlurAsync();
+        await Expect(page.GetByRole(AriaRole.Main)).ToContainTextAsync("hat schon die Zeit 1:44:05, und die bleibt.");
+        await page.GetByLabel("1 Zeit weicht von der gespeicherten ab.").CheckAsync();
+        await Expect(page.GetByRole(AriaRole.Main)).ToContainTextAsync("1:43:05 (Nr. 48");
+        await page.GetByRole(AriaRole.Button, new() { Name = "1 Zeit übernehmen" }).ClickAsync();
+        await Expect(page.GetByRole(AriaRole.Heading, new() { Name = "Als Nächstes: Auswertung" })).ToBeVisibleAsync();
+    }
+
+    /// <summary>A file as TriaZeit writes it: times of day without headings. Nobody has the number 99.</summary>
+    private static FilePayload TimesFile() => new()
+    {
+        Name = "zeiten.trz",
+        MimeType = "text/plain",
+        Buffer = System.Text.Encoding.UTF8.GetBytes("48\t11:46:05\n99\t11:50:00\n"),
+    };
+
     /// <summary>Registers somebody without a start number for the first race.</summary>
     /// <param name="page">A page on which somebody is signed in.</param>
     /// <param name="server">The server.</param>

@@ -4,10 +4,13 @@ import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { nextStep, stages, taskWith, type Stage } from '../eventOverview'
 import { dateOf, useEvent } from '../events'
+import LeftOutDialog from '../LeftOutDialog.vue'
 import LeftOutRows from '../LeftOutRows.vue'
 import { keptLeftOut } from '../registrationFile'
-import { lacksAgeClass, needsNumber, useRegistrations } from '../registrations'
+import { lacksAgeClass, lacksTime, needsNumber, useRegistrations } from '../registrations'
 import { useSession } from '../session'
+import { keptLeftOutTimes } from '../timeFile'
+import TimeProblems from '../TimeProblems.vue'
 
 const { t, n, d } = useI18n()
 const { can, session } = useSession()
@@ -17,6 +20,17 @@ const { registrations, failed, reload } = useRegistrations(() => event.value?.id
 const leftOut = computed(() => {
   if (!event.value || event.value.state === 'Closed' || !can('ManageRegistrations')) return null
   return keptLeftOut(event.value.id, session.value?.user ?? null)
+})
+/** The same for the last file with times. */
+const leftOutTimes = computed(() => {
+  if (!event.value || event.value.state === 'Closed' || !can('ManageTimes')) return null
+  return keptLeftOutTimes(event.value.id, session.value?.user ?? null)
+})
+/** How many that are. A start number with several times counts once. */
+const leftOutTimesCount = computed(() => {
+  if (!leftOutTimes.value) return 0
+  const { rows, moreRows, several } = leftOutTimes.value
+  return rows.length + moreRows + several.length
 })
 const base = computed(() => `/events/${event.value?.id}`)
 /** Day and place, for example "Sa., 09.10.2027 in Musterdorf". */
@@ -34,10 +48,11 @@ const current = computed<Stage>(() => next.value?.stage ?? 'closing')
 const facts = computed<Record<Stage, string>>(() => {
   const races = event.value?.races.length ?? 0
   const entries = registrations.value?.length ?? 0
+  const times = registrations.value?.filter((r) => r.hasTime).length ?? 0
   return {
     prepare: t('eventOverview.races', { count: n(races) }, races),
     registration: t('eventOverview.registrations', { count: n(entries) }, entries),
-    raceDay: t('eventOverview.noTimes'),
+    raceDay: t('eventOverview.times', { count: n(times) }, times),
     results: t('eventOverview.afterTimes'),
     closing: t(event.value?.state === 'Closed' ? 'eventOverview.closed' : 'eventOverview.atTheEnd'),
   }
@@ -71,6 +86,8 @@ const open = computed(() => {
 })
 /** How many need a number, for the text of that step. */
 const withoutNumber = computed(() => registrations.value?.filter(needsNumber).length ?? 0)
+/** How many have no time yet, for the text of that step. */
+const withoutTime = computed(() => registrations.value?.filter(lacksTime(event.value?.races ?? [])).length ?? 0)
 </script>
 
 <template>
@@ -92,15 +109,20 @@ const withoutNumber = computed(() => registrations.value?.filter(needsNumber).le
         <div class="text">
           <h2 id="next-title">{{ t('eventOverview.next.heading', { what: t(`eventOverview.next.${next.key}.title`) }) }}</h2>
           <p v-if="next.key === 'numbers'">{{ t('startNumbers.missing', { count: n(withoutNumber) }, withoutNumber) }}</p>
+          <p v-else-if="next.key === 'times'">{{ t('eventOverview.withoutTime', { count: n(withoutTime) }, withoutTime) }}</p>
           <p v-else>{{ t(`eventOverview.next.${next.key}.hint`) }}</p>
         </div>
         <!-- Whoever may not do it learns who does, instead of looking for the button. -->
         <strong v-if="!can(next.right)">{{ t('eventOverview.next.doneBy', { task: t(`tasks.${taskWith[next.right]}`) }) }}</strong>
-        <template v-else>
+        <!-- Late registrations come on race day, and whoever takes them may not take over times. -->
+        <RouterLink v-if="next.key === 'raceDay' && can('SeeRegistrations')" :to="`${base}/registrations`" class="button">
+          {{ t('registrations.toList') }}
+        </RouterLink>
+        <template v-if="can(next.right)">
           <RouterLink v-if="next.key === 'registrations'" :to="`${base}/registrations/new`" class="button">
             {{ t('pages.newRegistration.title') }}
           </RouterLink>
-          <RouterLink :to="`${base}/${next.page}`" class="button" :class="{ primary: next.key !== 'raceDay' }">
+          <RouterLink :to="`${base}/${next.page}`" class="button" :class="{ primary: next.key !== 'results' }">
             {{ t(`eventOverview.next.${next.key}.action`) }}
           </RouterLink>
         </template>
@@ -111,7 +133,7 @@ const withoutNumber = computed(() => registrations.value?.filter(needsNumber).le
           <span class="muted">{{ facts[stage] }}</span>
         </li>
       </ol>
-      <template v-if="leftOut || open.length">
+      <template v-if="leftOut || leftOutTimes || open.length">
         <h2>{{ t('eventOverview.open') }}</h2>
         <ul>
           <li v-if="leftOut">
@@ -120,6 +142,25 @@ const withoutNumber = computed(() => registrations.value?.filter(needsNumber).le
               <span class="muted">{{ t('eventOverview.leftOutFrom', { file: leftOut.fileName }) }}</span>
             </span>
             <LeftOutRows :left-out="leftOut" />
+          </li>
+          <li v-if="leftOutTimes">
+            <span class="text">
+              <strong>{{ t('eventOverview.leftOutTimes', { count: n(leftOutTimesCount) }, leftOutTimesCount) }}</strong>
+              <span class="muted">{{ t('eventOverview.leftOutFrom', { file: leftOutTimes.fileName }) }}</span>
+            </span>
+            <LeftOutDialog
+              :action="t('times.showLeftOut', { count: n(leftOutTimesCount) })"
+              :file-name="leftOutTimes.fileName"
+              :hint="t('times.leftOutHint')"
+            >
+              <TimeProblems
+                :rows="leftOutTimes.rows"
+                :more-rows="leftOutTimes.moreRows"
+                :several="leftOutTimes.several"
+                :kind="leftOutTimes.kind"
+                :label="t('import.leftOut', { file: leftOutTimes.fileName })"
+              />
+            </LeftOutDialog>
           </li>
           <li v-for="item in open" :key="item.key">
             <span class="text">

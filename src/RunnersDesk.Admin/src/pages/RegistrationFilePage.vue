@@ -3,24 +3,23 @@
  * Takes over registrations from a file in two steps (A-30): first somebody looks whether the columns were understood, then at the rows with a problem.
  * Nothing is stored before the last button.
  */
-import { computed, nextTick, onUnmounted, ref, shallowRef, useTemplateRef, watch } from 'vue'
+import { computed, nextTick, ref, shallowRef, useTemplateRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import DataTable from '../DataTable.vue'
 import { useEditable, useEvent } from '../events'
 import FileButton from '../FileButton.vue'
+import FileOptions from '../FileOptions.vue'
+import { useFileRequest } from '../fileRequest'
 import {
   fields,
   keepLeftOut,
   keepOpenFile,
   keptOpenFile,
-  letterSets,
   readFile,
-  sendFile,
   type CheckView,
   type Choices,
   type Field,
-  type FileProblem,
   type FileView,
 } from '../registrationFile'
 import RowProblems from '../RowProblems.vue'
@@ -47,45 +46,16 @@ const choices = ref<Choices>({ ...nothingChosen })
 const view = ref<FileView | null>(null)
 /** What the server says about the rows; null as long as somebody looks at the columns. */
 const check = ref<CheckView | null>(null)
-/** What went wrong last, as the key of its text; empty if nothing did. */
-const problem = ref<FileProblem | 'NoName' | ''>('')
-/** Name of the file the problem is about, which is not always the open one. */
-const problemFile = ref('')
 /** Says that a meaning has moved from one column to another. */
 const moved = ref('')
-const busy = ref(false)
+// If the event was closed or is gone, the page says so by itself once it is loaded again.
+const { busy, problem, problemFile, ask } = useFileRequest<'NoName'>(() => address.value, () => void reloadEvent())
 
 const heading = useTemplateRef('heading')
 /** Each step replaces the one before with its buttons, and the focus would go with them. */
 async function toTop(): Promise<void> {
   await nextTick()
   heading.value?.focus()
-}
-
-/** Counts requests so a slow, older answer cannot overwrite a newer one. */
-let generation = 0
-onUnmounted(() => generation++)
-/**
- * Sends the file with what is chosen. If it did not work, the page says why.
- * @param step What the server should do: `/columns`, `/check`, or empty for taking over the file.
- * @returns The answer; null if it did not work or something newer was sent.
- */
-async function ask<Answer extends object>(step: string, sent: File, chosen: Choices): Promise<Answer | null> {
-  const mine = ++generation
-  busy.value = true
-  const answer = await sendFile<Answer>(address.value + step, sent, chosen)
-  if (mine !== generation) return null
-  busy.value = false
-  // A string is a problem, everything else the answer.
-  if (typeof answer !== 'string') {
-    problem.value = ''
-    return answer
-  }
-  problem.value = answer
-  problemFile.value = sent.name
-  // The event was closed or is gone; the page then says so by itself.
-  if (answer === 'Closed' || answer === 'Unknown') void reloadEvent()
-  return null
 }
 
 /** Remembers the state for the case that the computer is locked. */
@@ -290,36 +260,15 @@ watch(
     </div>
 
     <template v-else-if="!check">
-      <div class="file">
-        <span class="name">
-          <strong>{{ file?.name }}</strong> <span class="muted">{{ t('import.rows', { count: n(view.rows) }, view.rows) }}</span>
-        </span>
-        <FileButton :disabled="busy" @change="choose">{{ t('import.chooseOther') }}</FileButton>
-      </div>
-      <div class="options">
-        <div v-if="view.sheets.length > 1">
-          <label for="sheet">{{ t('import.sheet') }}</label>
-          <select id="sheet" :value="view.sheet" @change="reread({ sheet: Number(($event.target as HTMLSelectElement).value) })">
-            <option v-for="(sheet, index) in view.sheets" :key="index" :value="index">{{ sheet }}</option>
-          </select>
-        </div>
-        <div v-if="view.letters">
-          <label for="letters">{{ t('import.letters') }}</label>
-          <select
-            id="letters"
-            :value="choices.letters"
-            aria-describedby="letters-hint"
-            @change="reread({ letters: ($event.target as HTMLSelectElement).value as Choices['letters'] })"
-          >
-            <option v-for="set in letterSets" :key="set" :value="set">{{ t(`import.letterSets.${set}`) }}</option>
-          </select>
-          <p id="letters-hint" class="hint">{{ t('import.lettersHint') }}</p>
-        </div>
-        <label v-if="!view.headingsKnown" class="check">
-          <input type="checkbox" :checked="view.firstRow > 0" @change="setHeadings(($event.target as HTMLInputElement).checked)" />
-          {{ t('import.hasHeadings') }}
-        </label>
-      </div>
+      <FileOptions
+        :name="file?.name ?? ''"
+        :view="view"
+        :letters="choices.letters"
+        :busy="busy"
+        @choose="choose"
+        @reread="reread"
+        @headings="setHeadings"
+      />
       <p>
         {{ t(view.headingsKnown ? 'import.columnsKnown' : 'import.columnsUnknown') }}
         {{ has('Number') ? '' : t('import.withoutNumbers') }}
@@ -418,44 +367,13 @@ h1:focus {
 .choose h2 {
   margin-top: 0;
 }
-.file {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.5rem 1rem;
-}
-.name {
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-.options {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem 1.5rem;
-}
-.options > * {
-  margin-top: 0.75rem;
-}
 label {
   display: block;
   margin-bottom: 0.3rem;
   font-weight: 650;
 }
-.file label,
 .choose label {
   display: inline-flex;
-  margin: 0;
-}
-.check {
-  display: flex;
-  align-items: center;
-  gap: 0.625rem;
-  min-height: 44px;
-  margin-bottom: 0;
-}
-.check input {
-  width: 1.25rem;
-  min-height: 1.25rem;
   margin: 0;
 }
 .moved {

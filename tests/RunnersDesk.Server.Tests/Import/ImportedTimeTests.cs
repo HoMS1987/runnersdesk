@@ -32,6 +32,10 @@ public sealed class ImportedTimeTests
     [InlineData("1:60:00", null)]
     [InlineData("48", null)]
     [InlineData("-0:10", null)]
+    // Somebody who gave up: as a time it would be the first place.
+    [InlineData("0:00", null)]
+    [InlineData("00:00:00", null)]
+    [InlineData("0:00,1", 100)]
     [InlineData("DNF", null)]
     [InlineData("2026-10-03 10:48:42", null)]
     public void ReadTime_RaceTime_UnderstandsUsualForms(string text, int? expected) => ImportedTime.ReadTime(text, ImportedTimeKind.RaceTime).Should().Be(expected);
@@ -42,6 +46,7 @@ public sealed class ImportedTimeTests
     [InlineData("03.10.2026 10:48:42", 38_922_000)]
     [InlineData("10:48", null)]
     [InlineData("24:00:00", null)]
+    [InlineData("00:00:00", 0)]
     public void ReadTime_TimeOfDay_NeedsSeconds(string text, int? expected) => ImportedTime.ReadTime(text, ImportedTimeKind.TimeOfDay).Should().Be(expected);
 
     [Fact]

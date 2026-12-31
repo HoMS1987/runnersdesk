@@ -28,7 +28,7 @@ function backups(over: Record<string, unknown> = {}) {
 /** What the server says about this browser; by default somebody who runs the club. */
 function session(over: Record<string, unknown> = {}) {
   return {
-    state: 'SignedIn', club: 'SV Musterdorf', user: 'Alex', tasks: ['Administration'], rights: ['ManageDevices', 'SeeBackups', 'ManageBackups', 'ManageUsers', 'SeeEvents', 'ManageEvents', 'SeeRegistrations', 'ManageRegistrations'],
+    state: 'SignedIn', club: 'SV Musterdorf', user: 'Alex', tasks: ['Administration'], rights: ['ManageDevices', 'SeeBackups', 'ManageBackups', 'ManageUsers', 'SeeEvents', 'ManageEvents', 'SeeRegistrations', 'ManageRegistrations', 'ManageTimes'],
     needsRecoveryKey: false, asksForName: false, minimumPasswordLength: 8, requiredCharacters: [], mayConnectDevices: true, passwordIsExposed: false, canRestore: false, ...over,
   }
 }
@@ -1055,7 +1055,7 @@ describe('App, signing in', () => {
     await router.push('/events/e1')
     await flushPromises()
 
-    expect(app.findAll('header ~ nav a').map((link) => link.text())).toEqual(['Übersicht', 'Vorbereiten', 'Anmeldung'])
+    expect(app.findAll('header ~ nav a').map((link) => link.text())).toEqual(['Übersicht', 'Vorbereiten', 'Anmeldung', 'Zeiten'])
     expect(app.findAll('nav [aria-current="page"]').map((link) => link.text())).toEqual(['Übersicht'])
     expect(app.get('header a.event').text()).toBe('Herbstlauf 2027')
     expect(document.title).toBe('Übersicht – RunnersDesk')
@@ -1079,6 +1079,20 @@ describe('App, signing in', () => {
       await flushPromises()
       expect(app.findAll('nav [aria-current="page"]').map((link) => link.text())).toEqual(['Anmeldung'])
     }
+  })
+
+  // The overview only leads there while times are missing. A wrong start is often noticed once everybody has one.
+  it('leads to the times at any point, but only those who may take them over', async () => {
+    stubServer()
+    const { app } = await open('/events/e1/times/file')
+    const link = () => app.findAll('header ~ nav a').find((one) => one.text() === 'Zeiten')
+    expect(link()?.attributes('href')).toBe('/events/e1/times/file')
+    expect(app.findAll('nav [aria-current="page"]').map((one) => one.text())).toEqual(['Zeiten'])
+    app.unmount()
+
+    current = session({ rights: ['SeeEvents', 'SeeRegistrations', 'ManageRegistrations'] })
+    const desk = await open('/events/e1')
+    expect(desk.app.findAll('header ~ nav a').map((one) => one.text())).toEqual(['Übersicht', 'Vorbereiten', 'Anmeldung'])
   })
 
   it('keeps the page for typing away from somebody who only sees registrations', async () => {

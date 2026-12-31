@@ -211,7 +211,8 @@ describe('App', () => {
 
     expect(a.get('.outdated').text()).toContain('Lade sie neu')
     expect(a.get('.outdated').text()).toContain('Du kannst weiter Zeiten nehmen')
-    expect(a.get('.connection').text()).toBe('Version passt nicht · 1 offen')
+    // The number is read from the store and can come a moment after the version.
+    await vi.waitFor(() => expect(a.get('.connection').text()).toBe('Version passt nicht · 1 offen'))
     const parts = a.findAll('button.tap, .outdated').map((e) => e.classes()[0])
     expect(parts).toEqual(['tap', 'hint'])
     await tapButton(a)

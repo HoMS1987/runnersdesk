@@ -14,6 +14,7 @@ import RetentionPage from './pages/RetentionPage.vue'
 import RulesPage from './pages/RulesPage.vue'
 import SettingsPage from './pages/SettingsPage.vue'
 import StartNumbersPage from './pages/StartNumbersPage.vue'
+import TimeFilePage from './pages/TimeFilePage.vue'
 import TimingPage from './pages/TimingPage.vue'
 import UsersPage from './pages/UsersPage.vue'
 import type { Right } from './session'
@@ -21,7 +22,7 @@ import type { Right } from './session'
 declare module 'vue-router' {
   interface RouteMeta {
     /** Key of the page below `pages` in the translations: its title and its help text. */
-    page: 'overview' | 'events' | 'eventOverview' | 'prepare' | 'registrations' | 'newRegistration' | 'registrationFile' | 'startNumbers' | 'timing' | 'backups' | 'retention' | 'recovery' | 'users' | 'rules' | 'invite' | 'forgot'
+    page: 'overview' | 'events' | 'eventOverview' | 'prepare' | 'registrations' | 'newRegistration' | 'registrationFile' | 'startNumbers' | 'timeFile' | 'timing' | 'backups' | 'retention' | 'recovery' | 'users' | 'rules' | 'invite' | 'forgot'
     /** What the person must be allowed to see the page; without it everybody may who sees the interface. */
     right?: Right
     /** The page needs no sign-in and appears without the frame. */
@@ -46,6 +47,7 @@ export function createAppRouter(history: RouterHistory = createWebHistory()): Ro
       { path: '/events/:event/registrations/new', component: NewRegistrationPage, meta: { page: 'newRegistration', right: 'ManageRegistrations' } },
       { path: '/events/:event/registrations/file', component: RegistrationFilePage, meta: { page: 'registrationFile', right: 'ManageRegistrations' } },
       { path: '/events/:event/registrations/numbers', component: StartNumbersPage, meta: { page: 'startNumbers', right: 'ManageRegistrations' } },
+      { path: '/events/:event/times/file', component: TimeFilePage, meta: { page: 'timeFile', right: 'ManageTimes' } },
       { path: '/timing', component: TimingPage, meta: { page: 'timing' } },
       {
         path: '/settings',

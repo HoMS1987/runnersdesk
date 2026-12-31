@@ -109,6 +109,29 @@ public sealed partial class TimingBrowserTests
         await Expect(page.GetByRole(AriaRole.Dialog)).ToBeVisibleAsync();
         barriers.AddRange(await FindBarriersAsync(page, "taking numbers back"));
 
+        await page.GotoAsync(new Uri(server.BaseAddress, open + "/times/file").ToString());
+        await Expect(page.GetByRole(AriaRole.Heading, new() { Name = "Datei mit den Zeiten" })).ToBeVisibleAsync();
+        barriers.AddRange(await FindBarriersAsync(page, "file with times"));
+        await page.Locator("input[type=file]").SetInputFilesAsync(new FilePayload
+        {
+            Name = "zeiten.csv",
+            MimeType = "text/csv",
+            // Somebody with two times, a number that is right and one nobody has.
+            Buffer = System.Text.Encoding.UTF8.GetBytes("Nr.;Zeit\n48;11:46:05\n20;11:47:00\n20;11:48:00\n99;11:50:00\n"),
+        });
+        await page.GetByLabel("Uhrzeiten, z. B. 10:48:42").CheckAsync();
+        await page.GetByLabel("Uhr im Ziel ging vor um (Sekunden)").FillAsync("viel");
+        await page.GetByLabel("Tatsächlicher Start Halbmarathon").FillAsync("10:02:00");
+        barriers.AddRange(await FindBarriersAsync(page, "wrong clock"));
+        await page.GetByLabel("Uhr im Ziel ging vor um (Sekunden)").FillAsync("0");
+        await page.GetByLabel("Uhr im Ziel ging vor um (Sekunden)").BlurAsync();
+        await Expect(page.GetByRole(AriaRole.Heading, new() { Name = "Mehrere Zeiten für eine Startnummer" })).ToBeVisibleAsync();
+        barriers.AddRange(await FindBarriersAsync(page, "times"));
+        await page.GetByRole(AriaRole.Button, new() { Name = "1 Zeit übernehmen" }).ClickAsync();
+        await page.GetByRole(AriaRole.Button, new() { Name = "Nicht übernommene Zeiten ansehen (2)" }).ClickAsync();
+        await Expect(page.GetByRole(AriaRole.Dialog)).ToBeVisibleAsync();
+        barriers.AddRange(await FindBarriersAsync(page, "times left out"));
+
         await page.GotoAsync(server.BaseAddress.ToString());
         await page.GetByRole(AriaRole.Button, new() { Name = "Menü" }).ClickAsync();
         barriers.AddRange(await FindBarriersAsync(page, "menu"));

@@ -24,7 +24,8 @@
     "signOut": "Abmelden",
     "cancel": "Abbrechen",
     "changeEvent": "{name}, Veranstaltung wechseln",
-    "registration": "Anmeldung"
+    "registration": "Anmeldung",
+    "times": "Zeiten"
   },
   "quit": {
     "action": "RunnersDesk beenden",
@@ -59,7 +60,7 @@
     },
     "eventOverview": {
       "title": "Übersicht",
-      "help": "Hier siehst du, wie weit die Veranstaltung ist. Oben steht der nächste Schritt mit einem Knopf dorthin. Darunter steht, was noch offen ist. Links wechselst du jederzeit zu jedem Schritt."
+      "help": "Hier siehst du, wie weit die Veranstaltung ist. Oben steht der nächste Schritt mit einem Knopf dorthin. Darunter steht, was noch offen ist. Links wechselst du jederzeit zu den anderen Seiten der Veranstaltung."
     },
     "prepare": {
       "title": "Vorbereiten",
@@ -80,6 +81,10 @@
     "startNumbers": {
       "title": "Startnummern vergeben",
       "help": "Hier bekommen alle eine Startnummer, die noch keine haben. Die Nummern folgen je Wettbewerb der Reihenfolge der Namen. Vorhandene Nummern ändern sich nie. Stehen die Nummern schon in einer Datei oder auf einer Liste, vergib hier keine neuen."
+    },
+    "timeFile": {
+      "title": "Zeiten einlesen",
+      "help": "Hier kommen Zeiten aus einer Datei zu den Läuferinnen und Läufern. Die Startnummer entscheidet, wem eine Zeit gehört. Sage dazu, ob in der Datei Laufzeiten oder Uhrzeiten stehen. Prüfe dann, ob die schnellste und die langsamste Zeit stimmen können. Gespeichert wird erst mit dem Knopf oben."
     },
     "timing": {
       "title": "Zeitnahme",
@@ -241,7 +246,8 @@
     "steps": "Ablauf",
     "races": "noch kein Wettbewerb | {count} Wettbewerb | {count} Wettbewerbe",
     "registrations": "noch keine Meldung | {count} Meldung | {count} Meldungen",
-    "noTimes": "noch keine Zeiten",
+    "times": "noch keine Zeiten | {count} Zeit | {count} Zeiten",
+    "withoutTime": "{count} Person in der Wertung hat noch keine Zeit. | {count} Personen in der Wertung haben noch keine Zeit.",
     "afterTimes": "nach den Zeiten",
     "atTheEnd": "zum Schluss",
     "closed": "abgeschlossen",
@@ -271,14 +277,24 @@
       },
       "raceDay": {
         "title": "Lauftag",
-        "hint": "Für die Anmeldung ist alles Nötige erledigt. Nachmeldungen sind weiter möglich.",
+        "hint": "Für die Anmeldung ist alles Nötige erledigt. Nachmeldungen sind weiter möglich. Nach dem Lauf kommen die Zeiten aus einer Datei.",
+        "action": "Zeiten einlesen"
+      },
+      "results": {
+        "title": "Auswertung",
+        "hint": "Alle in der Wertung haben eine Zeit.",
         "action": "Zur Meldeliste"
+      },
+      "times": {
+        "title": "Fehlende Zeiten",
+        "action": "Zeiten einlesen"
       }
     },
     "open": "Noch offen",
     "show": "Ansehen",
     "showOne": "Ansehen: {what}",
     "leftOut": "{count} Zeile wurde nicht übernommen | {count} Zeilen wurden nicht übernommen",
+    "leftOutTimes": "{count} Zeit wurde nicht übernommen | {count} Zeiten wurden nicht übernommen",
     "leftOutFrom": "Aus {file}",
     "number": {
       "title": "{count} Meldung ohne Startnummer | {count} Meldungen ohne Startnummer",
@@ -489,7 +505,7 @@
       "Empty": "In {file} steht nichts.",
       "Unreadable": "{file} ist beschädigt. Öffne die Datei in Excel oder LibreOffice, speichere sie neu und wähle sie noch einmal aus.",
       "Protected": "{file} ist mit einem Passwort geschützt. Öffne die Datei in Excel, entferne das Passwort, speichere sie und wähle sie noch einmal aus.",
-      "TooLarge": "{file} ist zu groß für eine Liste mit Meldungen. Ist es die richtige Datei?",
+      "TooLarge": "{file} ist zu groß für eine Liste. Ist es die richtige Datei?",
       "OtherFormat": "{file} ist keine Tabelle. Öffne die Datei in Excel oder LibreOffice, speichere sie als Excel-Datei (.xlsx) und wähle diese aus.",
       "NotOpened": "{file} lässt sich nicht öffnen. Ist die Datei noch in einem anderen Programm offen? Schließe sie dort und wähle sie noch einmal aus.",
       "NoName": "Es fehlt noch der Name. Wähle „Vorname“ und „Nachname“, oder „Vorname Nachname“, wenn beides in einer Spalte steht.",
@@ -558,6 +574,76 @@
       "refused": {
         "HasTime": "Es gibt inzwischen Zeiten. Deshalb lassen sich die Nummern nicht mehr gemeinsam zurücknehmen. Einzelne kannst du weiter ändern.",
         "Closed": "Die Veranstaltung wurde inzwischen abgeschlossen. Deshalb hat sich nichts geändert."
+      }
+    }
+  },
+  "times": {
+    "nothingStored": "Noch ist nichts gespeichert.",
+    "fileTitle": "Datei mit den Zeiten",
+    "fileHint": "Excel, LibreOffice, CSV oder TriaZeit, mit einer Spalte für die Startnummer und einer für die Zeit. Die Datei selbst wird nicht verändert.",
+    "columns": {
+      "Number": "Startnummer steht in",
+      "Time": "Zeit steht in"
+    },
+    "chooseColumn": "Spalte wählen",
+    "columnSample": "{column}, zum Beispiel {sample}",
+    "question": "Was steht in der Datei?",
+    "kinds": {
+      "RaceTime": "Laufzeiten, z. B. 48:42",
+      "TimeOfDay": "Uhrzeiten, z. B. 10:48:42"
+    },
+    "startsHint": "Trage ein, wann jeder Wettbewerb wirklich gestartet ist. Daraus werden die Laufzeiten berechnet.",
+    "startOf": "Tatsächlicher Start {race}",
+    "ahead": "Uhr im Ziel ging vor um (Sekunden)",
+    "aheadHint": "Nur nötig, wenn Start und Ziel verschiedene Uhren hatten. Ging sie nach, setze ein Minus davor.",
+    "needed": {
+      "columns": "Wähle die Spalten für Startnummer und Zeit.",
+      "kind": "Wähle aus, dann siehst du, wie RunnersDesk die Zeiten versteht.",
+      "starts": "Trage mindestens eine Startzeit ein, dann werden daraus Laufzeiten.",
+      "ahead": "Trage bei der Uhr im Ziel ganze Sekunden ein, höchstens einen Tag."
+    },
+    "counts": {
+      "taken": "Zeit wird übernommen | Zeiten werden übernommen",
+      "present": "Zeit ist schon gespeichert | Zeiten sind schon gespeichert",
+      "skipped": "Zeile wird nicht übernommen | Zeilen werden nicht übernommen",
+      "withoutTime": "Person in der Wertung bleibt ohne Zeit | Personen in der Wertung bleiben ohne Zeit"
+    },
+    "nothing": "In dieser Datei ist nichts zu übernehmen.",
+    "checkAgain": "Noch einmal prüfen",
+    "takeOver": "{count} Zeit übernehmen | {count} Zeiten übernehmen",
+    "done": "{count} Zeit ist übernommen. | {count} Zeiten sind übernommen.",
+    "replace": "{count} Zeit weicht von der gespeicherten ab. Die gespeicherte durch die aus der Datei ersetzen | {count} Zeiten weichen von den gespeicherten ab. Die gespeicherten durch die aus der Datei ersetzen",
+    "replaced": "Abweichende gespeicherte Zeiten ersetzen (keine betroffen) | Abweichende gespeicherte Zeiten ersetzen ({count} betroffen) | Abweichende gespeicherte Zeiten ersetzen ({count} betroffen)",
+    "plausible": "Können diese Laufzeiten stimmen?",
+    "times": "Zeiten",
+    "fastest": "Schnellste",
+    "slowest": "Langsamste",
+    "timeOf": "{time} (Nr. {number}, {name})",
+    "several": "Mehrere Zeiten für eine Startnummer",
+    "severalHint": "Wähle die richtige Zeit. Solange nichts gewählt ist, wird für diese Startnummer keine Zeit übernommen.",
+    "severalOf": "{name} ({number})",
+    "severalOpen": "Für {name} gibt es mehrere Zeiten: {times}.",
+    "takeNone": "Keine übernehmen",
+    "keepStored": "Gespeicherte Zeit {time} behalten",
+    "inLine": "{time} (Zeile {line})",
+    "moreSeveral": "Es gibt noch {count} weitere. Stehen in der Datei vielleicht Rundenzeiten?",
+    "left": "Das wird nicht übernommen",
+    "showLeftOut": "Nicht übernommene Zeiten ansehen ({count})",
+    "leftOutHint": "Verbessere die Datei oder die Startnummern und lies sie noch einmal ein. Zeiten, die schon gespeichert sind, bleiben.",
+    "time": "Laufzeit",
+    "problems": {
+      "Number": {
+        "Missing": "Die Startnummer fehlt.",
+        "Invalid": "„{text}“ ist keine Startnummer.",
+        "Unknown": "Die Startnummer {text} ist nicht vergeben."
+      },
+      "Time": {
+        "Missing": "Die Zeit fehlt.",
+        "Invalid": "„{text}“ ist keine Laufzeit.",
+        "InvalidClock": "„{text}“ ist keine Uhrzeit mit Sekunden.",
+        "Different": "{name} hat schon die Zeit {stored}, und die bleibt.",
+        "StartUnknown": "Für den Wettbewerb von {name} fehlt die Startzeit.",
+        "BeforeStart": "Die Uhrzeit von {name} liegt nicht nach dem Start."
       }
     }
   },
