@@ -76,7 +76,9 @@ public sealed class RaceResultsTests(PostgresServer postgres)
         ResultList list = Results(Field()).ToList(Choice(ResultListKind.OverallByGender), Now);
 
         Describe(list).Should().Equal("Female: 1. #2, 2. #4", "Male: 1. #3, 2. #1, 3. #5");
-        list.Unplaced.Select(u => u.Runner.Number).Should().Equal(6, 7, 8);
+        list.Unplaced.Select(u => (u.Runner.Number, u.Missing)).Should().Equal(
+            (6, MissingDetail.Gender), (7, MissingDetail.None), (8, MissingDetail.None));
+        list.Unplaced[0].Runner.TimeMs.Should().Be(3_050_000);
     }
 
     [Fact]
@@ -88,6 +90,8 @@ public sealed class RaceResultsTests(PostgresServer postgres)
         List<string> order = [.. DlvAgeClasses.Standard.Classes.Select(c => c.Code)];
         list.Groups.Select(g => order.IndexOf(g.AgeClass!)).Should().BeInAscendingOrder();
         Describe(list).Should().BeEquivalentTo("MHK: 1. #3", "W50: 1. #2", "W35: 1. #4", "M50: 1. #1, 2. #5");
+        list.Unplaced.Select(u => (u.Runner.Number, u.Missing)).Should().Equal(
+            (6, MissingDetail.AgeClass), (7, MissingDetail.None), (8, MissingDetail.None));
     }
 
     [Fact]
@@ -119,7 +123,7 @@ public sealed class RaceResultsTests(PostgresServer postgres)
         ResultList all = Results([.. entries, Entry(3, Gender.Male, "M50", null)], new Race { Name = "Bambini", WithoutScoring = true }).ToList(Choice(ResultListKind.Overall), Now);
 
         Describe(one).Should().Equal(": 1. #2");
-        one.Unplaced.Select(u => u.Runner.Number).Should().Equal(1);
+        one.Unplaced.Select(u => (u.Runner.Number, u.Missing)).Should().Equal((1, MissingDetail.None));
         all.Groups.SelectMany(g => g.Rows).Should().BeEmpty();
         all.Unplaced.Select(u => u.Runner.Number).Should().Equal(1, 2, 3);
     }

@@ -8,7 +8,7 @@ import DataTable from '../DataTable.vue'
 import DisqualifyDialog from '../DisqualifyDialog.vue'
 import { useEditable, useEvent } from '../events'
 import ResultListDialog from '../ResultListDialog.vue'
-import { isFinished, isUnclear, isWithoutTime, type Result } from '../results'
+import { isFinished, isUnclear, isWithoutTime, lacksClass, type Result } from '../results'
 import { useSession } from '../session'
 import { nameOfRunner, timeText } from '../timeFile'
 
@@ -81,6 +81,8 @@ const openCases = computed(() => {
   if (unclear > 0) sentences.push(t('eventOverview.otherCases', { count: n(unclear) }, unclear))
   return sentences.join(' ')
 })
+/** How many at the finish miss a place because something is not known about them. */
+const withoutClass = computed(() => (race.value?.withoutScoring ? 0 : (results.value?.filter(lacksClass).length ?? 0)))
 /** What that means for a PDF. */
 const pdfHint = computed(() => (openCases.value ? t('results.openHint') : ''))
 /** Those with a time that counts. The others are decided where the open cases are. */
@@ -140,9 +142,11 @@ async function outdated(): Promise<void> {
     <div v-if="races.length > 1" role="group" :aria-label="t('registrations.race')" class="races">
       <button v-for="one in races" :key="one.id" type="button" :aria-pressed="one.id === race.id" @click="raceId = one.id">{{ one.name }}</button>
     </div>
-    <button v-if="editable && !race.withoutScoring && runners.length" type="button" class="quiet" @click="disqualifyDialog?.open()">
-      {{ t('results.disqualifyOne') }}
-    </button>
+    <div v-if="editable && !race.withoutScoring" class="buttons">
+      <button v-if="runners.length" type="button" class="quiet" @click="disqualifyDialog?.open()">{{ t('results.disqualifyOne') }}</button>
+      <!-- The way back from a disqualification, also when nothing is open. -->
+      <RouterLink :to="`/events/${event!.id}/times/open`" class="button quiet">{{ t('eventOverview.decisions') }}</RouterLink>
+    </div>
   </div>
   <template v-if="failed">
     <p role="alert">{{ t('results.loadFailed') }}</p>
@@ -155,6 +159,10 @@ async function outdated(): Promise<void> {
       <p v-if="openCases" class="note">
         {{ openCases }}
         <RouterLink v-if="editable" :to="`/events/${event!.id}/times/open`">{{ t('results.decide') }}</RouterLink>
+      </p>
+      <p v-if="withoutClass" class="note">
+        {{ t('results.withoutClass', { count: n(withoutClass) }, withoutClass) }}
+        <RouterLink :to="`/events/${event!.id}/registrations?only=ageClass`">{{ t('results.showThem') }}</RouterLink>
       </p>
       <DataTable
         :label="t('results.listOf', { race: race.name })"

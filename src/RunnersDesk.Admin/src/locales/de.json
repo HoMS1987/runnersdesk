@@ -1183,14 +1183,16 @@
     "failed": "Die PDF konnte nicht erstellt werden. Bitte versuche es noch einmal.",
     "disqualifyOne": "Jemanden disqualifizieren",
     "disqualifyIn": "Disqualifizieren: {race}",
-    "disqualifyHint": "Die Person verliert ihren Platz, und alle dahinter rücken auf. Unter „Offene Fälle klären“ lässt sich das ändern.",
+    "disqualifyHint": "Die Person verliert ihren Platz, und alle dahinter rücken auf. Mit „Entscheidungen ändern“ lässt sich das zurücknehmen.",
     "who": "Wer",
     "choose": "Bitte wählen",
     "runner": "{number}: {name}",
     "whoMissing": "Wähle aus, um wen es geht.",
     "disqualify": "Disqualifizieren",
-    "disqualified": "{name} ist disqualifiziert. Unter „Offene Fälle klären“ lässt sich das ändern.",
-    "toClosing": "Weiter: Abschluss"
+    "disqualified": "{name} ist disqualifiziert. Mit „Entscheidungen ändern“ lässt sich das zurücknehmen.",
+    "toClosing": "Weiter: Abschluss",
+    "withoutClass": "Bei {count} Person im Ziel fehlt die Altersklasse, meist wegen Jahrgang oder Geschlecht. In Listen nach Altersklasse oder Geschlecht steht sie dann ohne Platz. | Bei {count} Personen im Ziel fehlt die Altersklasse, meist wegen Jahrgang oder Geschlecht. In Listen nach Altersklasse oder Geschlecht stehen sie dann ohne Platz.",
+    "showThem": "In der Meldeliste ansehen"
   },
   "closing": {
     "lead": "Schließe die Veranstaltung ab, wenn die Ergebnisse stimmen.",

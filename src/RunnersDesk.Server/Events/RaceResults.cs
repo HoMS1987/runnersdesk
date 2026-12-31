@@ -152,11 +152,20 @@ internal sealed class RaceResults
         };
         return new ResultList(
             _event.Name, _race.Name, _event.Location, _event.Day, choice.Kind, groups,
-            [.. Outcomes.Where(o => place(o) is null && !IsUnfinished(o)).Select(o => new UnplacedRunner(Row(o, null), o.Entry.Status))],
+            [.. Outcomes.Where(o => place(o) is null && !IsUnfinished(o)).Select(o => new UnplacedRunner(Row(o, null), o.Entry.Status, MissingFor(o)))],
             choice.Columns, choice.Names, Tenths, createdAt, choice.TownWithoutClub);
 
         // A provisional place stays away: nobody has said yet whose it is, and a printed list hangs on the wall for long.
         List<ResultListRow> Rows(IEnumerable<RaceOutcome> outcomes) => [.. outcomes.Select(o => Row(o, isOpen(o) ? null : place(o)))];
+
+        // Only for those with a place among all. The others have none for another reason.
+        MissingDetail MissingFor(RaceOutcome o) => choice.Kind switch
+        {
+            _ when o.Place is null => MissingDetail.None,
+            ResultListKind.OverallByGender => MissingDetail.Gender,
+            ResultListKind.AgeClasses => MissingDetail.AgeClass,
+            _ => MissingDetail.None,
+        };
 
         ResultListRow Row(RaceOutcome o, int? shownPlace) => new(
             o.Entry.Number,

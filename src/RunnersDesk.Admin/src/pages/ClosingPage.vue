@@ -7,7 +7,7 @@ import { taskWith } from '../eventOverview'
 import { refusedBecause, useEvent } from '../events'
 import { runMark } from '../mark'
 import type { Cases } from '../openCases'
-import { useRegistrations } from '../registrations'
+import { lacksAgeClass, useRegistrations } from '../registrations'
 import { send, useSession } from '../session'
 import { timeText } from '../timeFile'
 
@@ -70,6 +70,11 @@ const lines = computed(() => {
     }
   }
   return found
+})
+/** How many have a time but no age class, and so no place in some lists. After closing nobody can add what is missing. */
+const withoutClass = computed(() => {
+  const lacks = lacksAgeClass(event.value?.races ?? [])
+  return registrations.value?.filter((r) => r.hasTime && r.status === 'Regular' && lacks(r)).length ?? 0
 })
 /** Nobody has a time yet, so there is hardly anything to close. */
 const withoutTimes = computed(() => registrations.value !== null && !registrations.value.some((r) => r.hasTime))
@@ -145,6 +150,10 @@ async function change(action: 'close' | 'reopen', body: object): Promise<void> {
       <button type="button" @click="load">{{ t('events.retry') }}</button>
     </template>
     <p v-if="withoutTimes" class="note">{{ t('closing.withoutTimes') }}</p>
+    <p v-if="withoutClass" class="note">
+      {{ t('results.withoutClass', { count: n(withoutClass) }, withoutClass) }}
+      <RouterLink :to="`/events/${event.id}/registrations?only=ageClass`">{{ t('results.showThem') }}</RouterLink>
+    </p>
     <template v-if="lines.length">
       <h2>{{ t('eventOverview.open') }}</h2>
       <ul>
@@ -159,6 +168,7 @@ async function change(action: 'close' | 'reopen', body: object): Promise<void> {
     <h2 id="close-title">{{ t('closing.question', { name: event?.name }) }}</h2>
     <p v-if="problem" role="alert">{{ t(problem) }}</p>
     <p v-if="openCount" class="note">{{ t('closing.stillOpen', { count: n(openCount) }, openCount) }}</p>
+    <p v-if="withoutClass" class="note">{{ t('results.withoutClass', { count: n(withoutClass) }, withoutClass) }}</p>
     <p>{{ t('closing.fixed') }}</p>
     <ul>
       <li v-for="what in ['times', 'registrations', 'people', 'event']" :key="what">{{ t(`closing.fixedParts.${what}`) }}</li>

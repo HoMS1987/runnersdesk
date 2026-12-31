@@ -1183,14 +1183,16 @@
     "failed": "The PDF could not be created. Please try again.",
     "disqualifyOne": "Disqualify somebody",
     "disqualifyIn": "Disqualify: {race}",
-    "disqualifyHint": "The person loses the place, and everybody behind moves up. You can change this under “Settle open cases”.",
+    "disqualifyHint": "The person loses the place, and everybody behind moves up. “Change decisions” takes it back.",
     "who": "Who",
     "choose": "Please choose",
     "runner": "{number}: {name}",
     "whoMissing": "Choose who it is about.",
     "disqualify": "Disqualify",
-    "disqualified": "{name} is disqualified. You can change this under “Settle open cases”.",
-    "toClosing": "Next: closing"
+    "disqualified": "{name} is disqualified. “Change decisions” takes it back.",
+    "toClosing": "Next: closing",
+    "withoutClass": "{count} person at the finish has no age class, mostly because the year of birth or the gender is missing. Lists by age class or gender then show this person without a place. | {count} people at the finish have no age class, mostly because the year of birth or the gender is missing. Lists by age class or gender then show them without a place.",
+    "showThem": "Show in the list of registrations"
   },
   "closing": {
     "lead": "Close the event when the results are right.",
