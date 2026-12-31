@@ -143,6 +143,9 @@ namespace RunnersDesk.Server.Migrations.Sqlite
                     b.Property<Guid?>("ImportId")
                         .HasColumnType("TEXT");
 
+                    b.Property<bool>("IsTimeTyped")
+                        .HasColumnType("INTEGER");
+
                     b.Property<int?>("Number")
                         .HasColumnType("INTEGER");
 
@@ -284,6 +287,9 @@ namespace RunnersDesk.Server.Migrations.Sqlite
 
                     b.Property<Guid>("FileId")
                         .HasColumnType("TEXT");
+
+                    b.Property<bool>("WasTyped")
+                        .HasColumnType("INTEGER");
 
                     b.HasKey("Id");
 

@@ -1087,7 +1087,7 @@
     "shared": "Gemeinsamer Platz",
     "stillOpen": "Noch offen",
     "name": "Name",
-    "withoutTime": "Ohne Zeit oder nicht gewertet",
+    "withoutTime": "Ohne Zeit, von Hand eingetragen oder nicht gewertet",
     "why": "Warum hier",
     "decision": "Entscheidung",
     "decisionFor": "Entscheidung für {name}",
@@ -1109,10 +1109,16 @@
     "timeHint": "Zum Beispiel 48:42 oder 1:02:04",
     "timeInvalid": "Schreib die Laufzeit mit Minuten und Sekunden, zum Beispiel 48:42 oder 1:02:04.",
     "timeStored": "Die Zeit für {name} ist gespeichert.",
-    "hasTime": "Inzwischen ist eine Zeit gespeichert, zum Beispiel aus einer Datei. Sie bleibt. Lade die Seite neu, um den neuen Stand zu sehen.",
+    "hasTime": "Inzwischen ist eine Zeit aus einer Datei gespeichert. Sie bleibt. Ändern lässt sie sich nur mit der Datei.",
     "closed": "Die Veranstaltung wurde inzwischen abgeschlossen. Deshalb hat sich nichts geändert.",
     "changedMeanwhile": "Inzwischen hat sich etwas geändert. Hier steht jetzt der neue Stand, bitte entscheide noch einmal.",
-    "saveFailed": "Das wurde nicht gespeichert. Bitte versuche es noch einmal."
+    "saveFailed": "Das wurde nicht gespeichert. Bitte versuche es noch einmal.",
+    "typedTime": "Zeit {time}, von Hand eingetragen",
+    "changeTime": "Zeit ändern",
+    "changeTimeFor": "Zeit ändern für {name}",
+    "takeAway": "Gehört die Zeit jemand anderem? Leere das Feld und speichere, dann ist sie hier weg.",
+    "timeRemoved": "{name} hat keine Zeit mehr.",
+    "timeChanged": "Die Zeit wurde inzwischen an einem anderen Computer geändert. Schließe das Fenster, dann siehst du den neuen Stand."
   },
   "results": {
     "loadFailed": "Die Ergebnisse konnten nicht geladen werden.",

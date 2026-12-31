@@ -14,8 +14,9 @@ public sealed record StatusRequest(RunnerStatus Status, string? Reason)
 }
 
 /// <summary>A running time as somebody types it.</summary>
-/// <param name="Time">For example "48:42" or "1:02:04,3".</param>
-public sealed record TimeRequest(string? Time);
+/// <param name="Time">For example "48:42" or "1:02:04,3"; empty to take away the typed one.</param>
+/// <param name="KnownMs">The typed time that is put right, in milliseconds; null if there was none.</param>
+public sealed record TimeRequest(string? Time, long? KnownMs);
 
 /// <summary>The order of runners with the same time.</summary>
 /// <param name="Positions">All of them.</param>
@@ -45,9 +46,11 @@ internal static class OpenCaseEndpoints
         app.MapPut(Prefix + "/{entryId:guid}/time", async (Guid id, Guid entryId, TimeRequest request, OpenCases cases, CancellationToken ct) =>
         {
             // Read in the same way as in a file. Only the server knows how, so an unreadable one has its own answer.
-            long? timeMs = ImportedTime.ReadTime(request.Time?.Trim() ?? "", ImportedTimeKind.RaceTime);
-            if (timeMs is null) return Results.UnprocessableEntity(new { Reason = "Time" });
-            return RegistrationEndpoints.Answer(await cases.AddTimeAsync(id, entryId, timeMs.Value, ct).ConfigureAwait(false));
+            string typed = request.Time?.Trim() ?? "";
+            long? timeMs = ImportedTime.ReadTime(typed, ImportedTimeKind.RaceTime);
+            bool takesAway = typed.Length == 0 && request.KnownMs is not null;
+            if (timeMs is null && !takesAway) return Results.UnprocessableEntity(new { Reason = "Time" });
+            return RegistrationEndpoints.Answer(await cases.TypeTimeAsync(id, entryId, timeMs, request.KnownMs, ct).ConfigureAwait(false));
         }).AllowSignedIn(Right.ManageTimes);
 
         app.MapPut(Prefix + "/same-time", async (Guid id, SameTimeRequest request, OpenCases cases, CancellationToken ct) =>

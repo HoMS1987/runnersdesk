@@ -1087,7 +1087,7 @@
     "shared": "Shared place",
     "stillOpen": "Still open",
     "name": "Name",
-    "withoutTime": "Without a time or not scored",
+    "withoutTime": "Without a time, typed by hand or not scored",
     "why": "Why here",
     "decision": "Decision",
     "decisionFor": "Decision for {name}",
@@ -1109,10 +1109,16 @@
     "timeHint": "For example 48:42 or 1:02:04",
     "timeInvalid": "Write the running time with minutes and seconds, for example 48:42 or 1:02:04.",
     "timeStored": "The time for {name} is stored.",
-    "hasTime": "A time has been stored in the meantime, for example from a file. It stays. Reload the page to see it.",
+    "hasTime": "A time from a file has been stored in the meantime. It stays. Only the file can change it.",
     "closed": "The event has been closed in the meantime, so nothing has changed.",
     "changedMeanwhile": "Something has changed in the meantime. This is the new state, please decide again.",
-    "saveFailed": "This was not stored. Please try again."
+    "saveFailed": "This was not stored. Please try again.",
+    "typedTime": "Time {time}, typed by hand",
+    "changeTime": "Change the time",
+    "changeTimeFor": "Change the time for {name}",
+    "takeAway": "Does the time belong to somebody else? Empty the field and save, and it is gone here.",
+    "timeRemoved": "{name} has no time any more.",
+    "timeChanged": "The time has been changed at another computer in the meantime. Close this window to see the new state."
   },
   "results": {
     "loadFailed": "The results could not be loaded.",

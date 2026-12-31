@@ -24,6 +24,7 @@ const oneCase = (id: string, more: Partial<Case> = {}): Case => ({
   status: 'Regular',
   isOpen: true,
   reason: null,
+  isTimeTyped: false,
   ...more,
 })
 const sameTime = (isOpen: boolean): SameTime => ({
