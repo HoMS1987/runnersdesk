@@ -1,6 +1,6 @@
 # Feature-Ideen: was es so noch nicht gibt
 
-Stand: 30.12.2026. Die Ideen beruhen auf der [Marktanalyse](marktanalyse.md). „Gibt es noch nicht“
+Stand: 01.01.2027. Die Ideen beruhen auf der [Marktanalyse](marktanalyse.md). „Gibt es noch nicht“
 heißt: in den recherchierten Lösungen nicht gefunden. Ein Nachweis, dass es das nirgends gibt, ist
 das nicht, und ob Vereine dafür Bedarf haben, ist ungeprüft.
 
@@ -15,7 +15,7 @@ das nicht, und ob Vereine dafür Bedarf haben, ist ungeprüft.
 - Urkunden, Online-Anmeldung mit Bezahlung, Helferplanung und Chip-Zeitmessung decken andere Lösungen schon gut ab
   (Abschnitt C).
 - Für später notiert sind die Ankündigung von Läufern vor dem Ziel, Streckenposten, die Planung mit KI über MCP, direkt
-  angebundene Zeitmesssysteme, die Nachmeldung am eigenen Handy, der Hotspot per Knopf, das Protokoll in der Oberfläche und eine geparkte Idee für Volleyballturniere (Abschnitte D bis K).
+  angebundene Zeitmesssysteme, die Nachmeldung am eigenen Handy, der Hotspot per Knopf, das Protokoll in der Oberfläche, die Neuerungen nach einem Update mit Hinweis auf Spenden und eine geparkte Idee für Volleyballturniere (Abschnitte D bis L).
 - Offen sind die Fragen an Vereine und Serien am Ende des Dokuments.
 
 ## Leitgedanke
@@ -205,6 +205,36 @@ Gedanke des Eigentümers, notiert am 30.12.2026, noch nicht beschlossen: Wer den
 
 - **Nutzen:** Man sieht zum Beispiel, ob jemand Passwörter durchprobiert, und kann bei einem Fehler nachschauen, ohne Dateien zu suchen.
 - **Offen:** wie weit zurück, und wer das Protokoll am Laptop sieht. Dort gibt es kein Betreiberkonto, und der Verein betreibt das Programm selbst.
+
+### L. Spätere Idee: Neuerungen nach einem Update, mit Hinweis auf Spenden
+
+Gedanke des Eigentümers vom 01.01.2027, noch nicht beschlossen: Nach dem Einrichten des Vereins und nach jedem Update zeigt ein Fenster, was neu ist. Es sagt auch, dass RunnersDesk freie Software ist, und erinnert an die Möglichkeit zu spenden. Das soll nicht aufdringlich sein.
+
+- **Nach dem Einrichten:** ein kurzer Willkommenstext mit dem Hinweis auf freie Software und Spenden.
+- **Nach einem Update:** alle Neuerungen seit der vorher installierten Version, auch wenn jemand Versionen übersprungen hat. Darunter steht derselbe Hinweis.
+
+Vorschläge dazu:
+
+- **Nicht aufdringlich:** einmal je Version, mit einem Klick geschlossen, der Hinweis auf Spenden in ein bis zwei Sätzen. Keine Wartezeit, keine Wiederholung, und keine Funktion hängt davon ab.
+- **Nie im Weg:** nur für die Vereinsverwaltung, nicht am Tag einer Veranstaltung und nie in der Zeitnahme auf dem Handy.
+- **Nicht gleich nach dem Einrichten um Spenden bitten:** Dann kennt noch niemand das Programm. Dort steht nur, dass es freie Software ist. Die Bitte kommt mit dem ersten Update oder nach der ersten abgeschlossenen Veranstaltung.
+- **Später nachlesen:** Neuerungen und Hinweis stehen dauerhaft unter „Über RunnersDesk“.
+- **Ohne Internet:** Der Text kommt mit dem Programm. Nur der Link zum Spenden braucht Internet.
+- **Verständlicher Text:** nicht das technische CHANGELOG, sondern kurze Sätze für Ehrenamtliche auf Deutsch und Englisch. CHANGELOG und Release Notes beginnen erst mit der ersten Version, die nicht nur zum Testen gedacht ist ([ADR 0034](adrs/0034-releases-aus-main-per-ci.md)).
+
+Offen:
+
+- Der Link zum Spenden kann zu [GitHub Sponsors](https://github.com/sponsors/HoMS1987) führen, dort ist der Eigentümer schon angemeldet. Ob das für Vereine reicht, ist offen: Wer spendet, braucht ein GitHub-Konto. Was rechtlich und steuerlich gilt, ist ungeprüft.
+- Wer sieht das Fenster auf einem Server, den jemand für mehrere Vereine betreibt?
+
+So machen es andere freie Programme (nachgelesen am 01.01.2027):
+
+| Programm | Wann und wie | Was wir daraus lernen |
+|---|---|---|
+| [KDE Plasma](https://pointieststick.com/2024/08/28/asking-for-donations-in-plasma/) | einmal im Jahr eine kleine Meldung, nach dem Schließen ein Jahr Ruhe, ganz abschaltbar | Die Bitte im Begrüßungsfenster hatte dort laut KDE nichts bewirkt, weil gleich nach dem Einrichten der falsche Zeitpunkt ist. |
+| [Arduino IDE](https://github.com/arduino/arduino-ide/pull/2581) | ein Fenster beim ersten Start jeder neuen Version, dazu ein Link im Fenster für das Update | Das kommt der Idee am nächsten. Ein Nutzer beschwerte sich darüber. |
+| [Datovka](https://gitlab.nic.cz/datovka/mobile-datovka/-/merge_requests/379) (App) | nach dem Update ein Fenster mit den Neuerungen und einem Link zum Spenden | Beides passt in ein Fenster. |
+| [LibreOffice](https://itsfoss.com/news/libreoffice-donation-banner/) | geplant war im März 2026 ein Banner auf der Startseite, nach jedem Update oder einmal im Monat | Einmal im Monat wäre für uns zu oft. |
 
 ## Mögliche Positionierung
 

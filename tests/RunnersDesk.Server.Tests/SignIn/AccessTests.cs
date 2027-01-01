@@ -9,6 +9,7 @@ using Microsoft.Extensions.DependencyInjection;
 using RunnersDesk.Server.Backup;
 using RunnersDesk.Server.Data;
 using RunnersDesk.Server.SignIn;
+using RunnersDesk.Server.Start;
 using RunnersDesk.Server.Tests.Backup;
 using RunnersDesk.Server.Tests.Timing;
 
@@ -433,11 +434,12 @@ public sealed class AccessTests : IDisposable
     {
         using HttpClient laptop = await _factory.CreateClient().SetUpClubAsync();
         await DamageAsync("whole file");
-        await using ServerFactory server = new(_factory.DataDirectory, settings: new Dictionary<string, string> { [ServerMode.Key] = "server" });
 
-        Func<HttpClient> act = () => server.CreateClient();
+        // Not with a ServerFactory: it asks the server for a service as soon as that is built, and if the start has failed by then, it reports that
+        // the server is gone instead of why.
+        Func<Task> start = () => ServerApplication.CreateAsync(["--data", _factory.DataDirectory, $"--{ServerMode.Key}", "server"]);
 
-        act.Should().Throw<SqliteException>();
+        await start.Should().ThrowAsync<SqliteException>();
     }
 
     // Somebody signs in, starts restoring a large file and locks the page.
