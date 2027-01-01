@@ -121,7 +121,7 @@ export function inputOf(from: Registration, language: string): RegistrationInput
 }
 
 /** Date or year of birth in a form the server reads (BirthText.cs), as somebody of this language would type it; empty if unknown. */
-export function birthOf({ birthDate, birthYear }: Registration, language: string): string {
+export function birthOf({ birthDate, birthYear }: Pick<Registration, 'birthDate' | 'birthYear'>, language: string): string {
   // "1987-10-03" becomes "03.10.1987" in German and stays as it is in English.
   if (birthDate) return language === 'de' ? birthDate.split('-').reverse().join('.') : birthDate
   return birthYear === null ? '' : String(birthYear)

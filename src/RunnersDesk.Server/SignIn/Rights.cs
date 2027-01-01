@@ -29,6 +29,12 @@ public enum Right
 
     /// <summary>Take over times from a file.</summary>
     ManageTimes,
+
+    /// <summary>See, add and change people in the file of runners, with their contact data.</summary>
+    ManageRunners,
+
+    /// <summary>Delete people from the file of runners.</summary>
+    DeleteRunners,
 }
 
 /// <summary>The tasks a person can have in the club, each a list of rights. The only place that connects the two.</summary>
@@ -50,7 +56,7 @@ internal static class ClubTasks
     // What belongs to a task but does not exist yet gets its right together with the feature.
     private static readonly Dictionary<string, Right[]> Rights = new(StringComparer.Ordinal)
     {
-        [Registration] = [Right.ManageDevices, Right.SeeBackups, Right.SeeEvents, Right.SeeRegistrations, Right.ManageRegistrations],
+        [Registration] = [Right.ManageDevices, Right.SeeBackups, Right.SeeEvents, Right.SeeRegistrations, Right.ManageRegistrations, Right.ManageRunners],
         [Results] = [Right.ManageDevices, Right.SeeBackups, Right.SeeEvents, Right.SeeRegistrations, Right.ManageTimes],
         [Administration] = Enum.GetValues<Right>(),
     };

@@ -339,6 +339,49 @@ public sealed partial class TimingBrowserTests
         await Expect(page.GetByRole(AriaRole.Button, new() { Name = "Veranstaltung abschließen" })).ToBeVisibleAsync();
     }
 
+    /// <summary>
+    /// A person is added to the file of all runners with the keyboard, and what somebody types is there after a reload. Deleting asks first, with the
+    /// focus on the harmless button, and the list no longer has the person.
+    /// </summary>
+    [Fact]
+    public async Task Runners_AreAddedChangedAndDeleted()
+    {
+        (RunningServer server, string _) = await StartServerAsync();
+        IPage page = await OpenLaptopAsync(server);
+        await page.GetByRole(AriaRole.Link, new() { Name = "Läufer" }).ClickAsync();
+        ILocator main = page.GetByRole(AriaRole.Main);
+        await Expect(main).ToContainTextAsync("Noch niemand.");
+
+        await page.GetByRole(AriaRole.Button, new() { Name = "Läufer anlegen" }).ClickAsync();
+        await Expect(page.GetByLabel("Vorname")).ToBeFocusedAsync();
+        await page.Keyboard.TypeAsync("Kim");
+        await page.Keyboard.PressAsync("Tab");
+        await page.Keyboard.TypeAsync("Probe");
+        await page.Keyboard.PressAsync("Tab");
+        await page.Keyboard.TypeAsync("1990");
+        await page.Keyboard.PressAsync("Enter");
+        await Expect(page.GetByRole(AriaRole.Heading, new() { Name = "Kim Probe" })).ToBeVisibleAsync();
+
+        await page.GetByLabel("Wohnort").FillAsync("Musterdorf");
+        await page.Keyboard.PressAsync("Tab");
+        await Expect(page.GetByText("„Wohnort“ ist gespeichert.")).ToBeVisibleAsync();
+        await page.GetByLabel("Daten für künftige Läufe merken").CheckAsync();
+        await Expect(main).ToContainTextAsync("Zugestimmt am");
+        await page.ReloadAsync();
+        await Expect(page.GetByLabel("Wohnort")).ToHaveValueAsync("Musterdorf");
+        await Expect(page.GetByLabel("Jahrgang oder Geburtsdatum")).ToHaveValueAsync("1990");
+        await Expect(page.GetByLabel("Daten für künftige Läufe merken")).ToBeCheckedAsync();
+
+        await page.GetByRole(AriaRole.Link, new() { Name = "Zu allen Läufern" }).ClickAsync();
+        await Expect(page.GetByRole(AriaRole.Row)).ToHaveCountAsync(2);
+        await page.GetByRole(AriaRole.Link, new() { Name = "Probe, Kim" }).ClickAsync();
+        await page.GetByRole(AriaRole.Button, new() { Name = "Daten löschen" }).ClickAsync();
+        await Expect(page.GetByRole(AriaRole.Button, new() { Name = "Abbrechen" })).ToBeFocusedAsync();
+        await page.GetByRole(AriaRole.Button, new() { Name = "Endgültig löschen" }).ClickAsync();
+        await Expect(page.GetByText("Die Daten von Kim Probe sind gelöscht.")).ToBeVisibleAsync();
+        await Expect(main).ToContainTextAsync("Noch niemand.");
+    }
+
     /// <summary>Types a time for somebody on the page with the open cases.</summary>
     /// <param name="page">The page.</param>
     /// <param name="name">First and last name.</param>

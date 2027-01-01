@@ -261,6 +261,10 @@ watch(
     <template v-else>
       <RouterLink to="/"><AppIcon name="overview" />{{ t('pages.overview.title') }}</RouterLink>
       <RouterLink v-if="can('SeeEvents')" to="/events"><AppIcon name="events" />{{ t('pages.events.title') }}</RouterLink>
+      <!-- Also the current one on the page of a single person. -->
+      <RouterLink v-if="can('ManageRunners')" to="/runners" :aria-current="route.path.startsWith('/runners') ? 'page' : undefined">
+        <AppIcon name="people" />{{ t('pages.runners.title') }}
+      </RouterLink>
       <RouterLink to="/timing"><AppIcon name="timing" />{{ t('pages.timing.title') }}</RouterLink>
     </template>
   </nav>

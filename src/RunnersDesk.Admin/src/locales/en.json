@@ -142,6 +142,14 @@
     "closing": {
       "title": "Closing",
       "help": "Close the event as soon as the results are right. After that nothing about it changes any more, even if somebody moves or changes clubs later. Result lists and certificates can still be created. If you find a mistake after all, the club administration can reopen the event."
+    },
+    "runners": {
+      "title": "Runners",
+      "help": "Here is everybody who was registered for one of your events or whom you have added yourselves. A click on the name shows everything that is stored about the person. Whoever has not agreed to being remembered can be in the list several times: once for each event."
+    },
+    "runner": {
+      "title": "Runner",
+      "help": "Here is everything that is stored about a person. Each field is saved as soon as you leave it. Only tick “Remember data for future races” if the person has agreed. They can take that back at any time."
     }
   },
   "overview": {
@@ -1247,5 +1255,71 @@
     "reopened": "“{name}” is open again.",
     "changedMeanwhile": "Something has changed in the meantime. Please check again what is open.",
     "failed": "That did not work, and nothing has changed. Please try again."
+  },
+  "runners": {
+    "count": "{count} person from all events. | {count} people from all events.",
+    "agreed": "Nobody has agreed yet that you remember the data for future races. | {count} has agreed that you remember the data for future races. | {count} have agreed that you remember the data for future races.",
+    "loadFailed": "The runners could not be loaded.",
+    "none": "Nobody yet. The list fills up with the registrations for your events.",
+    "new": "Add a runner",
+    "create": "Add",
+    "alreadyThere": "Perhaps this person is there already:",
+    "remember": "Remember data",
+    "consent": {
+      "yes": "Agreed",
+      "no": "Not agreed"
+    },
+    "yes": "Yes",
+    "no": "No",
+    "order": "Sort by",
+    "orders": {
+      "name": "Name",
+      "year": "Year of birth",
+      "club": "Club or town",
+      "last": "Last event"
+    },
+    "last": "Last event",
+    "nobody": "Nobody fits. Perhaps the name is spelled differently.",
+    "showAll": "Show all runners",
+    "toList": "To all runners",
+    "missing": "This person is not there any more. Perhaps somebody has deleted them at another computer.",
+    "personFailed": "The details of this person could not be loaded.",
+    "changedMeanwhile": "“{what}” was changed at another computer in the meantime. You now see the new value; your change is not saved.",
+    "fields": {
+      "firstName": "First name",
+      "lastName": "Last name",
+      "birth": "Year or date of birth",
+      "gender": "Gender",
+      "club": "Club",
+      "town": "Town",
+      "email": "E-mail",
+      "phone": "Phone",
+      "agreed": "Remember data for future races",
+      "hideName": "Leave the name out of result lists"
+    },
+    "reach": "Club and town count from today on. Earlier results keep what was true on race day.",
+    "agreedOn": "Agreed on {day}. In later registrations {name} is recognised by name and year of birth.",
+    "notAgreed": "Not agreed. If {name} registers for another event, that becomes a new entry.",
+    "races": "Events",
+    "noRaces": "Not registered for any event yet.",
+    "place": "no. {place} overall",
+    "placeInClass": "no. {place} in {ageClass}",
+    "status": {
+      "DidNotStart": "did not start",
+      "DidNotFinish": "did not finish",
+      "Disqualified": "disqualified"
+    },
+    "delete": {
+      "open": "Delete data",
+      "title": "Delete the data of {name}?",
+      "effect": "Name, contact details, club, town and year of birth are deleted.",
+      "results": "In {count} registration place, time, age class and start number stay without the name. | In {count} registrations place, time, age class and start number stay without the name.",
+      "upcoming": "{name} is still registered: {events}. After deleting, only the start number is left there.",
+      "final": "This cannot be undone. Lists that are already printed or published do not change.",
+      "confirm": "Delete for good",
+      "done": "The data of {name} is deleted.",
+      "failed": "The data could not be deleted. Please try again.",
+      "notMine": "Only the club administration can delete data."
+    }
   }
 }

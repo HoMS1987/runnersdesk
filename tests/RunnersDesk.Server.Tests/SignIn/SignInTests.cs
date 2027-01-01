@@ -73,7 +73,7 @@ public abstract class SignInTests : IAsyncLifetime
         await laptop.SetUpClubAsync();
 
         (await ViewAsync(laptop)).Should().BeEquivalentTo(new Answer(
-            "SignedIn", "SV Musterdorf", "Alex", ["Administration"], ["ManageDevices", "SeeBackups", "ManageBackups", "ManageUsers", "SeeEvents", "ManageEvents", "SeeRegistrations", "ManageRegistrations", "ManageTimes"], true, false, 8, false));
+            "SignedIn", "SV Musterdorf", "Alex", ["Administration"], ["ManageDevices", "SeeBackups", "ManageBackups", "ManageUsers", "SeeEvents", "ManageEvents", "SeeRegistrations", "ManageRegistrations", "ManageTimes", "ManageRunners", "DeleteRunners"], true, false, 8, false));
     }
 
     // The first visitor sets up, also on a server that is used from elsewhere. The second one must not take over the club.
