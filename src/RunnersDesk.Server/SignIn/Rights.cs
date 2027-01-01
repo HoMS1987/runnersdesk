@@ -41,6 +41,9 @@ public enum Right
 
     /// <summary>Join and rename the clubs the runners start for. This reaches the lists of all events, also of closed ones.</summary>
     ManageTeams,
+
+    /// <summary>Change name, logo and colour of the club.</summary>
+    ManageClub,
 }
 
 /// <summary>The tasks a person can have in the club, each a list of rights. The only place that connects the two.</summary>

@@ -30,4 +30,10 @@ public sealed class Club
 
     /// <summary>Whether the club has switched off the practice event, so that nothing in the interface shows it.</summary>
     public bool PracticeOff { get; set; }
+
+    /// <summary>Main colour such as <c>#1E6B3A</c> (A-67); null as long as the club uses the one of RunnersDesk.</summary>
+    public string? MainColor { get; set; }
+
+    /// <summary>What the club leaves out of its result lists (A-62). A column that is added later appears by itself.</summary>
+    public OptionalColumns HiddenColumns { get; set; }
 }

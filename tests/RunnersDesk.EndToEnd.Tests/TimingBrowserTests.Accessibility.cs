@@ -49,6 +49,13 @@ public sealed partial class TimingBrowserTests
         await Expect(page.GetByRole(AriaRole.Dialog)).ToBeVisibleAsync();
         barriers.AddRange(await FindBarriersAsync(page, "giving out data"));
 
+        // With a logo and a light colour, because then everything is there and hardest to read.
+        await page.GotoAsync(new Uri(server.BaseAddress, "settings/club").ToString());
+        await page.Locator("input[type=file]").SetInputFilesAsync(LogoFile());
+        await page.GetByRole(AriaRole.Button, new() { Name = "Gelb" }).ClickAsync();
+        await Expect(page.Locator("#club-color-hint")).ToContainTextAsync("zu hell");
+        barriers.AddRange(await FindBarriersAsync(page, "design of the club"));
+
         await AddRunnersWithClubsAsync(page, server);
         await page.GotoAsync(new Uri(server.BaseAddress, "runners/clubs").ToString());
         await Expect(page.Locator(".suggestion")).ToHaveCountAsync(2);

@@ -1,7 +1,6 @@
 using System.Globalization;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
-using RunnersDesk.Server.Data;
+using RunnersDesk.Server.Design;
 using RunnersDesk.Server.Documents;
 using RunnersDesk.Server.Events;
 using RunnersDesk.Server.Import;
@@ -70,9 +69,6 @@ internal static class RunnerEndpoints
     /// <summary>Room for the ids of about 50,000 people, each with 39 characters.</summary>
     private const int MaxTidyBytes = 2 * 1024 * 1024;
 
-    /// <summary>The colour of RunnersDesk, until a club can choose its own (A-67).</summary>
-    private static readonly DocumentColor MainColor = new(0x14, 0x20, 0x6B);
-
     /// <summary>Maps the endpoints.</summary>
     /// <param name="app">The application.</param>
     public static void MapRunners(this WebApplication app)
@@ -117,8 +113,7 @@ internal static class RunnerEndpoints
             Guid id,
             string language,
             RunnerFile file,
-            RunnersDeskDbContext db,
-            CurrentClub current,
+            ClubDesigns designs,
             PdfDocuments documents,
             CancellationToken ct) =>
         {
@@ -126,8 +121,8 @@ internal static class RunnerEndpoints
             if (culture is null) return Results.BadRequest();
             RunnerData? data = await file.GetDataAsync(id, ct).ConfigureAwait(false);
             if (data is null) return Results.NotFound();
-            Club club = await db.Clubs.AsNoTracking().SingleAsync(c => c.Id == current.ClubId, ct).ConfigureAwait(false);
-            return Results.File(documents.RunnerData(data, new ClubDesign(club.Name, MainColor), culture), "application/pdf");
+            ClubDesign club = await designs.ForDocumentsAsync(ct).ConfigureAwait(false);
+            return Results.File(documents.RunnerData(data, club, culture), "application/pdf");
         }).AllowSignedIn(Right.ExportRunners);
 
         app.MapPost(Prefix + "/tidy", async (TidyRequest request, RunnerTidying tidying, CancellationToken ct) =>

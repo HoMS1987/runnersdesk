@@ -10,6 +10,7 @@ import BrandMark from './BrandMark.vue'
 import { mergeByNumber } from './devices'
 import { provideEvent } from './events'
 import { markRuns, runMark } from './mark'
+import { logoAddress } from './logo'
 import PasswordDialog from './PasswordDialog.vue'
 import PracticeNote from './PracticeNote.vue'
 import QuitDialog from './QuitDialog.vue'
@@ -209,6 +210,8 @@ watch(
     <RouterLink to="/" class="logo" :aria-label="t('frame.toOverview')" @click="runMark">
       <BrandMark :key="markRuns" />
     </RouterLink>
+    <!-- The name stands next to it, except while an event is open. -->
+    <span v-if="session?.logo" class="club-logo"><img :src="logoAddress(session.logo)" :alt="event ? session.club ?? '' : ''" /></span>
     <RouterLink v-if="event" to="/events" class="event" :aria-label="t('frame.changeEvent', { name: event.name })">{{ event.name }}<AppIcon name="open" :size="18" /></RouterLink>
     <strong v-else>{{ session?.club }}</strong>
     <div class="states">
@@ -361,6 +364,22 @@ strong,
 }
 .logo {
   display: flex;
+}
+/* As high as the mark. Most logos are made for paper, so in the dark design they get a white ground. */
+.club-logo {
+  display: grid;
+  flex: none;
+  box-sizing: border-box;
+  height: 36px;
+  border-radius: 4px;
+  background: light-dark(transparent, #fff);
+}
+.club-logo img {
+  box-sizing: border-box;
+  max-width: 7.5rem;
+  height: 36px;
+  padding: 2px;
+  object-fit: contain;
 }
 .states {
   display: flex;
@@ -548,6 +567,13 @@ main:focus {
     hyphens: auto;
     overflow-wrap: anywhere;
   }
+  /* The logo says enough here. Screen readers still read the name. */
+  header > .club-logo + strong {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+  }
   .states {
     flex-basis: 100%;
     flex-wrap: wrap;
@@ -558,6 +584,7 @@ main:focus {
     padding: 0;
   }
   .buttons {
+    margin-left: auto;
     gap: 0;
     min-height: 52px;
     align-items: center;

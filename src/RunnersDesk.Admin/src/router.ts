@@ -1,6 +1,7 @@
 import { createRouter, createWebHistory, type Router, type RouterHistory } from 'vue-router'
 import BackupsPage from './pages/BackupsPage.vue'
 import ClosingPage from './pages/ClosingPage.vue'
+import ClubPage from './pages/ClubPage.vue'
 import ClubsPage from './pages/ClubsPage.vue'
 import EventOverviewPage from './pages/EventOverviewPage.vue'
 import EventsPage from './pages/EventsPage.vue'
@@ -31,7 +32,7 @@ import type { Right } from './session'
 declare module 'vue-router' {
   interface RouteMeta {
     /** Key of the page below `pages` in the translations: its title and its help text. */
-    page: 'overview' | 'events' | 'eventOverview' | 'prepare' | 'registrations' | 'newRegistration' | 'registrationFile' | 'startNumbers' | 'timeFile' | 'openCases' | 'results' | 'closing' | 'runners' | 'runner' | 'clubs' | 'tidy' | 'timing' | 'backups' | 'retention' | 'recovery' | 'users' | 'rules' | 'keeping' | 'practice' | 'invite' | 'forgot'
+    page: 'overview' | 'events' | 'eventOverview' | 'prepare' | 'registrations' | 'newRegistration' | 'registrationFile' | 'startNumbers' | 'timeFile' | 'openCases' | 'results' | 'closing' | 'runners' | 'runner' | 'clubs' | 'tidy' | 'timing' | 'backups' | 'retention' | 'recovery' | 'users' | 'rules' | 'keeping' | 'practice' | 'club' | 'invite' | 'forgot'
     /** What the person must be allowed to see the page; without it everybody may who sees the interface. */
     right?: Right
     /** The page needs no sign-in and appears without the frame. */
@@ -74,6 +75,7 @@ export function createAppRouter(history: RouterHistory = createWebHistory()): Ro
           { path: 'backup', component: BackupsPage, meta: { page: 'backups', right: 'ManageBackups' } },
           { path: 'backup/retention', component: RetentionPage, meta: { page: 'retention', right: 'ManageBackups' } },
           { path: 'backup/recovery-key', component: NewRecoveryKeyPage, meta: { page: 'recovery', right: 'ManageBackups' } },
+          { path: 'club', component: ClubPage, meta: { page: 'club', right: 'ManageClub' } },
           { path: 'runners', component: KeepingPage, meta: { page: 'keeping', right: 'DeleteRunners' } },
           { path: 'practice', component: PracticePage, meta: { page: 'practice', right: 'ManageEvents' } },
           { path: 'users', component: UsersPage, meta: { page: 'users', right: 'ManageUsers' } },

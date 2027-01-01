@@ -3,12 +3,14 @@
 defineProps<{
   /** Something is running, so another file has to wait. */
   disabled: boolean
+  /** Which files the window of the system shows first; all without it. */
+  accept?: string
 }>()
 defineEmits<{ change: [event: Event] }>()
 </script>
 
 <template>
-  <label class="button" :class="{ disabled }"><input type="file" :disabled="disabled" @change="$emit('change', $event)" /><slot /></label>
+  <label class="button" :class="{ disabled }"><input type="file" :accept="accept" :disabled="disabled" @change="$emit('change', $event)" /><slot /></label>
 </template>
 
 <style scoped>

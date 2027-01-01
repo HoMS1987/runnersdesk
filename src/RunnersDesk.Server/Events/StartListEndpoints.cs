@@ -1,6 +1,7 @@
 using System.Globalization;
 using Microsoft.EntityFrameworkCore;
 using RunnersDesk.Server.Data;
+using RunnersDesk.Server.Design;
 using RunnersDesk.Server.Documents;
 using RunnersDesk.Server.Encryption;
 using RunnersDesk.Server.SignIn;
@@ -27,7 +28,7 @@ internal static class StartListEndpoints
             [AsParameters] StartListRequest request,
             ResultStore store,
             RunnersDeskDbContext db,
-            CurrentClub current,
+            ClubDesigns designs,
             PdfDocuments documents,
             TimeProvider time,
             CancellationToken ct) =>
@@ -58,8 +59,8 @@ internal static class StartListEndpoints
             if (races.Count == 0) return Results.Conflict(new { Reason = "Nobody" });
             StartList list = new(
                 raceEvent.Name, raceEvent.Location, raceEvent.Day, request.Use, request.Order, shortNames, races, time.GetLocalNow().DateTime);
-            Club club = await db.Clubs.AsNoTracking().SingleAsync(c => c.Id == current.ClubId, ct).ConfigureAwait(false);
-            byte[] pdf = documents.StartList(list, new ClubDesign(club.Name, ResultEndpoints.MainColor), culture);
+            ClubDesign club = await designs.ForDocumentsAsync(ct).ConfigureAwait(false);
+            byte[] pdf = documents.StartList(list, club, culture);
             return Results.File(raceEvent.IsPractice ? documents.MarkAsPractice(pdf, culture) : pdf, "application/pdf");
         }).AllowSignedIn(Right.SeeRegistrations);
 }

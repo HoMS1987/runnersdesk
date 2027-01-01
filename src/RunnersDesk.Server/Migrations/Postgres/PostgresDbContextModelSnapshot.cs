@@ -29,11 +29,18 @@ namespace RunnersDesk.Server.Migrations.Postgres
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
+                    b.Property<int>("HiddenColumns")
+                        .HasColumnType("integer");
+
                     b.Property<int>("KeepRunnersYears")
                         .HasColumnType("integer");
 
                     b.Property<bool>("LockedMayConnect")
                         .HasColumnType("boolean");
+
+                    b.Property<string>("MainColor")
+                        .HasMaxLength(7)
+                        .HasColumnType("character varying(7)");
 
                     b.Property<int>("MinimumPasswordLength")
                         .HasColumnType("integer");
@@ -55,6 +62,27 @@ namespace RunnersDesk.Server.Migrations.Postgres
                     b.HasKey("Id");
 
                     b.ToTable("Clubs");
+                });
+
+            modelBuilder.Entity("RunnersDesk.Server.Data.ClubLogo", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("ClubId")
+                        .HasColumnType("uuid");
+
+                    b.Property<byte[]>("Image")
+                        .IsRequired()
+                        .HasColumnType("bytea");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ClubId")
+                        .IsUnique();
+
+                    b.ToTable("ClubLogos");
                 });
 
             modelBuilder.Entity("RunnersDesk.Server.Data.Installation", b =>
@@ -701,6 +729,15 @@ namespace RunnersDesk.Server.Migrations.Postgres
                         .IsUnique();
 
                     b.ToTable("TimingEvents", (string)null);
+                });
+
+            modelBuilder.Entity("RunnersDesk.Server.Data.ClubLogo", b =>
+                {
+                    b.HasOne("RunnersDesk.Server.Data.Club", null)
+                        .WithMany()
+                        .HasForeignKey("ClubId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("RunnersDesk.Server.Events.Race", b =>

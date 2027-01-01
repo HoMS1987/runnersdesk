@@ -47,7 +47,7 @@ Stand: 01.01.2027. Anforderungen an Aufbau und Verhalten der Verwaltungsoberflä
 - Bricht die Verbindung zum Server ab, steht das auf jeder Seite, bis sie wieder da ist **[V]**. Sonst sähen alte Zeiten so aus, als käme niemand mehr ins Ziel.
 - Das Icon von RunnersDesk steht immer ganz oben links. Das Vereinslogo kommt direkt daneben, mit dem Vereinsnamen anstelle des Schriftzugs „RunnersDesk“ **[E]**, 24.12.2026. Es kommt zusammen mit den Vereinsfarben (A-67):
   - Das Logo ist höchstens so hoch wie das Icon, breite Logos werden verkleinert. In schmalen Fenstern entfällt der Vereinsname.
-  - Ist das Logo auf dunklem Grund schlecht zu erkennen, bekommt es eine helle Fläche.
+  - Im dunklen Design bekommt es eine weiße Fläche, damit es immer zu erkennen ist.
   - „RunnersDesk“ bleibt im Fenstertitel und im Dialog „Über RunnersDesk“.
   - Auf Listen und der Live-Anzeige steht das Vereinslogo groß und das Icon von RunnersDesk klein am Rand.
 - In schmalen Fenstern stehen Logo, Vereinsname und die Knöpfe zum Sperren, für Menü und Hilfe in der ersten Zeile, die Knöpfe rechts wie am Laptop **[E]**, 25.12.2026. Der Zustand (Geräte, Sicherung, Uhrzeit) steht darunter.
@@ -132,7 +132,8 @@ Vorschläge **[V]**:
 - „Benutzer“ hat die Unterpunkte „Benutzer“ und „Passwörter und Sperren“. Auf der zweiten Seite steht der Schalter, ob ein gesperrter Computer neue Geräte verbindet. Hier erhöht die Vereinsverwaltung die Mindestlänge für Passwörter und kann Vorgaben zu Groß- und Kleinbuchstaben, Zahlen und Sonderzeichen sowie einen regelmäßigen Wechsel einschalten. Daneben steht, warum beides nicht empfohlen ist **[E]** (A-112).
 - „Verein“: Name und Logo, Hauptfarbe und optional eine Zweitfarbe, je mit Farbwähler und genauem Farbwert, dazu „Aus Logo
   übernehmen“. Daneben eine Vorschau der Ergebnisliste **[E]**. Die Schrift auf der Vereinsfarbe wählt die Software
-  selbst (Weiß oder Dunkel), eine freie Textfarbe gibt es nicht **[E]**.
+  selbst (Weiß oder Dunkel), eine freie Textfarbe gibt es nicht **[E]**. Gebaut sind Name, Logo und Hauptfarbe, die Zweitfarbe kommt
+  später **[E]**, 01.01.2027.
 - Was zu einer einzelnen Veranstaltung gehört, z. B. Wettbewerbe, Startzeiten und Gebühren, steht unter „Vorbereiten“ in
   der Veranstaltung, nicht in den Einstellungen **[V]**.
 - Betriebswerte aus `runnersdesk.toml` (Port, Adresse, Ordner) stehen unter „Betrieb“: lokal änderbar mit dem Hinweis

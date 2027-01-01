@@ -19,8 +19,9 @@ internal sealed partial class PdfDocuments(IConfiguration configuration, ILogger
     public byte[] StartList(StartList list, ClubDesign club, CultureInfo culture) => StartListPdf.Create(list, club, culture, MayRunInParallel());
 
     /// <inheritdoc cref="CertificatePdf.Create"/>
-    public byte[] Certificates(CertificateTemplate template, byte[]? background, IReadOnlyList<CertificateValues> people, CultureInfo culture) =>
-        CertificatePdf.Create(template, background, people, culture, MayRunInParallel());
+    public byte[] Certificates(
+        CertificateTemplate template, byte[]? background, IReadOnlyList<CertificateValues> people, CultureInfo culture, byte[]? logo = null) =>
+        CertificatePdf.Create(template, background, people, culture, MayRunInParallel(), logo);
 
     /// <inheritdoc cref="RunnerDataPdf.Create"/>
     public byte[] RunnerData(RunnerData data, ClubDesign club, CultureInfo culture) => RunnerDataPdf.Create(data, club, culture, MayRunInParallel());

@@ -40,6 +40,27 @@ internal static partial class PdfText
             .Select(o => o.Operands[1] is CReal real ? real.Value : ((CInteger)o.Operands[1]).Value)];
     }
 
+    /// <summary>How many pictures the file holds, however often they are drawn. What is transparent is a picture of its own.</summary>
+    internal static int Images(byte[] file)
+    {
+        using MemoryStream stream = new(file);
+        using PdfDocument document = PdfReader.Open(stream, PdfDocumentOpenMode.Import);
+        return document.Internals.GetAllObjects().OfType<PdfDictionary>().Count(o => o.Elements.GetName("/Subtype") == "/Image");
+    }
+
+    /// <summary>The colours the first page fills areas and letters with, such as <c>#14206B</c>.</summary>
+    internal static IReadOnlyList<string> Colors(byte[] file)
+    {
+        using MemoryStream stream = new(file);
+        using PdfDocument document = PdfReader.Open(stream, PdfDocumentOpenMode.Import);
+        return [.. ContentReader.ReadContent(document.Pages[0]).OfType<COperator>()
+            .Where(o => o.OpCode.OpCodeName == OpCodeName.rg)
+            .Select(o => "#" + string.Concat(o.Operands.Select(part => ((int)Math.Round(Number(part) * 255)).ToString("X2", CultureInfo.InvariantCulture))))
+            .Distinct()];
+    }
+
+    private static double Number(CObject part) => part is CReal real ? real.Value : ((CInteger)part).Value;
+
     private static string Read(PdfPage page)
     {
         PdfDictionary? fonts = page.Resources.Elements.GetDictionary("/Font");

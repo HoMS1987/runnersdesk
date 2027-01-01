@@ -42,7 +42,7 @@ beforeEach(() => {
   status = 204
   session.value = {
     state: 'SignedIn', club: 'SV Musterdorf', user: 'Alex', tasks: [], rights: ['ManageBackups'], needsRecoveryKey: false, asksForName: false,
-    minimumPasswordLength: 8, requiredCharacters: [], mayConnectDevices: true, passwordIsExposed: false, canQuit: false, canRestore: false, needsHttps: false, asksForSetupPassword: false,
+    logo: null, minimumPasswordLength: 8, requiredCharacters: [], mayConnectDevices: true, passwordIsExposed: false, canQuit: false, canRestore: false, needsHttps: false, asksForSetupPassword: false,
   }
   vi.stubGlobal('fetch', vi.fn((_: string, init: RequestInit) => {
     sent.push([init.method, ...(init.body ? [JSON.parse(init.body as string)] : [])])

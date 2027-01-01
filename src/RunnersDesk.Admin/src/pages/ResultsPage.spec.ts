@@ -54,6 +54,10 @@ let pdf: () => Response | Promise<Response>
 let sent: [string, unknown][]
 /** Answers a change; it may change `results` as the server would. */
 let reply: () => Response
+/** What the club leaves out of its lists; null if the server cannot say. */
+let hidden: string[] | null
+/** The logo of the club. */
+let logo: string | null
 /** Names of the files the browser has saved. */
 let saved: string[]
 const notice = ref('')
@@ -69,11 +73,12 @@ async function open(rights = ['SeeRegistrations', 'ManageTimes']) {
       pdfs.push(path)
       return pdf()
     }
+    if (path === '/api/club/list-columns') return json({ hidden }, hidden ? 200 : 500)
     return path.endsWith('/results') ? json(results[path.split('/')[1]!], broken ? 500 : 200) : json(stored)
   }))
   const router = createRouter({ history: createMemoryHistory(), routes: [{ path: '/:rest(.*)*', component: { render: () => null } }] })
   const Frame = defineComponent({ setup: () => (provideEvent(() => 'e1'), () => h(ResultsPage)) })
-  const session = { session: ref(null), notice, can: (right: string) => rights.includes(right) }
+  const session = { session: ref({ logo }), notice, can: (right: string) => rights.includes(right) }
   const page = mount(Frame, { attachTo: document.body, global: { plugins: [router], provide: { [sessionKey as symbol]: session } } })
   await flushPromises()
   return page
@@ -94,6 +99,12 @@ async function submit(page: Page) {
   await dialog(page).get('form').trigger('submit')
   await flushPromises()
 }
+/** The boxes to tick in the open dialog. */
+const ticks = (page: Page) => dialog(page).findAll('label.check')
+const boxes = (page: Page) => ticks(page).map((one) => one.text())
+const box = (page: Page, text: string) => ticks(page).find((one) => one.text() === text)!.get<HTMLInputElement>('input')
+/** The headings in the preview of a line. */
+const preview = (page: Page) => dialog(page).findAll('.preview strong').map((one) => one.text())
 /** The choices in the address of the last PDF. */
 const asked = () => Object.fromEntries(new URLSearchParams(pdfs.at(-1)!.split('?')[1]))
 
@@ -111,6 +122,8 @@ describe('ResultsPage', () => {
       r2: [],
     }
     broken = false
+    hidden = []
+    logo = null
     pdfs = []
     pdf = () => new Response('%PDF', { status: 200 })
     sent = []
@@ -234,15 +247,84 @@ describe('ResultsPage', () => {
     await page.get('#list-kind').setValue('AgeClasses')
     await page.get('#list-names').setValue('Shortened')
     const [minors, town] = dialog(page).findAll('input')
-    expect(dialog(page).find('.hint').exists()).toBe(false)
+    expect(dialog(page).find('.hint[role="status"]').exists()).toBe(false)
     await minors!.setValue(true)
-    expect(dialog(page).get('.hint').text()).toBe('Bei 1 Person ist kein Jahrgang bekannt. Ihr Name bleibt sichtbar.')
+    expect(dialog(page).get('.hint[role="status"]').text()).toBe('Bei 1 Person ist kein Jahrgang bekannt. Ihr Name bleibt sichtbar.')
     await town!.setValue(false)
     await submit(page)
     expect(asked()).toEqual({ kind: 'AgeClasses', names: 'Shortened', hideMinors: 'true', town: 'false', language: 'de' })
     await click(page, 'Ergebnisliste (PDF)')
     await page.get('#list-names').setValue('None')
-    expect(dialog(page).findAll('input')).toHaveLength(0)
+    expect(boxes(page)).toEqual(['Startnummer', 'Altersklasse', 'Platz in der Altersklasse'])
+    expect(sent).toEqual([])
+  })
+
+  it('leaves out the columns the club does not want, and remembers them', async () => {
+    hidden = ['Year']
+    const page = await open()
+    await click(page, 'Ergebnisliste (PDF)')
+    expect(preview(page)).toEqual(['Platz', 'Nr.', 'Name', 'Verein/Ort', 'AK', 'Platz AK', 'Zeit'])
+    await box(page, 'Verein').setValue(false)
+    expect(preview(page)).toEqual(['Platz', 'Nr.', 'Name', 'AK', 'Platz AK', 'Zeit'])
+    // Without the column there is no place for the town.
+    expect(boxes(page)).not.toContain('Wohnort zeigen, wenn jemand keinen Verein hat')
+    await submit(page)
+    expect(asked().hide).toBe('Year,Club')
+    expect(sent).toEqual([['/api/club/list-columns', { hidden: ['Year', 'Club'] }]])
+
+    // Somebody else has created a list in the meantime.
+    hidden = ['AgeClassPlace']
+    await click(page, 'Ergebnisliste (PDF)')
+    expect(preview(page)).toEqual(['Platz', 'Nr.', 'Name', 'Jg.', 'Verein/Ort', 'AK', 'Zeit'])
+    await submit(page)
+    expect(asked().hide).toBe('AgeClassPlace')
+    expect(sent).toHaveLength(1)
+  })
+
+  it('keeps the start number on a list without names', async () => {
+    hidden = ['Number']
+    const page = await open()
+    await click(page, 'Ergebnisliste (PDF)')
+    expect(box(page, 'Startnummer').element.checked).toBe(false)
+    await page.get('#list-names').setValue('None')
+    expect([box(page, 'Startnummer').element.checked, box(page, 'Startnummer').element.disabled]).toEqual([true, true])
+    expect(preview(page)).toEqual(['Platz', 'Nr.', 'AK', 'Platz AK', 'Zeit'])
+    await submit(page)
+    // That was not the choice of the club for its other lists.
+    expect(sent).toEqual([])
+  })
+
+  it('creates a list even if the columns cannot be remembered', async () => {
+    hidden = null
+    // The connection is lost.
+    reply = () => { throw new TypeError('Failed to fetch') }
+    const page = await open()
+    await click(page, 'Ergebnisliste (PDF)')
+    await box(page, 'Jahrgang').setValue(false)
+    await submit(page)
+    expect(asked().hide).toBe('Year')
+    expect(saved).toHaveLength(1)
+  })
+
+  it('does not remember the columns of a list that could not be created', async () => {
+    pdf = () => json({}, 500)
+    const page = await open()
+    await click(page, 'Ergebnisliste (PDF)')
+    await box(page, 'Jahrgang').setValue(false)
+    await submit(page)
+    expect(sent).toEqual([])
+  })
+
+  it('offers certificates without the logo only to a club that has one', async () => {
+    logo = 'l1'
+    const page = await open()
+    await click(page, 'Urkunden (PDF)')
+    await submit(page)
+    expect(asked().logo).toBe('true')
+    await click(page, 'Urkunden (PDF)')
+    await box(page, 'Logo des Vereins').setValue(false)
+    await submit(page)
+    expect(asked().logo).toBe('false')
   })
 
   it('asks for certificates as chosen, without a place if there should be none', async () => {

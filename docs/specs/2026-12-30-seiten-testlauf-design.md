@@ -1,6 +1,6 @@
 # Seiten für den ersten Testlauf
 
-Stand: 01.01.2027, alle Seiten für den Testlauf gebaut, dazu die Läuferdatei, der Übungsmodus und das Zusammenführen von Vereinen. **[E]** = vom Eigentümer entschieden, **[V]** = Vorschlag, **[O]** = offen. Der Eigentümer hat die Skizzen der Seiten am 30.12.2026 angenommen; Reihenfolge und Aufteilung können sich beim Bauen noch ändern.
+Stand: 01.01.2027, alle Seiten für den Testlauf gebaut, dazu die Läuferdatei, der Übungsmodus, das Zusammenführen von Vereinen und die Gestaltung mit Logo und Farbe. **[E]** = vom Eigentümer entschieden, **[V]** = Vorschlag, **[O]** = offen. Der Eigentümer hat die Skizzen der Seiten am 30.12.2026 angenommen; Reihenfolge und Aufteilung können sich beim Bauen noch ändern.
 
 ## Auf einen Blick
 
@@ -31,6 +31,7 @@ Stand: 01.01.2027, alle Seiten für den Testlauf gebaut, dazu die Läuferdatei, 
 | Eine Person | Angaben, Zustimmung, Veranstaltungen, Daten löschen | gebaut |
 | Aufräumen | Daten nach der Frist löschen | gebaut |
 | Vereine | Schreibweisen desselben Vereins zusammenführen, umbenennen | gebaut |
+| Verein (Einstellungen) | Name, Logo und Hauptfarbe für Listen und Urkunden | gebaut |
 | Übungsmodus | alles mit erfundenen Läufern ausprobieren ([oberflaeche.md](../oberflaeche.md), Abschnitt „Übungsmodus“) | gebaut |
 
 ## Entscheidungen vom 30.12.2026
@@ -192,7 +193,11 @@ Beim Bauen festgelegt, **[V]**, wo nichts anderes steht:
 - **Nach dem Abschluss:** Listen und Urkunden lassen sich weiter erstellen.
 - **Zeiten neu einlesen:** Dafür steht „Zeiten“ links in der Navigation, einen eigenen Knopf wie in der Skizze gibt es nicht.
 
-Noch nicht auf der Seite: Spalten wählen und Vereinslogo (A-62), eigene Urkundenvorlage (A-64), Farbe des Vereins (A-67). Bis dahin haben die PDFs das Blau von RunnersDesk.
+- **Spalten (A-62) [E]:** Platz, Name und Zeit stehen immer in der Liste, alles andere lässt sich abwählen. RunnersDesk merkt sich die Wahl für den ganzen Verein. Skizze 22 angenommen am 01.01.2027.
+- **Liste ohne Namen [V]:** Dann steht die Startnummer immer da, sonst wüsste niemand, wem eine Zeit gehört.
+- **Wann die Spalten gemerkt werden [V]:** sobald die PDF erstellt ist, nicht schon beim Anklicken.
+
+Noch nicht auf der Seite: eigene Urkundenvorlage (A-64).
 
 ## Abschluss
 
@@ -243,3 +248,19 @@ Skizze 20 angenommen am 01.01.2027 **[E]**. Die Seite „Vereine“ ist über ei
 - **Viele Vorschläge [V]:** Zuerst stehen drei da, ein Knopf zeigt alle.
 - **Anzahl der Läufer [V]:** Gezählt wird, wer heute für den Verein startet oder es in einer Veranstaltung getan hat, jede Person einmal.
 - **Übungslauf [V]:** Erfundene Vereine erscheinen nicht auf der Seite. Ein Name, den nur der Übungslauf benutzt, ist frei.
+
+## Name, Logo und Farbe des Vereins (A-67)
+
+Skizze 21 angenommen am 01.01.2027 **[E]**. Die Seite „Verein“ steht als erste in den Einstellungen.
+
+- **Wer was darf [E]:** nur die Vereinsverwaltung. Dafür gibt es ein eigenes Recht, damit sich das später leicht ändern lässt.
+- **Nur eine Farbe [E]:** zuerst die Hauptfarbe. Zweitfarbe und Schrift der Überschriften kommen später.
+- **Zu helle Farbe [E]:** Ist sie für Schrift auf weißem Papier zu hell, erscheinen Überschriften dunkel. Nur der Tabellenkopf behält die Farbe. Die Seite sagt das sofort.
+- **Wo Logo und Farbe erscheinen:** auf Ergebnislisten, Startlisten und Urkunden. Das Logo steht außerdem oben links neben dem Icon, in schmalen Fenstern anstelle des Namens. Die PDF mit den Daten einer Person zeigt nur die Farbe.
+- **Urkunde ohne Logo [V]:** Ein Häkchen beim Erstellen lässt es weg, zum Beispiel für Papier, auf dem schon eines ist.
+- **Welche Bilder gehen [V]:** alles, was der Browser anzeigen kann, zum Beispiel PNG, JPEG oder SVG. Der Browser verkleinert das Bild auf höchstens 800 Pixel und macht ein PNG daraus. Eine Grenze für die Größe der Datei braucht es deshalb nicht, und Angaben wie der Aufnahmeort eines Fotos fallen weg. Der Server prüft vor dem Speichern, ob eine PDF das Bild zeigen kann.
+- **Farben aus dem Logo [V]:** Die Seite bietet bis zu drei an, die häufigste zuerst. Weiß, Grau und Schwarz zählen nicht.
+- **Dunkles Design [V]:** Das Logo steht dort immer auf einer weißen Fläche. Die meisten Logos sind für Papier gemacht.
+- **Neuer Name [V]:** Er gilt sofort für alle, die angemeldet sind. Schon erstellte PDFs ändern sich nicht.
+
+Noch nicht dabei: Zweitfarbe, Schrift der Überschriften, die Hauptfarbe als Akzent in der Oberfläche, Logo in der Live-Anzeige.

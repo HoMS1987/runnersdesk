@@ -73,6 +73,8 @@ public sealed partial class TimingBrowserTests
         IPage page = await OpenLaptopAsync(server);
         await AddEventAsync(page, server);
         await page.GotoAsync(new Uri(server.BaseAddress, "events").ToString());
+        // Before the list is there, the dialog has no templates to offer.
+        await Expect(page.Locator("tbody tr")).ToBeVisibleAsync();
         await page.GetByRole(AriaRole.Button, new() { Name = "Neue Veranstaltung" }).ClickAsync();
         // Nobody misses it: it has the focus.
         ILocator template = page.GetByLabel("Vorlage (freiwillig)");
@@ -339,6 +341,61 @@ public sealed partial class TimingBrowserTests
         await page.GetByRole(AriaRole.Button, new() { Name = "Bambinilauf rund um den Sportplatz" }).ClickAsync();
         await Expect(page.GetByRole(AriaRole.Main)).ToContainTextAsync("Für diesen Wettbewerb ist niemand gemeldet.");
     }
+
+    // Only a real browser can draw the picture, find its colours and refuse what is none.
+    [Fact]
+    public async Task ClubDesign_AppearsInTheHeaderAndTheListKeepsItsColumns()
+    {
+        (RunningServer server, string _) = await StartServerAsync();
+        IPage page = await OpenLaptopAsync(server);
+        await page.GotoAsync(new Uri(server.BaseAddress, "settings/club").ToString());
+        ILocator color = page.GetByLabel("Farbwert"), header = page.Locator("header img"), file = page.Locator("input[type=file]");
+        await Expect(color).ToHaveValueAsync("#14206B");
+
+        await file.SetInputFilesAsync(LogoFile());
+        await page.GetByRole(AriaRole.Button, new() { Name = "Grün" }).ClickAsync();
+        await Expect(page.GetByRole(AriaRole.Main).GetByRole(AriaRole.Status)).ToContainTextAsync("Gespeichert.");
+        await page.GetByLabel("Name", new() { Exact = true }).FillAsync("TSV Musterdorf");
+        await page.Keyboard.PressAsync("Tab");
+        await Expect(page.Locator("header strong")).ToHaveTextAsync("TSV Musterdorf");
+        await page.ReloadAsync();
+        await Expect(color).ToHaveValueAsync("#1E6B3A");
+        // The drawing is 40 by 20; it is stored large enough for paper. A picture that cannot be shown would be 0 wide.
+        await Expect(header).ToBeVisibleAsync();
+        (await header.EvaluateAsync<int>("image => image.decode().then(() => image.naturalWidth)")).Should().Be(800);
+
+        await file.SetInputFilesAsync(new FilePayload { Name = "logo.png", MimeType = "image/png", Buffer = "no picture"u8.ToArray() });
+        await Expect(page.GetByRole(AriaRole.Alert)).ToContainTextAsync("lässt sich nicht als Bild öffnen");
+        await Expect(header).ToBeVisibleAsync();
+
+        string open = await AddEventAsync(page, server);
+        await page.GotoAsync(new Uri(server.BaseAddress, open + "/times/open").ToString());
+        await AddTimeAsync(page, "Anna Katharina Muster-Beispielhausen", "1:44:05");
+        await page.GotoAsync(new Uri(server.BaseAddress, open + "/results").ToString());
+        ILocator list = page.GetByRole(AriaRole.Button, new() { Name = "Ergebnisliste (PDF)" }), year = page.GetByLabel("Jahrgang");
+        await list.ClickAsync();
+        await year.UncheckAsync();
+        Task<IResponse> remembered = page.WaitForResponseAsync(response => response.Request.Method == "PUT");
+        await SavePdfAsync(page, "Herbstlauf der Lauffreundinnen und Lauffreunde 2027, Ergebnisliste Halbmarathon.pdf");
+        await remembered;
+        await page.ReloadAsync();
+        await list.ClickAsync();
+        await Expect(year).Not.ToBeCheckedAsync();
+        await Expect(page.GetByLabel("Altersklasse", new() { Exact = true })).ToBeCheckedAsync();
+    }
+
+    /// <summary>A drawing in green and yellow, as the logo of a club.</summary>
+    private static FilePayload LogoFile() => new()
+    {
+        Name = "logo.svg",
+        MimeType = "image/svg+xml",
+        Buffer = """
+            <svg xmlns="http://www.w3.org/2000/svg" width="40" height="20">
+              <rect width="40" height="20" rx="4" fill="#1E6B3A"/>
+              <circle cx="20" cy="10" r="6" fill="#F2C230"/>
+            </svg>
+            """u8.ToArray(),
+    };
 
     // Kim has no time, so closing warns. Afterwards even the server refuses changes until somebody reopens the event.
     [Fact]

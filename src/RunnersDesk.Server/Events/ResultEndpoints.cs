@@ -1,6 +1,7 @@
 using System.Globalization;
 using Microsoft.EntityFrameworkCore;
 using RunnersDesk.Server.Data;
+using RunnersDesk.Server.Design;
 using RunnersDesk.Server.Documents;
 using RunnersDesk.Server.Encryption;
 using RunnersDesk.Server.Scoring;
@@ -49,18 +50,15 @@ public sealed record ResultView(
 /// <param name="HideMinors">Whether children and teenagers appear without their name (A-69).</param>
 /// <param name="Town">Whether runners without a club are shown with their town.</param>
 /// <param name="Language">Language of the document, "de" or "en".</param>
-public sealed record ResultListRequest(ResultListKind Kind, NameDisplay Names, bool HideMinors, bool Town, string Language);
+/// <param name="Hide">Columns to leave out, several separated by commas; null for none.</param>
+public sealed record ResultListRequest(
+    ResultListKind Kind, NameDisplay Names, bool HideMinors, bool Town, string Language, OptionalColumns? Hide = null);
 
 /// <summary>Shows the results of a race and creates lists and certificates (A-60 to A-65).</summary>
 internal static class ResultEndpoints
 {
     private const string Prefix = "/api/events/{id:guid}/races/{raceId:guid}";
 
-    /// <summary>The colour of the product, until a club can choose its own (A-67).</summary>
-    internal static readonly DocumentColor MainColor = new(0x14, 0x20, 0x6B);
-
-    /// <summary>Every column, in the order of the page.</summary>
-    private static readonly ResultListColumn[] Columns = Enum.GetValues<ResultListColumn>();
 
     /// <summary>Maps the endpoints.</summary>
     /// <param name="app">The application.</param>
@@ -77,23 +75,24 @@ internal static class ResultEndpoints
             Guid raceId,
             [AsParameters] ResultListRequest request,
             ResultStore store,
-            RunnersDeskDbContext db,
-            CurrentClub current,
+            ClubDesigns designs,
             PdfDocuments documents,
             TimeProvider time,
             CancellationToken ct) =>
         {
             CultureInfo? culture = CultureOf(request.Language);
             if (culture is null || !Enum.IsDefined(request.Kind) || !Enum.IsDefined(request.Names)) return Results.BadRequest();
+            OptionalColumns hidden = request.Hide ?? OptionalColumns.None;
+            if ((hidden & ~OptionalColumns.All) != 0) return Results.BadRequest();
             RaceResults? results = await FindAsync(store, id, raceId, ct).ConfigureAwait(false);
             if (results is null) return Results.NotFound();
 
-            ResultListChoice choice = new(request.Kind, Columns, request.Names, request.Town, request.HideMinors);
+            ResultListChoice choice = new(request.Kind, ColumnsWithout(hidden, request.Names), request.Names, request.Town, request.HideMinors);
             ResultList list = results.ToList(choice, time.GetLocalNow().DateTime);
             // Nobody has a time yet, or it is a race without scoring.
             if (list.Groups.All(g => g.Rows.Count == 0)) return Results.Conflict(new { Reason = "Nobody" });
-            Club club = await db.Clubs.AsNoTracking().SingleAsync(c => c.Id == current.ClubId, ct).ConfigureAwait(false);
-            byte[] pdf = documents.ResultList(list, new ClubDesign(club.Name, MainColor), culture);
+            ClubDesign club = await designs.ForDocumentsAsync(ct).ConfigureAwait(false);
+            byte[] pdf = documents.ResultList(list, club, culture);
             return Results.File(results.IsPractice ? documents.MarkAsPractice(pdf, culture) : pdf, "application/pdf");
         }).AllowSignedIn(Right.SeeRegistrations);
 
@@ -104,8 +103,10 @@ internal static class ResultEndpoints
             CertificatePlace? place,
             CertificateRecipients recipients,
             bool signatures,
+            bool? logo,
             string language,
             ResultStore store,
+            ClubDesigns designs,
             PdfDocuments documents,
             CancellationToken ct) =>
         {
@@ -117,10 +118,22 @@ internal static class ResultEndpoints
             CertificatePlace? shown = results.WithoutScoring ? null : place;
             IReadOnlyList<CertificateValues> people = results.ToCertificates(shown, recipients);
             if (people.Count == 0) return Results.Conflict(new { Reason = "Nobody" });
-            CertificateTemplate template = CertificateTemplate.Suggest(shown, signatures, MainColor, culture);
-            byte[] pdf = documents.Certificates(template, background: null, people, culture);
+            ClubDesign club = await designs.ForDocumentsAsync(ct).ConfigureAwait(false);
+            CertificateTemplate template = CertificateTemplate.Suggest(shown, signatures, club.MainColor, culture);
+            byte[] pdf = documents.Certificates(template, background: null, people, culture, logo == false ? null : club.Logo);
             return Results.File(results.IsPractice ? documents.MarkAsPractice(pdf, culture) : pdf, "application/pdf");
         }).AllowSignedIn(Right.SeeRegistrations);
+    }
+
+    /// <summary>The columns of a list in the order of the page.</summary>
+    /// <param name="hidden">What the club leaves out.</param>
+    /// <param name="names">How much of the names to show. Without them the start number is all that tells people apart, so it stays.</param>
+    private static ResultListColumn[] ColumnsWithout(OptionalColumns hidden, NameDisplay names)
+    {
+        if (names == NameDisplay.None) hidden &= ~OptionalColumns.Number;
+        // Both lists use the same names.
+        HashSet<string> left = [.. Enum.GetValues<OptionalColumns>().Where(c => c != OptionalColumns.None && hidden.HasFlag(c)).Select(c => c.ToString())];
+        return [.. Enum.GetValues<ResultListColumn>().Where(c => !left.Contains(c.ToString()))];
     }
 
     /// <summary>The results of a race; null if the event has no such race.</summary>

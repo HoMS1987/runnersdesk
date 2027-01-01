@@ -19,7 +19,7 @@ internal sealed class Session(string clubName, User user, DataKey dataKey)
     public Guid UserId { get; } = user.Id;
 
     /// <summary>Name of the club.</summary>
-    public string ClubName { get; } = clubName;
+    public string ClubName { get; internal set; } = clubName;
 
     /// <summary>Name of the person.</summary>
     public string UserName { get; private set; } = user.Name;
@@ -153,6 +153,14 @@ internal sealed class Sessions : IDisposable
         {
             session.Update(user);
         }
+    }
+
+    /// <summary>Gives the sessions of a club its new name.</summary>
+    /// <param name="clubId">The club.</param>
+    /// <param name="name">The new name.</param>
+    public void RenameClub(Guid clubId, string name)
+    {
+        foreach (Session session in _sessions.Values.Where(s => s.ClubId == clubId)) session.ClubName = name;
     }
 
     /// <summary>Ends all sessions, for example because another database with other users is there now.</summary>

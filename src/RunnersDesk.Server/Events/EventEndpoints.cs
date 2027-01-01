@@ -1,4 +1,5 @@
 using RunnersDesk.Server.Data;
+using RunnersDesk.Server.Design;
 using RunnersDesk.Server.Encryption;
 using RunnersDesk.Server.Runners;
 using RunnersDesk.Server.Scoring;
@@ -56,6 +57,7 @@ internal static class EventEndpoints
             services.GetRequiredService<CurrentClub>(),
             services.GetRequiredService<Visitor>().Session?.DataKey ?? throw new InvalidOperationException("Nobody is signed in, so the data of the club cannot be opened.")));
         builder.Services.AddScoped<RunnerStore>();
+        builder.Services.AddScoped<ClubDesigns>();
         builder.Services.AddScoped<EntryStore>();
         builder.Services.AddScoped<RaceEventStore>();
         builder.Services.AddScoped<TeamStore>();
