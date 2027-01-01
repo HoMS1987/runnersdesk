@@ -69,7 +69,35 @@ section { max-width: 34rem; }
   position: absolute;
   top: clamp(1rem, 3vw, 2rem);
   right: clamp(1.5rem, 6vw, 6rem);
+  display: flex;
+  align-items: center;
+  gap: 1rem;
   font-weight: 650;
+}
+
+/* The margin makes up for the padding, which is there to hit a symbol with a finger. GitHub allows its logo in black or white only. */
+.lang .symbol {
+  width: 2.75rem;
+  height: 2.75rem;
+  margin: -.55rem;
+  padding: .55rem;
+  border-radius: .5rem;
+}
+.symbol svg {
+  display: block;
+  fill: none;
+  stroke: light-dark(#000, #fff);
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.github::before {
+  content: "";
+  display: block;
+  height: 100%;
+  background: light-dark(#000, #fff);
+  -webkit-mask: url(github.svg) center / contain no-repeat;
+  mask: url(github.svg) center / contain no-repeat;
 }
 
 .lang a {
@@ -79,6 +107,10 @@ section { max-width: 34rem; }
   text-underline-offset: .25em;
 }
 .lead { font-size: 1.3rem; font-weight: 650; line-height: 1.35; margin-bottom: .4rem; }
+
+ul { padding-left: 1.2em; }
+li + li { margin-top: .35rem; }
+li::marker { color: var(--accent); }
 
 @media (min-width: 48rem) {
   .text { grid-template-columns: 1fr 1fr; column-gap: 4rem; }
@@ -101,12 +133,16 @@ h2 {
   color: var(--primary);
   font-size: 1.3rem;
   font-weight: 650;
-  margin-bottom: 1.5rem;
+  margin-bottom: .3rem;
 }
+
+.caption { margin-bottom: 1.5rem; }
 
 /* The collage fades out at its edges and stays blurred, so it reads as a glimpse, not a finished design */
 .collage {
-  --card: color-mix(in srgb, var(--text) 6%, var(--background));
+  --card: color-mix(in srgb, var(--text) 3%, var(--background));
+  --quiet: color-mix(in srgb, var(--text) 7%, var(--background));
+  --selected: color-mix(in srgb, #5B7CFF 20%, var(--background));
   --line: color-mix(in srgb, var(--text) 18%, var(--background));
   position: relative;
   height: clamp(18rem, 42vw, 26rem);
@@ -129,70 +165,78 @@ h2 {
 .bar { height: .5rem; border-radius: .25rem; background: var(--line); margin: .5rem 0; width: 70%; }
 .bar.short { width: 40%; }
 
-.phone {
-  width: 13rem;
-  left: 6%;
-  top: 8%;
-  transform: rotate(-6deg);
-  border-radius: 1.6rem;
-  filter: blur(.6px);
+.desk {
+  width: 34rem;
+  left: 25%;
+  top: 7%;
+  transform: rotate(-2deg);
+  filter: blur(1px);
 }
+
+.desk .bar { display: block; }
+.next, .steps .now { background: var(--selected); }
+.next { padding: .9rem 1rem; border-radius: .7rem; font-size: 1.05rem; }
+.next .bar { margin-bottom: 0; }
+.steps { display: grid; grid-template-columns: repeat(4, 1fr); gap: .4rem; margin: .5rem 0 1.2rem; }
+.steps span { padding: .5rem .6rem; border-radius: .5rem; background: var(--quiet); font-weight: 650; }
+
+/* The thick frame and the speaker make it a phone at first sight. It is cut off at the bottom like the rest. */
+.phone {
+  width: 16rem;
+  height: 27rem;
+  left: 5%;
+  top: 9%;
+  padding: .7rem .9rem;
+  transform: rotate(-5deg);
+  border: .5rem solid color-mix(in srgb, var(--text) 72%, var(--background));
+  border-radius: 2.2rem;
+  filter: blur(.7px);
+}
+
+.phone .bar { display: block; }
+.speaker { width: 3.2rem; height: .4rem; margin: 0 auto .8rem; border-radius: .2rem; background: var(--line); }
+.clock { display: flex; gap: .6rem; align-items: center; margin-bottom: .8rem; font-size: 1.1rem; }
+.clock .bar { width: 2.5rem; margin: 0; }
+
+/* Runners in sight: a tap on a start number takes the time */
+.tiles, .keys { display: grid; grid-template-columns: repeat(3, 1fr); gap: .4rem; }
+.tiles b, .keys b { display: grid; place-items: center; height: 2.8rem; border-radius: .5rem; }
+.tiles b { background: var(--primary); color: var(--background); font-size: 1.15rem; }
+.keys { margin-top: .9rem; }
+.keys b { border: 1px solid var(--line); font-weight: 650; }
 
 .tap {
-  background: var(--accent);
-  color: #fff;
-  font-weight: 800;
-  font-size: 1.6rem;
+  margin: .9rem 0;
+  padding: .7rem 0;
+  border: 2px solid var(--primary);
+  border-radius: .7rem;
+  color: var(--primary);
+  font-weight: 700;
   text-align: center;
-  border-radius: .8rem;
-  padding: 1.1rem 0;
-  margin: .8rem 0;
 }
 
-.row { display: flex; gap: .6rem; align-items: center; margin: .45rem 0; white-space: nowrap; }
-.row .bar { flex: 1; margin: 0; }
-.chip { margin-left: auto; padding: .1rem .5rem; border-radius: 1rem; background: var(--line); min-width: 3rem; min-height: 1.1rem; }
+.row { display: flex; gap: .8rem; align-items: center; margin: .5rem 0; white-space: nowrap; }
+.row .bar { width: 2.5rem; margin: 0 0 0 auto; }
 .faint { opacity: .6; }
-.fainter { opacity: .3; }
-
-.tiles {
-  display: grid;
-  grid-template-columns: repeat(4, 3rem);
-  gap: .4rem;
-  left: 34%;
-  top: 42%;
-  transform: rotate(4deg);
-  filter: blur(1.2px);
-}
-
-.tiles span {
-  display: grid;
-  place-items: center;
-  height: 2.6rem;
-  border-radius: .5rem;
-  background: var(--line);
-  font-weight: 650;
-}
-
-.tiles .done { background: var(--primary); color: var(--background); }
 
 .list {
-  width: 20rem;
+  width: 21rem;
   right: 4%;
-  top: 6%;
+  top: 14%;
   transform: rotate(3deg);
-  filter: blur(1.6px);
+  filter: blur(1.3px);
 }
 
-.line { display: flex; gap: .6rem; margin: .6rem 0; }
-.line i { display: block; height: .55rem; width: 3rem; border-radius: .25rem; background: var(--line); }
-.line i.w { flex: 1; }
-.line.head { height: .7rem; width: 45%; border-radius: .25rem; background: var(--primary); opacity: .7; }
+.line { display: flex; gap: .8rem; align-items: center; padding: .35rem 0; border-bottom: 1px solid var(--line); }
+.line b { width: 2rem; text-align: right; }
+.line .bar { margin: 0; }
+.line span { margin-left: auto; }
+.line.head { height: .7rem; width: 45%; margin-bottom: .6rem; padding: 0; border: 0; border-radius: .25rem; background: var(--primary); opacity: .7; }
 
 .certificate {
   width: 15rem;
-  right: 14%;
-  bottom: 4%;
+  right: 9%;
+  bottom: 3%;
   transform: rotate(-3deg);
   text-align: center;
   filter: blur(1px);
@@ -217,8 +261,13 @@ footer a, section a {
 }
 
 @media (max-width: 40rem) {
+  /* Room for the links in the corner, which would touch the mark otherwise */
+  main { padding-top: 4rem; }
   .list { display: none; }
-  .tiles { left: auto; right: 4%; }
+  .desk { left: 0; }
+  .collage { height: 34rem; }
+  .phone { left: 3%; top: 17%; }
+  .certificate { right: 0; bottom: 3%; width: 10rem; }
 }
 
 @media (prefers-reduced-motion: no-preference) {
