@@ -5,15 +5,23 @@ on:
     branches: [dev, main]
     tags: ['[0-9]*']
     # Documents need no run, but the texts of a release do: a release that failed because of them has to start again.
-    paths: &checked ['**', '!docs/**', '!website/**', '!*.md', 'CHANGELOG.md', 'RELEASE_NOTES.md']
+    # Keep the list in step with the reuse job.
+    paths: ['**', '!docs/**', '!website/**', '!*.md', 'CHANGELOG.md', 'RELEASE_NOTES.md']
+  # Without a filter, because GitHub waits forever for a required check whose workflow never started. The reuse job notices
+  # when only documents changed.
   pull_request:
     branches: [dev, main]
-    paths: *checked
   # Button "Run workflow" for a full run by hand (ADR 0034). It reuses no earlier run, gets no signing key and never releases.
   workflow_dispatch:
 
 permissions:
   contents: read
+
+# A new push to a pull request ends the run of the state before it. Every other run has a group of its own, so no run on dev
+# or main and no release is ever cancelled.
+concurrency:
+  group: ci-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: true
 
 env:
   DOTNET_NOLOGO: true
@@ -31,10 +39,13 @@ jobs:
     # twice for one state: the pull request to dev, the push to dev and the fast-forward of main usually share it
     # (ADR 0034). The fingerprint covers every file except docs/ and website/, which CI ignores anyway.
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     permissions:
       actions: read
       contents: read
     outputs:
+      # 'true' when the files have to be checked now; the jobs below depend on it.
+      check: ${{ steps.documents.outputs.only != 'true' && steps.find.outputs.run-id == '' }}
       run-id: ${{ steps.find.outputs.run-id }}
       fingerprint: ${{ steps.find.outputs.fingerprint }}
       chart-fingerprint: ${{ steps.find.outputs.chart-fingerprint }}
@@ -42,7 +53,23 @@ jobs:
       installer-fingerprint: ${{ steps.find.outputs.installer-fingerprint }}
       installer-checked: ${{ steps.find.outputs.installer-checked }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # For a pull request GitHub checks out a merge commit, and its first parent is the target branch.
+          fetch-depth: 2
+
+      - name: Notice when only documents changed
+        id: documents
+        if: github.event_name == 'pull_request'
+        # Keep the list in step with the paths at the top of this file.
+        run: |
+          git diff --name-only HEAD^1 HEAD > "$RUNNER_TEMP/changed.txt"
+          if grep -vE '^(docs|website)/|^[^/]*\.md$' "$RUNNER_TEMP/changed.txt" || grep -xE 'CHANGELOG\.md|RELEASE_NOTES\.md' "$RUNNER_TEMP/changed.txt"; then
+            echo "The files above have to be checked."
+          else
+            echo "::notice::Only documents changed, so there is nothing to build or test."
+            echo "only=true" >> "$GITHUB_OUTPUT"
+          fi
 
       - name: Look for a run that already checked these files
         id: find
@@ -87,8 +114,8 @@ jobs:
             echo "chart-checked=true" >> "$GITHUB_OUTPUT"
           fi
 
-          # A minute on Windows costs more than one on Linux. So the installer is only built when something it depends on
-          # changes, and before every release (see the installer job).
+          # The installer can only be built after the packages and makes every run longer. So it is only built when something
+          # it depends on changes, and before every release (see the installer job).
           installer="$(git ls-tree -r HEAD -- build/installer build/package assets/brand src/RunnersDesk.Desktop \
             src/RunnersDesk.Server/Settings/DataDirectory.cs .github/workflows/ci.yml | sha256sum | cut -c1-40)"
           echo "installer-fingerprint=$installer" >> "$GITHUB_OUTPUT"
@@ -100,16 +127,17 @@ jobs:
 
   build:
     needs: reuse
-    if: needs.reuse.outputs.run-id == ''
+    if: needs.reuse.outputs.check == 'true'
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - uses: actions/setup-dotnet@v6
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
           dotnet-version: 10.0.x
 
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
           cache: npm
@@ -153,16 +181,17 @@ jobs:
     # The tests of the interfaces, and of the whole program in a real browser. Beside the tests of the server they would share its four
     # processors, and both would take much longer.
     needs: reuse
-    if: needs.reuse.outputs.run-id == ''
+    if: needs.reuse.outputs.check == 'true'
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - uses: actions/setup-dotnet@v6
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
           dotnet-version: 10.0.x
 
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
           cache: npm
@@ -194,25 +223,26 @@ jobs:
     # APK of the timing app (ADR 0018), not signed yet. npm and Gradle packages run their own code here, also in a pull
     # request nobody has looked at, so this job never gets the permanent key.
     needs: reuse
-    if: needs.reuse.outputs.run-id == ''
+    if: needs.reuse.outputs.check == 'true'
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
           cache: npm
           cache-dependency-path: src/RunnersDesk.Timing/package-lock.json
 
       # Capacitor 9 and its Android Gradle plugin need Java 21.
-      - uses: actions/setup-java@v6
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
           java-version: 21
 
       # Also checks that the committed Gradle wrapper is an official one before it runs.
-      - uses: gradle/actions/setup-gradle@v6
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
 
       - name: Name the source of this build
         # A step of its own, so that a failure stops the job instead of leaving the variable out.
@@ -262,7 +292,7 @@ jobs:
           cp app/build/outputs/apk/release/app-release-unsigned.apk ../apk/release.apk
           cp app/build/outputs/apk/debug/app-debug.apk ../apk/debug.apk
 
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: runnersdesk-timing-unsigned
           path: src/RunnersDesk.Timing/apk/
@@ -275,10 +305,11 @@ jobs:
     # repository or from packages: whoever got this key could publish an app that replaces ours on every phone.
     # A run started by hand gets no key, because nothing of it is meant for a release.
     needs: [reuse, android]
-    if: needs.reuse.outputs.run-id == ''
+    if: needs.reuse.outputs.check == 'true'
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
-      - uses: actions/download-artifact@v8
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: runnersdesk-timing-unsigned
           path: unsigned
@@ -310,30 +341,31 @@ jobs:
           sign unsigned/debug.apk apk/runnersdesk-timing-debug-handtest.apk
           rm -f apk/*.idsig
 
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: runnersdesk-timing-apk
           path: apk/
           if-no-files-found: error
-          # A full run leaves about 140 MB, and GitHub Free includes 500 MB over the month for a private repository.
+          # Long enough to look into a run and for a release to reuse it (ADR 0034).
           retention-days: 3
 
   package:
     # Portable server packages for Windows and Linux, built on every run so a broken package shows up in the pull
     # request and not only on release day (ADR 0034). They bring the Android app along (ADR 0018), so they wait for it.
     needs: [reuse, sign]
-    if: needs.reuse.outputs.run-id == ''
+    if: needs.reuse.outputs.check == 'true'
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     outputs:
       unreleased: ${{ steps.source.outputs.unreleased }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - uses: actions/setup-dotnet@v6
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
           dotnet-version: 10.0.x
 
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
           cache: npm
@@ -360,7 +392,7 @@ jobs:
           # It names something only if this run can become a release.
           if [ -s "$RUNNER_TEMP/source-ref.txt" ]; then echo "unreleased=true" >> "$GITHUB_OUTPUT"; fi
 
-      - uses: actions/download-artifact@v8
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: runnersdesk-timing-apk
           path: apk
@@ -378,7 +410,7 @@ jobs:
           npm ci --prefix src/RunnersDesk.Timing
           bash build/package/make-packages.sh dist "$APK"
 
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: runnersdesk-packages
           path: dist/
@@ -404,14 +436,14 @@ jobs:
 
       - name: Mark the chart as checked
         if: needs.reuse.outputs.chart-checked != 'true'
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: chart-${{ needs.reuse.outputs.chart-fingerprint }}
           path: ${{ runner.temp }}/chart.txt
           # Afterwards the chart is checked again, because the Kubernetes version of the runner changes over time.
           retention-days: 14
 
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: runnersdesk-container
           path: container/
@@ -428,9 +460,9 @@ jobs:
     runs-on: windows-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - uses: actions/download-artifact@v8
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: runnersdesk-packages
           path: dist
@@ -452,7 +484,7 @@ jobs:
           # The data of the installation for all users is still there, on purpose. This one must not find it.
           build/installer/test-installer.ps1 -Setup $env:SETUP -Package $env:PACKAGE -For Me
 
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: runnersdesk-installer
           path: installer/
@@ -462,7 +494,7 @@ jobs:
           retention-days: 3
 
       - name: Mark the installer as tried
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: installer-${{ needs.reuse.outputs.installer-fingerprint }}
           path: build/installer/shared-data
@@ -479,15 +511,37 @@ jobs:
       && needs.sign.result == 'success' && needs.package.result == 'success'
       && (needs.installer.result == 'success' || needs.installer.result == 'skipped')
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
       - run: echo "${{ needs.reuse.outputs.fingerprint }} $GITHUB_SHA" > verified.txt
 
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: verified-${{ needs.reuse.outputs.fingerprint }}
           path: verified.txt
           # One day shorter than the packages and the APK, so a marker never points at expired files.
           retention-days: 2
+
+  passed:
+    # The one check that dev requires before a merge (ADR 0051). It always runs and decides by itself, because GitHub counts
+    # a skipped job as a success: verified, for example, is skipped when a test failed.
+    needs: [reuse, build, browser, android, sign, package, installer]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Look at the results of all jobs
+        env:
+          CHECK: ${{ needs.reuse.outputs.check }}
+          RESULTS: ${{ toJSON(needs) }}
+        run: |
+          echo "$RESULTS" | jq -r 'to_entries[] | "\(.key): \(.value.result)"'
+          # Skipping is fine for the installer, which is not always needed, and for all others when there was nothing to check.
+          echo "$RESULTS" | jq -e --arg check "$CHECK" '
+            to_entries | all(
+              .value.result == "success"
+              or (.value.result == "skipped" and (.key == "installer" or ($check == "false" and .key != "reuse"))))' > /dev/null \
+            || { echo "::error::Not every job passed."; exit 1; }
 
   release:
     # A push whose version has no tag yet becomes a GitHub release with that tag (ADR 0034). Final versions only from
@@ -504,6 +558,7 @@ jobs:
       group: release
       cancel-in-progress: false
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     permissions:
       actions: read
       contents: write
@@ -513,9 +568,9 @@ jobs:
       GH_TOKEN: ${{ github.token }}
       REUSED_RUN: ${{ needs.reuse.outputs.run-id }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - uses: actions/setup-dotnet@v6
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
           dotnet-version: 10.0.x
 
@@ -536,31 +591,31 @@ jobs:
             echo "release=true" >> "$GITHUB_OUTPUT"
           fi
 
-      - uses: actions/download-artifact@v8
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         if: steps.check.outputs.release == 'true' && env.REUSED_RUN == ''
         with:
           name: runnersdesk-packages
           path: dist
 
-      - uses: actions/download-artifact@v8
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         if: steps.check.outputs.release == 'true' && env.REUSED_RUN == ''
         with:
           name: runnersdesk-timing-apk
           path: apk
 
-      - uses: actions/download-artifact@v8
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         if: steps.check.outputs.release == 'true' && env.REUSED_RUN == ''
         with:
           name: runnersdesk-container
           path: container
 
-      - uses: actions/download-artifact@v8
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         if: steps.check.outputs.release == 'true' && env.REUSED_RUN == ''
         with:
           name: runnersdesk-installer
           path: dist
 
-      - uses: actions/download-artifact@v8
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         if: steps.check.outputs.release == 'true' && env.REUSED_RUN != ''
         with:
           name: runnersdesk-packages
@@ -568,7 +623,7 @@ jobs:
           run-id: ${{ env.REUSED_RUN }}
           github-token: ${{ github.token }}
 
-      - uses: actions/download-artifact@v8
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         if: steps.check.outputs.release == 'true' && env.REUSED_RUN != ''
         with:
           name: runnersdesk-timing-apk
@@ -576,7 +631,7 @@ jobs:
           run-id: ${{ env.REUSED_RUN }}
           github-token: ${{ github.token }}
 
-      - uses: actions/download-artifact@v8
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         if: steps.check.outputs.release == 'true' && env.REUSED_RUN != ''
         with:
           name: runnersdesk-container
@@ -584,7 +639,7 @@ jobs:
           run-id: ${{ env.REUSED_RUN }}
           github-token: ${{ github.token }}
 
-      - uses: actions/download-artifact@v8
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         if: steps.check.outputs.release == 'true' && env.REUSED_RUN != ''
         with:
           name: runnersdesk-installer

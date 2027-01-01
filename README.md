@@ -258,6 +258,9 @@ a GitHub release with the portable server packages for Windows and Linux, the in
 `runnersdesk-packages`), so a broken package shows up before the release. To build them locally, run
 `bash build/package/make-packages.sh <out-dir> [<apk>]` after `npm ci` in both web apps.
 
+`dev` accepts a pull request only when the check `passed` is green. It sums up all jobs of a run, and a pull request that
+changes only documents gets it without building anything (ADR 0051).
+
 The installer (ADR 0046) is made of the unpacked package for Windows, on Windows with
 [Inno Setup](https://jrsoftware.org/isinfo.php) 6.7 or newer: `build/installer/build.ps1 -Package <folder> -Out <out-dir>`.
 CI builds it only when something it depends on has changed and before a release (artifact `runnersdesk-installer`). It also

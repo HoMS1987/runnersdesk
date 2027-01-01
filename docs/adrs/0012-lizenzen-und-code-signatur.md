@@ -25,7 +25,7 @@ Abhängigkeiten. Eine kleine Aufwandsentschädigung (z. B. bezahltes Hosting) so
 - Windows-Pakete werden über SignPath signiert.
 - Die Projektlizenz wird kurz vor der Veröffentlichung gewählt; Favorit ist AGPL-3.0. Gewählt am 2026-12-21, siehe
   [ADR 0033](0033-lizenz-agpl-und-cc-by-sa.md).
-- Bis zum ersten Release bleibt das Repository privat. Bis zur Lizenzwahl keine Fremdbeiträge
+- Bis zum ersten Release bleibt das Repository privat. Der Eigentümer hat es am 30.12.2026 früher veröffentlicht **[E]**. Bis zur Lizenzwahl keine Fremdbeiträge
   ohne Zustimmungserklärung.
 
 ## Konsequenzen
