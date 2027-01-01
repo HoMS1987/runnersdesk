@@ -25,4 +25,4 @@ name: runnersdesk
 sources:
   - https://ghcr.io/homs1987/runnersdesk
 type: application
-version: 0.1.0
+version: 0.1.1
