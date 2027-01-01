@@ -9,8 +9,8 @@ import PreparePage from './PreparePage.vue'
 enableAutoUnmount(afterEach)
 
 // Test data only; no real club or runner data.
-const long = { id: 'r1', name: '10 km', distanceMeters: 10_000, plannedStart: '10:00:00', withoutScoring: false, entries: 2 }
-const small = { id: 'r2', name: 'Bambinilauf', distanceMeters: null, plannedStart: null, withoutScoring: true, entries: 0 }
+const long = { id: 'r1', name: '10 km', distanceMeters: 10_000, plannedStart: '10:00:00', withoutScoring: false, entries: 2, certificateDesignId: null }
+const small = { id: 'r2', name: 'Bambinilauf', distanceMeters: null, plannedStart: null, withoutScoring: true, entries: 0, certificateDesignId: null }
 const autumn: EventView = {
   id: 'e1', name: 'Herbstlauf', day: '2027-10-09', location: 'Musterdorf', state: 'Planned', ageClasses: 'DLV', ageClassChoices: ['DLV', 'WMA'], closedAt: null, isPractice: false, races: [long, small],
 }

@@ -29,6 +29,8 @@ Jede Tabelle gehört einem Verein (`IClubOwned`, [ADR 0010](../adrs/0010-verein-
 | Bereich | Im Code | Angaben |
 |---|---|---|
 | Der Verein selbst | `Club`, `ClubLogo` | Name, Hauptfarbe, Spalten, die er in Ergebnislisten weglässt, und sein Logo als PNG. Das Logo hat eine eigene Tabelle, weil der Verein bei fast jeder Anfrage gelesen wird |
+| Vorlage einer Urkunde | `CertificateDesign`, `CertificateBackground` | Name, Felder und Größe als JSON. Der Hintergrund hat eine eigene Tabelle, weil die Liste der Vorlagen ihn nicht braucht |
+| Vorlage je Wettbewerb | `CertificateChoice` | Mit welcher Vorlage die letzten Urkunden entstanden. Eine eigene Tabelle, denn für einen weiteren Fremdschlüssel müsste SQLite die Tabelle der Wettbewerbe neu aufbauen |
 | Verein oder Laufgruppe | `Team`, `TeamSpelling` | Name, dazu alle bekannten Schreibweisen, auch die übliche (A-09). Jede gibt es im Verein nur einmal, darauf achtet die Datenbank |
 | Verschiedene Vereine | `DifferentTeams` | zwei Teams mit ähnlichem Namen, die nach Auskunft des Vereins nicht dasselbe sind. Sie werden nicht mehr zum Zusammenführen vorgeschlagen |
 | Läufer | `Runner` | **geheim:** Vorname, Nachname, Geburtsdatum, Wohnort, Anschrift, E-Mail, Telefon, Nationalität. **Lesbar:** Jahrgang, Geschlecht, Team, „ohne Namen führen“ (A-69), Datum der Zustimmung (A-34) |

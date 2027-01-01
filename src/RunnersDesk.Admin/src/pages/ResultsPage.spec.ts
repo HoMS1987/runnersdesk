@@ -10,7 +10,7 @@ import ResultsPage from './ResultsPage.vue'
 enableAutoUnmount(afterEach)
 
 // Test data only; no real club or runner data.
-const race = (id: string, name: string, withoutScoring = false) => ({ id, name, distanceMeters: null, plannedStart: null, withoutScoring, entries: 0 })
+const race = (id: string, name: string, withoutScoring = false) => ({ id, name, distanceMeters: null, plannedStart: null, withoutScoring, entries: 0, certificateDesignId: null })
 const autumn: EventView = {
   id: 'e1',
   name: 'Herbstlauf',
@@ -58,6 +58,8 @@ let reply: () => Response
 let hidden: string[] | null
 /** The logo of the club. */
 let logo: string | null
+/** The designs of the club for certificates; null if the server cannot say. */
+let designs: { id: string; name: string; namesPlace: boolean }[] | null
 /** Names of the files the browser has saved. */
 let saved: string[]
 const notice = ref('')
@@ -73,6 +75,7 @@ async function open(rights = ['SeeRegistrations', 'ManageTimes']) {
       pdfs.push(path)
       return pdf()
     }
+    if (path === '/api/certificate-designs') return json(designs, designs ? 200 : 500)
     if (path === '/api/club/list-columns') return json({ hidden }, hidden ? 200 : 500)
     return path.endsWith('/results') ? json(results[path.split('/')[1]!], broken ? 500 : 200) : json(stored)
   }))
@@ -112,6 +115,7 @@ const asked = () => Object.fromEntries(new URLSearchParams(pdfs.at(-1)!.split('?
 describe('ResultsPage', () => {
   beforeEach(() => {
     stored = structuredClone(autumn)
+    designs = []
     results = {
       r0: [result('k', 1, 'Kind'), result('l', 2, 'Kinder')],
       r1: [
@@ -338,6 +342,75 @@ describe('ResultsPage', () => {
     await dialog(page).get('input').setValue(true)
     await submit(page)
     expect(asked()).toEqual({ recipients: 'FirstThree', signatures: 'true', language: 'de' })
+  })
+
+  it('creates certificates with a design of the club and remembers it for the race', async () => {
+    designs = [{ id: 'd1', name: 'Herbstlauf', namesPlace: true }, { id: 'd2', name: 'Kinder', namesPlace: false }]
+    stored.races[1]!.certificateDesignId = 'd1'
+    logo = 'l1'
+    reply = () => {
+      stored.races[1]!.certificateDesignId = 'd2'
+      return new Response(null, { status: 204 })
+    }
+    const page = await open()
+    const design = () => page.get<HTMLSelectElement>('#certificate-design')
+    await click(page, 'Urkunden (PDF)')
+    expect(design().element.value).toBe('d1')
+    expect(design().findAll('option').map((one) => one.text())).toEqual(['Herbstlauf', 'Kinder', 'RunnersDesk'])
+    // It has its own lines and its own place for the logo.
+    expect(boxes(page)).toEqual([])
+    await submit(page)
+    expect(asked()).toMatchObject({ design: 'd1', place: 'AgeClass' })
+    expect(asked().logo).toBeUndefined()
+    expect(sent).toEqual([])
+
+    await click(page, 'Urkunden (PDF)')
+    await page.get('#certificate-place').setValue('')
+    await design().setValue('d2')
+    expect(dialog(page).text()).toContain('Diese Vorlage nennt keinen Platz.')
+    expect(page.find('#certificate-place').exists()).toBe(false)
+    await submit(page)
+    // Without any place the server would leave out the time as well.
+    expect(asked()).toMatchObject({ design: 'd2', place: 'Overall' })
+    expect(sent).toEqual([['races/r1/certificate-design', { id: 'd2' }]])
+
+    await click(page, 'Urkunden (PDF)')
+    expect(design().element.value).toBe('d2')
+    await design().setValue('')
+    expect(boxes(page)).toEqual(['Linien für Unterschriften', 'Logo des Vereins'])
+    await submit(page)
+    expect(asked().design).toBeUndefined()
+    expect(sent.at(-1)).toEqual(['races/r1/certificate-design', { id: null }])
+  })
+
+  it('remembers no design if there is no PDF', async () => {
+    designs = [{ id: 'd1', name: 'Herbstlauf', namesPlace: true }]
+    pdf = () => new Response(null, { status: 500 })
+    const page = await open()
+    await click(page, 'Urkunden (PDF)')
+    await page.get('#certificate-design').setValue('d1')
+    await submit(page)
+    expect(sent).toEqual([])
+  })
+
+  it('offers the certificate of RunnersDesk if the designs cannot be loaded, and forgets nothing', async () => {
+    designs = null
+    stored.races[1]!.certificateDesignId = 'd1'
+    const page = await open()
+    await click(page, 'Urkunden (PDF)')
+    expect(dialog(page).get('[role="alert"]').text()).toContain('Die eigenen Vorlagen konnten nicht geladen werden.')
+    await submit(page)
+    expect(asked().design).toBeUndefined()
+    expect(sent).toEqual([])
+  })
+
+  it('falls back to the certificate of RunnersDesk if the remembered design was deleted', async () => {
+    designs = [{ id: 'd2', name: 'Kinder', namesPlace: false }]
+    stored.races[1]!.certificateDesignId = 'd1'
+    const page = await open()
+    await click(page, 'Urkunden (PDF)')
+    // Its value would be empty as well if nothing at all was chosen.
+    expect(page.get<HTMLSelectElement>('#certificate-design').element.selectedOptions[0]?.text).toBe('RunnersDesk')
   })
 
   it('replaces what a file name cannot contain', async () => {

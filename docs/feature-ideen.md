@@ -15,7 +15,7 @@ das nicht, und ob Vereine dafür Bedarf haben, ist ungeprüft.
 - Urkunden, Online-Anmeldung mit Bezahlung, Helferplanung und Chip-Zeitmessung decken andere Lösungen schon gut ab
   (Abschnitt C).
 - Für später notiert sind die Ankündigung von Läufern vor dem Ziel, Streckenposten, die Planung mit KI über MCP, direkt
-  angebundene Zeitmesssysteme, die Nachmeldung am eigenen Handy, der Hotspot per Knopf, das Protokoll in der Oberfläche, die Neuerungen nach einem Update mit Hinweis auf Spenden, ein Generator für Testdaten und eine geparkte Idee für Volleyballturniere (Abschnitte D bis M).
+  angebundene Zeitmesssysteme, die Nachmeldung am eigenen Handy, der Hotspot per Knopf, das Protokoll in der Oberfläche, die Neuerungen nach einem Update mit Hinweis auf Spenden, ein Generator für Testdaten, eine Rechteverwaltung und eine geparkte Idee für Volleyballturniere (Abschnitte D bis M).
 - Offen sind die Fragen an Vereine und Serien am Ende des Dokuments.
 
 ## Leitgedanke
@@ -253,6 +253,19 @@ Offen:
 
 - Wo startet man ihn: als Befehl des Servers, in der Konfiguration des Demo-Modus oder als Auswahl beim Anlegen des Übungslaufs?
 - Welche Größe ist die Obergrenze? Gedacht ist RunnersDesk für Läufe mit 50 bis 500 Teilnehmenden, ein Test darf deutlich darüber liegen.
+
+### N. Spätere Idee: Rechteverwaltung
+
+Idee des Eigentümers vom 01.01.2027, nicht entschieden. Bisher legt das Programm fest, was jede Aufgabe darf ([moderne-funktionen.md](moderne-funktionen.md) hielt vier feste Rollen für ausreichend). Auf einer eigenen Seite könnte der Verein das später selbst ändern, zum Beispiel der Auswertung das Gestalten der Urkunden erlauben.
+
+- **Vorarbeit ist da:** Im Code hat jede Tätigkeit schon ihr eigenes Recht, zum Beispiel Vereine zusammenführen, Name und Logo ändern oder Urkunden gestalten.
+- **Einfach halten:** Die Vorgaben passen ohne Zutun. Wer nichts ändert, sieht nur eine Liste der Aufgaben mit ihren Rechten.
+- **Niemand sperrt sich aus:** Mindestens eine Person behält alle Rechte.
+
+Offen:
+
+- Gelten eigene Einstellungen für eine Aufgabe oder für eine einzelne Person?
+- Brauchen kleine Vereine das überhaupt, oder reicht eine weitere feste Aufgabe?
 
 ## Mögliche Positionierung
 

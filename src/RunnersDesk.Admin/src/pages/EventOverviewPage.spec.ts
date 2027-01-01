@@ -20,6 +20,7 @@ const race = (id: string, name: string, withoutScoring = false): Race => ({
   plannedStart: null,
   withoutScoring,
   entries: 0,
+  certificateDesignId: null,
 })
 const person = (over: Partial<Registration>): Registration => ({
   id: 'a',

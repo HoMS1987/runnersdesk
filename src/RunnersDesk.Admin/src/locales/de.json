@@ -170,6 +170,14 @@
     "club": {
       "title": "Verein",
       "help": "Hier stehen Name, Logo und Hauptfarbe des Vereins. Sie erscheinen auf Ergebnislisten, Startlisten und Urkunden. Es gibt keinen Knopf zum Speichern: Jede Änderung gilt sofort. Listen, die du schon erstellt hast, ändern sich nicht."
+    },
+    "certificates": {
+      "title": "Urkunden",
+      "help": "Hier gestaltet ihr eigene Urkunden, mit einer Datei aus Word oder Canva als Hintergrund oder auf weißem Papier. Ihr könnt mehrere Vorlagen anlegen, zum Beispiel eine für die Kinderläufe. Beim Drucken auf der Seite „Ergebnisse“ wählt ihr, welche es sein soll."
+    },
+    "certificateDesign": {
+      "title": "Urkunde gestalten",
+      "help": "Ziehe die Felder an ihren Platz oder bewege sie mit den Pfeiltasten. Was in eckigen Klammern steht, füllt RunnersDesk für jede Person aus. Es gibt keinen Knopf zum Speichern: Jede Änderung gilt sofort, und „Rückgängig“ nimmt sie zurück. Erstelle am Ende eine Probe als PDF und drucke sie einmal aus."
     }
   },
   "overview": {
@@ -782,7 +790,8 @@
     "users": "Benutzer",
     "runners": "Läufer",
     "practice": "Übungsmodus",
-    "club": "Verein"
+    "club": "Verein",
+    "certificates": "Urkunden"
   },
   "backups": {
     "lead": "Beim Start und danach jede Stunde wird von selbst gesichert, wenn sich etwas geändert hat.",
@@ -1315,7 +1324,12 @@
       "AgeClass": "AK",
       "AgeClassPlace": "Platz AK",
       "Time": "Zeit"
-    }
+    },
+    "design": "Vorlage",
+    "designRemembered": "RunnersDesk merkt sich die Vorlage für diesen Wettbewerb.",
+    "designsFailed": "Die eigenen Vorlagen konnten nicht geladen werden. Du kannst nur die Urkunde von RunnersDesk erstellen.",
+    "noPlace": "Diese Vorlage nennt keinen Platz.",
+    "ownForEverybody": "Alle bekommen eine Urkunde. Platz und Zeit gibt es in diesem Wettbewerb nicht, solche Felder entfallen."
   },
   "closing": {
     "lead": "Schließe die Veranstaltung ab, wenn die Ergebnisse stimmen.",
@@ -1574,6 +1588,154 @@
       "Blue": "Blau",
       "Violet": "Violett",
       "Pink": "Rosa"
+    }
+  },
+  "certificates": {
+    "lead": "Hier gestaltet ihr eigene Urkunden. Beim Drucken wählt ihr, welche es sein soll.",
+    "new": "Neue Vorlage",
+    "name": "Name der Vorlage",
+    "nameHint": "Zum Beispiel „Herbstlauf“ oder „Kinderläufe“.",
+    "nameMissing": "Bitte einen Namen eintragen.",
+    "background": "Hintergrund",
+    "ownFile": "Eigene Datei (PDF oder Bild)",
+    "whitePaper": "Weißes Papier",
+    "chooseFile": "Datei wählen",
+    "otherFile": "Andere Datei",
+    "fileHint": "Zum Beispiel aus Word oder Canva, als PDF gespeichert. Es gilt die erste Seite, und ihre Größe übernimmt RunnersDesk.",
+    "fileMissing": "Bitte eine Datei wählen oder „Weißes Papier“ nehmen.",
+    "format": "Format",
+    "formats": {
+      "A4Portrait": "A4 hoch",
+      "A4Landscape": "A4 quer",
+      "A5Portrait": "A5 hoch",
+      "A5Landscape": "A5 quer",
+      "Own": "Eigene Größe"
+    },
+    "size": "{width} × {height} mm",
+    "width": "Breite (mm)",
+    "height": "Höhe (mm)",
+    "apply": "Übernehmen",
+    "firstFields": "Felder zum Anfangen",
+    "starts": {
+      "Results": "Mit Platz und Zeit",
+      "TakingPart": "Nur Teilnahme",
+      "Empty": "Keine"
+    },
+    "create": "Anlegen",
+    "creating": "Wird angelegt …",
+    "problems": {
+      "unreadable": "Diese Datei lässt sich nicht verwenden. Speichere sie am besten als PDF und versuche es noch einmal.",
+      "protected": "Diese PDF ist mit einem Passwort geschützt. Speichere sie ohne Passwort und versuche es noch einmal.",
+      "size": "Die Seite ist zu klein oder zu groß. Möglich sind 5 cm bis 1 m je Seite.",
+      "tooLarge": "Die Datei ist größer als 10 MB. Speichere sie mit kleineren Bildern und versuche es noch einmal.",
+      "failed": "Das hat nicht geklappt. Bitte versuche es noch einmal."
+    },
+    "failed": "Das hat nicht geklappt. Bitte versuche es noch einmal.",
+    "loadFailed": "Die Urkunden konnten nicht geladen werden.",
+    "missing": "Diese Vorlage gibt es nicht mehr.",
+    "saveFailed": "Die letzte Änderung ist noch nicht gespeichert.",
+    "pdfFailed": "Die PDF konnte nicht erstellt werden. Bitte versuche es noch einmal.",
+    "onOwn": "eigener Hintergrund",
+    "onWhite": "weißes Papier",
+    "withPlace": "Nennt den Platz.",
+    "withoutPlace": "Nennt keinen Platz.",
+    "builtIn": "RunnersDesk",
+    "builtInHint": "Die mitgelieferte Urkunde mit Logo und Farbe des Vereins. Sie lässt sich nicht ändern, aber kopieren.",
+    "edit": "Gestalten",
+    "editOne": "Gestalten: {name}",
+    "copy": "Kopieren",
+    "copyOne": "Kopieren: {name}",
+    "copyOf": "Kopie von {name}",
+    "copied": "„{name}“ ist angelegt.",
+    "deleteOne": "Löschen: {name}",
+    "delete": {
+      "title": "„{name}“ löschen?",
+      "effect": "Die Vorlage und ihr Hintergrund werden gelöscht. Urkunden, die ihr schon erstellt habt, bleiben.",
+      "final": "Das lässt sich nicht rückgängig machen.",
+      "confirm": "Löschen",
+      "done": "„{name}“ ist gelöscht."
+    },
+    "designOf": "Vorlage „{name}“",
+    "designLead": "Ziehe die Felder an ihren Platz oder bewege sie mit den Pfeiltasten. Änderungen werden sofort gespeichert.",
+    "back": "Zurück zu allen Vorlagen",
+    "sample": "Probe als PDF",
+    "sampleOf": "Probe {name}",
+    "sheet": "Urkunde",
+    "emptyField": "Leeres Feld",
+    "pictureFailed": "Der Hintergrund lässt sich hier nicht anzeigen. Gedruckt wird er trotzdem: Schau dir die Probe als PDF an.",
+    "long": "Mit langem Namen und Verein ansehen",
+    "panel": "Einstellungen der Urkunde",
+    "add": "Feld hinzufügen",
+    "undo": "Rückgängig",
+    "remove": "Entfernen",
+    "chosen": "Ausgewähltes Feld",
+    "chosenLogo": "Logo",
+    "nothingChosen": "Wähle ein Feld auf der Urkunde, um es zu ändern.",
+    "noLogo": "Euer Verein hat noch kein Logo. Bis dahin bleibt die Stelle leer.",
+    "text": "Text",
+    "insert": "Angabe einfügen",
+    "textHint": "Was in eckigen Klammern steht, füllt RunnersDesk für jede Person aus. Fehlt die Angabe, entfällt das Feld.",
+    "unknown": "RunnersDesk kennt {what} nicht. Nimm eine Angabe aus der Liste „Angabe einfügen“.",
+    "letters": "Größe",
+    "font": "Schrift",
+    "fonts": {
+      "Sans": "Schlicht",
+      "Serif": "Festlich"
+    },
+    "alignment": "Ausrichtung",
+    "alignments": {
+      "Center": "Mitte",
+      "Left": "Links",
+      "Right": "Rechts"
+    },
+    "color": "Farbe",
+    "bold": "Fett",
+    "lineAbove": "Linie darüber",
+    "left": "Von links (mm)",
+    "top": "Von oben (mm)",
+    "backgrounds": {
+      "None": "Weißes Papier",
+      "Pdf": "Eigene PDF",
+      "Picture": "Eigenes Bild"
+    },
+    "pdfSize": "Die Größe {width} × {height} mm kommt aus der PDF.",
+    "additions": {
+      "name": "Name",
+      "place": "Platz",
+      "ranking": "Wertung, z. B. Altersklasse W35",
+      "time": "Wettbewerb und Zeit",
+      "event": "Veranstaltung",
+      "date": "Tag",
+      "club": "Verein",
+      "number": "Startnummer",
+      "text": "Eigener Text",
+      "signature": "Unterschrift",
+      "logo": "Logo"
+    },
+    "newTexts": {
+      "name": "[Name]",
+      "place": "[Platz] Platz",
+      "ranking": "[Wertung]",
+      "time": "[Wettbewerb] in [Zeit]",
+      "event": "[Veranstaltung]",
+      "date": "[Tag]",
+      "club": "[Verein]",
+      "number": "Startnummer [Startnummer]",
+      "text": "Eigener Text",
+      "signature": "Vorsitz"
+    },
+    "values": {
+      "name": "Name",
+      "place": "Platz",
+      "ranking": "Wertung",
+      "time": "Zeit",
+      "race": "Wettbewerb",
+      "event": "Veranstaltung",
+      "date": "Tag",
+      "club": "Verein",
+      "ageClass": "Altersklasse",
+      "gender": "Geschlecht",
+      "number": "Startnummer"
     }
   }
 }

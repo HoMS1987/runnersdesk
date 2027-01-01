@@ -134,6 +134,7 @@ Vorschläge **[V]**:
   übernehmen“. Daneben eine Vorschau der Ergebnisliste **[E]**. Die Schrift auf der Vereinsfarbe wählt die Software
   selbst (Weiß oder Dunkel), eine freie Textfarbe gibt es nicht **[E]**. Gebaut sind Name, Logo und Hauptfarbe, die Zweitfarbe kommt
   später **[E]**, 01.01.2027.
+- „Urkunden“ steht unter „Verein“ und verwaltet die eigenen Vorlagen **[E]**, 01.01.2027. Gestaltet wird auf einer eigenen Seite, Einzelheiten stehen im [Entwurf zu den Seiten](specs/2026-12-30-seiten-testlauf-design.md), Abschnitt „Eigene Urkunden“.
 - Was zu einer einzelnen Veranstaltung gehört, z. B. Wettbewerbe, Startzeiten und Gebühren, steht unter „Vorbereiten“ in
   der Veranstaltung, nicht in den Einstellungen **[V]**.
 - Betriebswerte aus `runnersdesk.toml` (Port, Adresse, Ordner) stehen unter „Betrieb“: lokal änderbar mit dem Hinweis

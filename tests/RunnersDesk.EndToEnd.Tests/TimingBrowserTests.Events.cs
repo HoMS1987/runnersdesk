@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text;
 using Microsoft.Playwright;
 using static Microsoft.Playwright.Assertions;
@@ -382,6 +383,83 @@ public sealed partial class TimingBrowserTests
         await list.ClickAsync();
         await Expect(year).Not.ToBeCheckedAsync();
         await Expect(page.GetByLabel("Altersklasse", new() { Exact = true })).ToBeCheckedAsync();
+    }
+
+    // With a PDF as background, because the browser needs a large library of its own to show it, and with the letters of the printed certificate.
+    [Fact]
+    public async Task CertificateDesign_IsDraggedToItsPlaceAndPrinted()
+    {
+        (RunningServer server, string _) = await StartServerAsync();
+        IPage page = await OpenLaptopAsync(server);
+        await page.GotoAsync(new Uri(server.BaseAddress, "settings/certificates").ToString());
+        await AddCertificateDesignAsync(page, server);
+        ILocator sheet = page.GetByRole(AriaRole.Group, new() { Name = "Urkunde", Exact = true });
+        ILocator name = sheet.GetByRole(AriaRole.Button, new() { Name = "Anna Muster" }), top = page.GetByLabel("Von oben (mm)");
+        string? picture = await sheet.Locator("image").First.GetAttributeAsync("href");
+        // A picture that cannot be shown would throw.
+        int width = await page.EvaluateAsync<int>(
+            "async address => { const image = new Image(); image.src = address; await image.decode(); return image.naturalWidth }", picture);
+        width.Should().Be(1200);
+        int fonts = await page.EvaluateAsync<int>("() => [...document.fonts].filter(one => one.family.includes('Certificate') && one.status === 'loaded').length");
+        fonts.Should().Be(4);
+
+        await name.ClickAsync();
+        await Expect(page.GetByLabel("Text", new() { Exact = true })).ToHaveValueAsync("[Name]");
+        double before = double.Parse(await top.InputValueAsync(), CultureInfo.InvariantCulture);
+        LocatorBoundingBoxResult box = (await name.BoundingBoxAsync())!;
+        Task<IResponse> stored = page.WaitForResponseAsync(response => response.Request.Method == "PUT");
+        await page.Mouse.MoveAsync(box.X + (box.Width / 2), box.Y + (box.Height / 2));
+        await page.Mouse.DownAsync();
+        await page.Mouse.MoveAsync(box.X + (box.Width / 2), box.Y + (box.Height / 2) - 14, new() { Steps = 4 });
+        await page.Mouse.UpAsync();
+        await stored;
+        string after = await top.InputValueAsync();
+        double.Parse(after, CultureInfo.InvariantCulture).Should().BeLessThan(before - 5);
+        double left = double.Parse(await page.GetByLabel("Von links (mm)").InputValueAsync(), CultureInfo.InvariantCulture);
+        // Every move ends on a whole millimetre.
+        string next = Math.Round(left + 1).ToString(CultureInfo.InvariantCulture);
+        // Exactly this step, because one of the drag can still be on its way, and the reload would be faster than the last request.
+        string place = $"\"left\":{next},\"top\":{after}";
+        Task<IResponse> moved = page.WaitForResponseAsync(response => response.Request.PostData?.Contains(place, StringComparison.Ordinal) == true);
+        await name.FocusAsync();
+        await page.Keyboard.PressAsync("ArrowRight");
+        await moved;
+        await page.ReloadAsync();
+        await name.ClickAsync();
+        await Expect(top).ToHaveValueAsync(after);
+        await Expect(page.GetByLabel("Von links (mm)")).ToHaveValueAsync(next);
+
+        string open = await AddEventAsync(page, server);
+        await page.GotoAsync(new Uri(server.BaseAddress, open + "/times/open").ToString());
+        await AddTimeAsync(page, "Anna Katharina Muster-Beispielhausen", "1:44:05");
+        await page.GotoAsync(new Uri(server.BaseAddress, open + "/results").ToString());
+        ILocator certificates = page.GetByRole(AriaRole.Button, new() { Name = "Urkunden (PDF)" }), design = page.GetByLabel("Vorlage");
+        await certificates.ClickAsync();
+        await design.SelectOptionAsync("Herbstlauf");
+        Task<IResponse> remembered = page.WaitForResponseAsync(response => response.Request.Method == "PUT");
+        await SavePdfAsync(page, "Herbstlauf der Lauffreundinnen und Lauffreunde 2027, Urkunden Halbmarathon.pdf");
+        (await remembered).Ok.Should().BeTrue();
+        await page.ReloadAsync();
+        await certificates.ClickAsync();
+        await Expect(design.Locator("option:checked")).ToHaveTextAsync("Herbstlauf");
+    }
+
+    /// <summary>Creates a design with a PDF as background on its page, and waits until the page shows it. The PDF is a sample of another design.</summary>
+    private static async Task AddCertificateDesignAsync(IPage page, RunningServer server)
+    {
+        IAPIResponse other = await page.APIRequest.PostAsync(
+            new Uri(server.BaseAddress, "api/certificate-designs").ToString(),
+            new() { DataObject = new { name = "Querformat", start = "TakingPart", pageWidth = 297, pageHeight = 210, language = "de" } });
+        string id = (await other.JsonAsync())!.Value.GetProperty("id").GetString()!;
+        IAPIResponse sample = await page.APIRequest.GetAsync(
+            new Uri(server.BaseAddress, $"api/certificate-designs/{id}/sample.pdf?language=de&long=false").ToString());
+
+        await page.GetByRole(AriaRole.Button, new() { Name = "Neue Vorlage" }).ClickAsync();
+        await page.GetByLabel("Name der Vorlage").FillAsync("Herbstlauf");
+        await page.GetByRole(AriaRole.Dialog).Locator("input[type=file]").SetInputFilesAsync(
+            new FilePayload { Name = "urkunde.pdf", MimeType = "application/pdf", Buffer = await sample.BodyAsync() });
+        await page.GetByRole(AriaRole.Button, new() { Name = "Anlegen" }).ClickAsync();
+        await Expect(page.Locator("svg.editable image").First).ToBeVisibleAsync();
     }
 
     /// <summary>A drawing in green and yellow, as the logo of a club.</summary>

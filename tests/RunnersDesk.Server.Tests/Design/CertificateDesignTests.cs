@@ -1,7 +1,10 @@
+using System.Globalization;
 using System.Net;
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 using PdfSharp.Pdf.Content.Objects;
+using RunnersDesk.Server.Data;
 using RunnersDesk.Server.Design;
 using RunnersDesk.Server.Documents;
 using RunnersDesk.Server.SignIn;
@@ -151,6 +154,7 @@ public abstract class CertificateDesignTests(PostgresServer? postgres) : ClubSer
         await SendBackgroundAsync(id, TestImages.Jpeg);
 
         Guid copy = IdOf(await SendAsync("POST", $"{Prefix}/{id}/copy", """{ "name": "Osterlauf" }"""));
+        (await FileAsync($"{Prefix}/{copy}/background")).Should().Equal(TestImages.Jpeg);
         await ChangeAsync(copy, "Osterlauf", null);
         await SendAsync("DELETE", $"{Prefix}/{copy}/background");
 
@@ -271,6 +275,51 @@ public abstract class CertificateDesignTests(PostgresServer? postgres) : ClubSer
         (await SendAsync("GET", address + "/sample.pdf?language=de&long=false")).Status.Should().Be(HttpStatusCode.NotFound);
         // Gone as wanted.
         (await SendAsync("DELETE", address)).Status.Should().Be(HttpStatusCode.NoContent);
+    }
+
+    // Another club on the same server must neither see nor change them, not even with the right address.
+    [Fact]
+    public async Task OtherClub_KeepsItsDesignForItself()
+    {
+        Guid mine = await AddAsync("Herbstlauf"), theirs = Guid.CreateVersion7(), club = Guid.CreateVersion7();
+        (Guid eventId, Guid[] races) = await AddEventAsync();
+        await InDatabaseAsync(async (db, _) =>
+        {
+            db.Clubs.Add(new Club { Id = club, Name = "Lauftreff Beispielsee" });
+            await db.SaveChangesAsync(Token);
+            CertificateTemplate template = CertificateTemplate.Suggest(true, false, DocumentColor.Parse("#14206B"), new CultureInfo("de"));
+            db.CertificateDesigns.Add(new CertificateDesign { Id = theirs, Name = "Fremd", Template = template });
+            await db.SaveChangesAsync(Token);
+            // The context only adds rows for the club that is signed in, so the design changes hands, and its background goes past the context.
+            await db.CertificateDesigns.Where(one => one.Id == theirs).ExecuteUpdateAsync(all => all.SetProperty(one => one.ClubId, club), Token);
+            await db.Database.ExecuteSqlAsync($"""
+                INSERT INTO "CertificateBackgrounds" ("Id", "ClubId", "DesignId", "IsPdf", "File")
+                VALUES ({Guid.CreateVersion7()}, {club}, {theirs}, {false}, {TestImages.Jpeg})
+                """, Token);
+        });
+
+        (await ListAsync()).Select(one => one.Id).Should().Equal(mine);
+        foreach ((string method, string path, string? body) in new (string, string, string?)[]
+        {
+            ("GET", "", null),
+            ("GET", "/background", null),
+            ("GET", "/sample.pdf?language=de&long=false", null),
+            ("POST", "/copy", """{ "name": "Kopie" }"""),
+            ("PUT", "", """{ "name": "Kopie", "fields": [] }"""),
+            ("PUT", "/page", """{ "width": 100, "height": 100 }"""),
+            ("DELETE", "/background", null),
+        })
+        {
+            (await SendAsync(method, $"{Prefix}/{theirs}{path}", body)).Status.Should().Be(HttpStatusCode.NotFound, method + path);
+        }
+        (await RememberAsync(eventId, races[0], theirs, Alex)).Should().Be(HttpStatusCode.NotFound);
+        await SendAsync("DELETE", $"{Prefix}/{theirs}");
+
+        using IServiceScope scope = Server.Services.CreateScope();
+        RunnersDeskDbContext stored = scope.ServiceProvider.GetRequiredService<RunnersDeskDbContext>();
+        CertificateDesign kept = await stored.CertificateDesigns.IgnoreQueryFilters().SingleAsync(one => one.Id == theirs, Token);
+        (kept.Name, kept.Template.PageWidth).Should().Be(("Fremd", 210));
+        (await stored.CertificateBackgrounds.IgnoreQueryFilters().CountAsync(Token)).Should().Be(1);
     }
 
     private static Guid IdOf((HttpStatusCode Status, string Body) answer)

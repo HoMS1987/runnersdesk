@@ -197,7 +197,7 @@ async function outdated(): Promise<void> {
       <RouterLink :to="`/events/${event!.id}/closing`" class="button">{{ t('results.toClosing') }}</RouterLink>
     </p>
     <ResultListDialog ref="listDialog" :base="base" :race="race.name" :results="results" :hint="pdfHint" />
-    <CertificatesDialog ref="certificatesDialog" :base="base" :race="race.name" :without-scoring="race.withoutScoring" :hint="pdfHint" />
+    <CertificatesDialog ref="certificatesDialog" :base="base" :race="race.name" :without-scoring="race.withoutScoring" :design="race.certificateDesignId" :hint="pdfHint" />
     <DisqualifyDialog
       ref="disqualifyDialog"
       :event-id="event!.id"

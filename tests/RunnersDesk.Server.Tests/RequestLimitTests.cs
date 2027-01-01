@@ -10,6 +10,7 @@ using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using RunnersDesk.Server.Backup;
+using RunnersDesk.Server.Design;
 using RunnersDesk.Server.Events;
 using RunnersDesk.Server.SignIn;
 using RunnersDesk.Server.Tests.SignIn;
@@ -64,6 +65,31 @@ public sealed class RequestLimitTests
         using HttpResponseMessage import = await client.PostAsync(new Uri(address + "/imports/check", UriKind.Relative), form, Token);
 
         (numbers.StatusCode, import.StatusCode).Should().Be((HttpStatusCode.NotFound, HttpStatusCode.NotFound));
+    }
+
+    // A scanned page is larger than anything else the club sends, but it ends up in every backup.
+    [Theory]
+    [InlineData(CertificateDesignEndpoints.MaxBackgroundBytes, HttpStatusCode.UnprocessableEntity)]
+    [InlineData(CertificateDesignEndpoints.MaxBackgroundBytes + 1, HttpStatusCode.RequestEntityTooLarge)]
+    public async Task Background_IsReceivedUpToItsLimit(int size, HttpStatusCode expected)
+    {
+        int port = FreePort();
+        using ServerFactory factory = new(settings: new Dictionary<string, string> { ["server:port"] = $"{port}" });
+        factory.UseKestrel(port);
+        factory.StartServer();
+        // The server refuses a file by its announced size and closes the connection. So the file is only sent once the server asks for it, otherwise
+        // the client could still be sending and would see a broken connection instead of the answer.
+        using SocketsHttpHandler handler = new() { Expect100ContinueTimeout = TimeSpan.FromSeconds(30) };
+        using HttpClient client = new(handler) { BaseAddress = new Uri($"http://127.0.0.1:{port}") };
+        await client.SetUpClubAsync();
+        // Neither a PDF nor a picture, which only the endpoint itself can notice.
+        using ByteArrayContent file = new(new byte[size]);
+        using HttpRequestMessage request = new(HttpMethod.Put, $"/api/certificate-designs/{Guid.CreateVersion7()}/background") { Content = file };
+        request.Headers.ExpectContinue = true;
+
+        using HttpResponseMessage answer = await client.SendAsync(request, Token);
+
+        answer.StatusCode.Should().Be(expected);
     }
 
     // Tidying up names everybody on the list, also after many years with large events.

@@ -1,3 +1,4 @@
+using System.Buffers.Binary;
 using System.Globalization;
 using PdfSharp.Drawing;
 using PdfSharp.Pdf;
@@ -85,6 +86,23 @@ public sealed class CertificatePaperTests
 
         (paper.Width, paper.Height, paper.IsPdf).Should().Be((297, 148.5, false));
         paper.File.Should().Equal(TestImages.Jpeg);
+    }
+
+    [Theory]
+    [InlineData(703, 1000, 210, 297)]
+    [InlineData(1000, 712, 297, 210)]
+    [InlineData(690, 1000, 204.9, 297)]
+    public void Prepare_PictureAlmostLikeA4_IsA4(int pixelWidth, int pixelHeight, double width, double height)
+    {
+        byte[] picture = [.. TestImages.Jpeg];
+        // The part of a JPEG with its size: two bytes of name, two of length, one for the depth of the colours, then height and width.
+        int frame = Math.Max(picture.AsSpan().IndexOf((ReadOnlySpan<byte>)[0xFF, 0xC0]), picture.AsSpan().IndexOf((ReadOnlySpan<byte>)[0xFF, 0xC2]));
+        BinaryPrimitives.WriteUInt16BigEndian(picture.AsSpan(frame + 5), (ushort)pixelHeight);
+        BinaryPrimitives.WriteUInt16BigEndian(picture.AsSpan(frame + 7), (ushort)pixelWidth);
+
+        CertificatePaper paper = CertificatePaper.Prepare(picture);
+
+        (paper.Width, paper.Height).Should().Be((width, height));
     }
 
     [Fact]

@@ -1,6 +1,6 @@
 # Seiten für den ersten Testlauf
 
-Stand: 01.01.2027, alle Seiten für den Testlauf gebaut, dazu die Läuferdatei, der Übungsmodus, das Zusammenführen von Vereinen und die Gestaltung mit Logo und Farbe. **[E]** = vom Eigentümer entschieden, **[V]** = Vorschlag, **[O]** = offen. Der Eigentümer hat die Skizzen der Seiten am 30.12.2026 angenommen; Reihenfolge und Aufteilung können sich beim Bauen noch ändern.
+Stand: 01.01.2027, alle Seiten für den Testlauf gebaut, dazu die Läuferdatei, der Übungsmodus, das Zusammenführen von Vereinen, die Gestaltung mit Logo und Farbe und eigene Urkunden. **[E]** = vom Eigentümer entschieden, **[V]** = Vorschlag, **[O]** = offen. Der Eigentümer hat die Skizzen der Seiten am 30.12.2026 angenommen; Reihenfolge und Aufteilung können sich beim Bauen noch ändern.
 
 ## Auf einen Blick
 
@@ -32,6 +32,8 @@ Stand: 01.01.2027, alle Seiten für den Testlauf gebaut, dazu die Läuferdatei, 
 | Aufräumen | Daten nach der Frist löschen | gebaut |
 | Vereine | Schreibweisen desselben Vereins zusammenführen, umbenennen | gebaut |
 | Verein (Einstellungen) | Name, Logo und Hauptfarbe für Listen und Urkunden | gebaut |
+| Urkunden (Einstellungen) | eigene Vorlagen anlegen, kopieren und löschen | gebaut |
+| Urkunde gestalten | Felder auf dem eigenen Hintergrund platzieren | gebaut |
 | Übungsmodus | alles mit erfundenen Läufern ausprobieren ([oberflaeche.md](../oberflaeche.md), Abschnitt „Übungsmodus“) | gebaut |
 
 ## Entscheidungen vom 30.12.2026
@@ -187,7 +189,7 @@ Beim Bauen festgelegt, **[V]**, wo nichts anderes steht:
 - **Ergebnisliste:** gesamt, nach Geschlecht oder nach Altersklasse. Die Skizze nannte zusätzlich „Nach Altersklasse und Geschlecht“. Beim DLV sind die Altersklassen schon nach Geschlecht getrennt, deshalb fehlt diese Auswahl.
 - **Kinder und Jugendliche ausblenden (A-69):** Ein Schalter, anfangs aus **[E]**, 31.12.2026. Es gilt der Tag der Veranstaltung. Ist nur der Jahrgang bekannt, zählt das ganze Jahr des 18. Geburtstags noch dazu. Ohne Jahrgang kann RunnersDesk das nicht erkennen, dann nennt die Seite die Anzahl.
 - **Urkunden:** für alle im Ziel oder die ersten drei gesamt, je Geschlecht oder je Altersklasse. Können bei gleicher Zeit noch mehrere Dritte werden, bekommen alle davon eine Urkunde. Die Urkunde sagt, worin der Platz gilt, zum Beispiel „Altersklasse W40“ oder „Gesamtwertung“.
-- **Teilnahmeurkunde:** Das ist die Auswahl „Kein Platz“ statt einer eigenen Vorlage wie in der Skizze. In einem Wettbewerb ohne Wertung ist es die einzige Art, und eine Ergebnisliste gibt es dort nicht.
+- **Teilnahmeurkunde:** Bei der mitgelieferten Urkunde ist das die Auswahl „Kein Platz“ statt einer eigenen Vorlage wie in der Skizze. In einem Wettbewerb ohne Wertung ist es die einzige Art, und eine Ergebnisliste gibt es dort nicht.
 - **Jemanden disqualifizieren:** Ein Knopf über der Tabelle öffnet die Auswahl der Person. Ein Knopf in jeder Zeile würde die Tabelle verbreitern und wäre schnell versehentlich gedrückt. Den Grund zeigt nur die Seite „Offene Fälle klären“, denn die Ergebnisse sehen mehr Personen.
 - **Wer was darf:** Wer die Meldungen sehen darf, sieht auch die Ergebnisse und erstellt PDFs. Disqualifizieren dürfen nur die Auswertung und die Vereinsverwaltung.
 - **Nach dem Abschluss:** Listen und Urkunden lassen sich weiter erstellen.
@@ -196,8 +198,7 @@ Beim Bauen festgelegt, **[V]**, wo nichts anderes steht:
 - **Spalten (A-62) [E]:** Platz, Name und Zeit stehen immer in der Liste, alles andere lässt sich abwählen. RunnersDesk merkt sich die Wahl für den ganzen Verein. Skizze 22 angenommen am 01.01.2027.
 - **Liste ohne Namen [V]:** Dann steht die Startnummer immer da, sonst wüsste niemand, wem eine Zeit gehört.
 - **Wann die Spalten gemerkt werden [V]:** sobald die PDF erstellt ist, nicht schon beim Anklicken.
-
-Noch nicht auf der Seite: eigene Urkundenvorlage (A-64).
+- **Vorlage der Urkunde [E]:** Gibt es eigene Vorlagen, steht die Auswahl oben im Dialog. RunnersDesk merkt sie sich je Wettbewerb, sobald die PDF erstellt ist, auch nach dem Abschluss. Mehr dazu im Abschnitt „Eigene Urkunden“.
 
 ## Abschluss
 
@@ -264,3 +265,23 @@ Skizze 21 angenommen am 01.01.2027 **[E]**. Die Seite „Verein“ steht als ers
 - **Neuer Name [V]:** Er gilt sofort für alle, die angemeldet sind. Schon erstellte PDFs ändern sich nicht.
 
 Noch nicht dabei: Zweitfarbe, Schrift der Überschriften, die Hauptfarbe als Akzent in der Oberfläche, Logo in der Live-Anzeige.
+
+## Eigene Urkunden (A-64)
+
+Skizzen 23 bis 25 angenommen am 01.01.2027 **[E]**. Der Bereich „Urkunden“ steht in den Einstellungen unter „Verein“. Alles hier ist **[V]**, wo nichts anderes steht.
+
+- **Wer was darf [E]:** Vorlagen ändert vorerst nur die Vereinsverwaltung, mit einem eigenen Recht. Wer Urkunden druckt, wählt eine Vorlage aus.
+- **Mehrere Vorlagen [E]:** zum Beispiel eine für die Kinderläufe. Die mitgelieferte Urkunde lässt sich nicht ändern, aber kopieren. Die Kopie ist eine eigene Vorlage und übernimmt spätere Änderungen an Farbe und Texten nicht.
+- **Hintergrund [E]:** eine PDF oder ein Bild, oder weißes Papier. Bei einer PDF gelten die erste Seite und deren Größe. Gespeichert wird sie so, wie man sie im PDF-Programm sieht, also auch gedreht oder zugeschnitten.
+- **Bilder:** Der Browser macht daraus ein JPEG mit höchstens 3508 Pixeln, das reicht für A4 mit 300 dpi. Angaben wie der Aufnahmeort eines Fotos fallen dabei weg.
+- **Grenzen:** 10 MB je Hintergrund, weil er in jeder Sicherung steckt, 60 Felder je Urkunde, 5 cm bis 1 m je Seite.
+- **Andere Größe:** Die Felder wandern mit und behalten ihren Platz auf der Seite, die Schrift passt sich an.
+- **Gestalten [E]:** Felder lassen sich mit der Maus ziehen, mit den Pfeiltasten um 1 mm bewegen und mit Entf löschen. Beim Ziehen rasten sie in der Mitte ein. Ein Rest bleibt immer auf der Seite, damit man das Feld wiederfindet.
+- **Angaben in eckigen Klammern [E]:** „[Name]“ füllt RunnersDesk für jede Person aus. Kennt es ein Wort in Klammern nicht, nennt die Seite das sofort und speichert den Text so lange nicht.
+- **Kein Knopf zum Speichern [E]:** Jede Änderung gilt sofort. „Rückgängig“ geht 30 Schritte zurück, ein getipptes Wort oder einmal Ziehen ist ein Schritt. Ein neuer Hintergrund oder eine andere Größe lässt sich damit nicht zurücknehmen.
+- **Ansicht wie gedruckt:** Die Seite benutzt dieselben Schriften wie die PDF. Ein Häkchen zeigt einen sehr langen Namen, und „Probe als PDF“ erstellt eine Urkunde für eine erfundene Person.
+- **PDF im Browser:** Zum Anzeigen dient pdf.js von Mozilla (Apache-2.0). Es ist rund 1,9 MB groß und wird nur geladen, wenn eine Vorlage eine PDF als Hintergrund hat.
+- **Name der Datei:** RunnersDesk speichert ihn nicht. Auf der Seite steht deshalb „Eigene PDF“ oder „Eigenes Bild“ statt des Namens aus der Skizze.
+- **Drucken [E]:** Nennt eine Vorlage keinen Platz, entfällt die Frage danach. Linien für Unterschriften und Logo gehören zur Vorlage, deshalb gibt es diese Häkchen nur bei der mitgelieferten Urkunde.
+
+Noch nicht dabei: eigene Schrift (A-108), Felder mit mehreren Zeilen, Bilder auf der Urkunde außer Hintergrund und Logo.

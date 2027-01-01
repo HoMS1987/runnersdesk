@@ -96,7 +96,10 @@ public sealed record CertificatePaper(byte[] File, double Width, double Height, 
             : new CertificatePaper(file, side, CertificateTemplate.A4Height, IsPdf: false);
     }
 
-    /// <summary>Draws the file once. Parts of it are only read while the page with it is saved.</summary>
+    /// <summary>
+    /// Draws the file once, as a certificate does. No damaged file is known that only this notices, but programs write PDFs in many ways, and a
+    /// surprise belongs here and not on race day.
+    /// </summary>
     private static void Try(byte[] file)
     {
         using MemoryStream source = new(file);

@@ -170,6 +170,14 @@
     "club": {
       "title": "Club",
       "help": "Here are the name, the logo and the main colour of the club. They appear on result lists, start lists and certificates. There is no button for saving: every change applies at once. Lists you have already created do not change."
+    },
+    "certificates": {
+      "title": "Certificates",
+      "help": "Design your own certificates here, with a file from Word or Canva as background or on white paper. You can create several templates, for example one for the children. You choose between them on the page “Results” when you print."
+    },
+    "certificateDesign": {
+      "title": "Design a certificate",
+      "help": "Drag the fields to their place or move them with the arrow keys. RunnersDesk fills in what stands in square brackets for each person. There is no button for saving: every change counts at once, and “Undo” takes it back. At the end, create a sample as PDF and print it once."
     }
   },
   "overview": {
@@ -782,7 +790,8 @@
     "users": "Users",
     "runners": "Runners",
     "practice": "Practice mode",
-    "club": "Club"
+    "club": "Club",
+    "certificates": "Certificates"
   },
   "backups": {
     "lead": "At the start and then every hour a backup is made by itself if something has changed.",
@@ -1315,7 +1324,12 @@
       "AgeClass": "Class",
       "AgeClassPlace": "Pl. class",
       "Time": "Time"
-    }
+    },
+    "design": "Template",
+    "designRemembered": "RunnersDesk remembers the template for this race.",
+    "designsFailed": "Your own templates could not be loaded. You can only create the certificate of RunnersDesk.",
+    "noPlace": "This template names no place.",
+    "ownForEverybody": "Everybody gets a certificate. There are no places and times in this race, so such fields are left out."
   },
   "closing": {
     "lead": "Close the event when the results are right.",
@@ -1574,6 +1588,154 @@
       "Blue": "Blue",
       "Violet": "Violet",
       "Pink": "Pink"
+    }
+  },
+  "certificates": {
+    "lead": "Design your own certificates here. You choose one of them when you print.",
+    "new": "New template",
+    "name": "Name of the template",
+    "nameHint": "For example “Autumn Run” or “Children”.",
+    "nameMissing": "Please enter a name.",
+    "background": "Background",
+    "ownFile": "Own file (PDF or picture)",
+    "whitePaper": "White paper",
+    "chooseFile": "Choose a file",
+    "otherFile": "Another file",
+    "fileHint": "For example from Word or Canva, saved as PDF. The first page counts, and RunnersDesk takes over its size.",
+    "fileMissing": "Please choose a file or take “White paper”.",
+    "format": "Page size",
+    "formats": {
+      "A4Portrait": "A4 portrait",
+      "A4Landscape": "A4 landscape",
+      "A5Portrait": "A5 portrait",
+      "A5Landscape": "A5 landscape",
+      "Own": "Own size"
+    },
+    "size": "{width} × {height} mm",
+    "width": "Width (mm)",
+    "height": "Height (mm)",
+    "apply": "Apply",
+    "firstFields": "Fields to start with",
+    "starts": {
+      "Results": "With place and time",
+      "TakingPart": "Only for taking part",
+      "Empty": "None"
+    },
+    "create": "Create",
+    "creating": "Creating …",
+    "problems": {
+      "unreadable": "This file cannot be used. It is best to save it as PDF and try again.",
+      "protected": "This PDF is protected with a password. Save it without one and try again.",
+      "size": "The page is too small or too large. Each side can be from 5 cm to 1 m.",
+      "tooLarge": "The file is larger than 10 MB. Save it with smaller pictures and try again.",
+      "failed": "That did not work. Please try again."
+    },
+    "failed": "That did not work. Please try again.",
+    "loadFailed": "The certificates could not be loaded.",
+    "missing": "This template no longer exists.",
+    "saveFailed": "The last change is not saved yet.",
+    "pdfFailed": "The PDF could not be created. Please try again.",
+    "onOwn": "own background",
+    "onWhite": "white paper",
+    "withPlace": "Names the place.",
+    "withoutPlace": "Names no place.",
+    "builtIn": "RunnersDesk",
+    "builtInHint": "The certificate that comes with RunnersDesk, with logo and colour of the club. It cannot be changed, but copied.",
+    "edit": "Design",
+    "editOne": "Design: {name}",
+    "copy": "Copy",
+    "copyOne": "Copy: {name}",
+    "copyOf": "Copy of {name}",
+    "copied": "“{name}” is created.",
+    "deleteOne": "Delete: {name}",
+    "delete": {
+      "title": "Delete “{name}”?",
+      "effect": "The template and its background are deleted. Certificates you have already created stay.",
+      "final": "This cannot be undone.",
+      "confirm": "Delete",
+      "done": "“{name}” is deleted."
+    },
+    "designOf": "Template “{name}”",
+    "designLead": "Drag the fields to their place or move them with the arrow keys. Changes are saved at once.",
+    "back": "Back to all templates",
+    "sample": "Sample as PDF",
+    "sampleOf": "Sample {name}",
+    "sheet": "Certificate",
+    "emptyField": "Empty field",
+    "pictureFailed": "The background cannot be shown here. It is still printed: have a look at the sample as PDF.",
+    "long": "Show with a long name and club",
+    "panel": "Settings of the certificate",
+    "add": "Add a field",
+    "undo": "Undo",
+    "remove": "Remove",
+    "chosen": "Selected field",
+    "chosenLogo": "Logo",
+    "nothingChosen": "Select a field on the certificate to change it.",
+    "noLogo": "Your club has no logo yet. Until then, the place stays empty.",
+    "text": "Text",
+    "insert": "Insert a detail",
+    "textHint": "RunnersDesk fills in what stands in square brackets for each person. If the detail is missing, the field is left out.",
+    "unknown": "RunnersDesk does not know {what}. Take one from the list “Insert a detail”.",
+    "letters": "Size",
+    "font": "Font",
+    "fonts": {
+      "Sans": "Plain",
+      "Serif": "Festive"
+    },
+    "alignment": "Alignment",
+    "alignments": {
+      "Center": "Centre",
+      "Left": "Left",
+      "Right": "Right"
+    },
+    "color": "Colour",
+    "bold": "Bold",
+    "lineAbove": "Line above",
+    "left": "From the left (mm)",
+    "top": "From the top (mm)",
+    "backgrounds": {
+      "None": "White paper",
+      "Pdf": "Own PDF",
+      "Picture": "Own picture"
+    },
+    "pdfSize": "The size {width} × {height} mm comes from the PDF.",
+    "additions": {
+      "name": "Name",
+      "place": "Place",
+      "ranking": "Ranking, e.g. age class W35",
+      "time": "Race and time",
+      "event": "Event",
+      "date": "Day",
+      "club": "Club",
+      "number": "Start number",
+      "text": "Own text",
+      "signature": "Signature",
+      "logo": "Logo"
+    },
+    "newTexts": {
+      "name": "[Name]",
+      "place": "[Place] place",
+      "ranking": "[Ranking]",
+      "time": "[Race] in [Time]",
+      "event": "[Event]",
+      "date": "[Day]",
+      "club": "[Club]",
+      "number": "Start number [Start number]",
+      "text": "Own text",
+      "signature": "Chair"
+    },
+    "values": {
+      "name": "Name",
+      "place": "Place",
+      "ranking": "Ranking",
+      "time": "Time",
+      "race": "Race",
+      "event": "Event",
+      "date": "Day",
+      "club": "Club",
+      "ageClass": "Age class",
+      "gender": "Gender",
+      "number": "Start number"
     }
   }
 }
