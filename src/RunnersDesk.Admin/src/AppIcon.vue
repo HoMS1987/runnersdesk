@@ -27,6 +27,7 @@ const icons = {
   print: 'M7 9V4h10v5M7 17H4V9h16v8h-3M7 14h10v6H7z',
   signOut: 'M10 4H5v16h5M14 8l4 4-4 4M18 12H9',
   quit: 'M12 3v9M7 6.5a8 8 0 1 0 10 0',
+  people: 'M9 11.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM3 19.5c0-5 12-5 12 0M18 8v6M15 11h6',
   list: 'M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01',
 } as const
 

@@ -4,6 +4,7 @@ using RunnersDesk.Server.Data;
 using RunnersDesk.Server.Documents;
 using RunnersDesk.Server.Events;
 using RunnersDesk.Server.Logging;
+using RunnersDesk.Server.Runners;
 using RunnersDesk.Server.Settings;
 using RunnersDesk.Server.SignIn;
 using RunnersDesk.Server.Timing;
@@ -154,6 +155,7 @@ internal static class ServerApplication
         app.MapTimes();
         app.MapOpenCases();
         app.MapResults();
+        app.MapRunners();
         app.MapTiming();
         app.MapAndroidApp(version);
         app.MapBackups(settings);

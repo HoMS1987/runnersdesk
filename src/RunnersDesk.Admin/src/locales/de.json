@@ -142,6 +142,14 @@
     "closing": {
       "title": "Abschluss",
       "help": "Schließt die Veranstaltung ab, sobald die Ergebnisse stimmen. Danach ändert sich nichts mehr daran, auch wenn später jemand umzieht oder den Verein wechselt. Ergebnislisten und Urkunden lassen sich weiter erstellen. Fällt doch noch ein Fehler auf, kann die Vereinsverwaltung die Veranstaltung wieder öffnen."
+    },
+    "runners": {
+      "title": "Läufer",
+      "help": "Hier stehen alle Personen, die für eine eurer Veranstaltungen gemeldet waren oder die ihr selbst angelegt habt. Ein Klick auf den Namen zeigt alles, was über die Person gespeichert ist. Wer nicht zugestimmt hat, dass ihr euch die Daten merkt, kann mehrfach in der Liste stehen: einmal für jede Veranstaltung."
+    },
+    "runner": {
+      "title": "Läufer",
+      "help": "Hier steht alles, was über eine Person gespeichert ist. Jedes Feld wird gespeichert, sobald du es verlässt. Das Häkchen „Daten für künftige Läufe merken“ setzt du nur, wenn die Person zugestimmt hat. Sie kann die Zustimmung jederzeit zurücknehmen."
     }
   },
   "overview": {
@@ -1247,5 +1255,71 @@
     "reopened": "„{name}“ ist wieder offen.",
     "changedMeanwhile": "Inzwischen hat sich etwas geändert. Bitte prüfe noch einmal, was offen ist.",
     "failed": "Das hat nicht geklappt, es hat sich nichts geändert. Bitte versuche es noch einmal."
+  },
+  "runners": {
+    "count": "{count} Person aus allen Veranstaltungen. | {count} Personen aus allen Veranstaltungen.",
+    "agreed": "Niemand hat bisher zugestimmt, dass ihr die Daten für künftige Läufe merkt. | {count} hat zugestimmt, dass ihr die Daten für künftige Läufe merkt. | {count} haben zugestimmt, dass ihr die Daten für künftige Läufe merkt.",
+    "loadFailed": "Die Läufer konnten nicht geladen werden.",
+    "none": "Noch niemand. Die Liste füllt sich mit den Meldungen eurer Veranstaltungen.",
+    "new": "Läufer anlegen",
+    "create": "Anlegen",
+    "alreadyThere": "Vielleicht gibt es diese Person schon:",
+    "remember": "Daten merken",
+    "consent": {
+      "yes": "Zugestimmt",
+      "no": "Nicht zugestimmt"
+    },
+    "yes": "Ja",
+    "no": "Nein",
+    "order": "Sortieren nach",
+    "orders": {
+      "name": "Name",
+      "year": "Jahrgang",
+      "club": "Verein oder Ort",
+      "last": "Zuletzt dabei"
+    },
+    "last": "Zuletzt dabei",
+    "nobody": "Dazu passt niemand. Vielleicht ist der Name anders geschrieben.",
+    "showAll": "Alle Läufer anzeigen",
+    "toList": "Zu allen Läufern",
+    "missing": "Diese Person gibt es nicht mehr. Vielleicht wurde sie an einem anderen Computer gelöscht.",
+    "personFailed": "Die Angaben zur Person konnten nicht geladen werden.",
+    "changedMeanwhile": "„{what}“ wurde inzwischen an einem anderen Computer geändert. Du siehst jetzt den neuen Stand, deine Änderung ist nicht gespeichert.",
+    "fields": {
+      "firstName": "Vorname",
+      "lastName": "Nachname",
+      "birth": "Jahrgang oder Geburtsdatum",
+      "gender": "Geschlecht",
+      "club": "Verein",
+      "town": "Wohnort",
+      "email": "E-Mail",
+      "phone": "Telefon",
+      "agreed": "Daten für künftige Läufe merken",
+      "hideName": "Name in Ergebnislisten weglassen"
+    },
+    "reach": "Verein und Wohnort gelten ab heute. Frühere Ergebnisse behalten, was am Lauftag galt.",
+    "agreedOn": "Zugestimmt am {day}. Bei späteren Meldungen wird {name} am Namen und Jahrgang wiedererkannt.",
+    "notAgreed": "Nicht zugestimmt. Meldet sich {name} zu einer anderen Veranstaltung an, wird das ein neuer Eintrag.",
+    "races": "Veranstaltungen",
+    "noRaces": "Noch für keine Veranstaltung gemeldet.",
+    "place": "{place}. gesamt",
+    "placeInClass": "{place}. in {ageClass}",
+    "status": {
+      "DidNotStart": "nicht gestartet",
+      "DidNotFinish": "aufgegeben",
+      "Disqualified": "disqualifiziert"
+    },
+    "delete": {
+      "open": "Daten löschen",
+      "title": "Daten von {name} löschen?",
+      "effect": "Name, Kontaktdaten, Verein, Wohnort und Jahrgang werden gelöscht.",
+      "results": "In {count} Meldung bleiben Platz, Zeit, Altersklasse und Startnummer ohne Namen stehen. | In {count} Meldungen bleiben Platz, Zeit, Altersklasse und Startnummer ohne Namen stehen.",
+      "upcoming": "{name} ist noch gemeldet: {events}. Nach dem Löschen steht dort nur noch die Startnummer.",
+      "final": "Das lässt sich nicht rückgängig machen. Schon gedruckte oder veröffentlichte Listen ändern sich nicht.",
+      "confirm": "Endgültig löschen",
+      "done": "Die Daten von {name} sind gelöscht.",
+      "failed": "Die Daten konnten nicht gelöscht werden. Bitte versuche es noch einmal.",
+      "notMine": "Daten löschen kann nur die Vereinsverwaltung."
+    }
   }
 }

@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Time.Testing;
 using RunnersDesk.Server.Data;
 using RunnersDesk.Server.Encryption;
 using RunnersDesk.Server.Events;
@@ -13,6 +14,9 @@ internal sealed class RunnersDatabase : IDisposable
 {
     /// <summary>Day of all test events unless a test says otherwise.</summary>
     public static readonly DateOnly RaceDay = new(2027, 5, 1);
+
+    /// <summary>A clock that stands on the day before, because a change reaches an event of an earlier day in another way.</summary>
+    public static readonly TimeProvider DayBefore = new FakeTimeProvider(new DateTimeOffset(2027, 4, 30, 12, 0, 0, TimeSpan.Zero));
 
     private readonly TestDatabase _database;
     private readonly bool _postgres;
@@ -60,7 +64,7 @@ internal sealed class ClubData(RunnersDeskDbContext db, CurrentClub club, DataKe
 
     public ClubCipher Cipher { get; } = new(club, key);
 
-    public RunnerStore Runners => new(db, Cipher, TimeProvider.System);
+    public RunnerStore Runners => new(db, Cipher, RunnersDatabase.DayBefore);
 
     public TeamStore Teams { get; } = new(db);
 

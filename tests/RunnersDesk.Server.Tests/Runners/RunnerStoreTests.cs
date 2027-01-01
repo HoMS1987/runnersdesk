@@ -304,7 +304,7 @@ public sealed class RunnerStoreTests(PostgresServer postgres)
         again.Entries.ReasonOf(entries[other]).Should().Be("Wade");
         // Needed after restoring an older backup (ADR 0019).
         DeletedRunner deleted = await again.Db.DeletedRunners.SingleAsync(Token);
-        DateTimeOffset.FromUnixTimeMilliseconds(deleted.DeletedAt).Should().BeCloseTo(DateTimeOffset.UtcNow, TimeSpan.FromMinutes(5));
+        DateTimeOffset.FromUnixTimeMilliseconds(deleted.DeletedAt).Should().Be(RunnersDatabase.DayBefore.GetUtcNow());
         deleted.Id.Should().NotBe(kim).And.NotBeEmpty();
         (await again.Runners.ListAsync(Token)).Select(r => r.Id).Should().Equal(kim);
     }

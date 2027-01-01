@@ -67,7 +67,11 @@ internal sealed class RunnerStore(RunnersDeskDbContext db, ClubCipher cipher, Ti
         return found.ToDictionary(r => r.Id, Open);
     }
 
-    /// <summary>Changes a runner. Entries of events that are not closed follow; older results keep what was true then.</summary>
+    /// <summary>Changes a runner. Entries of events that are not closed follow; closed ones keep what was true then.</summary>
+    /// <remarks>
+    /// An event of an earlier day that nobody has closed only takes over what does not change in life: gender and birth. Club and town stay as they
+    /// were on race day.
+    /// </remarks>
     /// <param name="id">The runner.</param>
     /// <param name="version">The version the change is based on, see <see cref="StoredRunner.Version"/>.</param>
     /// <param name="details">All values, also the unchanged ones.</param>
@@ -75,8 +79,21 @@ internal sealed class RunnerStore(RunnersDeskDbContext db, ClubCipher cipher, Ti
     /// <exception cref="ArgumentException">See <see cref="RunnerDetails.Cleaned"/>.</exception>
     public async Task<RunnerUpdate> UpdateAsync(Guid id, int version, RunnerDetails details, CancellationToken cancellationToken)
     {
-        RunnerUpdate result = await PrepareUpdateAsync(id, version, details, DateOnly.MinValue, cancellationToken).ConfigureAwait(false);
+        DateOnly today = DateOnly.FromDateTime(time.GetLocalNow().DateTime);
+        RunnerUpdate result = await PrepareUpdateAsync(id, version, details, today, cancellationToken).ConfigureAwait(false);
         if (result != RunnerUpdate.Done) return result;
+
+        RunnerDetails cleaned = details.Cleaned();
+        var past = await db.Entries.Where(e => e.RunnerId == id)
+            .Join(db.Races, e => e.RaceId, r => r.Id, (entry, race) => new { entry, race })
+            .Join(db.RaceEvents.Where(e => e.State != RaceEventState.Closed && e.Day < today), x => x.race.EventId, e => e.Id, (x, raceEvent) => new { x.entry, x.race, raceEvent })
+            .ToListAsync(cancellationToken).ConfigureAwait(false);
+        foreach (var x in past)
+        {
+            RunnerDetails onRaceDay = cleaned with { TeamId = x.entry.TeamId, Town = x.entry.TownIn(cipher) };
+            x.entry.CopyFrom(onRaceDay, x.raceEvent, x.race, cipher);
+        }
+
         try
         {
             await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);

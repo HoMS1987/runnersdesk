@@ -56,6 +56,9 @@ let effects: Record<string, () => void> = {}
 /** All events of the club. */
 let events: unknown[] = []
 
+/** The person behind the address `/runners/a`. */
+const runner = { id: 'a', firstName: 'Anna', lastName: 'Muster', agreedOn: null, hideName: false, version: 0, participations: [], clubs: [] }
+
 function stubServer(statusAnswer: () => Promise<Response> = () => answer(status), devices: unknown[] = [], now = 0, backupState = backups()) {
   const asked = vi.fn(statusAnswer)
   vi.stubGlobal('fetch', vi.fn((url: string, init?: RequestInit) => {
@@ -77,6 +80,8 @@ function stubServer(statusAnswer: () => Promise<Response> = () => answer(status)
     if (url === '/api/events/e1') return answer(autumnRun)
     if (url === '/api/events/e1/registrations') return answer([])
     if (url === '/api/events/e1/imports/last') return new Response(null, { status: 204 })
+    if (url === '/api/runners') return answer([])
+    if (url === '/api/runners/a') return answer(runner)
     if (url === '/api/users') return answer({ users: [], tasks: ['Registration', 'Results', 'Administration'] })
     return asked()
   }))
@@ -1122,6 +1127,23 @@ describe('App, signing in', () => {
     current = session({ rights: ['SeeEvents', 'SeeRegistrations', 'ManageRegistrations'] })
     const desk = await open('/events/e1')
     expect(desk.app.findAll('header ~ nav a').map((one) => one.text())).toEqual(['Übersicht', 'Vorbereiten', 'Anmeldung', 'Ergebnisse'])
+  })
+
+  it('leads to the runners, but only those who may see them', async () => {
+    stubServer()
+    current = session({ rights: ['SeeEvents', 'ManageRunners'] })
+    const { app, router } = await open('/runners')
+    for (const page of ['/runners', '/runners/a']) {
+      await router.push(page)
+      await flushPromises()
+      expect(app.findAll('nav [aria-current="page"]').map((link) => link.text())).toEqual(['Läufer'])
+    }
+    app.unmount()
+
+    current = session({ rights: ['SeeEvents'] })
+    const other = await open('/runners/a')
+    expect(other.router.currentRoute.value.path).toBe('/')
+    expect(other.app.findAll('nav a').map((link) => link.text())).not.toContain('Läufer')
   })
 
   it('keeps the page for typing away from somebody who only sees registrations', async () => {

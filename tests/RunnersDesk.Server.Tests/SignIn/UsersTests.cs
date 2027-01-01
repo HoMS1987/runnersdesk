@@ -80,7 +80,7 @@ public abstract class UsersTests : IAsyncLifetime
         (await OpenAsync(phone, link.Secret)).Should().Be(new Invited("SV Musterdorf", "Kim"));
         (await AcceptAsync(phone, link.Secret, KimsPassword)).Should().Be(HttpStatusCode.NoContent);
 
-        (await ViewAsync(phone)).Should().BeEquivalentTo(new View("SignedIn", "Kim", ["Registration"], ["ManageDevices", "SeeBackups", "SeeEvents", "SeeRegistrations", "ManageRegistrations"], false, false));
+        (await ViewAsync(phone)).Should().BeEquivalentTo(new View("SignedIn", "Kim", ["Registration"], ["ManageDevices", "SeeBackups", "SeeEvents", "SeeRegistrations", "ManageRegistrations", "ManageRunners"], false, false));
         (await SignInAsync(NewClient(Phone), "Kim", KimsPassword)).Should().Be(HttpStatusCode.NoContent);
         // Otherwise the names Kim saves could not be read by Alex.
         (await KeyOfAsync("Kim", KimsPassword)).Should().Be(await KeyOfAsync("Alex", SignInClient.Password));
@@ -570,7 +570,7 @@ public abstract class UsersTests : IAsyncLifetime
         (await ChangeAsync(_alex, "Kim", "Kim M.", "Administration", "Registration")).Should().Be(HttpStatusCode.NoContent);
 
         (await ViewAsync(kim)).Should().BeEquivalentTo(new View(
-            "SignedIn", "Kim M.", ["Administration", "Registration"], ["ManageDevices", "SeeBackups", "ManageBackups", "ManageUsers", "SeeEvents", "ManageEvents", "SeeRegistrations", "ManageRegistrations", "ManageTimes"], true, false));
+            "SignedIn", "Kim M.", ["Administration", "Registration"], ["ManageDevices", "SeeBackups", "ManageBackups", "ManageUsers", "SeeEvents", "ManageEvents", "SeeRegistrations", "ManageRegistrations", "ManageTimes", "ManageRunners", "DeleteRunners"], true, false));
         (await ViewAsync(robin)).Should().BeEquivalentTo(new View("SignedIn", "Robin", ["Results"], ["ManageDevices", "SeeBackups", "SeeEvents", "SeeRegistrations", "ManageTimes"], false, false));
         (await SignInAsync(NewClient(), "kim m.", KimsPassword)).Should().Be(HttpStatusCode.NoContent);
         (await ChangeAsync(_alex, "Kim M.", "ROBIN", "Results")).Should().Be(HttpStatusCode.Conflict);

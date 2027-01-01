@@ -66,6 +66,7 @@ internal static class EventEndpoints
         builder.Services.AddScoped<ResultStore>();
         builder.Services.AddScoped<EventClosing>();
         builder.Services.AddScoped<TimeImport>();
+        builder.Services.AddScoped<RunnerFile>();
     }
 
     /// <summary>Maps the endpoints.</summary>

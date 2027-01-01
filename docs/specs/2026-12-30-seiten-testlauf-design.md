@@ -1,6 +1,6 @@
 # Seiten für den ersten Testlauf
 
-Stand: 31.12.2026, alle Seiten gebaut. **[E]** = vom Eigentümer entschieden, **[V]** = Vorschlag, **[O]** = offen. Der Eigentümer hat die Skizzen der Seiten am 30.12.2026 angenommen; Reihenfolge und Aufteilung können sich beim Bauen noch ändern.
+Stand: 01.01.2027, alle Seiten für den Testlauf gebaut, die Läuferdatei ist im Bau. **[E]** = vom Eigentümer entschieden, **[V]** = Vorschlag, **[O]** = offen. Der Eigentümer hat die Skizzen der Seiten am 30.12.2026 angenommen; Reihenfolge und Aufteilung können sich beim Bauen noch ändern.
 
 ## Auf einen Blick
 
@@ -10,7 +10,7 @@ Stand: 31.12.2026, alle Seiten gebaut. **[E]** = vom Eigentümer entschieden, **
 - Vor jedem Einlesen zeigt eine Vorschau, was passiert. Gespeichert wird erst mit „Übernehmen“ **[E]**.
 - Eine abgeschlossene Veranstaltung ändert sich nicht mehr. Die Vereinsverwaltung kann sie nach einer Rückfrage wieder öffnen **[E]**.
 - Fehlt jemandem das Recht für den nächsten Schritt, nennt die Seite die zuständige Aufgabe **[E]**.
-- Offen ist, wo die Läuferdatei des Vereins ihren Platz bekommt.
+- Die Läuferdatei des Vereins steht neben den Veranstaltungen in der Navigation **[E]**. Liste und Einzelseite sind gebaut, Zustimmung bei der Meldung, Aufräumen und Datenausgabe folgen (Abschnitt „Läuferdatei“).
 
 ## Stand der Seiten
 
@@ -27,6 +27,9 @@ Stand: 31.12.2026, alle Seiten gebaut. **[E]** = vom Eigentümer entschieden, **
 | Offene Fälle klären | fehlende und gleiche Zeiten, Disqualifikation | gebaut |
 | Ergebnisse | Listen und Urkunden als PDF, jemanden disqualifizieren | gebaut |
 | Abschluss | abschließen und wieder öffnen | gebaut |
+| Läufer | alle Personen des Vereins suchen, sortieren, anlegen | gebaut |
+| Eine Person | Angaben, Zustimmung, Veranstaltungen, Daten löschen | gebaut, „Daten ausgeben“ fehlt noch |
+| Aufräumen | Daten nach der Frist löschen | Skizze angenommen |
 
 ## Entscheidungen vom 30.12.2026
 
@@ -186,3 +189,17 @@ Beim Bauen festgelegt, **[V]**, wo nichts anderes steht:
 - **Zwei Computer:** Sind inzwischen mehr oder weniger Fälle offen als angezeigt, schließt RunnersDesk nicht ab. Die Rückfrage nennt die neue Anzahl, und man bestätigt noch einmal. Wird gleichzeitig eingelesen oder eine Meldung gespeichert, wartet der Abschluss.
 - **Zeitpunkt:** Die Seite zeigt, seit wann die Veranstaltung abgeschlossen ist. Öffnet sie jemand wieder, wird der Zeitpunkt gelöscht. Ab ihm zählt später die Frist für die Uhrabgleiche ([ADR 0019](../adrs/0019-einfaches-loeschkonzept.md)), die heute noch nichts löscht.
 - **Danach:** Ergebnislisten und Urkunden lassen sich weiter erstellen. Das Icon oben links läuft einmal ein (`docs/erscheinungsbild.md`).
+
+## Läuferdatei
+
+Skizzen 13 bis 15 angenommen am 01.01.2027 **[E]**. Umgesetzt wird in drei Schritten: Liste und Einzelseite (gebaut), Zustimmung und automatisches Löschen der Kontaktdaten, Aufräumen und Datenausgabe.
+
+- **Platz [E]:** „Läufer“ steht in der allgemeinen Navigation neben „Veranstaltungen“, denn die Datei gilt für alle Veranstaltungen.
+- **Wer was darf [E]:** Meldestelle und Vereinsverwaltung sehen und ändern die Läufer. Daten ausgeben, löschen und aufräumen darf nur die Vereinsverwaltung. Die Auswertung sieht die Läuferdatei nicht.
+- **Zustimmung [E]:** „Meldung eintippen“ bekommt ein Häkchen, das nicht vorausgewählt ist. Beim Einlesen lässt sich eine Spalte mit der Zustimmung zuordnen. Beides folgt im zweiten Schritt. Auf der Einzelseite gibt es das Häkchen schon.
+- **Tag der Zustimmung [V]:** Gespeichert wird der Tag, an dem jemand das Häkchen setzt. Andere Änderungen lassen ihn stehen.
+- **Speichern [V]:** Wie beim Vorbereiten wird jedes Feld beim Verlassen gespeichert. Hat jemand an einem anderen Computer ein anderes Feld derselben Person geändert, bleiben beide Änderungen. War es dasselbe Feld, gilt der fremde Stand, und die Seite sagt das.
+- **Frühere Veranstaltungen [V]:** Name, Geschlecht und Geburt gelten auch für vergangene Veranstaltungen, solange sie nicht abgeschlossen sind, denn dort war die Angabe schon immer falsch. Verein und Wohnort gelten erst ab heute. In einer abgeschlossenen Veranstaltung folgt nur der Name.
+- **Anlegen [V]:** Ein kleines Fenster fragt nach Name und Geburt und nennt Personen, die schon da sein könnten. Alles Weitere steht auf der Einzelseite.
+- **Mehrfach in der Liste:** Wer nicht zugestimmt hat, wird in einer anderen Veranstaltung nicht wiedererkannt (A-34) und steht deshalb einmal je Veranstaltung in der Liste.
+- **Löschen [V]:** Die Rückfrage nennt, was gelöscht wird und was bleibt, und warnt, wenn die Person noch für eine kommende Veranstaltung gemeldet ist.

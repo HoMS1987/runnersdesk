@@ -57,7 +57,7 @@ internal static class RegistrationEndpoints
         app.MapPost(Prefix, async (Guid id, RegistrationRequest request, Registrations registrations, TimeProvider time, CancellationToken ct) =>
         {
             ImportedRunner? typed = Read(request, time);
-            if (typed is null) return Refuse(request, time);
+            if (typed is null) return Refuse(request.Birth, time);
             return Answer(await registrations.AddAsync(id, request.RaceId, typed, ct).ConfigureAwait(false));
         }).AllowSignedIn(Right.ManageRegistrations);
 
@@ -65,7 +65,7 @@ internal static class RegistrationEndpoints
             Guid id, Guid entryId, RegistrationRequest request, Registrations registrations, TimeProvider time, CancellationToken ct) =>
         {
             ImportedRunner? typed = Read(request, time);
-            if (typed is null) return Refuse(request, time);
+            if (typed is null) return Refuse(request.Birth, time);
             return Answer(await registrations.ChangeAsync(id, entryId, request.Version, request.RaceId, typed, ct).ConfigureAwait(false));
         }).AllowSignedIn(Right.ManageRegistrations);
 
@@ -112,12 +112,14 @@ internal static class RegistrationEndpoints
     };
 
     /// <summary>
-    /// The answer to a request that <see cref="Read"/> does not take. A year or date of birth nobody can read has its own answer, because only the
+    /// The answer to a request about a person that cannot be used. A year or date of birth nobody can read has its own answer, because only the
     /// server knows how it reads them. The page checks everything else itself before it sends anything.
     /// </summary>
-    private static IResult Refuse(RegistrationRequest request, TimeProvider time)
+    /// <param name="typedBirth">Year or date of birth as typed.</param>
+    /// <param name="time">The clock.</param>
+    internal static IResult Refuse(string? typedBirth, TimeProvider time)
     {
-        bool birthUnreadable = Text(request.Birth) is { } birth && BirthText.Read(birth, Today(time)) is null;
+        bool birthUnreadable = Text(typedBirth) is { } birth && BirthText.Read(birth, Today(time)) is null;
         return birthUnreadable ? Results.UnprocessableEntity(new { Reason = "Birth" }) : Results.BadRequest();
     }
 
@@ -144,8 +146,9 @@ internal static class RegistrationEndpoints
             Line: 1, first, last, request.Gender, born?.Year, born?.Date, club, Race: null, request.Number, Problems: [], town);
     }
 
-    private static DateOnly Today(TimeProvider time) => DateOnly.FromDateTime(time.GetLocalNow().DateTime);
+    /// <summary>The day on this computer.</summary>
+    internal static DateOnly Today(TimeProvider time) => DateOnly.FromDateTime(time.GetLocalNow().DateTime);
 
     /// <summary>The text without spaces around it; null if there is none.</summary>
-    private static string? Text(string? text) => string.IsNullOrWhiteSpace(text) ? null : text.Trim();
+    internal static string? Text(string? text) => string.IsNullOrWhiteSpace(text) ? null : text.Trim();
 }

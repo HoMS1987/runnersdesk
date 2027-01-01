@@ -1,0 +1,186 @@
+<script setup lang="ts">
+/** Everybody the club knows, from all events. From here somebody opens a person or adds one. */
+import { computed, onMounted, onUnmounted, ref, useTemplateRef } from 'vue'
+import { useI18n } from 'vue-i18n'
+import { useRouter } from 'vue-router'
+import DataTable from '../DataTable.vue'
+import NewRunnerDialog from '../NewRunnerDialog.vue'
+import { plain } from '../registrations'
+import { byOrder, runnerOrders, type RunnerOrder, type RunnerSummary } from '../runners'
+import SearchField from '../SearchField.vue'
+
+const { t, n, locale } = useI18n()
+const router = useRouter()
+
+/** Null until the server has answered. */
+const runners = ref<RunnerSummary[] | null>(null)
+const loadFailed = ref(false)
+/** Set on unmount so a late answer changes nothing. */
+let disposed = false
+
+/** Loads everybody. */
+async function load(): Promise<void> {
+  loadFailed.value = false
+  try {
+    const response = await fetch('/api/runners')
+    if (!response.ok) throw new Error(`HTTP ${response.status}`)
+    const body = (await response.json()) as RunnerSummary[]
+    if (!disposed) runners.value = body
+  } catch {
+    if (!disposed) loadFailed.value = true
+  }
+}
+onMounted(load)
+onUnmounted(() => (disposed = true))
+
+const search = ref('')
+/** Whom to show: everybody, or only those who agreed or did not agree to being remembered. */
+const consent = ref<'' | 'yes' | 'no'>('')
+const order = ref<RunnerOrder>('name')
+const filtered = computed(() => search.value !== '' || consent.value !== '')
+const agreed = computed(() => (runners.value ?? []).filter((runner) => runner.agreed).length)
+
+const sorted = computed(() => [...(runners.value ?? [])].sort(byOrder(order.value, locale.value)))
+/** What the search looks at for each person, by the id. Kept, so that it is not made again for every search. */
+const texts = computed(
+  () =>
+    new Map(
+      (runners.value ?? []).map((runner) => {
+        const { firstName, lastName, club, town, birthYear } = runner
+        // Both orders of the name, because people type either.
+        const searched = [firstName + lastName, lastName + firstName, club ?? '', town ?? '', String(birthYear ?? '')]
+        return [runner.id, searched.map(plain)]
+      }),
+    ),
+)
+/** What is left after the choice and the search. */
+const shown = computed(() => {
+  const wanted = plain(search.value)
+  return sorted.value.filter((runner) => {
+    const consentFits = consent.value === '' || runner.agreed === (consent.value === 'yes')
+    return consentFits && texts.value.get(runner.id)!.some((text) => text.includes(wanted))
+  })
+})
+
+const searchField = useTemplateRef('searchField')
+/** Undoes the search and the choice. */
+function showAll(): void {
+  consent.value = ''
+  // Also takes the focus, which would go away with the button.
+  searchField.value?.clear()
+}
+
+const newRunner = useTemplateRef('newRunner')
+</script>
+
+<template>
+  <div class="heading">
+    <div>
+      <h1>{{ t('pages.runners.title') }}</h1>
+      <p v-if="runners?.length" class="muted lead">
+        {{ t('runners.count', { count: n(runners.length) }, runners.length) }}
+        {{ t('runners.agreed', { count: n(agreed) }, agreed) }}
+      </p>
+    </div>
+    <button v-if="runners" type="button" aria-haspopup="dialog" @click="newRunner?.open()">{{ t('runners.new') }}</button>
+  </div>
+  <template v-if="loadFailed">
+    <p role="alert">{{ t('runners.loadFailed') }}</p>
+    <button type="button" @click="load">{{ t('events.retry') }}</button>
+  </template>
+  <p v-else-if="runners && !runners.length" class="muted">{{ t('runners.none') }}</p>
+  <template v-else-if="runners">
+    <div class="filter">
+      <div class="wide">
+        <label for="search">{{ t('registrations.search') }}</label>
+        <SearchField id="search" ref="searchField" v-model="search" />
+      </div>
+      <div>
+        <label for="consent">{{ t('runners.remember') }}</label>
+        <select id="consent" v-model="consent">
+          <option value="">{{ t('registrations.allRaces') }}</option>
+          <option value="yes">{{ t('runners.consent.yes') }}</option>
+          <option value="no">{{ t('runners.consent.no') }}</option>
+        </select>
+      </div>
+      <div>
+        <label for="order">{{ t('runners.order') }}</label>
+        <select id="order" v-model="order">
+          <option v-for="one in runnerOrders" :key="one" :value="one">{{ t(`runners.orders.${one}`) }}</option>
+        </select>
+      </div>
+    </div>
+    <!-- Always there, so that a screen reader reads out what the search has found. -->
+    <p class="muted found" role="status">
+      {{ filtered ? t('registrations.found', { count: n(shown.length), all: n(runners.length) }) : '' }}
+    </p>
+    <template v-if="!shown.length">
+      <p>{{ t('runners.nobody') }}</p>
+      <button type="button" @click="showAll">{{ t('runners.showAll') }}</button>
+    </template>
+    <DataTable
+      v-else
+      :label="t('pages.runners.title')"
+      :rows="shown"
+      :columns="[
+        { key: 'name', label: t('prepare.name') },
+        { key: 'year', label: t('registrations.columns.year'), right: true },
+        { key: 'club', label: t('registrations.columns.club') },
+        { key: 'last', label: t('runners.last') },
+        { key: 'agreed', label: t('runners.remember') },
+      ]"
+    >
+      <template #name="{ row }">
+        <RouterLink :to="`/runners/${row.id}`" class="open">{{ row.lastName }}, {{ row.firstName }}</RouterLink>
+      </template>
+      <template #year="{ row }">{{ row.birthYear }}</template>
+      <template #club="{ row }">{{ row.club ?? row.town }}</template>
+      <template #last="{ row }">{{ row.lastEvent }}</template>
+      <template #agreed="{ row }">{{ t(row.agreed ? 'runners.yes' : 'runners.no') }}</template>
+    </DataTable>
+  </template>
+  <NewRunnerDialog v-if="runners" ref="newRunner" :known="runners" @created="router.push(`/runners/${$event}`)" />
+</template>
+
+<style scoped>
+/* In a narrow window it stands right above the first field. */
+.heading > button {
+  margin-bottom: 1rem;
+}
+.filter {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.875rem 1rem;
+}
+.filter > div {
+  flex: 0 1 12rem;
+  min-width: 0;
+}
+.filter > .wide {
+  flex-basis: 18rem;
+}
+@media (max-width: 720px) {
+  .filter > div {
+    flex-grow: 1;
+  }
+}
+label {
+  display: block;
+  margin-bottom: 0.3rem;
+  font-weight: 650;
+}
+.filter :is(input, select) {
+  width: 100%;
+}
+.found {
+  min-height: 1.4em;
+  margin: 0.5rem 0;
+}
+.open {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-weight: 650;
+  overflow-wrap: anywhere;
+}
+</style>
