@@ -150,6 +150,14 @@
     "runner": {
       "title": "Läufer",
       "help": "Hier steht alles, was über eine Person gespeichert ist. Jedes Feld wird gespeichert, sobald du es verlässt. Das Häkchen „Daten für künftige Läufe merken“ setzt du nur, wenn die Person zugestimmt hat. Sie kann die Zustimmung jederzeit zurücknehmen."
+    },
+    "tidy": {
+      "title": "Aufräumen",
+      "help": "Hier stehen alle, die lange nicht mehr dabei waren. Was ihr nicht mehr braucht, dürft ihr nach den Regeln des Datenschutzes nicht ewig aufheben. Nimm das Häkchen weg, wenn ihr die Daten einer Person behalten möchtet. Nach wie vielen Jahren RunnersDesk fragt, steht in den Einstellungen."
+    },
+    "keeping": {
+      "title": "Läuferdaten",
+      "help": "RunnersDesk löscht Namen nie von selbst. Nach der gewählten Zeit steht auf der Seite „Läufer“ ein Hinweis, und ihr entscheidet, wessen Daten gelöscht werden. Die Vorgabe passt für die meisten Vereine."
     }
   },
   "overview": {
@@ -723,7 +731,8 @@
   "settings": {
     "navigation": "Bereiche der Einstellungen",
     "backup": "Sicherung",
-    "users": "Benutzer"
+    "users": "Benutzer",
+    "runners": "Läufer"
   },
   "backups": {
     "lead": "Beim Start und danach jede Stunde wird von selbst gesichert, wenn sich etwas geändert hat.",
@@ -1326,8 +1335,38 @@
       "confirm": "Endgültig löschen",
       "done": "Die Daten von {name} sind gelöscht.",
       "failed": "Die Daten konnten nicht gelöscht werden. Bitte versuche es noch einmal.",
-      "notMine": "Daten löschen kann nur die Vereinsverwaltung."
+      "notMine": "Daten ausgeben und löschen kann nur die Vereinsverwaltung."
     },
-    "agreedWithoutYear": "Zugestimmt am {day}. Ohne Jahrgang kann RunnersDesk {name} bei anderen Veranstaltungen aber nicht wiedererkennen."
+    "agreedWithoutYear": "Zugestimmt am {day}. Ohne Jahrgang kann RunnersDesk {name} bei anderen Veranstaltungen aber nicht wiedererkennen.",
+    "tidy": {
+      "due": "{count} Person war {since} nicht mehr dabei. | {count} Läufer waren {since} nicht mehr dabei.",
+      "since": "seit {count} Jahr | seit {count} Jahren",
+      "invitation": "Ihre Daten können jetzt gelöscht werden. Sieh die Liste vorher durch.",
+      "lead": "Diese Läufer waren {since} nicht mehr dabei. Die Frist steht in den Einstellungen.",
+      "hint": "Nimm das Häkchen weg, wenn ihr die Daten einer Person behalten möchtet. Die Ergebnisse bleiben erhalten, nur ohne Namen.",
+      "nobody": "Zurzeit gibt es nichts aufzuräumen: Alle Läufer waren in dieser Zeit dabei oder ihr habt entschieden, ihre Daten zu behalten.",
+      "delete": "Daten von {count} Person löschen | Daten von {count} Läufern löschen",
+      "keepAll": "Alle behalten",
+      "title": "Daten von {count} Person löschen? | Daten von {count} Läufern löschen?",
+      "effect": "Namen, Kontaktdaten, Vereine, Wohnorte und Jahrgänge werden gelöscht. Platz, Zeit, Altersklasse und Startnummer bleiben in den Ergebnissen.",
+      "final": "Das lässt sich nicht rückgängig machen.",
+      "done": "Die Daten von {count} Person sind gelöscht. | Die Daten von {count} Läufern sind gelöscht.",
+      "others": "Die übrigen Personen stehen in einem Jahr wieder in dieser Liste.",
+      "failed": "Das hat nicht geklappt. Bitte versuche es noch einmal."
+    },
+    "data": {
+      "open": "Daten ausgeben",
+      "title": "Daten von {name} ausgeben",
+      "file": "Daten von {name}",
+      "content": "Die PDF enthält alles, was über {name} gespeichert ist: die Angaben zur Person, die Zustimmung und alle Meldungen mit Ergebnis. Gib sie nur {name} selbst.",
+      "several": "Steht die Person mehrmals in der Läuferdatei, gehört zu jedem Eintrag eine eigene PDF."
+    }
+  },
+  "keeping": {
+    "lead": "Wer lange nicht mehr dabei war, steht nach dieser Zeit unter „Läufer“ zum Aufräumen bereit.",
+    "label": "Nachfragen nach",
+    "years": "{count} Jahr | {count} Jahren",
+    "hint": "Gezählt ab dem letzten Lauf der Person",
+    "saved": "Gespeichert."
   }
 }

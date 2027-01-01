@@ -15,6 +15,24 @@ export interface RunnerSummary {
   lastEvent: string | null
   /** Its day as `2027-10-09`. */
   lastDay: string | null
+  /** Was not there for so long that the data can be deleted. */
+  due: boolean
+}
+
+/** Answer of GET /api/runners/keeping: how long the data of runners is kept. */
+export interface Keeping {
+  /** After how many years without a race the club is asked to tidy up. */
+  years: number
+  /** Limits of the server for {@link years}. */
+  fewestYears: number
+  mostYears: number
+}
+
+/** Loads how long the data of runners is kept. */
+export async function loadKeeping(): Promise<Keeping> {
+  const response = await fetch('/api/runners/keeping')
+  if (!response.ok) throw new Error(`HTTP ${response.status}`)
+  return (await response.json()) as Keeping
 }
 
 /** A race somebody was registered for. */

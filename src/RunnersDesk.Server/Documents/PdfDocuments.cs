@@ -19,6 +19,9 @@ internal sealed partial class PdfDocuments(IConfiguration configuration, ILogger
     public byte[] Certificates(CertificateTemplate template, byte[]? background, IReadOnlyList<CertificateValues> people, CultureInfo culture) =>
         CertificatePdf.Create(template, background, people, culture, MayRunInParallel());
 
+    /// <inheritdoc cref="RunnerDataPdf.Create"/>
+    public byte[] RunnerData(RunnerData data, ClubDesign club, CultureInfo culture) => RunnerDataPdf.Create(data, club, culture, MayRunInParallel());
+
     private bool MayRunInParallel()
     {
         if (configuration[ParallelKey] is not { } text) return false;

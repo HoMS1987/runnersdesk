@@ -173,6 +173,33 @@ internal sealed class RunnerStore(RunnersDeskDbContext db, ClubCipher cipher, Ti
         return true;
     }
 
+    /// <summary>The same for many runners at once, without saving.</summary>
+    /// <param name="ids">The runners. Whoever is gone already is left out.</param>
+    /// <param name="cancellationToken">Stops the work.</param>
+    /// <returns>How many were there.</returns>
+    internal async Task<int> PrepareDeleteAsync(IEnumerable<Guid> ids, CancellationToken cancellationToken)
+    {
+        int count = 0;
+        long now = time.GetUtcNow().ToUnixTimeMilliseconds();
+        // A query takes only a limited number of values.
+        foreach (Guid[] some in ids.Chunk(500))
+        {
+            List<RaceEntry> entries = await db.Entries
+                .Where(e => e.RunnerId != null && some.Contains(e.RunnerId.Value))
+                .ToListAsync(cancellationToken).ConfigureAwait(false);
+            foreach (RaceEntry entry in entries) entry.Forget();
+
+            List<Runner> found = await db.Runners
+                .Where(r => some.Contains(r.Id))
+                .ToListAsync(cancellationToken).ConfigureAwait(false);
+            db.Runners.RemoveRange(found);
+            db.DeletedRunners.AddRange(found.Select(r => new DeletedRunner { Id = r.Id, DeletedAt = now }));
+            count += found.Count;
+        }
+
+        return count;
+    }
+
     /// <summary>Removes a runner and what the entries say about the person, without noting or saving it. Needs no key.</summary>
     /// <param name="db">The database, with the club of the runner as the current one.</param>
     /// <param name="id">The runner.</param>

@@ -1,3 +1,8 @@
+using System.Globalization;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
+using RunnersDesk.Server.Data;
+using RunnersDesk.Server.Documents;
 using RunnersDesk.Server.Events;
 using RunnersDesk.Server.Import;
 using RunnersDesk.Server.Scoring;
@@ -38,10 +43,35 @@ public sealed record RunnerRequest(
 /// <param name="Id">Id of the person.</param>
 public sealed record NewRunnerAnswer(Guid Id);
 
+/// <summary>How long the data of runners is kept, for the settings and for the pages that name the time.</summary>
+/// <param name="Years">After how many years without a race the club is asked to tidy up.</param>
+/// <param name="FewestYears">Smallest value the server takes.</param>
+/// <param name="MostYears">Largest value the server takes.</param>
+public sealed record KeepingView(int Years, int FewestYears, int MostYears);
+
+/// <summary>Body for changing how long the data is kept.</summary>
+/// <param name="Years">See <see cref="KeepingView"/>.</param>
+public sealed record KeepingRequest(int? Years);
+
+/// <summary>Body for tidying up. Both lists come from the page, so that nobody is deleted who was not on it.</summary>
+/// <param name="Delete">Whose data to delete.</param>
+/// <param name="Keep">Whom the club keeps for another year.</param>
+public sealed record TidyRequest(IReadOnlyList<Guid>? Delete, IReadOnlyList<Guid>? Keep);
+
+/// <summary>Answer to tidying up.</summary>
+/// <param name="Deleted">How many people were deleted.</param>
+public sealed record TidyAnswer(int Deleted);
+
 /// <summary>The file of runners for the pages "Läufer" and the one about a single person.</summary>
 internal static class RunnerEndpoints
 {
     private const string Prefix = "/api/runners";
+
+    /// <summary>Room for the ids of about 50,000 people, each with 39 characters.</summary>
+    private const int MaxTidyBytes = 2 * 1024 * 1024;
+
+    /// <summary>The colour of RunnersDesk, until a club can choose its own (A-67).</summary>
+    private static readonly DocumentColor MainColor = new(0x14, 0x20, 0x6B);
 
     /// <summary>Maps the endpoints.</summary>
     /// <param name="app">The application.</param>
@@ -82,6 +112,40 @@ internal static class RunnerEndpoints
         app.MapDelete(Prefix + "/{id:guid}", async (Guid id, RunnerFile file, CancellationToken ct) =>
             await file.DeleteAsync(id, ct).ConfigureAwait(false) ? Results.NoContent() : Results.NotFound())
             .AllowSignedIn(Right.DeleteRunners);
+
+        app.MapGet(Prefix + "/{id:guid}/data.pdf", async (
+            Guid id,
+            string language,
+            RunnerFile file,
+            RunnersDeskDbContext db,
+            CurrentClub current,
+            PdfDocuments documents,
+            CancellationToken ct) =>
+        {
+            CultureInfo? culture = ResultEndpoints.CultureOf(language);
+            if (culture is null) return Results.BadRequest();
+            RunnerData? data = await file.GetDataAsync(id, ct).ConfigureAwait(false);
+            if (data is null) return Results.NotFound();
+            Club club = await db.Clubs.AsNoTracking().SingleAsync(c => c.Id == current.ClubId, ct).ConfigureAwait(false);
+            return Results.File(documents.RunnerData(data, new ClubDesign(club.Name, MainColor), culture), "application/pdf");
+        }).AllowSignedIn(Right.ExportRunners);
+
+        app.MapPost(Prefix + "/tidy", async (TidyRequest request, RunnerTidying tidying, CancellationToken ct) =>
+        {
+            if (request is not { Delete: { } delete, Keep: { } keep }) return Results.BadRequest();
+            return Results.Ok(new TidyAnswer(await tidying.TidyAsync(delete, keep, ct).ConfigureAwait(false)));
+        }).WithMetadata(new RequestSizeLimitAttribute(MaxTidyBytes)).AllowSignedIn(Right.DeleteRunners);
+
+        app.MapGet(Prefix + "/keeping", async (RunnerTidying tidying, CancellationToken ct) =>
+            new KeepingView(await tidying.GetYearsAsync(ct).ConfigureAwait(false), RunnerTidying.FewestYears, RunnerTidying.MostYears))
+            .AllowSignedIn(Right.DeleteRunners);
+
+        app.MapPut(Prefix + "/keeping", async (KeepingRequest request, RunnerTidying tidying, CancellationToken ct) =>
+        {
+            if (request.Years is not (>= RunnerTidying.FewestYears and <= RunnerTidying.MostYears)) return Results.BadRequest();
+            await tidying.SetYearsAsync(request.Years.Value, ct).ConfigureAwait(false);
+            return Results.NoContent();
+        }).AllowSignedIn(Right.DeleteRunners);
     }
 
     /// <summary>What somebody has typed; null if a name is missing or a value makes no sense.</summary>

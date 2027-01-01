@@ -246,7 +246,8 @@ internal sealed class RaceResults
         return o.Entry.BirthYear is { } year && _event.Day.Year - year <= 18;
     }
 
-    private bool Tenths => _race.Rounding.Precision == TimePrecision.Tenth;
+    /// <summary>Whether times of this race are shown with tenths of a second.</summary>
+    public bool Tenths => _race.Rounding.Precision == TimePrecision.Tenth;
 
     // In a race without scoring nobody needs a time. A single runner without scoring in another race does.
     private bool IsUnfinished(RaceOutcome o) => !_race.WithoutScoring && o is { TimeMs: null, Entry.Status: RunnerStatus.Regular };

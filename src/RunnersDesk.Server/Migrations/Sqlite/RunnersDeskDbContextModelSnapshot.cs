@@ -24,6 +24,9 @@ namespace RunnersDesk.Server.Migrations.Sqlite
                         .ValueGeneratedOnAdd()
                         .HasColumnType("TEXT");
 
+                    b.Property<int>("KeepRunnersYears")
+                        .HasColumnType("INTEGER");
+
                     b.Property<bool>("LockedMayConnect")
                         .HasColumnType("INTEGER");
 
@@ -381,6 +384,9 @@ namespace RunnersDesk.Server.Migrations.Sqlite
 
                     b.Property<bool>("HideName")
                         .HasColumnType("INTEGER");
+
+                    b.Property<DateOnly?>("KeptOn")
+                        .HasColumnType("TEXT");
 
                     b.Property<byte[]>("LastName")
                         .IsRequired()

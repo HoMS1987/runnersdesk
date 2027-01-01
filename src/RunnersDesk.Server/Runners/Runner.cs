@@ -63,4 +63,7 @@ public sealed class Runner : IClubOwned
     /// database checks, because a file that was deleted with its event changes nothing about the consent.
     /// </summary>
     public Guid? AgreedImportId { get; set; }
+
+    /// <summary>When the club last decided to keep this person although the time is over; the question comes again a year later. Null without that.</summary>
+    public DateOnly? KeptOn { get; set; }
 }

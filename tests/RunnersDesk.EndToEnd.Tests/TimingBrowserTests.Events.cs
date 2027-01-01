@@ -413,6 +413,60 @@ public sealed partial class TimingBrowserTests
         await Expect(page.GetByRole(AriaRole.Row)).ToHaveCountAsync(2);
     }
 
+    /// <summary>Somebody gets their data as a PDF, then the club tidies up: one person is deleted, the other is kept for another year.</summary>
+    [Fact]
+    public async Task Runners_AwayForYears_GetTheirDataAndAreTidiedUp()
+    {
+        (RunningServer server, string _) = await StartServerAsync();
+        IPage page = await OpenLaptopAsync(server);
+        string past = await AddPastEventAsync(page, server);
+        await page.GetByRole(AriaRole.Link, new() { Name = "Läufer" }).ClickAsync();
+        await Expect(page.GetByText("2 Läufer waren seit 3 Jahren nicht mehr dabei.")).ToBeVisibleAsync();
+
+        await page.GetByRole(AriaRole.Link, new() { Name = "Probe, Kim" }).ClickAsync();
+        await page.GetByRole(AriaRole.Button, new() { Name = "Daten ausgeben" }).ClickAsync();
+        ILocator create = page.GetByRole(AriaRole.Button, new() { Name = "PDF erstellen" });
+        IDownload download = await page.RunAndWaitForDownloadAsync(() => create.ClickAsync());
+        download.SuggestedFilename.Should().Be("Daten von Kim Probe.pdf");
+        string file = (await download.PathAsync())!;
+        (await File.ReadAllBytesAsync(file, TestContext.Current.CancellationToken)).Should().StartWith("%PDF"u8.ToArray());
+
+        await page.GetByRole(AriaRole.Link, new() { Name = "Zu allen Läufern" }).ClickAsync();
+        await page.GetByRole(AriaRole.Link, new() { Name = "Aufräumen" }).ClickAsync();
+        await page.GetByLabel("Daten von Kim Probe löschen?").UncheckAsync();
+        await page.GetByRole(AriaRole.Button, new() { Name = "Daten von 1 Person löschen" }).ClickAsync();
+        await Expect(page.GetByRole(AriaRole.Button, new() { Name = "Abbrechen" })).ToBeFocusedAsync();
+        await page.GetByRole(AriaRole.Button, new() { Name = "Endgültig löschen" }).ClickAsync();
+        await Expect(page.GetByText("Die Daten von 1 Person sind gelöscht.")).ToBeVisibleAsync();
+        await Expect(page.GetByText("Zurzeit gibt es nichts aufzuräumen")).ToBeVisibleAsync();
+
+        await page.GetByRole(AriaRole.Link, new() { Name = "Zu allen Läufern" }).ClickAsync();
+        await Expect(page.GetByRole(AriaRole.Link, new() { Name = "Probe, Kim" })).ToBeVisibleAsync();
+        await Expect(page.GetByRole(AriaRole.Row)).ToHaveCountAsync(2);
+        await page.GotoAsync(new Uri(server.BaseAddress, past + "/registrations").ToString());
+        await Expect(page.GetByRole(AriaRole.Cell, new() { Name = "31", Exact = true })).ToBeVisibleAsync();
+    }
+
+    /// <summary>Adds an event many years ago with two people who were never there again, and returns its address.</summary>
+    private static async Task<string> AddPastEventAsync(IPage page, RunningServer server)
+    {
+        IAPIRequestContext api = page.Context.APIRequest;
+        string At(string path) => new Uri(server.BaseAddress, path).ToString();
+        IAPIResponse created = await api.PostAsync(At("api/events"), new() { DataObject = new { name = "Osterlauf 2020", day = "2020-04-12" } });
+        string path = $"events/{(await created.JsonAsync())!.Value.GetProperty("id").GetString()}";
+        await api.PostAsync(At($"api/{path}/races"), new() { DataObject = new { name = "5 km" } });
+        System.Text.Json.JsonElement? stored = await (await api.GetAsync(At($"api/{path}"))).JsonAsync();
+        string raceId = stored!.Value.GetProperty("races")[0].GetProperty("id").GetString()!;
+        foreach ((string firstName, string lastName, int number) in new[] { ("Kim", "Probe", 30), ("Ole", "Beispiel", 31) })
+        {
+            IAPIResponse added = await api.PostAsync(
+                At($"api/{path}/registrations"), new() { DataObject = new { raceId, firstName, lastName, birth = "1961", number } });
+            added.Ok.Should().BeTrue();
+        }
+
+        return path;
+    }
+
     /// <summary>Types a time for somebody on the page with the open cases.</summary>
     /// <param name="page">The page.</param>
     /// <param name="name">First and last name.</param>

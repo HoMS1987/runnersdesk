@@ -2,6 +2,7 @@
 /** Asks who gets a certificate and what it names (A-64, A-65). In a race without scoring everybody gets one for having taken part. */
 import { computed, reactive, useTemplateRef } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { useEvent } from './events'
 import PdfDialog from './PdfDialog.vue'
 import { certificatePlaces, recipients } from './results'
 
@@ -17,7 +18,9 @@ const props = defineProps<{
 }>()
 
 const { t, locale } = useI18n()
+const { event } = useEvent()
 const dialog = useTemplateRef('dialog')
+const title = computed(() => t('results.certificatesOf', { race: props.race }))
 const choice = reactive({
   recipients: 'Everybody' as (typeof recipients)[number],
   /** Empty for a certificate without place and time. */
@@ -38,7 +41,7 @@ defineExpose({ open: () => dialog.value?.open() })
 </script>
 
 <template>
-  <PdfDialog ref="dialog" :title="t('results.certificatesOf', { race })" :address="address" :hint="hint">
+  <PdfDialog ref="dialog" :title="title" :file="`${event?.name}, ${title}`" :address="address" :hint="hint">
     <p v-if="withoutScoring">{{ t('results.forEverybody') }}</p>
     <template v-else>
       <label for="certificate-for">{{ t('results.recipient') }}</label>

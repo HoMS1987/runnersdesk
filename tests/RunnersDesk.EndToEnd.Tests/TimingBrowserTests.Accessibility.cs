@@ -23,6 +23,36 @@ public sealed partial class TimingBrowserTests
     }
 
     [Fact]
+    public async Task RunnerPages_HaveNoBarriers()
+    {
+        (RunningServer server, string _) = await StartServerAsync();
+        List<string> barriers = [];
+        IPage page = await OpenLaptopAsync(server);
+        await AddPastEventAsync(page, server);
+        foreach ((string path, string sign) in new[] { ("runners", ".tidy"), ("runners/tidy", "tbody tr"), ("settings/runners", "select") })
+        {
+            await page.GotoAsync(new Uri(server.BaseAddress, path).ToString());
+            await Expect(page.Locator(sign).First).ToBeVisibleAsync();
+            barriers.AddRange(await FindBarriersAsync(page, path));
+        }
+
+        await page.GotoAsync(new Uri(server.BaseAddress, "runners/tidy").ToString());
+        await page.GetByRole(AriaRole.Button, new() { Name = "Daten von 2 Läufern löschen" }).ClickAsync();
+        await Expect(page.GetByRole(AriaRole.Dialog)).ToBeVisibleAsync();
+        barriers.AddRange(await FindBarriersAsync(page, "tidying up"));
+        await page.Keyboard.PressAsync("Escape");
+
+        await page.GetByRole(AriaRole.Link, new() { Name = "Probe, Kim" }).ClickAsync();
+        await Expect(page.Locator("tbody tr")).ToBeVisibleAsync();
+        barriers.AddRange(await FindBarriersAsync(page, "person"));
+        await page.GetByRole(AriaRole.Button, new() { Name = "Daten ausgeben" }).ClickAsync();
+        await Expect(page.GetByRole(AriaRole.Dialog)).ToBeVisibleAsync();
+        barriers.AddRange(await FindBarriersAsync(page, "giving out data"));
+
+        barriers.Should().BeEmpty();
+    }
+
+    [Fact]
     public async Task LaptopPages_HaveNoBarriers()
     {
         (RunningServer server, string _) = await StartServerAsync();

@@ -66,6 +66,21 @@ public sealed class RequestLimitTests
         (numbers.StatusCode, import.StatusCode).Should().Be((HttpStatusCode.NotFound, HttpStatusCode.NotFound));
     }
 
+    // Tidying up names everybody on the list, also after many years with large events.
+    [Fact]
+    public async Task TidyingUpManyRunners_FitsIntoOneRequest()
+    {
+        int port = FreePort();
+        using ServerFactory factory = new(settings: new Dictionary<string, string> { ["server:port"] = $"{port}" });
+        factory.UseKestrel(port);
+        using HttpClient client = await factory.CreateClient().SetUpClubAsync();
+        IEnumerable<Guid> delete = Enumerable.Range(1, 20_000).Select(_ => Guid.CreateVersion7());
+
+        using HttpResponseMessage answer = await client.PostAsJsonAsync("/api/runners/tidy", new { delete, keep = Array.Empty<Guid>() }, Token);
+
+        answer.StatusCode.Should().Be(HttpStatusCode.OK);
+    }
+
     // A backup is far larger than anything else.
     [Fact]
     public async Task Backup_FromAFile_HasNoLimit()

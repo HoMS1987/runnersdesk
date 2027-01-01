@@ -2,20 +2,14 @@ using System.Globalization;
 using MigraDoc.DocumentObjectModel;
 using MigraDoc.DocumentObjectModel.Shapes;
 using MigraDoc.DocumentObjectModel.Tables;
-using MigraDoc.Rendering;
 using RunnersDesk.Server.Scoring;
+using static RunnersDesk.Server.Documents.DocumentPage;
 
 namespace RunnersDesk.Server.Documents;
 
 /// <summary>Draws a result list as PDF on A4 (A-60 to A-63).</summary>
 public static class ResultListPdf
 {
-    /// <summary>Width between the margins in centimetres.</summary>
-    private const double PageWidth = 17.8;
-
-    /// <summary>A word longer than this gets places where it may break, otherwise it would run into the next column.</summary>
-    private const int LongWord = 18;
-
     /// <summary>Creates the list.</summary>
     /// <param name="list">What to show.</param>
     /// <param name="club">Whose list it is.</param>
@@ -34,39 +28,15 @@ public static class ResultListPdf
 
         return DocumentFonts.Create(() =>
         {
-            Document document = new();
-            document.Info.Title = $"{list.Event}, {list.Race}";
-            document.Info.Author = club.Name;
-            Style normal = document.Styles[StyleNames.Normal]!;
-            normal.Font.Name = DocumentFonts.Sans;
-            normal.Font.Size = 9;
-            normal.Font.Color = Ink(DocumentColor.Dark);
-
+            Document document = NewDocument($"{list.Event}, {list.Race}", club.Name);
             Section section = AddPage(document);
             AddHeader(section, list, club, culture);
-            AddFooter(section, list, club, culture);
+            AddFooter(section, club.Name, list.CreatedAt, culture);
             AddResults(section, list, columns, club.MainColor, culture);
             AddUnplaced(section, list, culture);
 
-            PdfDocumentRenderer renderer = new() { Document = document };
-            renderer.RenderDocument();
-            using MemoryStream file = new();
-            renderer.PdfDocument.Save(file, closeStream: false);
-            return file.ToArray();
+            return Render(document);
         }, parallel);
-    }
-
-    private static Section AddPage(Document document)
-    {
-        Section section = document.AddSection();
-        section.PageSetup = document.DefaultPageSetup.Clone();
-        section.PageSetup.PageFormat = PageFormat.A4;
-        section.PageSetup.LeftMargin = section.PageSetup.RightMargin = Unit.FromCentimeter(1.6);
-        section.PageSetup.TopMargin = Unit.FromCentimeter(3.7);
-        section.PageSetup.BottomMargin = Unit.FromCentimeter(1.8);
-        section.PageSetup.HeaderDistance = Unit.FromCentimeter(1.1);
-        section.PageSetup.FooterDistance = Unit.FromCentimeter(0.8);
-        return section;
     }
 
     /// <summary>Logo, event and race; on every page, because pages get separated on a notice board.</summary>
@@ -95,34 +65,6 @@ public static class ResultListPdf
         AddLine(race, list.Race, 17, DocumentColor.Dark).Format.Font.Bold = true;
         string day = DocumentTexts.Day(list.Day, culture);
         AddLine(race, list.Location is null ? day : $"{list.Location}, {day}", 9, DocumentColor.Grey);
-    }
-
-    private static Paragraph AddLine(Cell cell, string text, double size, DocumentColor color)
-    {
-        Paragraph paragraph = cell.AddParagraph(text);
-        paragraph.Format.Font.Size = size;
-        paragraph.Format.Font.Color = Ink(color);
-        return paragraph;
-    }
-
-    private static void AddFooter(Section section, ResultList list, ClubDesign club, CultureInfo culture)
-    {
-        Paragraph footer = section.Footers.Primary.AddParagraph();
-        footer.Format.Font.Size = 7.5;
-        footer.Format.Font.Color = Ink(DocumentColor.Grey);
-        footer.Format.TabStops.ClearAll();
-        footer.Format.TabStops.AddTabStop(Unit.FromCentimeter(PageWidth), TabAlignment.Right);
-        string day = DocumentTexts.Day(DateOnly.FromDateTime(list.CreatedAt), culture);
-        footer.AddText(DocumentTexts.Get("Footer", culture, club.Name, day, list.CreatedAt.ToString("HH:mm", CultureInfo.InvariantCulture)));
-        footer.AddTab();
-        // The numbers are known only while the pages are drawn, so fields replace the two gaps of the text.
-        string[] parts = DocumentTexts.Get("PageOf", culture).Split("{0}", 2);
-        string[] rest = parts[1].Split("{1}", 2);
-        footer.AddText(parts[0]);
-        footer.AddPageField();
-        footer.AddText(rest[0]);
-        footer.AddNumPagesField();
-        footer.AddText(rest[1]);
     }
 
     private static void AddResults(Section section, ResultList list, ResultListColumn[] columns, DocumentColor color, CultureInfo culture)
@@ -234,10 +176,6 @@ public static class ResultListPdf
         return $"{first} {last}".Trim();
     }
 
-    /// <summary>Lets very long words break; a hyphen appears only where one does.</summary>
-    private static string Breakable(string text) => string.Join(' ', text.Split(' ').Select(word =>
-        string.Join('-', word.Split('-').Select(part => part.Length <= LongWord ? part : string.Join('\u00AD', part.Chunk(LongWord / 2).Select(chunk => new string(chunk)))))));
-
     /// <summary>Whether the column tells who the runner is.</summary>
     private static bool IsPersonal(ResultListColumn column) => column is ResultListColumn.Name or ResultListColumn.Year or ResultListColumn.Club;
 
@@ -268,6 +206,4 @@ public static class ResultListPdf
         using PdfSharp.Drawing.XImage image = PdfSharp.Drawing.XImage.FromStream(stream);
         return image.PixelWidth > image.PixelHeight * 1.9 / 1.7;
     }
-
-    private static Color Ink(DocumentColor color) => new(color.Red, color.Green, color.Blue);
 }
