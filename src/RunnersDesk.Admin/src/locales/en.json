@@ -162,6 +162,10 @@
     "practice": {
       "title": "Practice mode",
       "help": "Here you decide whether RunnersDesk offers a practice race. While practice mode is off, nothing of it is visible in the interface."
+    },
+    "clubs": {
+      "title": "Clubs",
+      "help": "This page lists all clubs and running groups your runners start for. If the same club is written in different ways, you join the names here. RunnersDesk suggests similar names but never decides by itself. The other spellings stay stored: if a file contains one of them later, it leads to the right club."
     }
   },
   "overview": {
@@ -1461,6 +1465,48 @@
       "confirm": "Switch off and delete",
       "on": "Practice mode is on.",
       "off": "Practice mode is off."
+    }
+  },
+  "clubs": {
+    "lead": "All clubs and running groups your runners start for.",
+    "loadFailed": "The clubs could not be loaded.",
+    "none": "No club yet. The list fills with the registrations of your events.",
+    "similar": "Perhaps the same club:",
+    "allSimilar": "Show all {count} suggestions",
+    "another": "“{name}” is chosen. Choose at least one more club to join them.",
+    "nothing": "No club fits.",
+    "showAll": "Show all clubs",
+    "choose": "Choose {name}",
+    "runners": "{count} runner | {count} runners",
+    "failed": "That did not work. Please try again.",
+    "outdated": "The clubs have been changed on another computer in the meantime. You now see the new state, your change is not saved.",
+    "columns": {
+      "choice": "Choice",
+      "runners": "Runners",
+      "spellings": "Other spellings",
+      "action": "Action"
+    },
+    "merge": {
+      "open": "Join {count} clubs",
+      "title": "Join {count} clubs?",
+      "question": "Which name should stay?",
+      "effect": "All runners of these clubs then appear under “{name}”, also in lists of earlier events. The other names stay stored as spellings.",
+      "final": "This cannot be undone. Lists that are already printed do not change.",
+      "confirm": "Join",
+      "done": "All runners now appear under “{name}”. RunnersDesk recognises the other spellings by itself from now on."
+    },
+    "apart": {
+      "open": "Different clubs",
+      "done": "Noted. RunnersDesk no longer suggests joining these clubs."
+    },
+    "rename": {
+      "open": "Rename",
+      "title": "Rename the club",
+      "hint": "This is then the name of the club in all lists, also in those of earlier events. The old name stays stored as a spelling.",
+      "save": "Save",
+      "missing": "Please enter a name.",
+      "taken": "“{name}” or one of its spellings already has this name. If it is the same club, choose both in the list and join them.",
+      "done": "The club is now called “{name}”."
     }
   }
 }

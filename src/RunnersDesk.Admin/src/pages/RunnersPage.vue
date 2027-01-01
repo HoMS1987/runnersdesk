@@ -100,7 +100,10 @@ const newRunner = useTemplateRef('newRunner')
         {{ t('runners.agreed', { count: n(agreed) }, agreed) }}
       </p>
     </div>
-    <button v-if="runners" type="button" aria-haspopup="dialog" @click="newRunner?.open()">{{ t('runners.new') }}</button>
+    <div v-if="runners" class="buttons">
+      <RouterLink v-if="can('ManageTeams')" to="/runners/clubs" class="button">{{ t('pages.clubs.title') }}</RouterLink>
+      <button type="button" aria-haspopup="dialog" @click="newRunner?.open()">{{ t('runners.new') }}</button>
+    </div>
   </div>
   <template v-if="loadFailed">
     <p role="alert">{{ t('runners.loadFailed') }}</p>
@@ -169,7 +172,10 @@ const newRunner = useTemplateRef('newRunner')
 
 <style scoped>
 /* In a narrow window it stands right above the first field. */
-.heading > button {
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
   margin-bottom: 1rem;
 }
 .tidy {

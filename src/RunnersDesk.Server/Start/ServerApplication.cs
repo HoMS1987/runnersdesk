@@ -158,6 +158,7 @@ internal static class ServerApplication
         app.MapPractice();
         app.MapResults();
         app.MapRunners();
+        app.MapTeams();
         app.MapTiming();
         app.MapAndroidApp(version);
         app.MapBackups(settings);

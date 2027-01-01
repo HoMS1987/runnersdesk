@@ -59,7 +59,7 @@ public sealed class TeamStoreTests(PostgresServer postgres)
             await north.Entries.AddAsync(race, anna, 1, Token);
             await north.Entries.AddAsync(race, kim, 2, Token);
 
-            (await north.Teams.MergeAsync(shortName, longName, Token)).Should().BeTrue();
+            (await north.Teams.MergeAsync([shortName], longName, Token)).Should().BeTrue();
         }
 
         await using ClubData again = database.Open(database.North);
@@ -78,8 +78,8 @@ public sealed class TeamStoreTests(PostgresServer postgres)
         await using ClubData north = database.Open(database.North), south = database.Open(database.South);
         Guid own = (await north.Teams.FindOrAddAsync("SV Nord", Token))!.Value, foreign = (await south.Teams.FindOrAddAsync("SV Süd", Token))!.Value;
 
-        (await north.Teams.MergeAsync(own, foreign, Token)).Should().BeFalse();
-        (await north.Teams.MergeAsync(foreign, own, Token)).Should().BeFalse();
+        (await north.Teams.MergeAsync([own], foreign, Token)).Should().BeFalse();
+        (await north.Teams.MergeAsync([foreign], own, Token)).Should().BeFalse();
 
         (await south.Db.Teams.CountAsync(Token)).Should().Be(1);
     }

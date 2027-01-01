@@ -1,6 +1,7 @@
 import { createRouter, createWebHistory, type Router, type RouterHistory } from 'vue-router'
 import BackupsPage from './pages/BackupsPage.vue'
 import ClosingPage from './pages/ClosingPage.vue'
+import ClubsPage from './pages/ClubsPage.vue'
 import EventOverviewPage from './pages/EventOverviewPage.vue'
 import EventsPage from './pages/EventsPage.vue'
 import ForgotPage from './pages/ForgotPage.vue'
@@ -30,7 +31,7 @@ import type { Right } from './session'
 declare module 'vue-router' {
   interface RouteMeta {
     /** Key of the page below `pages` in the translations: its title and its help text. */
-    page: 'overview' | 'events' | 'eventOverview' | 'prepare' | 'registrations' | 'newRegistration' | 'registrationFile' | 'startNumbers' | 'timeFile' | 'openCases' | 'results' | 'closing' | 'runners' | 'runner' | 'tidy' | 'timing' | 'backups' | 'retention' | 'recovery' | 'users' | 'rules' | 'keeping' | 'practice' | 'invite' | 'forgot'
+    page: 'overview' | 'events' | 'eventOverview' | 'prepare' | 'registrations' | 'newRegistration' | 'registrationFile' | 'startNumbers' | 'timeFile' | 'openCases' | 'results' | 'closing' | 'runners' | 'runner' | 'clubs' | 'tidy' | 'timing' | 'backups' | 'retention' | 'recovery' | 'users' | 'rules' | 'keeping' | 'practice' | 'invite' | 'forgot'
     /** What the person must be allowed to see the page; without it everybody may who sees the interface. */
     right?: Right
     /** The page needs no sign-in and appears without the frame. */
@@ -61,6 +62,7 @@ export function createAppRouter(history: RouterHistory = createWebHistory()): Ro
       { path: '/events/:event/closing', component: ClosingPage, meta: { page: 'closing', right: 'ManageTimes' } },
       { path: '/runners', component: RunnersPage, meta: { page: 'runners', right: 'ManageRunners' } },
       { path: '/runners/tidy', component: TidyPage, meta: { page: 'tidy', right: 'DeleteRunners' } },
+      { path: '/runners/clubs', component: ClubsPage, meta: { page: 'clubs', right: 'ManageTeams' } },
       { path: '/runners/:runner', component: RunnerPage, meta: { page: 'runner', right: 'ManageRunners' } },
       { path: '/timing', component: TimingPage, meta: { page: 'timing' } },
       {

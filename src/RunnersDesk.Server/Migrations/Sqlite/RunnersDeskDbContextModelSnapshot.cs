@@ -354,6 +354,31 @@ namespace RunnersDesk.Server.Migrations.Sqlite
                     b.ToTable("DeletedRunners");
                 });
 
+            modelBuilder.Entity("RunnersDesk.Server.Runners.DifferentTeams", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("ClubId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("FirstId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("SecondId")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ClubId", "SecondId");
+
+                    b.HasIndex("ClubId", "FirstId", "SecondId")
+                        .IsUnique();
+
+                    b.ToTable("DifferentTeams");
+                });
+
             modelBuilder.Entity("RunnersDesk.Server.Runners.Runner", b =>
                 {
                     b.Property<Guid>("Id")
@@ -799,6 +824,29 @@ namespace RunnersDesk.Server.Migrations.Sqlite
                         .WithMany()
                         .HasForeignKey("ClubId")
                         .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("RunnersDesk.Server.Runners.DifferentTeams", b =>
+                {
+                    b.HasOne("RunnersDesk.Server.Data.Club", null)
+                        .WithMany()
+                        .HasForeignKey("ClubId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("RunnersDesk.Server.Runners.Team", null)
+                        .WithMany()
+                        .HasForeignKey("ClubId", "FirstId")
+                        .HasPrincipalKey("ClubId", "Id")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("RunnersDesk.Server.Runners.Team", null)
+                        .WithMany()
+                        .HasForeignKey("ClubId", "SecondId")
+                        .HasPrincipalKey("ClubId", "Id")
+                        .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });
 

@@ -49,6 +49,18 @@ public sealed partial class TimingBrowserTests
         await Expect(page.GetByRole(AriaRole.Dialog)).ToBeVisibleAsync();
         barriers.AddRange(await FindBarriersAsync(page, "giving out data"));
 
+        await AddRunnersWithClubsAsync(page, server);
+        await page.GotoAsync(new Uri(server.BaseAddress, "runners/clubs").ToString());
+        await Expect(page.Locator(".suggestion")).ToHaveCountAsync(2);
+        barriers.AddRange(await FindBarriersAsync(page, "clubs"));
+        await page.GetByRole(AriaRole.Button, new() { Name = "Zusammenführen" }).First.ClickAsync();
+        await Expect(page.GetByRole(AriaRole.Dialog)).ToBeVisibleAsync();
+        barriers.AddRange(await FindBarriersAsync(page, "joining clubs"));
+        await page.Keyboard.PressAsync("Escape");
+        await page.GetByRole(AriaRole.Button, new() { Name = "Umbenennen" }).First.ClickAsync();
+        await Expect(page.GetByRole(AriaRole.Dialog)).ToBeVisibleAsync();
+        barriers.AddRange(await FindBarriersAsync(page, "renaming a club"));
+
         barriers.Should().BeEmpty();
     }
 

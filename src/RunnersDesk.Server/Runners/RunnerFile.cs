@@ -245,9 +245,7 @@ internal sealed class RunnerFile(
         StoredRunner? found = await runners.GetAsync(id, cancellationToken).ConfigureAwait(false);
         if (found is null) return null;
         RunnerDetails details = found.Details;
-        // Without the invented clubs of the practice event, unless real people start for one of them as well.
-        List<Team> clubs = await db.Teams.AsNoTracking()
-            .Where(t => !db.Runners.Any(r => r.TeamId == t.Id && r.IsPractice) || db.Runners.Any(r => r.TeamId == t.Id && !r.IsPractice))
+        List<Team> clubs = await teams.Real().AsNoTracking()
             .ToListAsync(cancellationToken).ConfigureAwait(false);
         return new RunnerView(
             id,

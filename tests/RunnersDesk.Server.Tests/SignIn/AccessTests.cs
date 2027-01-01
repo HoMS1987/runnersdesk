@@ -123,6 +123,10 @@ public sealed class AccessTests : IDisposable
         ["POST /api/runners/tidy"] = "SignedIn DeleteRunners",
         ["GET /api/runners/keeping"] = "SignedIn DeleteRunners",
         ["PUT /api/runners/keeping"] = "SignedIn DeleteRunners",
+        ["GET /api/teams"] = "SignedIn ManageTeams",
+        ["PUT /api/teams/{id:guid}"] = "SignedIn ManageTeams",
+        ["POST /api/teams/merge"] = "SignedIn ManageTeams",
+        ["POST /api/teams/different"] = "SignedIn ManageTeams",
     };
 
     private readonly ServerFactory _factory = new();

@@ -162,6 +162,10 @@
     "practice": {
       "title": "Übungsmodus",
       "help": "Hier entscheidet ihr, ob RunnersDesk einen Übungslauf anbietet. Ist der Übungsmodus aus, ist in der Oberfläche nichts mehr davon zu sehen."
+    },
+    "clubs": {
+      "title": "Vereine",
+      "help": "Hier stehen alle Vereine und Laufgruppen, für die eure Läufer starten. Ist derselbe Verein verschieden geschrieben, führst du die Namen hier zusammen. RunnersDesk schlägt ähnliche Namen vor, entscheidet aber nie selbst. Die anderen Schreibweisen bleiben gespeichert: Steht eine davon später in einer Datei, landet sie beim richtigen Verein."
     }
   },
   "overview": {
@@ -1461,6 +1465,48 @@
       "confirm": "Ausschalten und löschen",
       "on": "Der Übungsmodus ist an.",
       "off": "Der Übungsmodus ist aus."
+    }
+  },
+  "clubs": {
+    "lead": "Alle Vereine und Laufgruppen, für die eure Läufer starten.",
+    "loadFailed": "Die Vereine konnten nicht geladen werden.",
+    "none": "Noch kein Verein. Die Liste füllt sich mit den Meldungen eurer Veranstaltungen.",
+    "similar": "Vielleicht derselbe Verein:",
+    "allSimilar": "Alle {count} Vorschläge anzeigen",
+    "another": "„{name}“ ist ausgewählt. Wähle mindestens einen weiteren Verein zum Zusammenführen.",
+    "nothing": "Kein Verein passt dazu.",
+    "showAll": "Alle Vereine anzeigen",
+    "choose": "{name} auswählen",
+    "runners": "{count} Läufer | {count} Läufer",
+    "failed": "Das hat nicht geklappt. Bitte versuche es noch einmal.",
+    "outdated": "Die Vereine wurden inzwischen an einem anderen Computer geändert. Du siehst jetzt den neuen Stand, deine Änderung ist nicht gespeichert.",
+    "columns": {
+      "choice": "Auswahl",
+      "runners": "Läufer",
+      "spellings": "Andere Schreibweisen",
+      "action": "Aktion"
+    },
+    "merge": {
+      "open": "{count} Vereine zusammenführen",
+      "title": "{count} Vereine zusammenführen?",
+      "question": "Welcher Name soll bleiben?",
+      "effect": "Alle Läufer dieser Vereine stehen danach unter „{name}“, auch in Listen früherer Veranstaltungen. Die anderen Namen bleiben als Schreibweisen gespeichert.",
+      "final": "Das lässt sich nicht rückgängig machen. Schon gedruckte Listen ändern sich nicht.",
+      "confirm": "Zusammenführen",
+      "done": "Alle Läufer stehen jetzt unter „{name}“. Die anderen Schreibweisen erkennt RunnersDesk künftig von selbst."
+    },
+    "apart": {
+      "open": "Verschiedene Vereine",
+      "done": "Gemerkt. RunnersDesk schlägt diese Vereine nicht mehr zum Zusammenführen vor."
+    },
+    "rename": {
+      "open": "Umbenennen",
+      "title": "Verein umbenennen",
+      "hint": "So heißt der Verein danach in allen Listen, auch in denen früherer Veranstaltungen. Der alte Name bleibt als Schreibweise gespeichert.",
+      "save": "Speichern",
+      "missing": "Bitte gib einen Namen ein.",
+      "taken": "So heißt schon „{name}“ oder eine seiner Schreibweisen. Ist es derselbe Verein, wähle beide in der Liste aus und führe sie zusammen.",
+      "done": "Der Verein heißt jetzt „{name}“."
     }
   }
 }

@@ -67,6 +67,9 @@ public class RunnersDeskDbContext : DbContext
     /// <summary>All ways to write the names of the teams.</summary>
     public DbSet<TeamSpelling> TeamSpellings => Set<TeamSpelling>();
 
+    /// <summary>Pairs of teams with similar names that are not the same.</summary>
+    public DbSet<DifferentTeams> DifferentTeams => Set<DifferentTeams>();
+
     /// <summary>The runners; names and contact data are encrypted. Use <see cref="RunnerStore"/>.</summary>
     public DbSet<Runner> Runners => Set<Runner>();
 
@@ -208,6 +211,13 @@ public class RunnersDeskDbContext : DbContext
             e.Property(x => x.Key).HasMaxLength(Team.NameMaxLength * 18);
             e.HasIndex(x => new { x.ClubId, x.Key }).IsUnique();
             e.HasOne<Team>().WithMany().HasForeignKey(x => new { x.ClubId, x.TeamId }).HasPrincipalKey(x => new { x.ClubId, x.Id }).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<DifferentTeams>(e =>
+        {
+            e.HasIndex(x => new { x.ClubId, x.FirstId, x.SecondId }).IsUnique();
+            e.HasOne<Team>().WithMany().HasForeignKey(x => new { x.ClubId, x.FirstId }).HasPrincipalKey(x => new { x.ClubId, x.Id }).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne<Team>().WithMany().HasForeignKey(x => new { x.ClubId, x.SecondId }).HasPrincipalKey(x => new { x.ClubId, x.Id }).OnDelete(DeleteBehavior.Cascade);
         });
 
         modelBuilder.Entity<Runner>(e =>

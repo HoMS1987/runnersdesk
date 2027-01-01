@@ -498,6 +498,53 @@ public sealed partial class TimingBrowserTests
         return path;
     }
 
+    [Fact]
+    public async Task Clubs_AreJoinedRenamedAndKeptApart()
+    {
+        (RunningServer server, string _) = await StartServerAsync();
+        IPage page = await OpenLaptopAsync(server);
+        await AddRunnersWithClubsAsync(page, server);
+        await page.GotoAsync(new Uri(server.BaseAddress, "runners").ToString());
+        await page.GetByRole(AriaRole.Link, new() { Name = "Vereine", Exact = true }).ClickAsync();
+
+        await page.GetByRole(AriaRole.Button, new() { Name = "Verschiedene Vereine: TSV Beispielstadt, TV Beispielstadt" }).ClickAsync();
+        await Expect(page.Locator(".suggestion")).ToHaveCountAsync(1);
+        await page.GetByRole(AriaRole.Button, new() { Name = "Zusammenführen: SV Musterdorf" }).ClickAsync();
+        // Enter by habit must not join anything.
+        await Expect(page.GetByRole(AriaRole.Button, new() { Name = "Abbrechen" })).ToBeFocusedAsync();
+        await page.GetByRole(AriaRole.Radio, new() { Name = "Musterdorf SV" }).CheckAsync();
+        await page.GetByRole(AriaRole.Dialog).GetByRole(AriaRole.Button, new() { Name = "Zusammenführen" }).ClickAsync();
+        await Expect(page.Locator(".suggestion")).ToHaveCountAsync(0);
+        await Expect(page.GetByRole(AriaRole.Heading, new() { Name = "Vereine" })).ToBeFocusedAsync();
+
+        await page.GetByRole(AriaRole.Button, new() { Name = "Umbenennen: Musterdorf SV" }).ClickAsync();
+        await page.GetByLabel("Name", new() { Exact = true }).FillAsync("SV Musterdorf von 1920");
+        await page.Keyboard.PressAsync("Enter");
+        ILocator row = page.GetByRole(AriaRole.Row).Filter(new() { HasText = "SV Musterdorf von 1920" });
+        await Expect(row).ToBeVisibleAsync();
+        await page.ReloadAsync();
+        await Expect(row.GetByRole(AriaRole.Cell, new() { Name = "3", Exact = true })).ToBeVisibleAsync();
+        await Expect(row).ToContainTextAsync("Musterdorf SV");
+        await Expect(page.Locator("tbody tr")).ToHaveCountAsync(3);
+        await Expect(page.Locator(".suggestion")).ToHaveCountAsync(0);
+
+        await page.GetByRole(AriaRole.Link, new() { Name = "Zu allen Läufern" }).ClickAsync();
+        await Expect(page.GetByRole(AriaRole.Cell, new() { Name = "SV Musterdorf von 1920" })).ToHaveCountAsync(3);
+    }
+
+    /// <summary>Adds people whose clubs are written in different ways: three spellings of one club, and two clubs that only look alike.</summary>
+    /// <param name="page">A page on which somebody is signed in.</param>
+    /// <param name="server">The server.</param>
+    private static async Task AddRunnersWithClubsAsync(IPage page, RunningServer server)
+    {
+        string address = new Uri(server.BaseAddress, "api/runners").ToString();
+        foreach (string club in new[] { "SV Musterdorf", "SV Musterdorf 1920 e. V.", "Musterdorf SV", "TSV Beispielstadt", "TV Beispielstadt" })
+        {
+            IAPIResponse added = await page.Context.APIRequest.PostAsync(address, new() { DataObject = new { firstName = "Kim", lastName = "Muster", club } });
+            added.Ok.Should().BeTrue();
+        }
+    }
+
     /// <summary>Types a time for somebody on the page with the open cases.</summary>
     /// <param name="page">The page.</param>
     /// <param name="name">First and last name.</param>
