@@ -54,6 +54,8 @@ export interface Session {
   failed: Readonly<Ref<boolean>>
   /** A message for the bottom of the window. It goes with the page, so whoever changes the page sets it afterwards. */
   notice: Ref<string>
+  /** The same for something that did not work or that somebody has to do. It stays until somebody closes it or changes the page. */
+  warning: Ref<string>
   /** Why the person who has just signed in should choose a new password; null once that is done or put off. */
   newPassword: Ref<NewPasswordReason | null>
   /** Asks the server again, for example after signing in. */
@@ -79,6 +81,7 @@ export function provideSession(): Session {
   const session = ref<SessionView | null>(null)
   const failed = ref(false)
   const notice = ref('')
+  const warning = ref('')
   const newPassword = ref<NewPasswordReason | null>(null)
   const stopped = ref(false)
   let timer: ReturnType<typeof setTimeout> | undefined
@@ -125,7 +128,7 @@ export function provideSession(): Session {
     window.removeEventListener('focus', onFocus)
   })
 
-  const provided: Session = { session, failed, notice, newPassword, stopped, stop, reload, can: (right) => session.value?.rights.includes(right) ?? false }
+  const provided: Session = { session, failed, notice, warning, newPassword, stopped, stop, reload, can: (right) => session.value?.rights.includes(right) ?? false }
   provide(sessionKey, provided)
   return provided
 }

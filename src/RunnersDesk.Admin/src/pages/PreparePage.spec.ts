@@ -28,6 +28,7 @@ let loading: number
 const openId = ref<string | null>('e1')
 /** What the frame says after the page has gone. */
 const notice = ref('')
+const warning = ref('')
 const router = createRouter({ history: createMemoryHistory(), routes: [{ path: '/:rest(.*)*', component: { render: () => null } }] })
 
 async function open(rights: Right[] = ['SeeEvents', 'ManageEvents']) {
@@ -37,7 +38,7 @@ async function open(rights: Right[] = ['SeeEvents', 'ManageEvents']) {
     sent.push([`${init.method} ${url}`, body])
     return reply(`${init.method} ${url}`, body)
   }))
-  const session = { session: ref(null), failed: ref(false), notice, newPassword: ref(null), reload: () => Promise.resolve(), can: (right: Right) => rights.includes(right) }
+  const session = { session: ref(null), failed: ref(false), notice, warning, newPassword: ref(null), reload: () => Promise.resolve(), can: (right: Right) => rights.includes(right) }
   // The frame around the page loads the event.
   const Frame = defineComponent({ setup: () => (provideEvent(() => openId.value ?? undefined), () => (openId.value ? h(PreparePage) : null)) })
   const page = mount(Frame, { attachTo: document.body, global: { plugins: [router], provide: { [sessionKey as symbol]: session }, stubs: { RouterLink: true } } })
@@ -70,7 +71,7 @@ describe('PreparePage', () => {
     stored = structuredClone(autumn)
     sent = []
     loading = 200
-    notice.value = ''
+    notice.value = warning.value = ''
     openId.value = 'e1'
     reply = (_, body) => {
       Object.assign(stored, body)
@@ -187,7 +188,7 @@ describe('PreparePage', () => {
     await flushPromises()
 
     expect(sent).toEqual([['PATCH /api/events/e1', { name: 'Winterlauf' }], ['PATCH /api/events/e1', { location: 'Beispiel' }]])
-    expect(notice.value).toBe(said)
+    expect(warning.value).toBe(said)
   })
 
   it('stores two changes of one field in their order', async () => {

@@ -27,7 +27,7 @@ const textFields = [
 ] as const
 
 const { t, d, locale } = useI18n()
-const { can, notice } = useSession()
+const { can, warning } = useSession()
 const id = useRoute().params.runner as string
 const address = `/api/runners/${id}`
 
@@ -104,7 +104,7 @@ function save(field: Field): void {
 
 /** Says what went wrong, at the bottom of the window if somebody has left this page meanwhile. */
 function report(text: string): void {
-  if (disposed) notice.value = text
+  if (disposed) warning.value = text
   else problem.value = text
 }
 

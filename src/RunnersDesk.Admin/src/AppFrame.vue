@@ -36,7 +36,7 @@ const props = defineProps<{
 const { t, te, d } = useI18n()
 const route = useRoute()
 const router = useRouter()
-const { session, failed: sessionFailed, notice, reload: reloadSession, can } = useSession()
+const { session, failed: sessionFailed, notice, warning, reload: reloadSession, can } = useSession()
 const locked = computed(() => session.value?.state === 'Locked')
 const { theme, toggle } = useTheme()
 const { overview, clockAhead, disconnected } = provideTiming(props.connect, reloadSession)
@@ -136,7 +136,7 @@ async function end(path: '/api/session' | '/api/known-browser'): Promise<void> {
     const response = await fetch(path, { method: 'DELETE' })
     if (!response.ok) throw new Error(`HTTP ${response.status}`)
     // It can name somebody.
-    notice.value = ''
+    notice.value = warning.value = ''
     await reloadSession()
   } catch {
     // Whoever walks away now would leave everything open.

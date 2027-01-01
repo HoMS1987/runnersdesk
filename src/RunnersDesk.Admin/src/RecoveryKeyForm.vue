@@ -18,7 +18,7 @@ const emit = defineEmits<{
 }>()
 
 const { t, d } = useI18n()
-const { session, reload, notice } = useSession()
+const { session, reload, warning } = useSession()
 
 /** The key with hyphens as the server writes it; null while it is loading. */
 const key = ref<string | null>(null)
@@ -78,14 +78,14 @@ async function confirm(): Promise<void> {
   busy.value = true
   problem.value = ''
   // It is about an older sheet and must not stay when the current one is confirmed.
-  notice.value = ''
+  warning.value = ''
   try {
     const response = await send('PUT', '/api/recovery-key', { key: key.value, lastCharacters: typed.value })
     if (response.status === 422) problem.value = 'wrong'
     else if (response.status === 409) {
       // The program was restarted since, somebody who has seen it was removed, or another one was confirmed. The message outlives
       // this page.
-      notice.value = t(replacing ? 'recovery.unusable' : 'recovery.outdated')
+      warning.value = t(replacing ? 'recovery.unusable' : 'recovery.outdated')
       typed.value = ''
       await reload()
       emit('outdated')
