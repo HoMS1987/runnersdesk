@@ -191,6 +191,9 @@ public static class ResultListPdf
             string?[] parts =
             [
                 NameOf(unplaced.Runner, list.Names),
+                // Whoever has finished wants to find the time, and the club learns what to complete.
+                unplaced is { Missing: not MissingDetail.None, Runner.TimeMs: long time } ? DocumentTexts.Time(time, list.Tenths, culture) : null,
+                unplaced.Missing == MissingDetail.None ? null : DocumentTexts.Get($"Missing{unplaced.Missing}", culture),
                 unplaced.Status == RunnerStatus.Regular ? null : DocumentTexts.Get($"Status{unplaced.Status}", culture),
             ];
             Paragraph line = section.AddParagraph(unplaced.Runner.Number?.ToString(CultureInfo.InvariantCulture) ?? "");

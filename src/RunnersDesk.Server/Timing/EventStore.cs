@@ -141,7 +141,7 @@ internal sealed class EventStore(RunnersDeskDbContext db, TimeProvider time, ILo
                     // earlier state, for example after a power cut, and the event is a time like any other. The later ones of this
                     // upload wait for a new number too, so that the numbers still tell which tap came first.
                     renumber.Add(candidate);
-                    TimingLog.Rejected(logger, id, Conflict);
+                    TimingLog.Rejected(logger, DeviceLog.Clean(id), Conflict);
                 }
                 else
                 {
@@ -187,7 +187,7 @@ internal sealed class EventStore(RunnersDeskDbContext db, TimeProvider time, ILo
     private void Reject(List<Rejection> rejected, string? id, string reason)
     {
         rejected.Add(new Rejection(id, reason));
-        TimingLog.Rejected(logger, id, reason);
+        TimingLog.Rejected(logger, DeviceLog.Clean(id), reason);
     }
 
     // ReceivedAt is left out on purpose: it is set by the server and differs between the first upload and a resend.

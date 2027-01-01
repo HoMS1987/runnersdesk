@@ -33,23 +33,36 @@ const view = ref<JoinCodeView | null>(null)
 const failed = ref(false)
 /** The last attempt to replace the code did not work. */
 const renewFailed = ref(false)
+/** The code is being replaced. An answer to a question from before could bring the old one back. */
+let renewing = false
+/** Counts requests so a slow, older answer cannot overwrite a newer one. */
+let generation = 0
 let retry: ReturnType<typeof setTimeout> | undefined
 /** Set on unmount so a late answer starts no new timer. */
 let disposed = false
 
 /** Loads the code, or replaces it with `POST`. Only loading is repeated by itself. */
 async function request(method: 'GET' | 'POST'): Promise<void> {
+  if (renewing) return
   clearTimeout(retry)
-  if (method === 'POST') renewFailed.value = false
+  const mine = ++generation
+  if (method === 'POST') {
+    renewing = true
+    renewFailed.value = false
+  }
   try {
     const response = await fetch('/api/timing/join-code', { method })
     if (!response.ok) throw new Error(`HTTP ${response.status}`)
-    show((await response.json()) as JoinCodeView)
+    const answer = (await response.json()) as JoinCodeView
+    if (mine === generation) show(answer)
   } catch {
+    if (mine !== generation) return
     // The code on the screen may be the one somebody wanted to get rid of, so this is not only about loading.
     if (method === 'POST') renewFailed.value = true
     else failed.value = true
     if (!disposed) retry = setTimeout(load, retryAfterMs)
+  } finally {
+    if (method === 'POST') renewing = false
   }
 }
 

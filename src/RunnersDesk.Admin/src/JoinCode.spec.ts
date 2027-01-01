@@ -101,6 +101,25 @@ describe('JoinCode', () => {
     expect(wrapper.text()).toContain('ABCDE-23456')
   })
 
+  // Somebody comes back to the window and replaces the code at once. The answer from before the change must not bring the old one back.
+  it('keeps the new code when an older answer arrives late', async () => {
+    const late: ((response: Response) => void)[] = []
+    let slow = false
+    const { wrapper } = await open(local, vi.fn((_, init) => {
+      if (init?.method === 'POST') return json({ ...view, code: 'ABCDE23456' })
+      return slow ? new Promise<Response>((resolve) => late.push(resolve)) : json(view)
+    }))
+    slow = true
+    window.dispatchEvent(new Event('focus'))
+    await wrapper.get('button').trigger('click')
+    await flushPromises()
+    expect(wrapper.text()).toContain('ABCDE-23456')
+
+    late[0]!(await json(view))
+    await flushPromises()
+    expect(wrapper.text()).toContain('ABCDE-23456')
+  })
+
   it('tries again after a failure and stops when the page is gone', async () => {
     let status = 500
     const { wrapper, fetch } = await open(local, vi.fn(() => json(view, status)))

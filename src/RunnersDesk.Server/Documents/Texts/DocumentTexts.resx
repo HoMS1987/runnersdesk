@@ -23,6 +23,8 @@
   <data name="StatusDidNotStart" xml:space="preserve"><value>did not start</value></data>
   <data name="StatusDidNotFinish" xml:space="preserve"><value>did not finish</value></data>
   <data name="StatusDisqualified" xml:space="preserve"><value>disqualified</value></data>
+  <data name="MissingGender" xml:space="preserve"><value>gender missing</value></data>
+  <data name="MissingAgeClass" xml:space="preserve"><value>age class missing</value></data>
   <data name="Footer" xml:space="preserve"><value>{0} · As of {1}, {2} · made with RunnersDesk</value></data>
   <data name="PageOf" xml:space="preserve"><value>Page {0} of {1}</value></data>
   <data name="DayFormat" xml:space="preserve"><value>d MMMM yyyy</value></data>

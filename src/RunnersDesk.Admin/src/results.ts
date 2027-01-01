@@ -34,6 +34,8 @@ export const certificatePlaces = ['AgeClass', 'Gender', 'Overall'] as const
 
 /** Somebody has crossed the line, and it counts. */
 export const isFinished = (result: Result) => result.place !== null || result.sameTime
+/** Somebody at the finish without an age class: no place in a list by age class, and without a gender none in the one by gender either. */
+export const lacksClass = (result: Result) => isFinished(result) && result.ageClass === null && result.lastName !== null
 /** Somebody without a time, about whom the club has said nothing yet. A printed list leaves these people out. */
 export const isWithoutTime = (result: Result) => result.status === 'Regular' && result.timeMs === null
 /** Somebody with a time, but the club still has to say something: an equal time, or "did not start" in spite of the time. */

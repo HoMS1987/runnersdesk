@@ -3,7 +3,7 @@
 import { computed, reactive, useTemplateRef } from 'vue'
 import { useI18n } from 'vue-i18n'
 import PdfDialog from './PdfDialog.vue'
-import { isFinished, listKinds, nameDisplays, type Result } from './results'
+import { isWithoutTime, listKinds, nameDisplays, type Result } from './results'
 
 const props = defineProps<{
   /** Address of the race. */
@@ -35,9 +35,9 @@ const address = computed(() => {
   })
   return `${props.base}/results.pdf?${query}`
 })
-/** How many are on the list of whom nobody can tell whether they are children. */
+/** How many are on the list of whom nobody can tell whether they are children. Those without a place stand there as well. */
 const unknownAge = computed(() =>
-  props.results.filter((r) => isFinished(r) && r.lastName !== null && r.birthYear === null).length,
+  props.results.filter((r) => !isWithoutTime(r) && r.lastName !== null && r.birthYear === null).length,
 )
 defineExpose({ open: () => dialog.value?.open() })
 </script>

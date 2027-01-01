@@ -32,6 +32,7 @@ const person = (id: string, number: number | null, lastName: string | null, more
   status: 'Regular',
   isOpen: true,
   reason: null,
+  isTimeTyped: false,
   ...more,
 })
 const runner = (id: string, number: number, lastName: string, position: number | null = null) => ({ id, number, firstName: 'Kim', lastName, position })
@@ -322,19 +323,60 @@ describe('OpenCasesPage', () => {
     expect(document.activeElement).toBe(dialog.get('input').element)
     reply = () => json({ reason: 'HasTime' }, 409)
     await save('48:42')
-    expect(dialog.get('[role="alert"]').text()).toContain('Inzwischen ist eine Zeit gespeichert')
+    expect(dialog.get('[role="alert"]').text()).toContain('Inzwischen ist eine Zeit aus einer Datei gespeichert')
     expect(dialog.element.open).toBe(true)
 
     reply = () => {
-      cases.cases = []
+      cases.cases = [person('a', 5, 'Früh', { timeMs: 2_922_000, isOpen: false, isTimeTyped: true })]
       return done()
     }
     await save('48:42')
-    expect(sent.at(-1)).toEqual(['a/time', { time: '48:42' }])
+    expect(sent.at(-1)).toEqual(['a/time', { time: '48:42', knownMs: null }])
     expect(dialog.element.open).toBe(false)
     expect(notice.value).toBe('Die Zeit für Kim Früh ist gespeichert.')
     expect(left(page)).toBe('Es ist nichts offen.')
-    expect(document.activeElement).toBe(page.get('h1').element)
+    expect(rows(page)).toEqual([['5', 'Kim Früh', '10 km', 'Zeit 48:42, von Hand eingetragen']])
+  })
+
+  it('puts a typed time right and takes it away', async () => {
+    cases.cases = [
+      person('a', 5, 'Früh', { timeMs: 292_000, isOpen: false, isTimeTyped: true }),
+      person('b', 6, 'Datei', { timeMs: 2_400_000, isOpen: false, status: 'Disqualified' }),
+    ]
+    const page = await open()
+    // The time of the other one comes from a file.
+    expect(page.findAll('td button').map((one) => one.attributes('aria-label'))).toEqual(['Zeit ändern für Kim Früh'])
+    const button = page.get('td button')
+    const dialog = page.get<HTMLDialogElement>('dialog')
+    const save = async (text: string) => {
+      await dialog.get('input').setValue(text)
+      await dialog.get('form').trigger('submit')
+      await flushPromises()
+    }
+
+    await button.trigger('click')
+    expect(dialog.get('input').element.value).toBe('4:52')
+    // Somebody at another computer was faster.
+    reply = () => {
+      cases.cases[0]!.timeMs = 2_700_000
+      return json({ reason: 'ChangedMeanwhile' }, 409)
+    }
+    await save('45:20')
+    expect(sent.at(-1)).toEqual(['a/time', { time: '45:20', knownMs: 292_000 }])
+    expect(dialog.get('[role="alert"]').text()).toContain('an einem anderen Computer geändert')
+    expect(rows(page)[0]![3]).toBe('Zeit 45:00, von Hand eingetragen')
+
+    await button.trigger('click')
+    expect(dialog.get('input').element.value).toBe('45:00')
+    reply = () => {
+      cases.cases[0] = person('a', 5, 'Früh')
+      return done()
+    }
+    await save('')
+    expect(sent.at(-1)).toEqual(['a/time', { time: '', knownMs: 2_700_000 }])
+    expect(notice.value).toBe('Kim Früh hat keine Zeit mehr.')
+    expect(left(page)).toBe('Noch 1 Fall offen.')
+    expect(page.get('td button').text()).toBe('Zeit eintragen')
   })
 
   it('shows nothing to decide in a closed event', async () => {

@@ -20,9 +20,11 @@
   <data name="GenderMale" xml:space="preserve"><value>Männer</value></data>
   <data name="GenderNonBinary" xml:space="preserve"><value>Divers</value></data>
   <data name="WithoutPlace" xml:space="preserve"><value>Ohne Platz</value></data>
-  <data name="StatusDidNotStart" xml:space="preserve"><value>nicht angetreten</value></data>
+  <data name="StatusDidNotStart" xml:space="preserve"><value>nicht gestartet</value></data>
   <data name="StatusDidNotFinish" xml:space="preserve"><value>aufgegeben</value></data>
   <data name="StatusDisqualified" xml:space="preserve"><value>disqualifiziert</value></data>
+  <data name="MissingGender" xml:space="preserve"><value>Geschlecht fehlt</value></data>
+  <data name="MissingAgeClass" xml:space="preserve"><value>Altersklasse fehlt</value></data>
   <data name="Footer" xml:space="preserve"><value>{0} · Stand {1}, {2} Uhr · erstellt mit RunnersDesk</value></data>
   <data name="PageOf" xml:space="preserve"><value>Seite {0} von {1}</value></data>
   <data name="DayFormat" xml:space="preserve"><value>dd.MM.yyyy</value></data>

@@ -10,11 +10,17 @@ const props = defineProps<{
   /** The event of the race. */
   eventId: string
 }>()
-/** Sent after the server has changed something, or refused to because the page is out of date. */
-const emit = defineEmits<{ changed: [message: string, removed: boolean] }>()
+const emit = defineEmits<{
+  /** The server has changed something. */
+  changed: [message: string, removed: boolean]
+  /** Somebody else has changed the race since the page was loaded. */
+  outdated: []
+}>()
 
 /** The longest distance the server takes, in metres. */
 const longestDistance = 1_000_000
+/** Below this, a number without a unit is more likely meant in kilometres. */
+const shortestWithoutUnit = 100
 
 const { t, n } = useI18n()
 const dialog = useTemplateRef('dialog')
@@ -31,13 +37,23 @@ const startIncomplete = ref(false)
 const problem = ref('')
 const busy = ref(false)
 
-/** Metres as typed, also with a separator as in "10.000"; null without any, NaN if it is no whole number. */
+/** The distance in metres, from texts such as "10000", "10.000 m" or "21,1 km"; null without any, NaN if it cannot be read. */
 const distance = computed(() => {
-  const text = input.distance.trim()
+  const text = input.distance.trim().toLowerCase()
   if (!text) return null
-  return /^(\d+|\d{1,3}([.,'’\s]\d{3})+)$/.test(text) ? Number(text.replace(/\D/g, '')) : NaN
+  const kilometres = /^(\d+(?:[.,]\d+)?)\s*km$/.exec(text)
+  if (kilometres) return Math.round(Number(kilometres[1]!.replace(',', '.')) * 1000)
+  // Whole metres, also with a separator between the thousands.
+  const metres = /^(\d+|\d{1,3}(?:[.,'’\s]\d{3})+)\s*m?$/.exec(text)
+  return metres ? Number(metres[1]!.replace(/\D/g, '')) : NaN
 })
-const distanceValid = computed(() => distance.value === null || (distance.value > 0 && distance.value <= longestDistance))
+/** Key of the text for what is wrong with the distance; empty if nothing is. */
+const distanceProblem = computed(() => {
+  if (distance.value === null) return ''
+  if (!(distance.value > 0 && distance.value <= longestDistance)) return 'prepare.distanceRange'
+  const hasUnit = /m$/i.test(input.distance.trim())
+  return distance.value < shortestWithoutUnit && !hasUnit ? 'prepare.distanceUnit' : ''
+})
 
 /**
  * Opens the dialog.
@@ -46,7 +62,10 @@ const distanceValid = computed(() => distance.value === null || (distance.value 
 function open(changed?: Race): void {
   race.value = changed ?? null
   input.name = changed?.name ?? ''
-  input.distance = changed?.distanceMeters ? String(changed.distanceMeters) : ''
+  const metres = changed?.distanceMeters
+  // With its unit if it would be asked for otherwise.
+  if (metres) input.distance = metres < shortestWithoutUnit ? `${metres} m` : String(metres)
+  else input.distance = ''
   // Without the seconds, which nobody plans.
   input.start = changed?.plannedStart?.slice(0, 5) ?? ''
   input.withoutScoring = changed?.withoutScoring ?? false
@@ -64,7 +83,10 @@ async function run(request: () => Promise<Response>, message: string, removed: b
   try {
     const response = await request()
     const reason = await refusedBecause(response)
-    if (reason) problem.value = `prepare.refused.${reason}`
+    if (reason) {
+      problem.value = `prepare.refused.${reason}`
+      if (reason === 'ChangedMeanwhile') emit('outdated')
+    }
     else if (!response.ok) throw new Error(`HTTP ${response.status}`)
     else {
       dialog.value?.close()
@@ -80,13 +102,25 @@ async function save(): Promise<void> {
   checked.value = true
   startIncomplete.value = startField.value?.validity?.badInput ?? false
   const name = input.name.trim()
-  if (!name || !distanceValid.value || startIncomplete.value) {
+  if (!name || distanceProblem.value || startIncomplete.value) {
     // The marks follow `checked`.
     await nextTick()
     form.value?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus()
     return
   }
-  const body = { name, distanceMeters: distance.value, plannedStart: input.start ? `${input.start}:00` : null, withoutScoring: input.withoutScoring }
+  const body = {
+    name,
+    distanceMeters: distance.value,
+    plannedStart: input.start ? `${input.start}:00` : null,
+    withoutScoring: input.withoutScoring,
+    // As this page has shown the race, so that a change at another computer is not lost.
+    known: race.value && {
+      name: race.value.name,
+      distanceMeters: race.value.distanceMeters,
+      plannedStart: race.value.plannedStart,
+      withoutScoring: race.value.withoutScoring,
+    },
+  }
   const path = `/api/events/${props.eventId}/races`
   await run(() => (race.value ? send('PUT', `${path}/${race.value.id}`, body) : send('POST', path, body)), t('prepare.saved', { what: name }), false)
 }
@@ -107,8 +141,17 @@ function remove(): Promise<void> {
       <input id="race-name" v-model="input.name" type="text" autocomplete="off" maxlength="200" autofocus :aria-invalid="checked && !input.name.trim()" aria-describedby="race-name-hint" />
       <p id="race-name-hint" class="hint" :class="{ invalid: checked && !input.name.trim() }">{{ t(checked && !input.name.trim() ? 'prepare.nameMissing' : 'prepare.raceNameHint') }}</p>
       <label for="race-distance">{{ t('prepare.distanceMeters') }}</label>
-      <input id="race-distance" v-model="input.distance" type="text" inputmode="numeric" autocomplete="off" :aria-invalid="checked && !distanceValid" :aria-describedby="checked && !distanceValid ? 'race-distance-hint' : undefined" />
-      <p v-if="checked && !distanceValid" id="race-distance-hint" class="hint invalid">{{ t('prepare.distanceRange', { largest: n(longestDistance) }) }}</p>
+      <input
+        id="race-distance"
+        v-model="input.distance"
+        type="text"
+        autocomplete="off"
+        :aria-invalid="checked && distanceProblem !== ''"
+        aria-describedby="race-distance-hint"
+      />
+      <p id="race-distance-hint" class="hint" :class="{ invalid: checked && distanceProblem }">
+        {{ checked && distanceProblem ? t(distanceProblem, { largest: n(longestDistance), number: distance }) : t('prepare.distanceHint') }}
+      </p>
       <label for="race-start">{{ t('prepare.startOptional') }}</label>
       <input id="race-start" ref="startField" v-model="input.start" type="time" :aria-invalid="checked && startIncomplete" aria-describedby="race-start-hint" />
       <p id="race-start-hint" class="hint" :class="{ invalid: checked && startIncomplete }">{{ t(checked && startIncomplete ? 'prepare.startIncomplete' : 'prepare.startHint') }}</p>

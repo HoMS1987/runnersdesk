@@ -345,6 +345,15 @@ describe('RegistrationsPage', () => {
     expect(page.find('.check').exists()).toBe(false)
   })
 
+  // A deleted person gets no number any more, so the list would show more people than the choice announces.
+  it('leaves a deleted person out of those without a start number', async () => {
+    list = [{ ...anna, number: null }, { ...nobody, number: null }]
+    const page = await open()
+    expect(page.get('.check').text()).toBe('Nur ohne Startnummer (1)')
+    await page.get('.check input').setValue(true)
+    expect(page.findAll('tbody tr')).toHaveLength(1)
+  })
+
   it('shows only those without a start number and everybody again once there are none', async () => {
     const page = await open()
     expect(page.get('.check').text()).toBe('Nur ohne Startnummer (2)')

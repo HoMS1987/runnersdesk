@@ -1,7 +1,7 @@
 /** What only the club can decide after a race (A-57, A-111): missing times and equal ones. */
 import type { RunnerStatus } from './registrations'
 
-/** Somebody without a time, or with something the club has said about the result. */
+/** Somebody without a time, with a typed one, or with something the club has said about the result. */
 export interface Case {
   id: string
   raceId: string
@@ -16,6 +16,8 @@ export interface Case {
   isOpen: boolean
   /** Why the club has disqualified somebody, in its own words. */
   reason: string | null
+  /** Somebody has typed the time. Only such a time can be changed here. */
+  isTimeTyped: boolean
 }
 
 /** Longest reason the server takes (RaceEntry.ReasonMaxLength). */

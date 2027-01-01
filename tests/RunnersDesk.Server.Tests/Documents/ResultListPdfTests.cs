@@ -107,12 +107,13 @@ public sealed class ResultListPdfTests
     {
         ResultList list = List() with
         {
-            Unplaced = [new(Anna with { Number = 301 }, RunnerStatus.DidNotFinish), new(Ben with { Number = 307, HideName = true }, RunnerStatus.Disqualified), new(Ben with { Number = 309 }, RunnerStatus.Regular)],
+            Unplaced = [new(Anna with { Number = 301 }, RunnerStatus.DidNotFinish), new(Ben with { Number = 307, HideName = true }, RunnerStatus.Disqualified), new(Ben with { Number = 309 }, RunnerStatus.Regular),
+                new(Ben with { Number = 311, TimeMs = 2_922_000 }, RunnerStatus.Regular, MissingDetail.Gender)],
         };
 
         string text = Words(Text(list));
 
-        text.Should().Contain("Ohne Platz").And.Contain("301 Małgorzata Żółtowska, aufgegeben").And.Contain("307 disqualifiziert").And.Contain("309 Jürgen Größling");
+        text.Should().Contain("Ohne Platz").And.Contain("301 Małgorzata Żółtowska, aufgegeben").And.Contain("307 disqualifiziert").And.Contain("309 Jürgen Größling 311 Jürgen Größling, 48:42, Geschlecht fehlt");
         text.IndexOf("Ohne Platz", StringComparison.Ordinal).Should().BeGreaterThan(text.IndexOf("1:02:04", StringComparison.Ordinal));
     }
 

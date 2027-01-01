@@ -163,6 +163,52 @@ public abstract class EventEndpointTests(PostgresServer? postgres) : ClubServerT
         (await GetAsync(id)).Races.Should().BeEquivalentTo([new RaceAnswer(races[0].Id, "10 KM", 9_800, "09:30:00", true, 0), races[1]], o => o.WithStrictOrdering());
     }
 
+    // Two computers have the same page open. All values are sent together, so the second one would take back the change of the first.
+    [Fact]
+    public async Task Race_ChangedFromAnOldPage_IsRefused()
+    {
+        Guid id = await CreateAsync("Herbstlauf", "2027-10-09", null);
+        await SendAsync("POST", $"/api/events/{id}/races", Race10);
+        string address = $"/api/events/{id}/races/{(await GetAsync(id)).Races.Single().Id}";
+        const string seen = """{ "name": "10 km", "distanceMeters": 10000, "plannedStart": "10:00:00", "withoutScoring": false }""";
+
+        string first = $$"""{ "name": "10 km", "distanceMeters": 10000, "plannedStart": "10:00:00", "withoutScoring": true, "known": {{seen}} }""";
+        (await SendAsync("PUT", address, first)).Status.Should().Be(HttpStatusCode.NoContent);
+        string second = $$"""{ "name": "10 km", "distanceMeters": 9800, "plannedStart": "10:00:00", "withoutScoring": false, "known": {{seen}} }""";
+        (await SendAsync("PUT", address, second)).Should().Be((HttpStatusCode.Conflict, """{"reason":"ChangedMeanwhile"}"""));
+
+        RaceAnswer stored = (await GetAsync(id)).Races.Single();
+        (stored.DistanceMeters, stored.WithoutScoring).Should().Be((10_000, true));
+    }
+
+    // Closing holds the same lock, so that scoring cannot change in an event that has just been closed.
+    [Fact]
+    public async Task Race_WhileSomethingIsStored_WaitsForIt()
+    {
+        Guid id = await CreateAsync("Herbstlauf", "2027-10-09", null);
+        await SendAsync("POST", $"/api/events/{id}/races", Race10);
+        Guid race = (await GetAsync(id)).Races.Single().Id;
+        await EntryImport.OneAtATime.WaitAsync(Token);
+        Task<(HttpStatusCode Status, string Body)>[] changes;
+        try
+        {
+            changes =
+            [
+                SendAsync("PUT", $"/api/events/{id}/races/{race}", """{ "name": "5 km" }"""),
+                SendAsync("POST", $"/api/events/{id}/races", """{ "name": "Bambinilauf" }"""),
+                SendAsync("PATCH", $"/api/events/{id}", """{ "name": "Winterlauf" }"""),
+            ];
+            await Task.Delay(300, Token);
+            changes.Select(c => c.IsCompleted).Should().Equal(false, false, false);
+        }
+        finally
+        {
+            EntryImport.OneAtATime.Release();
+        }
+
+        (await Task.WhenAll(changes)).Select(c => c.Status).Should().AllBeEquivalentTo(HttpStatusCode.NoContent);
+    }
+
     [Theory]
     [InlineData("""{ "name": " " }""")]
     [InlineData("""{ "distanceMeters": 5000 }""")]
@@ -325,11 +371,9 @@ public abstract class EventEndpointTests(PostgresServer? postgres) : ClubServerT
         {
             day = SendAsync("PATCH", $"/api/events/{id}", """{ "day": "2028-01-08" }""");
             name = SendAsync("PATCH", $"/api/events/{id}", """{ "name": "Winterlauf" }""");
-
-            // Has nothing to do with the age classes.
-            (await name).Status.Should().Be(HttpStatusCode.NoContent);
             await Task.Delay(300, Token);
-            day.IsCompleted.Should().BeFalse();
+            // The name waits as well: whoever holds the lock could be closing the event.
+            (day.IsCompleted, name.IsCompleted).Should().Be((false, false));
             (await GetAsync(id)).Day.Should().Be("2027-10-09");
         }
         finally
@@ -338,6 +382,7 @@ public abstract class EventEndpointTests(PostgresServer? postgres) : ClubServerT
         }
 
         (await day).Status.Should().Be(HttpStatusCode.NoContent);
+        (await name).Status.Should().Be(HttpStatusCode.NoContent);
         EventAnswer changed = await GetAsync(id);
         (changed.Name, changed.Day).Should().Be(("Winterlauf", "2028-01-08"));
     }

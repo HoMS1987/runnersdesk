@@ -15,7 +15,7 @@ namespace RunnersDesk.Server.Tests.Events;
 /// <param name="postgres">The PostgreSQL server of the test run; null for SQLite.</param>
 public abstract class OpenCaseEndpointTests(PostgresServer? postgres) : ClubServerTests(postgres)
 {
-    private sealed record Case(Guid Id, Guid RaceId, int? Number, string? FirstName, string? LastName, long? TimeMs, string Status, bool IsOpen, string? Reason);
+    private sealed record Case(Guid Id, Guid RaceId, int? Number, string? FirstName, string? LastName, long? TimeMs, string Status, bool IsOpen, string? Reason, bool IsTimeTyped);
 
     private sealed record Runner(Guid Id, int? Number, string? FirstName, string? LastName, int? Position);
 
@@ -98,7 +98,7 @@ public abstract class OpenCaseEndpointTests(PostgresServer? postgres) : ClubServ
     }
 
     [Fact]
-    public async Task Time_IsReadAsInAFileAndNeverReplacesOne()
+    public async Task Time_IsReadAsInAFileAndNeverReplacesOneUnseen()
     {
         Guid id = await AddEventAsync();
         string address = $"/api/events/{id}/cases/{await EntryAsync(4)}/time";
@@ -112,7 +112,56 @@ public abstract class OpenCaseEndpointTests(PostgresServer? postgres) : ClubServ
         (await SendAsync("PUT", address, """{"time":"50:00"}""")).Should().Be((HttpStatusCode.Conflict, """{"reason":"HasTime"}"""));
 
         (await StoredAsync(4)).TimeMs.Should().Be(2_922_300);
+        // It stays in the list, so that a slip can be put right, but nothing is open about it.
+        Case typed = (await ListAsync(id)).People.Single(c => c.Number == 4);
+        (typed.TimeMs, typed.IsOpen, typed.IsTimeTyped).Should().Be((2_922_300, false, true));
+    }
+
+    [Fact]
+    public async Task TypedTime_CanBePutRightAndTakenAway()
+    {
+        Guid id = await AddEventAsync();
+        string address = $"/api/events/{id}/cases/{await EntryAsync(4)}/time";
+        (await SendAsync("PUT", address, """{"time":"4:52"}""")).Status.Should().Be(HttpStatusCode.NoContent);
+
+        (await SendAsync("PUT", address, """{"time":"45:20","knownMs":292000}""")).Status.Should().Be(HttpStatusCode.NoContent);
+        (await StoredAsync(4)).TimeMs.Should().Be(2_720_000);
+
+        // An old page at another computer.
+        (HttpStatusCode, string) outdated = (HttpStatusCode.Conflict, """{"reason":"ChangedMeanwhile"}""");
+        (await SendAsync("PUT", address, """{"time":"46:00","knownMs":292000}""")).Should().Be(outdated);
+        (await SendAsync("PUT", address, """{"time":"","knownMs":292000}""")).Should().Be(outdated);
+        (await SendAsync("PUT", address, """{"time":"zehn","knownMs":2720000}""")).Status.Should().Be(HttpStatusCode.UnprocessableEntity);
+        (await StoredAsync(4)).TimeMs.Should().Be(2_720_000);
+
+        (await SendAsync("PUT", address, """{"time":" ","knownMs":2720000}""")).Status.Should().Be(HttpStatusCode.NoContent);
+        Case open = (await ListAsync(id)).People.Single(c => c.Number == 4);
+        (open.TimeMs, open.IsOpen, open.IsTimeTyped).Should().Be((null, true, false));
+    }
+
+    // Somebody could otherwise change what the timekeeping has measured. After undoing the file, the typed time is there again as such.
+    [Fact]
+    public async Task TimeFromAFile_IsNotChangedByHand()
+    {
+        Guid id = await AddEventAsync();
+        string address = $"/api/events/{id}/cases/{await EntryAsync(4)}/time";
+        await SendAsync("PUT", address, """{"time":"4:52"}""");
+        await InDatabaseAsync(async (db, cipher) =>
+        {
+            TimeImport import = new(db, cipher);
+            await import.AssignAsync(id, [new(1, 4, 2_720_000, [])], new TimeRules(Replace: true), new ImportedFile("zeiten.csv", 1), Token);
+        });
+
         (await ListAsync(id)).People.Select(c => c.Number).Should().NotContain(4);
+        (await SendAsync("PUT", address, """{"time":"45:21","knownMs":2720000}""")).Should().Be((HttpStatusCode.Conflict, """{"reason":"HasTime"}"""));
+
+        await InDatabaseAsync(async (db, cipher) =>
+        {
+            TimeFiles files = new(db, cipher);
+            (await files.UndoAsync(id, (await files.LastAsync(id, Token))!.Id, Token)).Should().BeNull();
+        });
+        Case back = (await ListAsync(id)).People.Single(c => c.Number == 4);
+        (back.TimeMs, back.IsTimeTyped).Should().Be((292_000, true));
     }
 
     // Two groups with the same time, and the same time again in a race without scoring, where nobody has a place.

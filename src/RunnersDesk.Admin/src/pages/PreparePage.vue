@@ -172,7 +172,7 @@ async function raceChanged(text: string, removed: boolean): Promise<void> {
         <button type="button" class="quiet" aria-haspopup="dialog" :aria-label="t('prepare.changeOne', { name: row.name })" @click="raceDialog?.open(row)">{{ t('prepare.change') }}</button>
       </template>
     </DataTable>
-    <RaceDialog v-if="editable" ref="raceDialog" :event-id="event.id" @changed="raceChanged" />
+    <RaceDialog v-if="editable" ref="raceDialog" :event-id="event.id" @changed="raceChanged" @outdated="reload" />
 
     <div v-if="editable" class="delete">
       <p v-if="entries" class="hint">{{ t('prepare.delete.notPossible', entries) }}</p>

@@ -263,7 +263,7 @@ describe('PreparePage', () => {
 
     await submit(page)
 
-    expect(sent).toEqual([['POST /api/events/e1/races', { name: '5 km', distanceMeters: 5000, plannedStart: '10:15:00', withoutScoring: false }]])
+    expect(sent).toEqual([['POST /api/events/e1/races', { name: '5 km', distanceMeters: 5000, plannedStart: '10:15:00', withoutScoring: false, known: null }]])
     expect(isOpen(page)).toBe(false)
     expect(page.findAll('tbody tr')).toHaveLength(3)
     expect(page.get('[role="status"]').text()).toBe('„5 km“ ist gespeichert.')
@@ -280,15 +280,64 @@ describe('PreparePage', () => {
     await field(page, 'race-unscored').setValue(false)
     await submit(page)
 
-    expect(sent).toEqual([['PUT /api/events/e1/races/r2', { name: 'Bambinilauf', distanceMeters: null, plannedStart: null, withoutScoring: false }]])
+    // With what the page has shown, so that the server notices a change at another computer.
+    expect(sent).toEqual([
+      [
+        'PUT /api/events/e1/races/r2',
+        {
+          name: 'Bambinilauf',
+          distanceMeters: null,
+          plannedStart: null,
+          withoutScoring: false,
+          known: { name: 'Bambinilauf', distanceMeters: null, plannedStart: null, withoutScoring: true },
+        },
+      ],
+    ])
+  })
+
+  it('loads the race again when somebody else has changed it', async () => {
+    const page = await open()
+    await change(page, '10 km').trigger('click')
+    stored.races[0]!.distanceMeters = 9800
+    reply = () => new Response(JSON.stringify({ reason: 'ChangedMeanwhile' }), { status: 409 })
+    await submit(page)
+    expect(page.get('dialog[open] [role="alert"]').text()).toContain('inzwischen an einem anderen Computer geändert')
+
+    await change(page, '10 km').trigger('click')
+    expect(field(page, 'race-distance').element.value).toBe('9800')
+  })
+
+  it.each([
+    ['10 km', 10_000],
+    ['21,0975 km', 21_098],
+    ['1.5KM', 1500],
+    ['400 m', 400],
+    ['50 m', 50],
+    ['100', 100],
+    ["10'000", 10_000],
+  ])('takes the distance "%s"', async (text, metres) => {
+    const page = await open()
+    await change(page, '10 km').trigger('click')
+    await field(page, 'race-distance').setValue(text)
+    await submit(page)
+    expect(sent[0]![1]).toMatchObject({ distanceMeters: metres })
+  })
+
+  it('shows a very short distance with its unit, so that it can be saved again', async () => {
+    stored.races[0]!.distanceMeters = 50
+    const page = await open()
+    await change(page, '10 km').trigger('click')
+    expect(field(page, 'race-distance').element.value).toBe('50 m')
   })
 
   it.each([
     ['race-name', ' ', 'Bitte einen Namen eintragen.'],
-    ['race-distance', '10 km', 'Bitte eine ganze Zahl von 1 bis 1.000.000, zum Beispiel 10000.'],
-    ['race-distance', '10,5', 'Bitte eine ganze Zahl von 1 bis 1.000.000, zum Beispiel 10000.'],
-    ['race-distance', '0', 'Bitte eine ganze Zahl von 1 bis 1.000.000, zum Beispiel 10000.'],
-    ['race-distance', '1000001', 'Bitte eine ganze Zahl von 1 bis 1.000.000, zum Beispiel 10000.'],
+    // Stored as 10 metres it would be in every list.
+    ['race-distance', '10', 'Meinst du 10 km oder 10 m? Schreib die Einheit dazu.'],
+    ['race-distance', '1001 km', 'Bitte höchstens 1.000.000 Meter eintragen, zum Beispiel 10000 oder 10 km.'],
+    ['race-distance', '10,5', 'Bitte höchstens 1.000.000 Meter eintragen, zum Beispiel 10000 oder 10 km.'],
+    ['race-distance', '0', 'Bitte höchstens 1.000.000 Meter eintragen, zum Beispiel 10000 oder 10 km.'],
+    ['race-distance', '1000001', 'Bitte höchstens 1.000.000 Meter eintragen, zum Beispiel 10000 oder 10 km.'],
   ])('does not send a race with %s "%s"', async (id, text, message) => {
     const page = await open()
     await change(page, '10 km').trigger('click')

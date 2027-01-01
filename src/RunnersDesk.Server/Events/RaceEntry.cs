@@ -59,6 +59,9 @@ public sealed class RaceEntry : IClubOwned
     /// <summary>Exact running time in whole milliseconds, not rounded (ADR 0037).</summary>
     public long? TimeMs { get; set; }
 
+    /// <summary>Whether somebody has typed the time instead of taking it over from a file. Only such a time can be put right by hand.</summary>
+    public bool IsTimeTyped { get; set; }
+
     /// <summary>What the club decided for runners with exactly the same time, see <see cref="RunnerResult.OrderAtSameTime"/>.</summary>
     public int? OrderAtSameTime { get; set; }
 
@@ -76,10 +79,12 @@ public sealed class RaceEntry : IClubOwned
 
     /// <summary>Sets the time. What the club decided about equal times was about the former one, so it is forgotten with it.</summary>
     /// <param name="timeMs">Running time in milliseconds; null for none.</param>
-    internal void SetTime(long? timeMs)
+    /// <param name="typed">Whether somebody has typed it.</param>
+    internal void SetTime(long? timeMs, bool typed)
     {
         if (TimeMs == timeMs) return;
         TimeMs = timeMs;
+        IsTimeTyped = typed && timeMs is not null;
         ForgetSameTime();
     }
 

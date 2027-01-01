@@ -52,7 +52,7 @@ export interface Session {
   session: Readonly<Ref<SessionView | null>>
   /** True after a failed request until the next successful one. */
   failed: Readonly<Ref<boolean>>
-  /** A message that has to survive the change to another page, for example after a restored backup. */
+  /** A message for the bottom of the window. It goes with the page, so whoever changes the page sets it afterwards. */
   notice: Ref<string>
   /** Why the person who has just signed in should choose a new password; null once that is done or put off. */
   newPassword: Ref<NewPasswordReason | null>

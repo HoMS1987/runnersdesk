@@ -1,12 +1,12 @@
 <script setup lang="ts">
 /** Types registrations one after the other, for example from paper or on race day (A-31). */
-import { computed, nextTick, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import AppIcon from '../AppIcon.vue'
 import { useEditable, useEvent } from '../events'
 import RegistrationForm from '../RegistrationForm.vue'
-import { birthOf, emptyInput, fullName, plain, useRegistrations, type Registration } from '../registrations'
+import { birthOf, emptyInput, fullName, keepTyped, keptTyped, plain, useRegistrations, type Registration } from '../registrations'
 import { useSession } from '../session'
 
 /** More would push the next fields too far away. */
@@ -14,7 +14,7 @@ const mostSuggestions = 4
 
 const { t, locale } = useI18n()
 const router = useRouter()
-const { can, notice } = useSession()
+const { can, notice, session } = useSession()
 const { event, problem: missing, reload: reloadEvent } = useEvent()
 const { registrations, reload } = useRegistrations(() => event.value?.id)
 const editable = useEditable(event, () => can('ManageRegistrations'))
@@ -24,6 +24,27 @@ const raceNames = computed(() => new Map(races.value.map((race) => [race.id, rac
 const list = computed(() => `/events/${event.value?.id}/registrations`)
 const input = ref(emptyInput())
 const message = ref('')
+/** Who is typing. Kept, because after locking nobody is signed in any more. */
+const user = session.value?.user ?? null
+/** The event, also after locking has taken it away. */
+let openId: string | undefined
+// Back after the computer was locked, or from another page: go on with the registration that was not finished.
+watch(
+  () => event.value?.id,
+  (id) => {
+    if (!id) return
+    openId = id
+    const kept = keptTyped(id, user)
+    if (kept) input.value = kept
+  },
+  { immediate: true },
+)
+onBeforeUnmount(() => {
+  // The race alone was not typed. It only stays chosen from one registration to the next.
+  const { raceId: _, ...fields } = input.value
+  const begun = Object.values(fields).some((text) => text.trim() !== '')
+  if (openId) keepTyped(begun ? { eventId: openId, user, input: input.value } : null)
+})
 watch(
   races,
   (now) => {
@@ -114,10 +135,11 @@ async function saved(button: string): Promise<void> {
   const race = raceNames.value.get(input.value.raceId) ?? ''
   const text = t('registrations.added', { name: fullName(input.value), race })
   if (button === 'done') {
-    notice.value = text
+    input.value = emptyInput()
     // The page for preparing the event says how many registrations there are.
     void reloadEvent()
     await router.push(list.value)
+    notice.value = text
     return
   }
   // The race stays, so that nobody has to choose it again for every sheet of paper.

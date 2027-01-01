@@ -4,7 +4,7 @@ import { defineComponent, h, ref } from 'vue'
 import { createMemoryHistory, createRouter } from 'vue-router'
 import { provideEvent, type EventView } from '../events'
 import { i18n } from '../i18n'
-import type { Registration } from '../registrations'
+import { keepTyped, type Registration } from '../registrations'
 import { sessionKey } from '../session'
 import NewRegistrationPage from './NewRegistrationPage.vue'
 
@@ -25,6 +25,8 @@ let sent: [string, unknown][]
 let reply: () => Response
 /** What the frame says after the page has gone. */
 const notice = ref('')
+/** Who is signed in. */
+const user = ref('Alex')
 
 async function open() {
   vi.stubGlobal('fetch', vi.fn(async (url: string, init?: RequestInit) => {
@@ -34,7 +36,7 @@ async function open() {
   }))
   const router = createRouter({ history: createMemoryHistory(), routes: [{ path: '/:rest(.*)*', component: { render: () => null } }] })
   const Frame = defineComponent({ setup: () => (provideEvent(() => 'e1'), () => h(NewRegistrationPage)) })
-  const page = mount(Frame, { attachTo: document.body, global: { plugins: [router], provide: { [sessionKey as symbol]: { session: ref(null), notice, can: () => true } } } })
+  const page = mount(Frame, { attachTo: document.body, global: { plugins: [router], provide: { [sessionKey as symbol]: { session: ref({ user: user.value }), notice, can: () => true } } } })
   await flushPromises()
   return { page, router }
 }
@@ -58,10 +60,36 @@ describe('NewRegistrationPage', () => {
     list = [structuredClone(anna)]
     sent = []
     notice.value = ''
+    user.value = 'Alex'
+    keepTyped(null)
     reply = () => new Response(null, { status: 204 })
   })
   afterEach(() => {
     i18n.global.locale.value = 'de'
+  })
+
+  // The computer was locked in the middle of a sheet of paper.
+  it('goes on with a half-typed registration, but not for somebody else', async () => {
+    const first = await open()
+    await type(first.page, { race: 'r2', first: 'Kim', last: 'Probe' })
+    first.page.unmount()
+
+    const second = await open()
+    expect(values(second.page).slice(0, 3)).toEqual(['r2', 'Kim', 'Probe'])
+    second.page.unmount()
+
+    user.value = 'Robin'
+    const third = await open()
+    expect(values(third.page).slice(0, 3)).toEqual(['', '', ''])
+  })
+
+  it('forgets a registration that is stored', async () => {
+    const first = await open()
+    await type(first.page, { race: 'r2', first: 'Kim', last: 'Probe' })
+    await first.page.findAll('button').find((one) => one.text() === 'Speichern und fertig')!.trigger('click')
+    await flushPromises()
+    first.page.unmount()
+    expect(values((await open()).page)[1]).toBe('')
   })
 
   it('stores a registration and goes on with the next one in the same race', async () => {

@@ -3,11 +3,12 @@
 import { ref, useTemplateRef } from 'vue'
 import { useI18n } from 'vue-i18n'
 import AppIcon from './AppIcon.vue'
+import { useEvent } from './events'
 import { savePdf } from './results'
 import { useSession } from './session'
 
 const props = defineProps<{
-  /** Heading; the file gets this name as well. */
+  /** Heading; the file gets this name as well, after the one of the event. */
   title: string
   /** Where the server creates the PDF, with all choices. */
   address: string
@@ -17,6 +18,7 @@ const props = defineProps<{
 
 const { t } = useI18n()
 const { notice } = useSession()
+const { event } = useEvent()
 const dialog = useTemplateRef('dialog')
 const busy = ref(false)
 /** Key of the text for what went wrong. */
@@ -33,7 +35,8 @@ defineExpose({ open })
 async function create(): Promise<void> {
   if (busy.value) return
   busy.value = true
-  const file = `${props.title}.pdf`
+  // Among the downloads there can be the same list of last year.
+  const file = `${[event.value?.name, props.title].filter(Boolean).join(', ')}.pdf`
   problem.value = await savePdf(props.address, file)
   busy.value = false
   if (problem.value) return

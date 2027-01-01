@@ -154,7 +154,7 @@
     },
     "noDevice": {
       "title": "Noch kein Gerät verbunden",
-      "hint": "Zeiten kommen von einem Handy oder Tablet",
+      "hint": "Zum Ausprobieren. Zeiten vom Handy kommen noch nicht in die Ergebnisse.",
       "action": "Gerät verbinden"
     },
     "copyMissing": {
@@ -166,6 +166,12 @@
       "title": "Zeit für eine neue Kopie auf einem USB-Stick",
       "hint": "Letzte Kopie: {when}",
       "action": "Zur Sicherung"
+    },
+    "openEvent": "Veranstaltung öffnen",
+    "newEvent": {
+      "title": "Neue Veranstaltung",
+      "hint": "Damit fängt alles an: Name, Tag und Wettbewerbe.",
+      "action": "Zu den Veranstaltungen"
     }
   },
   "events": {
@@ -220,12 +226,12 @@
     "change": "Ändern",
     "changeOne": "Ändern: {name}",
     "raceNameHint": "So heißt er auch in Listen und auf Urkunden.",
-    "distanceMeters": "Strecke in Metern (freiwillig)",
-    "distanceRange": "Bitte eine ganze Zahl von 1 bis {largest}, zum Beispiel 10000.",
+    "distanceMeters": "Strecke (freiwillig)",
+    "distanceRange": "Bitte höchstens {largest} Meter eintragen, zum Beispiel 10000 oder 10 km.",
     "startOptional": "Geplanter Start (freiwillig)",
     "startHint": "Nur zur Information. Die Uhr startet dadurch nicht von selbst.",
     "startIncomplete": "Bitte Stunde und Minute eintragen oder das Feld leeren.",
-    "unscoredHint": "Alle bekommen eine Zeit, aber keinen Platz. Das passt zum Beispiel für einen Bambinilauf.",
+    "unscoredHint": "Niemand braucht eine Zeit, und es gibt keine Plätze. Das passt zum Beispiel für einen Bambinilauf.",
     "add": "Hinzufügen",
     "save": "Speichern",
     "remove": "Entfernen",
@@ -236,7 +242,8 @@
     "refused": {
       "Closed": "Die Veranstaltung wurde inzwischen abgeschlossen. Diese Änderung ist nicht gespeichert.",
       "NameTaken": "Einen Wettbewerb mit diesem Namen gibt es hier schon. Bitte wähle einen anderen.",
-      "HasEntries": "Inzwischen gibt es Meldungen für diesen Wettbewerb. Deshalb lässt er sich nicht entfernen."
+      "HasEntries": "Inzwischen gibt es Meldungen für diesen Wettbewerb. Deshalb lässt er sich nicht entfernen.",
+      "ChangedMeanwhile": "Dieser Wettbewerb wurde inzwischen an einem anderen Computer geändert. Schließe das Fenster und öffne ihn noch einmal, dann siehst du den neuen Stand."
     },
     "delete": {
       "open": "Veranstaltung löschen",
@@ -251,7 +258,9 @@
         "HasEntries": "Inzwischen gibt es Meldungen für diese Veranstaltung. Deshalb lässt sie sich nicht löschen."
       }
     },
-    "next": "Weiter: Meldeliste"
+    "next": "Weiter: Meldeliste",
+    "distanceHint": "Zum Beispiel 10000 oder 10 km.",
+    "distanceUnit": "Meinst du {number} km oder {number} m? Schreib die Einheit dazu."
   },
   "eventOverview": {
     "dayAndPlace": "{day} in {location}",
@@ -674,6 +683,18 @@
       "replaced": "{count} ersetzte Zeit bekommt ihren früheren Wert zurück. | {count} ersetzte Zeiten bekommen ihren früheren Wert zurück.",
       "again": "Danach kannst du die Datei noch einmal einlesen, zum Beispiel mit einer anderen Startzeit.",
       "laterFile": "Inzwischen wurde eine weitere Datei mit Zeiten eingelesen. Mach zuerst die rückgängig. Lade dafür die Seite neu."
+    },
+    "undecided": "Für {count} Startnummer mit mehreren Zeiten ist noch keine gewählt. Sie steht weiter unten. | Für {count} Startnummern mit mehreren Zeiten ist noch keine gewählt. Sie stehen weiter unten.",
+    "toOverview": "Zur Übersicht",
+    "odd": {
+      "RaceTime": {
+        "slow": "Sind das Uhrzeiten? Bei {race} wäre {time} die schnellste Laufzeit.",
+        "fast": "So schnell läuft niemand: Bei {race} wäre {time} die schnellste Laufzeit. Stimmen die Spalten und die Strecke?"
+      },
+      "TimeOfDay": {
+        "slow": "Stimmt die Startzeit? Bei {race} wäre {time} die schnellste Laufzeit.",
+        "fast": "So schnell läuft niemand: Bei {race} wäre {time} die schnellste Laufzeit. Stimmt die Startzeit?"
+      }
     }
   },
   "when": {
@@ -843,7 +864,8 @@
       "time": "Zeit",
       "deviceClock": "Geräteuhr",
       "received": "Empfangen"
-    }
+    },
+    "notInResults": "Zeiten von Handys und Tablets kommen noch nicht in die Ergebnisse. Dafür liest du unter „Zeiten“ in der Veranstaltung eine Datei ein."
   },
   "tasks": {
     "Registration": "Meldestelle",
@@ -913,7 +935,7 @@
     "invite": "Person einladen",
     "nameHint": "Damit meldet sich die Person an. Vorname oder Aufgabe genügt.",
     "tasks": "Aufgaben",
-    "tasksLater": "Die Meldestelle trägt Meldungen ein, die Auswertung sieht sie nur. Zahlungen, Zeiten und Urkunden kommen mit den Seiten dafür.",
+    "tasksLater": "Die Meldestelle trägt Meldungen ein, die Auswertung sieht sie nur. Zahlungen kommen erst mit der Seite dafür.",
     "noTask": "Bitte wähle mindestens eine Aufgabe.",
     "createLink": "Link erstellen",
     "newLink": "Neuer Link für das Passwort",
@@ -1087,7 +1109,7 @@
     "shared": "Gemeinsamer Platz",
     "stillOpen": "Noch offen",
     "name": "Name",
-    "withoutTime": "Ohne Zeit oder nicht gewertet",
+    "withoutTime": "Ohne Zeit, von Hand eingetragen oder nicht gewertet",
     "why": "Warum hier",
     "decision": "Entscheidung",
     "decisionFor": "Entscheidung für {name}",
@@ -1109,10 +1131,16 @@
     "timeHint": "Zum Beispiel 48:42 oder 1:02:04",
     "timeInvalid": "Schreib die Laufzeit mit Minuten und Sekunden, zum Beispiel 48:42 oder 1:02:04.",
     "timeStored": "Die Zeit für {name} ist gespeichert.",
-    "hasTime": "Inzwischen ist eine Zeit gespeichert, zum Beispiel aus einer Datei. Sie bleibt. Lade die Seite neu, um den neuen Stand zu sehen.",
+    "hasTime": "Inzwischen ist eine Zeit aus einer Datei gespeichert. Sie bleibt. Ändern lässt sie sich nur mit der Datei.",
     "closed": "Die Veranstaltung wurde inzwischen abgeschlossen. Deshalb hat sich nichts geändert.",
     "changedMeanwhile": "Inzwischen hat sich etwas geändert. Hier steht jetzt der neue Stand, bitte entscheide noch einmal.",
-    "saveFailed": "Das wurde nicht gespeichert. Bitte versuche es noch einmal."
+    "saveFailed": "Das wurde nicht gespeichert. Bitte versuche es noch einmal.",
+    "typedTime": "Zeit {time}, von Hand eingetragen",
+    "changeTime": "Zeit ändern",
+    "changeTimeFor": "Zeit ändern für {name}",
+    "takeAway": "Gehört die Zeit jemand anderem? Leere das Feld und speichere, dann ist sie hier weg.",
+    "timeRemoved": "{name} hat keine Zeit mehr.",
+    "timeChanged": "Die Zeit wurde inzwischen an einem anderen Computer geändert. Schließe das Fenster, dann siehst du den neuen Stand."
   },
   "results": {
     "loadFailed": "Die Ergebnisse konnten nicht geladen werden.",
@@ -1174,14 +1202,16 @@
     "failed": "Die PDF konnte nicht erstellt werden. Bitte versuche es noch einmal.",
     "disqualifyOne": "Jemanden disqualifizieren",
     "disqualifyIn": "Disqualifizieren: {race}",
-    "disqualifyHint": "Die Person verliert ihren Platz, und alle dahinter rücken auf. Unter „Offene Fälle klären“ lässt sich das ändern.",
+    "disqualifyHint": "Die Person verliert ihren Platz, und alle dahinter rücken auf. Mit „Entscheidungen ändern“ lässt sich das zurücknehmen.",
     "who": "Wer",
     "choose": "Bitte wählen",
     "runner": "{number}: {name}",
     "whoMissing": "Wähle aus, um wen es geht.",
     "disqualify": "Disqualifizieren",
-    "disqualified": "{name} ist disqualifiziert. Unter „Offene Fälle klären“ lässt sich das ändern.",
-    "toClosing": "Weiter: Abschluss"
+    "disqualified": "{name} ist disqualifiziert. Mit „Entscheidungen ändern“ lässt sich das zurücknehmen.",
+    "toClosing": "Weiter: Abschluss",
+    "withoutClass": "Bei {count} Person im Ziel fehlt die Altersklasse, meist wegen Jahrgang oder Geschlecht. In Listen nach Altersklasse oder Geschlecht steht sie dann ohne Platz. | Bei {count} Personen im Ziel fehlt die Altersklasse, meist wegen Jahrgang oder Geschlecht. In Listen nach Altersklasse oder Geschlecht stehen sie dann ohne Platz.",
+    "showThem": "In der Meldeliste ansehen"
   },
   "closing": {
     "lead": "Schließe die Veranstaltung ab, wenn die Ergebnisse stimmen.",

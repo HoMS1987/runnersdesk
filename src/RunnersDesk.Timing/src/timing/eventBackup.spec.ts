@@ -18,7 +18,7 @@ describe('eventBackup', () => {
   it('writes one JSON line per event without the upload status', () => {
     const line = toBackupLine({ ...event(1), status: 'confirmed' } as TimingEventDto)
     expect(line.endsWith('\n')).toBe(true)
-    expect(line.slice(0, -1)).not.toContain('\n')
+    expect(line.trim()).not.toContain('\n')
     expect(JSON.parse(line)).toEqual(event(1))
   })
 
@@ -41,6 +41,12 @@ describe('eventBackup', () => {
       toBackupLine(event(3)).slice(0, 20),
     ].join('')
     expect(parseBackupLines(text)).toEqual([event(1), event(2)])
+  })
+
+  // The battery ran out while a line was written. The app goes on with the same file afterwards.
+  it('keeps the event after a cut-off one', () => {
+    const text = toBackupLine(event(1)) + toBackupLine(event(2)).slice(0, 40) + toBackupLine(event(3))
+    expect(parseBackupLines(text)).toEqual([event(1), event(3)])
   })
 
   it('reads an empty or missing file as no events', () => {

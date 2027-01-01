@@ -153,6 +153,20 @@ describe('ResultsPage', () => {
     expect(page.get('.note').text()).toBe('1 Person in der Wertung hat noch keine Zeit. Jetzt klären')
   })
 
+  // Without this, a finisher without a year of birth is missing in the lists for the prizes and nobody notices.
+  it('says how many at the finish have no age class', async () => {
+    results.r1!.push(
+      result('d', 8, 'Fehlt', { ageClass: null }),
+      result('e', 9, null, { ageClass: null, timeMs: 3_000_000, place: 4 }),
+      result('f', 10, 'Raus', { ageClass: null, timeMs: 3_100_000, status: 'Disqualified' }),
+    )
+    const page = await open()
+    const note = page.findAll('.note').find((one) => one.text().includes('Altersklasse'))!
+    expect(note.text()).toContain('Bei 1 Person im Ziel fehlt die Altersklasse')
+    expect(note.get('a').attributes('href')).toBe('/events/e1/registrations?only=ageClass')
+    expect(page.findAll('a').find((one) => one.text() === 'Entscheidungen ändern')!.attributes('href')).toBe('/events/e1/times/open')
+  })
+
   it('says what is still open and leads there, but only those who may decide', async () => {
     results.r1!.push(result('d', 8, 'Fehlt'), result('e', 9, 'Doch', { status: 'DidNotStart', timeMs: 3_000_000 }))
     const page = await open()
@@ -201,7 +215,7 @@ describe('ResultsPage', () => {
     expect(dialog(page).findAll('select')).toHaveLength(0)
     await submit(page)
     expect(pdfs[0]).toMatch(/^races\/r0\/certificates\.pdf\?/)
-    expect(saved).toEqual(['Urkunden Bambini.pdf'])
+    expect(saved).toEqual(['Herbstlauf, Urkunden Bambini.pdf'])
   })
 
   it('asks for the list as chosen and saves it', async () => {
@@ -212,8 +226,8 @@ describe('ResultsPage', () => {
     await submit(page)
     expect(pdfs[0]).toMatch(/^races\/r1\/results\.pdf\?/)
     expect(asked()).toEqual({ kind: 'Overall', names: 'Full', hideMinors: 'false', town: 'true', language: 'de' })
-    expect(saved).toEqual(['Ergebnisliste 10 km.pdf'])
-    expect(notice.value).toBe('„Ergebnisliste 10 km.pdf“ ist erstellt und liegt bei den Downloads.')
+    expect(saved).toEqual(['Herbstlauf, Ergebnisliste 10 km.pdf'])
+    expect(notice.value).toBe('„Herbstlauf, Ergebnisliste 10 km.pdf“ ist erstellt und liegt bei den Downloads.')
     expect(page.find('dialog[open]').exists()).toBe(false)
 
     await click(page, 'Ergebnisliste (PDF)')
@@ -250,7 +264,7 @@ describe('ResultsPage', () => {
     await click(page, '5/2 km')
     await click(page, 'Ergebnisliste (PDF)')
     await submit(page)
-    expect(saved).toEqual(['Ergebnisliste 5-2 km.pdf'])
+    expect(saved).toEqual(['Herbstlauf, Ergebnisliste 5-2 km.pdf'])
   })
 
   it('says why there is no PDF and creates only one at a time', async () => {
@@ -301,7 +315,7 @@ describe('ResultsPage', () => {
     }
     await submit(page)
     expect(sent).toEqual([['cases/a/status', { status: 'Disqualified', reason: 'Abgekürzt' }]])
-    expect(notice.value).toBe('Kim Erste ist disqualifiziert. Unter „Offene Fälle klären“ lässt sich das ändern.')
+    expect(notice.value).toBe('Kim Erste ist disqualifiziert. Mit „Entscheidungen ändern“ lässt sich das zurücknehmen.')
     expect(rows(page).map((row) => row[0])).toEqual(['1', '–'])
     expect(document.activeElement?.tagName).toBe('H1')
   })

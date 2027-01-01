@@ -77,7 +77,9 @@ const openCount = computed(() => [...cases.value, ...sameTimes.value].filter((on
 /** Why somebody is in the list. */
 function why(one: Case): string {
   if (one.timeMs === null) return t('openCases.noTime')
-  return t(one.isOpen ? 'openCases.startedAnyway' : 'openCases.timeDoesNotCount', { time: time(one.timeMs) })
+  const shown = { time: time(one.timeMs) }
+  if (one.isOpen) return t('openCases.startedAnyway', shown)
+  return t(one.status === 'Regular' ? 'openCases.typedTime' : 'openCases.timeDoesNotCount', shown)
 }
 
 /** Stores an answer and shows what is open then. Tells whether it was stored. */
@@ -156,10 +158,11 @@ async function setFirst(group: SameTime, value: string): Promise<void> {
   await store('same-time', { positions: group.runners.map(({ id }) => ({ id, position: place(id) })) })
 }
 
-/** After a typed time: its row is gone, so the focus needs another place. */
-async function stored(name: string): Promise<void> {
-  notice.value = t('openCases.timeStored', { name })
-  heading.value?.focus()
+/** Whether somebody can type a time here: where there is none yet, or to put a typed one right. */
+const canType = (one: Case) => one.isTimeTyped || (one.timeMs === null && one.status === 'Regular')
+/** Says that a typed time is stored or taken away, and shows what is open then. */
+async function stored(name: string, removed: boolean): Promise<void> {
+  notice.value = t(removed ? 'openCases.timeRemoved' : 'openCases.timeStored', { name })
   await load()
 }
 </script>
@@ -257,13 +260,13 @@ async function stored(name: string): Promise<void> {
               <option v-for="status in statuses" :key="status" :value="status">{{ t(`openCases.statuses.${status}`) }}</option>
             </select>
             <button
-              v-if="row.timeMs === null && row.status === 'Regular'"
+              v-if="canType(row)"
               type="button"
               class="quiet"
-              :aria-label="t('openCases.enterTimeFor', { name: nameOf(row) })"
-              @click="timeDialog?.open(row.id, nameOf(row))"
+              :aria-label="t(row.isTimeTyped ? 'openCases.changeTimeFor' : 'openCases.enterTimeFor', { name: nameOf(row) })"
+              @click="timeDialog?.open(row, nameOf(row))"
             >
-              {{ t('openCases.enterTime') }}
+              {{ t(row.isTimeTyped ? 'openCases.changeTime' : 'openCases.enterTime') }}
             </button>
           </span>
           <!-- Not for a deleted person, about whom nothing new is written down. -->
@@ -283,7 +286,7 @@ async function stored(name: string): Promise<void> {
         </template>
       </DataTable>
     </template>
-    <EnterTimeDialog v-if="event" ref="timeDialog" :event-id="event.id" @stored="stored" />
+    <EnterTimeDialog v-if="event" ref="timeDialog" :event-id="event.id" @stored="stored" @outdated="load" />
   </template>
 </template>
 

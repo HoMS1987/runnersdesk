@@ -11,6 +11,8 @@ const { session } = useSession()
 
 <template>
   <h1>{{ t('pages.timing.title') }}</h1>
+  <!-- Until times of phones reach the results. Nobody may count on them on race day. -->
+  <p class="note">{{ t('live.notInResults') }}</p>
   <div class="columns">
     <JoinCode v-if="session?.mayConnectDevices" />
     <!-- The club has switched it off for locked computers. -->

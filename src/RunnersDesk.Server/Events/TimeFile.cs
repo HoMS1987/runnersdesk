@@ -42,6 +42,9 @@ public sealed class TimeChange : IClubOwned
     /// <summary>The time before, in milliseconds; null if there was none.</summary>
     public long? BeforeMs { get; set; }
 
+    /// <summary>Whether somebody had typed the time before.</summary>
+    public bool WasTyped { get; set; }
+
     /// <summary>The time from the file. If the entry has another one by now, somebody has changed it since, and it stays.</summary>
     public long AfterMs { get; set; }
 }

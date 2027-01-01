@@ -257,6 +257,49 @@ public abstract class TimeEndpointTests(PostgresServer? postgres) : ClubServerTe
         await InDatabaseAsync(async (db, _) => (await db.TimeChanges.AnyAsync(Token)).Should().BeFalse());
     }
 
+    // The clock was ahead for the first file and is right again. The second file is still the last one.
+    [Fact]
+    public async Task Undo_AfterTheClockWentBack_StillBeginsWithTheLastFile()
+    {
+        (Guid id, _) = await AddEventAsync();
+        await ImportAsync(id, "Nr;Zeit\n7;50:00", new { kind = "RaceTime" });
+        long ahead = DateTimeOffset.UtcNow.AddHours(1).ToUnixTimeMilliseconds();
+        await InDatabaseAsync(async (db, _) =>
+        {
+            (await db.TimeFiles.SingleAsync(Token)).ImportedAt = ahead;
+            (await db.RegistrationImports.SingleAsync(Token)).ImportedAt = ahead;
+        });
+
+        Guid second = (await ImportAsync(id, "Nr;Zeit\n7;40:00\n12;41:00", new { kind = "RaceTime", replace = true })).FileId!.Value;
+        (await LastAsync(id))!.Id.Should().Be(second);
+
+        await SendFileAsync($"/api/events/{id}/imports", "Vorname;Nachname;Lauf\nKim;Nachzügler;10 km", null, null);
+        await InDatabaseAsync(async (db, _) =>
+            (await db.RegistrationImports.Select(i => i.ImportedAt).ToListAsync(Token)).Should().BeEquivalentTo([ahead, ahead + 1]));
+    }
+
+    // Locking wipes the key while the file waits for its turn. "The event is closed" would send people the wrong way.
+    [Fact]
+    public async Task Import_LockedMeanwhile_SaysThatNobodyIsSignedIn()
+    {
+        (Guid id, _) = await AddEventAsync();
+        await EntryImport.OneAtATime.WaitAsync(Token);
+        Task<(HttpStatusCode Status, string Body)> times;
+        try
+        {
+            times = UploadAsync(id, "", "Nr;Zeit\n7;50:00", new { kind = "RaceTime" });
+            await Task.Delay(300, Token);
+            (await SendAsync("DELETE", "/api/session")).Status.Should().Be(HttpStatusCode.NoContent);
+        }
+        finally
+        {
+            EntryImport.OneAtATime.Release();
+        }
+
+        (await times).Status.Should().Be(HttpStatusCode.Unauthorized);
+        (await StoredAsync()).Should().Contain((7, null));
+    }
+
     // A time somebody has corrected since is worth more than the one before the file.
     [Fact]
     public async Task Undo_TimeChangedSinceOrRegistrationGone_IsPassedOver()

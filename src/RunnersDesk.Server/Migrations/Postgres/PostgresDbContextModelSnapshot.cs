@@ -148,6 +148,9 @@ namespace RunnersDesk.Server.Migrations.Postgres
                     b.Property<Guid?>("ImportId")
                         .HasColumnType("uuid");
 
+                    b.Property<bool>("IsTimeTyped")
+                        .HasColumnType("boolean");
+
                     b.Property<int?>("Number")
                         .HasColumnType("integer");
 
@@ -289,6 +292,9 @@ namespace RunnersDesk.Server.Migrations.Postgres
 
                     b.Property<Guid>("FileId")
                         .HasColumnType("uuid");
+
+                    b.Property<bool>("WasTyped")
+                        .HasColumnType("boolean");
 
                     b.HasKey("Id");
 

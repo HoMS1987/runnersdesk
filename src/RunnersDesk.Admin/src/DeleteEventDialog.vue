@@ -43,9 +43,9 @@ async function remove(): Promise<void> {
       problem.value = `prepare.delete.refused.${reason}`
     } else if (response.ok || response.status === 404) {
       // 404: somebody else was faster, and the event is gone as wanted.
-      notice.value = t('prepare.delete.done', { name })
       dialog.value?.close()
       await router.push('/events')
+      notice.value = t('prepare.delete.done', { name })
     } else throw new Error(`HTTP ${response.status}`)
   } catch {
     problem.value = 'prepare.delete.failed'

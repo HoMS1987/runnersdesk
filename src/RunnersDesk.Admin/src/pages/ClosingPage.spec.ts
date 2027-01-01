@@ -24,6 +24,7 @@ const oneCase = (id: string, more: Partial<Case> = {}): Case => ({
   status: 'Regular',
   isOpen: true,
   reason: null,
+  isTimeTyped: false,
   ...more,
 })
 const sameTime = (isOpen: boolean): SameTime => ({
@@ -128,6 +129,20 @@ describe('ClosingPage', () => {
     sent = []
     notice.value = ''
     reply = () => new Response(null, { status: 204 })
+  })
+
+  it('says on the page and in the question who misses a place because of the age class', async () => {
+    list = [
+      { ...registration, ageClass: null },
+      { ...registration, id: 'b', ageClass: null, hasTime: false },
+      { ...registration, id: 'c', ageClass: null, status: 'Disqualified' },
+    ]
+    const page = await open()
+    const note = page.findAll('.note').find((one) => one.text().includes('Altersklasse') && !one.element.closest('dialog'))!
+    expect(note.text()).toContain('Bei 1 Person im Ziel fehlt die Altersklasse')
+    expect(note.get('a').attributes('href')).toBe('/events/e1/registrations?only=ageClass')
+    await button(page, 'Veranstaltung abschließen')!.trigger('click')
+    expect(dialog(page).text()).toContain('Bei 1 Person im Ziel fehlt die Altersklasse')
   })
 
   it('names what is open race by race, but nothing that is decided', async () => {

@@ -131,6 +131,15 @@ export function isPlausibleDay(day: string): boolean {
 /** Why the server does not change an event (EventProblem in RaceEventStore.cs). */
 export type EventRefusal = 'Closed' | 'NameTaken' | 'HasEntries' | 'ChangedMeanwhile'
 
+/**
+ * The event somebody most likely wants to open: the next one, or the last one that is not closed yet.
+ * @param events All events of the club.
+ */
+export function currentEvent(events: readonly EventSummary[]): EventSummary | undefined {
+  const open = events.filter((event) => event.state !== 'Closed').sort((a, b) => a.day.localeCompare(b.day))
+  return open.find((event) => !isOver(event.day)) ?? open.at(-1)
+}
+
 /** The reason the server gives for refusing a change (409); null for every other answer. */
 export async function refusedBecause(response: Response): Promise<EventRefusal | null> {
   return response.status === 409 ? ((await response.json()) as { reason: EventRefusal }).reason : null

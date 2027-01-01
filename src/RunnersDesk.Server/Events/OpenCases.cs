@@ -5,7 +5,7 @@ using RunnersDesk.Server.Scoring;
 
 namespace RunnersDesk.Server.Events;
 
-/// <summary>Somebody without a time, or with something the club has said about the result.</summary>
+/// <summary>Somebody without a time, with a typed one, or with something the club has said about the result.</summary>
 /// <param name="Id">The registration.</param>
 /// <param name="RaceId">The race.</param>
 /// <param name="Number">Start number; null without one.</param>
@@ -15,8 +15,18 @@ namespace RunnersDesk.Server.Events;
 /// <param name="Status">What the club has said; <see cref="RunnerStatus.Regular"/> if nothing.</param>
 /// <param name="IsOpen">Whether the club still has to say something.</param>
 /// <param name="Reason">Why the club has said it, for example after a disqualification; null without a reason.</param>
+/// <param name="IsTimeTyped">Whether somebody has typed the time, so that it can be put right here.</param>
 public sealed record CaseView(
-    Guid Id, Guid RaceId, int? Number, string? FirstName, string? LastName, long? TimeMs, RunnerStatus Status, bool IsOpen, string? Reason)
+    Guid Id,
+    Guid RaceId,
+    int? Number,
+    string? FirstName,
+    string? LastName,
+    long? TimeMs,
+    RunnerStatus Status,
+    bool IsOpen,
+    string? Reason,
+    bool IsTimeTyped)
 {
     /// <summary>Only the type.</summary>
     public override string ToString() => nameof(CaseView);
@@ -42,7 +52,7 @@ public sealed record SameTimeRunner(Guid Id, int? Number, string? FirstName, str
 public sealed record SameTimeView(Guid RaceId, long TimeMs, bool IsOpen, IReadOnlyList<SameTimeRunner> Runners);
 
 /// <summary>What the club can decide after the race, whether it is still open or decided already.</summary>
-/// <param name="Cases">People without a time in races with scoring, and everybody the club has said something about.</param>
+/// <param name="Cases">People without a time in races with scoring, those with a typed one, and everybody the club has said something about.</param>
 /// <param name="SameTimes">Runners with exactly the same time.</param>
 public sealed record CasesView(IReadOnlyList<CaseView> Cases, IReadOnlyList<SameTimeView> SameTimes);
 
@@ -79,7 +89,7 @@ internal sealed class OpenCases(RunnersDeskDbContext db, RunnerStore runners, En
             bool lacksTime = entry is { TimeMs: null, Status: RunnerStatus.Regular, RunnerId: not null } && scored.Contains(entry.RaceId);
             // Whoever has a time was there.
             bool contradicts = entry is { TimeMs: not null, Status: RunnerStatus.DidNotStart };
-            if (!lacksTime && entry.Status == RunnerStatus.Regular) continue;
+            if (!lacksTime && !entry.IsTimeTyped && entry.Status == RunnerStatus.Regular) continue;
             RunnerDetails? person = Person(entry);
             cases.Add(new CaseView(
                 entry.Id,
@@ -90,7 +100,8 @@ internal sealed class OpenCases(RunnersDeskDbContext db, RunnerStore runners, En
                 entry.TimeMs,
                 entry.Status,
                 IsOpen: lacksTime || contradicts,
-                entries.ReasonOf(entry)));
+                entries.ReasonOf(entry),
+                entry.IsTimeTyped));
         }
 
         HashSet<Guid> undecided = Undecided(all, scored);
@@ -137,13 +148,18 @@ internal sealed class OpenCases(RunnersDeskDbContext db, RunnerStore runners, En
         }
     }
 
-    /// <summary>Stores a time somebody has typed for a runner without one.</summary>
+    /// <summary>Stores a time somebody has typed for a runner without one, or puts such a time right. A time from a file stays.</summary>
     /// <param name="eventId">The event.</param>
     /// <param name="entryId">The registration.</param>
-    /// <param name="timeMs">Running time in milliseconds.</param>
+    /// <param name="timeMs">Running time in milliseconds; null to take the typed one away, for example because it belongs to somebody else.</param>
+    /// <param name="knownMs">The time the person has seen before typing; null for none.</param>
     /// <param name="cancellationToken">Stops the work.</param>
-    /// <returns>Null if it worked; <see cref="RegistrationProblem.HasTime"/> if there is a time by now.</returns>
-    public async Task<RegistrationProblem?> AddTimeAsync(Guid eventId, Guid entryId, long timeMs, CancellationToken cancellationToken)
+    /// <returns>
+    /// Null if it worked; <see cref="RegistrationProblem.HasTime"/> if there is a time by now, <see cref="RegistrationProblem.ChangedMeanwhile"/> if
+    /// it is not the one the person has seen any more.
+    /// </returns>
+    public async Task<RegistrationProblem?> TypeTimeAsync(
+        Guid eventId, Guid entryId, long? timeMs, long? knownMs, CancellationToken cancellationToken)
     {
         await EntryImport.OneAtATime.WaitAsync(cancellationToken).ConfigureAwait(false);
         try
@@ -153,9 +169,11 @@ internal sealed class OpenCases(RunnersDeskDbContext db, RunnerStore runners, En
             if (entry is null) return RegistrationProblem.Unknown;
             if (await IsClosedAsync(eventId, cancellationToken).ConfigureAwait(false)) return RegistrationProblem.Closed;
             // A file may have brought one while somebody was typing. Which of the two is right, only the club can know.
-            if (entry.TimeMs is not null) return RegistrationProblem.HasTime;
+            if (knownMs is null && entry.TimeMs is not null) return RegistrationProblem.HasTime;
+            if (entry.TimeMs != knownMs) return RegistrationProblem.ChangedMeanwhile;
+            if (entry.TimeMs is not null && !entry.IsTimeTyped) return RegistrationProblem.HasTime;
 
-            entry.SetTime(timeMs);
+            entry.SetTime(timeMs, typed: true);
             await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
             return null;
         }

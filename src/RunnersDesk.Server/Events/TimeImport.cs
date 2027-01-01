@@ -44,7 +44,11 @@ internal sealed record TimeRules(
 /// <param name="Outcome">What the row leads to.</param>
 /// <param name="Problems">What there is to look at.</param>
 internal sealed record AssignedTime(
-    ImportedTime Row, RaceEntry? Entry, long? TimeMs, long? StoredMs, TimeOutcome Outcome, IReadOnlyList<RowProblem> Problems);
+    ImportedTime Row, RaceEntry? Entry, long? TimeMs, long? StoredMs, TimeOutcome Outcome, IReadOnlyList<RowProblem> Problems)
+{
+    /// <summary>Whether somebody had typed the time that was stored before.</summary>
+    public bool WasTyped { get; init; }
+}
 
 /// <summary>What became of a file with times.</summary>
 /// <param name="Rows">One result for each row, in the same order.</param>
@@ -94,7 +98,9 @@ internal sealed class TimeImport(RunnersDeskDbContext db, ClubCipher cipher)
         try
         {
             TimeImportResult result = await PrepareAsync(eventId, times, rules, cancellationToken).ConfigureAwait(false);
-            Guid? fileId = RememberFile(file, eventId, result.Rows);
+            long at = await ImportOrder.AfterLastAsync(
+                db.TimeFiles.Where(f => f.EventId == eventId).Select(f => f.ImportedAt), file.At, cancellationToken).ConfigureAwait(false);
+            Guid? fileId = RememberFile(file with { At = at }, eventId, result.Rows);
             await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
             return result with { FileId = fileId };
         }
@@ -126,6 +132,7 @@ internal sealed class TimeImport(RunnersDeskDbContext db, ClubCipher cipher)
                 FileId = fileId,
                 EntryId = row.Entry!.Id,
                 BeforeMs = row.StoredMs,
+                WasTyped = row.WasTyped,
                 AfterMs = row.TimeMs!.Value,
             });
         }
@@ -195,6 +202,7 @@ internal sealed class TimeImport(RunnersDeskDbContext db, ClubCipher cipher)
         }
 
         long? stored = entry.TimeMs;
+        bool wasTyped = entry.IsTimeTyped;
         bool isTaken = false;
         foreach ((ImportedTime row, long timeMs) in possible)
         {
@@ -206,8 +214,8 @@ internal sealed class TimeImport(RunnersDeskDbContext db, ClubCipher cipher)
             else
             {
                 TimeOutcome outcome = isTaken || stored == timeMs ? TimeOutcome.Present : stored is null ? TimeOutcome.Added : TimeOutcome.Replaced;
-                done.Add(new AssignedTime(row, entry, timeMs, stored, outcome, []));
-                entry.SetTime(timeMs);
+                done.Add(new AssignedTime(row, entry, timeMs, stored, outcome, []) { WasTyped = wasTyped });
+                entry.SetTime(timeMs, typed: false);
                 isTaken = true;
             }
         }

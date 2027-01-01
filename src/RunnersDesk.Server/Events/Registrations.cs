@@ -271,6 +271,8 @@ internal sealed class Registrations(
             if (someRemoved || someNumbered) return RegistrationProblem.ChangedMeanwhile;
 
             // Remembered like a file, so that RegistrationImports can take the numbers back.
+            long order = await ImportOrder.AfterLastAsync(
+                db.RegistrationImports.Where(i => i.EventId == eventId).Select(i => i.ImportedAt), at, cancellationToken).ConfigureAwait(false);
             Guid importId = Guid.CreateVersion7();
             byte[] noFileName = cipher.Encrypt(
                 nameof(RunnersDeskDbContext.RegistrationImports), nameof(RegistrationImport.FileName), importId, "")!;
@@ -278,7 +280,7 @@ internal sealed class Registrations(
             {
                 Id = importId,
                 EventId = eventId,
-                ImportedAt = at,
+                ImportedAt = order,
                 FileName = noFileName,
             });
             foreach (RaceEntry entry in chosen)

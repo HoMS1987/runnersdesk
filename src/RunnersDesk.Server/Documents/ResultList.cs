@@ -89,9 +89,23 @@ public sealed record ResultListRow(
 public sealed record ResultListGroup(IReadOnlyList<ResultListRow> Rows, Gender? Gender = null, string? AgeClass = null);
 
 /// <summary>Somebody who took part or was registered and has no place (A-57).</summary>
-/// <param name="Runner">The runner; place and time are not shown.</param>
-/// <param name="Status">Why there is no place. <see cref="RunnerStatus.Regular"/> means without scoring (A-18).</param>
-public sealed record UnplacedRunner(ResultListRow Runner, RunnerStatus Status);
+/// <param name="Runner">The runner; the time is only shown with <paramref name="Missing"/>.</param>
+/// <param name="Status">Why there is no place. <see cref="RunnerStatus.Regular"/> means without scoring (A-18), or that something is missing.</param>
+/// <param name="Missing">What the list needs to know about somebody who has reached the finish.</param>
+public sealed record UnplacedRunner(ResultListRow Runner, RunnerStatus Status, MissingDetail Missing = MissingDetail.None);
+
+/// <summary>What is not known about somebody, so that there is no place in a list by gender or age class.</summary>
+public enum MissingDetail
+{
+    /// <summary>Nothing is missing.</summary>
+    None,
+
+    /// <summary>The gender.</summary>
+    Gender,
+
+    /// <summary>The age class, because year of birth or gender is missing.</summary>
+    AgeClass,
+}
 
 /// <summary>A result list of one race (A-60).</summary>
 /// <param name="Event">Name of the event.</param>

@@ -63,7 +63,7 @@ internal sealed class TimeFiles(RunnersDeskDbContext db, ClubCipher cipher)
             Dictionary<Guid, RaceEntry> entries = await db.Entries
                 .Where(e => e.EventId == eventId)
                 .ToDictionaryAsync(e => e.Id, cancellationToken).ConfigureAwait(false);
-            foreach (TimeChange change in changes) entries[change.EntryId].SetTime(change.BeforeMs);
+            foreach (TimeChange change in changes) entries[change.EntryId].SetTime(change.BeforeMs, change.WasTyped);
             // The database removes the changes along with it.
             db.TimeFiles.Remove(file);
             await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);

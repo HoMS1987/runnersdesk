@@ -68,11 +68,11 @@
     },
     "registrations": {
       "title": "Registrations",
-      "help": "Everybody who is registered. The search finds names, clubs, towns and race numbers. With “Change” you correct a registration or remove it. A change of the name also counts for the other registrations of this person. If importing a file was a mistake, undo it here. That works as long as there are no times."
+      "help": "Everybody who is registered. The search finds names, clubs, towns and start numbers. With “Change” you correct a registration or remove it. A change of the name also counts for the other registrations of this person. If importing a file was a mistake, undo it here. That works as long as there are no times."
     },
     "newRegistration": {
       "title": "Type a registration",
-      "help": "For registrations on paper, by phone or on race day. The Enter key saves, and you go straight on with the next one. For somebody who runs two distances, type two registrations. RunnersDesk recognises the person by name and year of birth. The race number can follow later."
+      "help": "For registrations on paper, by phone or on race day. The Enter key saves, and you go straight on with the next one. For somebody who runs two distances, type two registrations. RunnersDesk recognises the person by name and year of birth. The start number can follow later."
     },
     "registrationFile": {
       "title": "Import registrations",
@@ -154,7 +154,7 @@
     },
     "noDevice": {
       "title": "No device connected yet",
-      "hint": "Times come from a phone or tablet",
+      "hint": "To try it out. Times from phones do not reach the results yet.",
       "action": "Connect a device"
     },
     "copyMissing": {
@@ -166,6 +166,12 @@
       "title": "Time for a new copy on a USB drive",
       "hint": "Last copy: {when}",
       "action": "Go to backups"
+    },
+    "openEvent": "Open event",
+    "newEvent": {
+      "title": "New event",
+      "hint": "Everything begins with it: name, day and races.",
+      "action": "Go to events"
     }
   },
   "events": {
@@ -220,12 +226,12 @@
     "change": "Change",
     "changeOne": "Change: {name}",
     "raceNameHint": "Lists and certificates use this name as well.",
-    "distanceMeters": "Distance in metres (optional)",
-    "distanceRange": "Please enter a whole number from 1 to {largest}, for example 10000.",
+    "distanceMeters": "Distance (optional)",
+    "distanceRange": "Please enter {largest} metres at most, for example 10000 or 10 km.",
     "startOptional": "Planned start (optional)",
     "startHint": "For information only. It does not start the clock.",
     "startIncomplete": "Please enter hour and minute, or empty the field.",
-    "unscoredHint": "Everybody gets a time but no place. That suits a race for small children, for example.",
+    "unscoredHint": "Nobody needs a time, and there are no places. That suits a race for small children, for example.",
     "add": "Add",
     "save": "Save",
     "remove": "Remove",
@@ -236,7 +242,8 @@
     "refused": {
       "Closed": "The event has been closed in the meantime. This change is not saved.",
       "NameTaken": "This event already has a race with that name. Please choose another one.",
-      "HasEntries": "There are registrations for this race by now, so it cannot be removed."
+      "HasEntries": "There are registrations for this race by now, so it cannot be removed.",
+      "ChangedMeanwhile": "This race has been changed at another computer in the meantime. Close this window and open the race again to see the new state."
     },
     "delete": {
       "open": "Delete event",
@@ -251,7 +258,9 @@
         "HasEntries": "There are registrations for this event now, so it cannot be deleted."
       }
     },
-    "next": "Next: registrations"
+    "next": "Next: registrations",
+    "distanceHint": "For example 10000 or 10 km.",
+    "distanceUnit": "Do you mean {number} km or {number} m? Please add the unit."
   },
   "eventOverview": {
     "dayAndPlace": "{day} in {location}",
@@ -367,7 +376,7 @@
     },
     "club": "Club",
     "town": "Town",
-    "number": "Race number",
+    "number": "Start number",
     "numberInvalid": "Please enter a number from 1 to 999999, or empty the field.",
     "numberTaken": "{name} already has {number}.",
     "lead": "Only race and name are needed. The race stays selected for the next registration.",
@@ -395,7 +404,7 @@
     },
     "refused": {
       "Closed": "The event has been closed in the meantime, so nothing has changed.",
-      "NumberTaken": "This race number is taken. Use another one or leave the field empty.",
+      "NumberTaken": "This start number is taken. Use another one or leave the field empty.",
       "AlreadyEntered": "This person is registered for this race already. If it is somebody else, enter the full date of birth for both.",
       "ChangedMeanwhile": "This person has been changed at another computer in the meantime. Close this window and open them again to see the current state.",
       "Unknown": "This registration or its race does not exist any more."
@@ -674,6 +683,18 @@
       "replaced": "{count} replaced time gets its former value back. | {count} replaced times get their former value back.",
       "again": "After that you can import the file again, for example with another start time.",
       "laterFile": "Another file with times has been imported in the meantime. Undo that one first. To do so, reload the page."
+    },
+    "undecided": "For {count} start number with several times, none is chosen yet. See further down. | For {count} start numbers with several times, none is chosen yet. See further down.",
+    "toOverview": "To the overview",
+    "odd": {
+      "RaceTime": {
+        "slow": "Are these times of day? In {race} the fastest running time would be {time}.",
+        "fast": "Nobody runs that fast: in {race} the fastest running time would be {time}. Are the columns and the distance right?"
+      },
+      "TimeOfDay": {
+        "slow": "Is the start time right? In {race} the fastest running time would be {time}.",
+        "fast": "Nobody runs that fast: in {race} the fastest running time would be {time}. Is the start time right?"
+      }
     }
   },
   "when": {
@@ -843,7 +864,8 @@
       "time": "Time",
       "deviceClock": "Device clock",
       "received": "Received"
-    }
+    },
+    "notInResults": "Times from phones and tablets do not reach the results yet. For the results, import a file under “Times” in the event."
   },
   "tasks": {
     "Registration": "Registration desk",
@@ -853,10 +875,10 @@
   "taskHelp": {
     "none": {
       "may": "Take times, with a phone and at the locked computer.",
-      "sees": "Sees only race numbers."
+      "sees": "Sees only start numbers."
     },
     "Registration": {
-      "may": "Take registrations, hand out race numbers and tick off payments.",
+      "may": "Take registrations, hand out start numbers and tick off payments.",
       "sees": "Sees names and contact details."
     },
     "Results": {
@@ -913,7 +935,7 @@
     "invite": "Invite a person",
     "nameHint": "The person signs in with it. A first name or a task is enough.",
     "tasks": "Tasks",
-    "tasksLater": "The registration desk adds registrations, results only sees them. Payments, times and certificates come with the pages for them.",
+    "tasksLater": "The registration desk adds registrations, results only sees them. Payments come with the page for them.",
     "noTask": "Please choose at least one task.",
     "createLink": "Create link",
     "newLink": "New link for the password",
@@ -1087,7 +1109,7 @@
     "shared": "Shared place",
     "stillOpen": "Still open",
     "name": "Name",
-    "withoutTime": "Without a time or not scored",
+    "withoutTime": "Without a time, typed by hand or not scored",
     "why": "Why here",
     "decision": "Decision",
     "decisionFor": "Decision for {name}",
@@ -1109,10 +1131,16 @@
     "timeHint": "For example 48:42 or 1:02:04",
     "timeInvalid": "Write the running time with minutes and seconds, for example 48:42 or 1:02:04.",
     "timeStored": "The time for {name} is stored.",
-    "hasTime": "A time has been stored in the meantime, for example from a file. It stays. Reload the page to see it.",
+    "hasTime": "A time from a file has been stored in the meantime. It stays. Only the file can change it.",
     "closed": "The event has been closed in the meantime, so nothing has changed.",
     "changedMeanwhile": "Something has changed in the meantime. This is the new state, please decide again.",
-    "saveFailed": "This was not stored. Please try again."
+    "saveFailed": "This was not stored. Please try again.",
+    "typedTime": "Time {time}, typed by hand",
+    "changeTime": "Change the time",
+    "changeTimeFor": "Change the time for {name}",
+    "takeAway": "Does the time belong to somebody else? Empty the field and save, and it is gone here.",
+    "timeRemoved": "{name} has no time any more.",
+    "timeChanged": "The time has been changed at another computer in the meantime. Close this window to see the new state."
   },
   "results": {
     "loadFailed": "The results could not be loaded.",
@@ -1174,14 +1202,16 @@
     "failed": "The PDF could not be created. Please try again.",
     "disqualifyOne": "Disqualify somebody",
     "disqualifyIn": "Disqualify: {race}",
-    "disqualifyHint": "The person loses the place, and everybody behind moves up. You can change this under “Settle open cases”.",
+    "disqualifyHint": "The person loses the place, and everybody behind moves up. “Change decisions” takes it back.",
     "who": "Who",
     "choose": "Please choose",
     "runner": "{number}: {name}",
     "whoMissing": "Choose who it is about.",
     "disqualify": "Disqualify",
-    "disqualified": "{name} is disqualified. You can change this under “Settle open cases”.",
-    "toClosing": "Next: closing"
+    "disqualified": "{name} is disqualified. “Change decisions” takes it back.",
+    "toClosing": "Next: closing",
+    "withoutClass": "{count} person at the finish has no age class, mostly because the year of birth or the gender is missing. Lists by age class or gender then show this person without a place. | {count} people at the finish have no age class, mostly because the year of birth or the gender is missing. Lists by age class or gender then show them without a place.",
+    "showThem": "Show in the list of registrations"
   },
   "closing": {
     "lead": "Close the event when the results are right.",

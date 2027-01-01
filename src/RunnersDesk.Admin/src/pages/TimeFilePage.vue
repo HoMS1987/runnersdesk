@@ -19,6 +19,7 @@ import {
   keepTimeFile,
   keptTimeFile,
   nameOfRunner,
+  oddTimes,
   timeText,
   type SeveralTimes,
   type TimeCheck,
@@ -224,8 +225,8 @@ async function takeOver(): Promise<void> {
       : null,
   )
   const stored = done.added + done.replaced
-  notice.value = t('times.done', { count: n(stored) }, stored)
   await router.push(overview.value)
+  notice.value = t('times.done', { count: n(stored) }, stored)
 }
 /** Forgets the file when somebody cancels. */
 function giveUp(): void {
@@ -245,6 +246,15 @@ const raceRows = computed(() =>
     return found ? [{ ...found, id: race.id, name: race.name }] : []
   }),
 )
+/** What cannot be right, in one sentence for each race. A wrong answer above is the usual reason, so it says which one to look at. */
+const doubts = computed(() =>
+  raceRows.value.flatMap((row) => {
+    const odd = oddTimes(races.value.find((race) => race.id === row.id)!, row.fastest.timeMs)
+    return odd ? [t(`times.odd.${choices.value.kind}.${odd}`, { race: row.name, time: time(row.fastest.timeMs) })] : []
+  }),
+)
+/** Start numbers that would stay without a time, because nobody has picked one of several. */
+const undecided = computed(() => check.value?.several.filter((one) => one.picked === null && one.storedMs === null).length ?? 0)
 const severalLabel = (one: SeveralTimes) => t('times.severalOf', { name: nameOf(one), number: one.number })
 
 // Back after the computer was locked, or from another page: go on where it was.
@@ -266,9 +276,11 @@ watch(
     <div>
       <h1 ref="heading" tabindex="-1">{{ t('pages.timeFile.title') }}</h1>
       <p v-if="view && editable" class="muted lead">{{ t('times.nothingStored') }}</p>
+      <!-- Beside the button, because the question itself is far below. -->
+      <p v-if="undecided && editable" class="lead">{{ t('times.undecided', { count: n(undecided) }, undecided) }}</p>
     </div>
     <div v-if="event" class="buttons">
-      <RouterLink :to="overview" class="button" @click="giveUp">{{ t('frame.cancel') }}</RouterLink>
+      <RouterLink :to="overview" class="button" @click="giveUp">{{ t(editable ? 'frame.cancel' : 'times.toOverview') }}</RouterLink>
       <button v-if="editable && count" type="button" class="primary" :disabled="!isCurrent" @click="takeOver">
         {{ t('times.takeOver', { count: n(count) }, count) }}
       </button>
@@ -352,7 +364,8 @@ watch(
       <!-- Always there, so that a screen reader reads out what appears in it. -->
       <div role="status">
         <p v-if="needed" class="muted">{{ t(`times.needed.${needed}`) }}</p>
-        <ul v-else-if="check" class="counts">
+        <p v-for="doubt in doubts" :key="doubt" class="note"><strong>{{ doubt }}</strong></p>
+        <ul v-if="!needed && check" class="counts">
           <li><strong>{{ n(count) }}</strong> {{ t('times.counts.taken', count) }}</li>
           <li v-if="check.present"><strong>{{ n(check.present) }}</strong> {{ t('times.counts.present', check.present) }}</li>
           <li v-if="check.skipped"><strong>{{ n(check.skipped) }}</strong> {{ t('times.counts.skipped', check.skipped) }}</li>

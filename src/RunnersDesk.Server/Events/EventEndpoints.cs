@@ -32,7 +32,8 @@ public sealed record ClosingRequest(int OpenCases);
 /// <param name="DistanceMeters">Its length; null if it is not known.</param>
 /// <param name="PlannedStart">Planned start in local time; null if there is none.</param>
 /// <param name="WithoutScoring">Whether nobody gets a place.</param>
-public sealed record RaceRequest(string? Name, int? DistanceMeters, TimeOnly? PlannedStart, bool WithoutScoring);
+/// <param name="Known">The race as the page has shown it before the change; null for a new one.</param>
+public sealed record RaceRequest(string? Name, int? DistanceMeters, TimeOnly? PlannedStart, bool WithoutScoring, RaceDetails? Known);
 
 /// <summary>Events and their races for the pages "Veranstaltungen" and "Vorbereiten".</summary>
 internal static class EventEndpoints
@@ -117,7 +118,7 @@ internal static class EventEndpoints
             Read(request) is { } race ? Answer(await events.AddRaceAsync(id, race, ct).ConfigureAwait(false)) : Results.BadRequest()).AllowSignedIn(Right.ManageEvents);
 
         app.MapPut(Prefix + "/{id:guid}/races/{raceId:guid}", async (Guid id, Guid raceId, RaceRequest request, RaceEventStore events, CancellationToken ct) =>
-            Read(request) is { } race ? Answer(await events.ChangeRaceAsync(id, raceId, race, ct).ConfigureAwait(false)) : Results.BadRequest()).AllowSignedIn(Right.ManageEvents);
+            Read(request) is { } race ? Answer(await events.ChangeRaceAsync(id, raceId, race, request.Known, ct).ConfigureAwait(false)) : Results.BadRequest()).AllowSignedIn(Right.ManageEvents);
 
         app.MapDelete(Prefix + "/{id:guid}/races/{raceId:guid}", async (Guid id, Guid raceId, RaceEventStore events, CancellationToken ct) =>
             Answer(await events.RemoveRaceAsync(id, raceId, ct).ConfigureAwait(false))).AllowSignedIn(Right.ManageEvents);

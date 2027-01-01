@@ -53,6 +53,9 @@ let replies: Record<string, unknown> = {}
 let effects: Record<string, () => void> = {}
 
 /** Answers every address of the server; `statusAnswer` decides what GET /api/status gives. */
+/** All events of the club. */
+let events: unknown[] = []
+
 function stubServer(statusAnswer: () => Promise<Response> = () => answer(status), devices: unknown[] = [], now = 0, backupState = backups()) {
   const asked = vi.fn(statusAnswer)
   vi.stubGlobal('fetch', vi.fn((url: string, init?: RequestInit) => {
@@ -70,7 +73,7 @@ function stubServer(statusAnswer: () => Promise<Response> = () => answer(status)
     if (url === '/api/timing/join-code') return answer({ code: 'K7QF2M9XPT', port: 5080, addresses: [] })
     if (url === '/api/quit') return answer({ activeDevices })
     if (url === '/api/backups') return answer(backupState)
-    if (url === '/api/events') return answer([])
+    if (url === '/api/events') return answer(events)
     if (url === '/api/events/e1') return answer(autumnRun)
     if (url === '/api/events/e1/registrations') return answer([])
     if (url === '/api/events/e1/imports/last') return new Response(null, { status: 204 })
@@ -101,6 +104,7 @@ describe('App', () => {
     vi.useFakeTimers()
     current = session()
     sent = []
+    events = []
     statuses = {}
     replies = {}
     effects = {}
@@ -173,12 +177,34 @@ describe('App', () => {
     expect(app.get('header').text()).toContain('Kein Gerät verbunden')
     expect(app.get('main').text()).toContain('Noch kein Gerät verbunden')
 
-    await app.get('main a.button').trigger('click')
+    await app.get('main a.button[href="/timing"]').trigger('click')
     await flushPromises()
 
     expect(app.get('main h1').text()).toBe('Zeitnahme')
+    expect(app.get('main .note').text()).toContain('kommen noch nicht in die Ergebnisse')
     expect(app.get('main').text()).toContain('Handy oder Tablet verbinden')
     expect(app.get('main').text()).toContain('Noch keine Zeiten')
+  })
+
+  // On race day the start page must lead into the event, not to the phones first.
+  it('leads from the overview into the event that is due', async () => {
+    vi.setSystemTime(new Date(2027, 9, 9, 12))
+    const event = (id: string, day: string, state = 'Planned') => ({ id, name: `Lauf ${id}`, day, state, races: 1, runners: 0 })
+    events = [event('later', '2027-12-04'), event('closed', '2027-10-09', 'Closed'), event('today', '2027-10-09'), event('past', '2027-05-01')]
+    stubServer()
+    const { app } = await open()
+    const next = () => app.get('.next')
+    expect(next().text()).toContain('Lauf today')
+    expect(next().get('a').attributes('href')).toBe('/events/today')
+
+    // Nothing to come: the last one may still need its results.
+    events = [event('old', '2026-05-01'), event('past', '2027-05-01'), event('closed', '2027-12-01', 'Closed')]
+    expect((await open()).app.get('.next').text()).toContain('Lauf past')
+    events = []
+    expect((await open()).app.get('.next a').attributes('href')).toBe('/events')
+    // Somebody who may not create one gets no such step.
+    current = session({ rights: ['SeeEvents'] })
+    expect((await open()).app.find('.next').exists()).toBe(false)
   })
 
   // Browser and app on one phone share the number and are one device for people; a disconnected one does not count.
@@ -1106,6 +1132,54 @@ describe('App, signing in', () => {
     await router.push('/events/e1/registrations/new')
     await flushPromises()
     expect(router.currentRoute.value.path).toBe('/')
+  })
+
+  it('leads back to the page after unlocking, but only the same person who has not gone on', async () => {
+    stubServer()
+    effects['DELETE /api/session'] = () => (current = without('Locked'))
+    const { app, router } = await open('/events/e1/prepare?only=number')
+    const lockAndUnlock = async (user: string, meanwhile?: string) => {
+      await app.get('button[aria-label="Sperren"]').trigger('click')
+      await flushPromises()
+      expect(router.currentRoute.value.path).toBe('/')
+      if (meanwhile) await router.push(meanwhile)
+      current = session({ user })
+      window.dispatchEvent(new Event('focus'))
+      await flushPromises()
+    }
+
+    await lockAndUnlock('Alex')
+    expect(router.currentRoute.value.fullPath).toBe('/events/e1/prepare?only=number')
+    await lockAndUnlock('Alex', '/timing')
+    expect(router.currentRoute.value.path).toBe('/timing')
+    await router.push('/events/e1/prepare')
+    await lockAndUnlock('Robin')
+    expect(router.currentRoute.value.path).toBe('/')
+  })
+
+  // Otherwise it covers the fields of the next page, and on a locked computer it could name somebody.
+  it('takes a message away with its page and when somebody locks', async () => {
+    stubServer()
+    const { app, router } = await open('/events/e1/prepare')
+    const say = async () => {
+      await app.findAll('button').find((one) => one.text() === 'Veranstaltung löschen')!.trigger('click')
+      await app.findAll('dialog[open] button').find((one) => one.text() === 'Löschen')!.trigger('click')
+      await flushPromises()
+    }
+    await say()
+    // The message about the change that has led to this page.
+    expect(router.currentRoute.value.path).toBe('/events')
+    expect(app.get('.message').text()).toContain('„Herbstlauf 2027“ ist gelöscht.')
+    await router.push('/timing')
+    expect(app.find('.message').exists()).toBe(false)
+
+    await router.push('/events/e1/prepare')
+    await flushPromises()
+    await say()
+    effects['DELETE /api/session'] = () => (current = without('Locked'))
+    await app.get('button[aria-label="Sperren"]').trigger('click')
+    await flushPromises()
+    expect(app.find('.message').exists()).toBe(false)
   })
 
   it('hides the event when somebody locks', async () => {

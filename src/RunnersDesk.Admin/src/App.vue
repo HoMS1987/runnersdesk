@@ -44,6 +44,17 @@ watch(
   { immediate: true },
 )
 
+// A message belongs to the page on which it appeared. Later it would only cover fields and buttons. A page that leads on by itself therefore says
+// its message after the change. On a locked computer the way to the overview is no choice of a person, and what was said about a backup stays.
+watch(
+  () => route.path,
+  () => {
+    if (session.value?.state !== 'Locked') notice.value = ''
+  },
+  // At once, so that it does not take away the message of the new page.
+  { flush: 'sync' },
+)
+
 // One step of setting up or signing in replaces the other without a new document, and the button that was pressed goes with the
 // old one. Without the focus on the new page, the keyboard would start from nowhere and a screen reader would say nothing.
 watch(

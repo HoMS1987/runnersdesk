@@ -61,8 +61,9 @@ async function save(): Promise<void> {
       await reload()
       // Somebody else was signed in here and goes on: the person who has made the link.
       const other = session.value?.state === 'SignedIn' && session.value.user !== invited.value.user
-      if (other) notice.value = t('invite.done', { user: invited.value.user })
+      const { user } = invited.value
       await router.replace(other && can('ManageUsers') ? '/settings/users' : '/')
+      if (other) notice.value = t('invite.done', { user })
     }
   } catch {
     problem.value = 'setup.failed'
