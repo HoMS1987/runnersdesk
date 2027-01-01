@@ -34,7 +34,7 @@ function session(over: Record<string, unknown> = {}) {
 }
 
 /** An event as GET /api/events/{id} gives it. */
-const autumnRun = { id: 'e1', name: 'Herbstlauf 2027', day: '2027-10-09', location: null, state: 'Planned', ageClasses: 'DLV', ageClassChoices: ['DLV'], closedAt: null, races: [] }
+const autumnRun = { id: 'e1', name: 'Herbstlauf 2027', day: '2027-10-09', location: null, state: 'Planned', ageClasses: 'DLV', ageClassChoices: ['DLV'], closedAt: null, isPractice: false, races: [] }
 
 /** The browser after locking or for a stranger. */
 const without = (state: 'Locked' | 'SignedOut' | 'NewClub' | 'Damaged', over: Record<string, unknown> = {}) => session({ state, user: null, tasks: [], rights: [], ...over })
@@ -55,6 +55,9 @@ let effects: Record<string, () => void> = {}
 /** Answers every address of the server; `statusAnswer` decides what GET /api/status gives. */
 /** All events of the club. */
 let events: unknown[] = []
+
+/** The event `e1` is the one for practising. */
+let practising = false
 
 /** The person behind the address `/runners/a`. */
 const runner = { id: 'a', firstName: 'Anna', lastName: 'Muster', agreedOn: null, hideName: false, version: 0, participations: [], clubs: [] }
@@ -77,10 +80,11 @@ function stubServer(statusAnswer: () => Promise<Response> = () => answer(status)
     if (url === '/api/quit') return answer({ activeDevices })
     if (url === '/api/backups') return answer(backupState)
     if (url === '/api/events') return answer(events)
-    if (url === '/api/events/e1') return answer(autumnRun)
+    if (url === '/api/events/e1') return answer({ ...autumnRun, isPractice: practising })
     if (url === '/api/events/e1/registrations') return answer([])
     if (url === '/api/events/e1/imports/last') return new Response(null, { status: 204 })
     if (url === '/api/runners') return answer([])
+    if (url === '/api/practice') return answer({ isOffered: true, eventId: null })
     if (url === '/api/runners/keeping') return answer({ years: 3, fewestYears: 1, mostYears: 10 })
     if (url === '/api/runners/a') return answer(runner)
     if (url === '/api/users') return answer({ users: [], tasks: ['Registration', 'Results', 'Administration'] })
@@ -111,6 +115,7 @@ describe('App', () => {
     current = session()
     sent = []
     events = []
+    practising = false
     statuses = {}
     replies = {}
     effects = {}
@@ -196,7 +201,8 @@ describe('App', () => {
   it('leads from the overview into the event that is due', async () => {
     vi.setSystemTime(new Date(2027, 9, 9, 12))
     const event = (id: string, day: string, state = 'Planned') => ({ id, name: `Lauf ${id}`, day, state, races: 1, runners: 0 })
-    events = [event('later', '2027-12-04'), event('closed', '2027-10-09', 'Closed'), event('today', '2027-10-09'), event('past', '2027-05-01')]
+    // The practice event has the day it was created on, so it would often be the next one.
+    events = [{ ...event('practice', '2027-10-09'), isPractice: true }, event('later', '2027-12-04'), event('closed', '2027-10-09', 'Closed'), event('today', '2027-10-09'), event('past', '2027-05-01')]
     stubServer()
     const { app } = await open()
     const next = () => app.get('.next')
@@ -1157,6 +1163,31 @@ describe('App, signing in', () => {
     current = session({ rights: ['SeeEvents', 'ManageRunners', 'ManageBackups'] })
     const other = await open(address)
     expect(other.router.currentRoute.value.path).toBe('/')
+  })
+
+  it.each(['', '/prepare', '/registrations', '/results'])('says that nobody is real on the page %s of the practice event only', async (page) => {
+    practising = true
+    stubServer()
+    const { app, router } = await open(`/events/e1${page}`)
+    expect(app.get('main .practice').text()).toContain('Übung. Alle Läufer sind erfunden.')
+    await router.push('/events')
+    await flushPromises()
+    expect(app.find('.practice').exists()).toBe(false)
+    app.unmount()
+
+    practising = false
+    expect((await open(`/events/e1${page}`)).app.find('.practice').exists()).toBe(false)
+  })
+
+  it('opens the setting for practising only for those who may create events', async () => {
+    stubServer()
+    const { app, router } = await open('/settings/practice')
+    expect(router.currentRoute.value.path).toBe('/settings/practice')
+    expect(app.get<HTMLInputElement>('#practice-offered').element.checked).toBe(true)
+    app.unmount()
+
+    current = session({ rights: ['SeeEvents', 'ManageBackups'] })
+    expect((await open('/settings/practice')).router.currentRoute.value.path).toBe('/')
   })
 
   it('keeps the page for typing away from somebody who only sees registrations', async () => {

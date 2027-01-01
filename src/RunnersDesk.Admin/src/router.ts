@@ -10,6 +10,7 @@ import NewRecoveryKeyPage from './pages/NewRecoveryKeyPage.vue'
 import NewRegistrationPage from './pages/NewRegistrationPage.vue'
 import OpenCasesPage from './pages/OpenCasesPage.vue'
 import OverviewPage from './pages/OverviewPage.vue'
+import PracticePage from './pages/PracticePage.vue'
 import PreparePage from './pages/PreparePage.vue'
 import RegistrationFilePage from './pages/RegistrationFilePage.vue'
 import RegistrationsPage from './pages/RegistrationsPage.vue'
@@ -29,7 +30,7 @@ import type { Right } from './session'
 declare module 'vue-router' {
   interface RouteMeta {
     /** Key of the page below `pages` in the translations: its title and its help text. */
-    page: 'overview' | 'events' | 'eventOverview' | 'prepare' | 'registrations' | 'newRegistration' | 'registrationFile' | 'startNumbers' | 'timeFile' | 'openCases' | 'results' | 'closing' | 'runners' | 'runner' | 'tidy' | 'timing' | 'backups' | 'retention' | 'recovery' | 'users' | 'rules' | 'keeping' | 'invite' | 'forgot'
+    page: 'overview' | 'events' | 'eventOverview' | 'prepare' | 'registrations' | 'newRegistration' | 'registrationFile' | 'startNumbers' | 'timeFile' | 'openCases' | 'results' | 'closing' | 'runners' | 'runner' | 'tidy' | 'timing' | 'backups' | 'retention' | 'recovery' | 'users' | 'rules' | 'keeping' | 'practice' | 'invite' | 'forgot'
     /** What the person must be allowed to see the page; without it everybody may who sees the interface. */
     right?: Right
     /** The page needs no sign-in and appears without the frame. */
@@ -72,6 +73,7 @@ export function createAppRouter(history: RouterHistory = createWebHistory()): Ro
           { path: 'backup/retention', component: RetentionPage, meta: { page: 'retention', right: 'ManageBackups' } },
           { path: 'backup/recovery-key', component: NewRecoveryKeyPage, meta: { page: 'recovery', right: 'ManageBackups' } },
           { path: 'runners', component: KeepingPage, meta: { page: 'keeping', right: 'DeleteRunners' } },
+          { path: 'practice', component: PracticePage, meta: { page: 'practice', right: 'ManageEvents' } },
           { path: 'users', component: UsersPage, meta: { page: 'users', right: 'ManageUsers' } },
           { path: 'users/rules', component: RulesPage, meta: { page: 'rules', right: 'ManageUsers' } },
         ],

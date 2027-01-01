@@ -66,6 +66,7 @@ internal static class EventEndpoints
         builder.Services.AddScoped<ResultStore>();
         builder.Services.AddScoped<EventClosing>();
         builder.Services.AddScoped<TimeImport>();
+        builder.Services.AddScoped<Practice>();
         builder.Services.AddScoped<RunnerFile>();
         builder.Services.AddScoped<RunnerTidying>();
         builder.Services.AddHostedService<ContactCleanup>();

@@ -122,6 +122,9 @@ internal sealed class RaceResults
     /// <summary>Whether nobody gets a place in this race (A-18).</summary>
     public bool WithoutScoring => _race.WithoutScoring;
 
+    /// <summary>Whether everybody here is invented, see <see cref="Practice"/>.</summary>
+    public bool IsPractice => _event.IsPractice;
+
     /// <summary>All entries: first those with a place in that order, then the others by start number.</summary>
     public IReadOnlyList<RaceOutcome> Outcomes { get; }
 

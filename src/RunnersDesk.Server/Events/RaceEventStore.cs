@@ -33,7 +33,9 @@ public enum EventProblem
 /// <param name="State">How far it is.</param>
 /// <param name="Runners">How many people take part. Somebody in two races counts once.</param>
 /// <param name="HasTimes">Whether somebody has a time.</param>
-public sealed record EventSummary(Guid Id, string Name, DateOnly Day, string? Location, RaceEventState State, int Runners, bool HasTimes);
+/// <param name="IsPractice">Whether it is the practice event with invented people.</param>
+public sealed record EventSummary(
+    Guid Id, string Name, DateOnly Day, string? Location, RaceEventState State, int Runners, bool HasTimes, bool IsPractice);
 
 /// <summary>One race of an event.</summary>
 /// <param name="Id">Identifies it.</param>
@@ -54,6 +56,7 @@ public sealed record RaceView(Guid Id, string Name, int? DistanceMeters, TimeOnl
 /// <param name="AgeClassChoices">Names of the age classes it can have, its own included.</param>
 /// <param name="Races">Its races in their order.</param>
 /// <param name="ClosedAt">When it was closed, in milliseconds since 1970 (UTC); null as long as it is not.</param>
+/// <param name="IsPractice">Whether it is the practice event with invented people.</param>
 public sealed record EventView(
     Guid Id,
     string Name,
@@ -63,7 +66,8 @@ public sealed record EventView(
     string AgeClasses,
     IReadOnlyList<string> AgeClassChoices,
     IReadOnlyList<RaceView> Races,
-    long? ClosedAt);
+    long? ClosedAt,
+    bool IsPractice);
 
 /// <summary>What is changed about an event. What is null stays as it is, so that two people do not undo each other's changes.</summary>
 /// <param name="Name">New name.</param>
@@ -92,7 +96,8 @@ internal sealed class RaceEventStore(RunnersDeskDbContext db, EntryStore entries
             db.Entries.Where(x => x.EventId == e.Id && x.RunnerId != null).Select(x => x.RunnerId).Distinct().Count()
                 // Entries of deleted people point to nobody any more, so each of them counts as one person.
                 + db.Entries.Count(x => x.EventId == e.Id && x.RunnerId == null),
-            db.Entries.Any(x => x.EventId == e.Id && x.TimeMs != null))).ToListAsync(cancellationToken).ConfigureAwait(false);
+            db.Entries.Any(x => x.EventId == e.Id && x.TimeMs != null),
+            e.IsPractice)).ToListAsync(cancellationToken).ConfigureAwait(false);
 
     /// <summary>Reads one event; null if there is none.</summary>
     /// <param name="id">The event.</param>
@@ -105,7 +110,7 @@ internal sealed class RaceEventStore(RunnersDeskDbContext db, EntryStore entries
             .ToListAsync(cancellationToken).ConfigureAwait(false);
         // An event of last year may have an older version of a standard, which nobody can choose for a new one.
         IReadOnlyList<string> choices = [.. DeliveredAgeClasses.All.Select(s => s.Name).Prepend(found.AgeClasses.Name).Distinct()];
-        return new EventView(id, found.Name, found.Day, found.Location, found.State, found.AgeClasses.Name, choices, races, found.ClosedAt);
+        return new EventView(id, found.Name, found.Day, found.Location, found.State, found.AgeClasses.Name, choices, races, found.ClosedAt, found.IsPractice);
     }
 
     /// <summary>Creates an event with the default age classes and without races.</summary>

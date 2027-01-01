@@ -93,7 +93,8 @@ internal static class ResultEndpoints
             // Nobody has a time yet, or it is a race without scoring.
             if (list.Groups.All(g => g.Rows.Count == 0)) return Results.Conflict(new { Reason = "Nobody" });
             Club club = await db.Clubs.AsNoTracking().SingleAsync(c => c.Id == current.ClubId, ct).ConfigureAwait(false);
-            return Results.File(documents.ResultList(list, new ClubDesign(club.Name, MainColor), culture), "application/pdf");
+            byte[] pdf = documents.ResultList(list, new ClubDesign(club.Name, MainColor), culture);
+            return Results.File(results.IsPractice ? documents.MarkAsPractice(pdf, culture) : pdf, "application/pdf");
         }).AllowSignedIn(Right.SeeRegistrations);
 
         // Without "place", it is a certificate for having taken part.
@@ -117,7 +118,8 @@ internal static class ResultEndpoints
             IReadOnlyList<CertificateValues> people = results.ToCertificates(shown, recipients);
             if (people.Count == 0) return Results.Conflict(new { Reason = "Nobody" });
             CertificateTemplate template = CertificateTemplate.Suggest(shown, signatures, MainColor, culture);
-            return Results.File(documents.Certificates(template, background: null, people, culture), "application/pdf");
+            byte[] pdf = documents.Certificates(template, background: null, people, culture);
+            return Results.File(results.IsPractice ? documents.MarkAsPractice(pdf, culture) : pdf, "application/pdf");
         }).AllowSignedIn(Right.SeeRegistrations);
     }
 
@@ -146,7 +148,7 @@ internal static class ResultEndpoints
         SameTime: outcome.NeedsDecision);
 
     /// <summary>How dates and times are written; null for a language there are no texts for.</summary>
-    internal static CultureInfo? CultureOf(string language) => language switch
+    internal static CultureInfo? CultureOf(string? language) => language switch
     {
         "de" => CultureInfo.GetCultureInfo("de-DE"),
         "en" => CultureInfo.GetCultureInfo("en-GB"),

@@ -41,6 +41,9 @@ namespace RunnersDesk.Server.Migrations.Sqlite
                     b.Property<int?>("PasswordMaximumAgeDays")
                         .HasColumnType("INTEGER");
 
+                    b.Property<bool>("PracticeOff")
+                        .HasColumnType("INTEGER");
+
                     b.Property<int>("RequiredCharacters")
                         .HasColumnType("INTEGER");
 
@@ -226,6 +229,9 @@ namespace RunnersDesk.Server.Migrations.Sqlite
                     b.Property<DateOnly>("Day")
                         .HasColumnType("TEXT");
 
+                    b.Property<bool>("IsPractice")
+                        .HasColumnType("INTEGER");
+
                     b.Property<string>("Location")
                         .HasMaxLength(200)
                         .HasColumnType("TEXT");
@@ -383,6 +389,9 @@ namespace RunnersDesk.Server.Migrations.Sqlite
                         .HasColumnType("TEXT");
 
                     b.Property<bool>("HideName")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<bool>("IsPractice")
                         .HasColumnType("INTEGER");
 
                     b.Property<DateOnly?>("KeptOn")

@@ -158,6 +158,10 @@
     "keeping": {
       "title": "Data of runners",
       "help": "RunnersDesk never deletes names by itself. After the chosen time there is a hint on the page \"Runners\", and you decide whose data is deleted. The default suits most clubs."
+    },
+    "practice": {
+      "title": "Practice mode",
+      "help": "Here you decide whether RunnersDesk offers a practice race. While practice mode is off, nothing of it is visible in the interface."
     }
   },
   "overview": {
@@ -754,7 +758,8 @@
     "navigation": "Areas of the settings",
     "backup": "Backup",
     "users": "Users",
-    "runners": "Runners"
+    "runners": "Runners",
+    "practice": "Practice mode"
   },
   "backups": {
     "lead": "At the start and then every hour a backup is made by itself if something has changed.",
@@ -1390,5 +1395,55 @@
     "years": "{count} year | {count} years",
     "hint": "Counted from the last race of the person",
     "saved": "Saved."
+  },
+  "practice": {
+    "name": "Practice race",
+    "label": "Practice",
+    "invented": "All runners are invented.",
+    "create": {
+      "open": "Create practice race",
+      "title": "Create a practice race?",
+      "effect": "RunnersDesk creates an event with 40 invented runners in two races. You can try out everything with it: change registrations, read times, print lists and certificates. Your real events and the runner file do not change. You can delete the practice race at any time.",
+      "confirm": "Create",
+      "failed": "The practice race could not be created. Please try again."
+    },
+    "restart": {
+      "open": "Start over",
+      "title": "Start over?",
+      "effect": "The practice race is created again. What you changed in it is lost.",
+      "confirm": "Start over",
+      "failed": "The practice race could not be created again. Please try again.",
+      "done": "The practice race starts over."
+    },
+    "delete": {
+      "open": "Delete practice",
+      "title": "Delete practice?",
+      "effect": "The practice race disappears with all invented runners and everything you changed in it. Your real events stay as they are.",
+      "confirm": "Delete",
+      "failed": "The practice race could not be deleted. Please try again.",
+      "done": "The practice race is deleted."
+    },
+    "refused": {
+      "Exists": "There already is a practice race now. It appears in the list once you reload the page.",
+      "Off": "Practice mode has been switched off meanwhile. It can be switched on in the settings."
+    },
+    "times": {
+      "hint": "Everybody is registered. Have invented times entered, or read the practice file with times.",
+      "fill": "Enter invented times",
+      "download": "Download practice file",
+      "fileName": "practice-file.csv",
+      "failed": "The times could not be entered. Please try again.",
+      "downloadFailed": "The practice file could not be loaded. Please try again.",
+      "done": "The invented times are entered."
+    },
+    "setting": {
+      "lead": "With a practice race you can try out everything without changing real data.",
+      "label": "Offer a practice race",
+      "hint": "The page “Events” then has the button “Create practice race”.",
+      "title": "Switch off practice mode?",
+      "confirm": "Switch off and delete",
+      "on": "Practice mode is on.",
+      "off": "Practice mode is off."
+    }
   }
 }

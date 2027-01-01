@@ -13,7 +13,7 @@ enableAutoUnmount(afterEach)
 
 // Test data only; no real club or runner data.
 const race = (id: string, name: string) => ({ id, name, distanceMeters: null, plannedStart: null, withoutScoring: false, entries: 0 })
-const autumn: EventView = { id: 'e1', name: 'Herbstlauf', day: '2027-10-09', location: null, state: 'Planned', ageClasses: 'DLV', ageClassChoices: ['DLV'], closedAt: null, races: [race('r1', '10 km'), race('r2', '5 km')] }
+const autumn: EventView = { id: 'e1', name: 'Herbstlauf', day: '2027-10-09', location: null, state: 'Planned', ageClasses: 'DLV', ageClassChoices: ['DLV'], closedAt: null, isPractice: false, races: [race('r1', '10 km'), race('r2', '5 km')] }
 const person = (over: Partial<Registration>): Registration => ({
   id: 'a', raceId: 'r1', number: null, firstName: 'Anna', lastName: 'Muster', gender: 'Female', birthYear: 1987, birthDate: null, club: null, town: null, ageClass: 'W40', hasTime: false, status: 'Regular', sameTime: false, deletesPerson: true, version: 1, ...over,
 })

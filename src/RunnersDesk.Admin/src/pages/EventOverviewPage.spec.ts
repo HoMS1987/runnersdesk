@@ -52,6 +52,9 @@ let last: { id: string; fileName: string; importedAt: number; added: number; rep
 let undoing: () => Response
 /** Addresses the page has deleted something at. */
 let deleted: string[]
+/** What was sent to get invented times, and the status of the answer. */
+let filled: unknown[]
+let filling: number
 const notice = ref('')
 
 async function open(rights: Right[] = desk) {
@@ -60,6 +63,10 @@ async function open(rights: Right[] = desk) {
     if (init?.method === 'DELETE') {
       deleted.push(url)
       return undoing()
+    }
+    if (url === '/api/practice/times') {
+      filled.push(JSON.parse(init!.body as string))
+      return new Response(null, { status: filling })
     }
     if (url === '/api/events/e1/times/last') return last ? json(last) : new Response(null, { status: 204 })
     return url.endsWith('/registrations') ? json(list, loading) : json(stored)
@@ -97,6 +104,8 @@ describe('EventOverviewPage', () => {
     // Long before the event, whose next step depends on the day.
     vi.setSystemTime(new Date('2027-10-01T12:00:00'))
     keepLeftOutTimes(null)
+    filled = []
+    filling = 204
     stored = {
       id: 'e1',
       name: 'Herbstlauf',
@@ -105,7 +114,7 @@ describe('EventOverviewPage', () => {
       state: 'Planned',
       ageClasses: 'DLV',
       ageClassChoices: ['DLV'],
-      closedAt: null,
+      closedAt: null, isPractice: false,
       races: [race('r1', '10 km'), race('r2', 'Bambinilauf', true)],
     }
     list = [person({}), person({ id: 'b', number: 2, lastName: 'Probe' })]
@@ -173,6 +182,51 @@ describe('EventOverviewPage', () => {
       ['Zeiten einlesen', '/events/e1/times/file'],
     ])
     expect((await open()).get('.next > strong').text()).toBe('Das macht die Auswertung.')
+  })
+
+  it('offers invented times while practising, and shows where the event stands then', async () => {
+    stored.isPractice = true
+    list = [person({})]
+    const page = await open(['SeeEvents', 'SeeRegistrations', 'ManageTimes'])
+    expect(page.get('.next p').text()).toBe('Alle sind angemeldet. Lass erfundene Zeiten eintragen oder lies die Übungsdatei mit Zeiten ein.')
+    expect(page.findAll('.next .primary').map((way) => way.text())).toEqual(['Erfundene Zeiten eintragen'])
+    expect(ways(page)).toEqual([['Zeiten einlesen', '/events/e1/times/file']])
+
+    list = [person({ hasTime: true })]
+    await page.get('.next button.primary').trigger('click')
+    await flushPromises()
+
+    expect(filled).toEqual([{ fileName: 'Übungsdatei.csv' }])
+    expect(notice.value).toBe('Die erfundenen Zeiten sind eingetragen.')
+    expect(heading(page)).not.toContain('Lauftag')
+    expect(document.activeElement).toBe(page.get('h1').element)
+  })
+
+  it('saves the practice file with times', async () => {
+    const saved: string[] = []
+    vi.stubGlobal('URL', Object.assign(URL, { createObjectURL: () => 'blob:csv', revokeObjectURL: () => undefined }))
+    const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (this: HTMLAnchorElement) {
+      saved.push(this.download)
+    })
+    stored.isPractice = true
+    list = [person({})]
+    const page = await open(['SeeEvents', 'ManageTimes'])
+    await page.findAll('.next button').find((one) => one.text() === 'Übungsdatei herunterladen')!.trigger('click')
+    await flushPromises()
+    click.mockRestore()
+
+    expect(saved).toEqual(['Übungsdatei.csv'])
+    expect(vi.mocked(fetch).mock.calls.map(([address]) => address)).toContain('/api/practice/times.csv?language=de')
+  })
+
+  it('says if the invented times could not be entered', async () => {
+    filling = 500
+    stored.isPractice = true
+    list = [person({})]
+    const page = await open(['SeeEvents', 'ManageTimes'])
+    await page.get('.next button.primary').trigger('click')
+    await flushPromises()
+    expect(page.get('.next [role="alert"]').text()).toBe('Die Zeiten konnten nicht eingetragen werden. Bitte versuche es noch einmal.')
   })
 
   it('names those without a time once there are some', async () => {

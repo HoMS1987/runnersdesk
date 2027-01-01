@@ -496,6 +496,48 @@ public sealed partial class TimingBrowserTests
         await Expect(page.GetByRole(AriaRole.Dialog)).ToHaveCountAsync(0);
     }
 
+    // The whole way of practising: create, read the practice file with times, begin again, and switch it off for good.
+    [Fact]
+    public async Task Practice_IsTriedOutBegunAgainAndSwitchedOff()
+    {
+        (RunningServer server, string _) = await StartServerAsync();
+        IPage page = await OpenLaptopAsync(server);
+        ILocator note = page.GetByRole(AriaRole.Group, new() { Name = "Übung" }), next = page.Locator(".next h2"), main = page.GetByRole(AriaRole.Main);
+        await page.GotoAsync(new Uri(server.BaseAddress, "events").ToString());
+        await page.GetByRole(AriaRole.Button, new() { Name = "Übungslauf anlegen" }).ClickAsync();
+        await page.GetByRole(AriaRole.Button, new() { Name = "Anlegen", Exact = true }).ClickAsync();
+        await Expect(next).ToContainTextAsync("Lauftag");
+        await Expect(note).ToContainTextAsync("Alle Läufer sind erfunden.");
+
+        IDownload file = await page.RunAndWaitForDownloadAsync(() => page.GetByRole(AriaRole.Button, new() { Name = "Übungsdatei herunterladen" }).ClickAsync());
+        file.SuggestedFilename.Should().Be("Übungsdatei.csv");
+        await main.GetByRole(AriaRole.Link, new() { Name = "Zeiten einlesen" }).ClickAsync();
+        await page.Locator("input[type=file]").SetInputFilesAsync(new FilePayload
+        {
+            Name = file.SuggestedFilename,
+            MimeType = "text/csv",
+            Buffer = await File.ReadAllBytesAsync(await file.PathAsync(), TestContext.Current.CancellationToken),
+        });
+        // The program knows the columns of its own file; only what the times mean is asked as always.
+        await page.GetByLabel("Laufzeiten, z. B. 48:42").CheckAsync();
+        await page.GetByRole(AriaRole.Button, new() { Name = "38 Zeiten übernehmen" }).ClickAsync();
+        await Expect(next).ToContainTextAsync("Offene Fälle");
+
+        await note.GetByRole(AriaRole.Button, new() { Name = "Von vorn beginnen" }).ClickAsync();
+        await page.GetByRole(AriaRole.Dialog).GetByRole(AriaRole.Button, new() { Name = "Von vorn beginnen" }).ClickAsync();
+        await Expect(next).ToContainTextAsync("Lauftag");
+        await page.GetByRole(AriaRole.Button, new() { Name = "Erfundene Zeiten eintragen" }).ClickAsync();
+        await Expect(next).ToContainTextAsync("Offene Fälle");
+
+        await page.GotoAsync(new Uri(server.BaseAddress, "settings/practice").ToString());
+        await page.GetByLabel("Übungslauf anbieten").ClickAsync();
+        await page.GetByRole(AriaRole.Button, new() { Name = "Ausschalten und löschen" }).ClickAsync();
+        await Expect(page.GetByLabel("Übungslauf anbieten")).Not.ToBeCheckedAsync();
+        await page.GotoAsync(new Uri(server.BaseAddress, "events").ToString());
+        await Expect(main).ToContainTextAsync("Es gibt noch keine Veranstaltung.");
+        await Expect(page.GetByRole(AriaRole.Button, new() { Name = "Übungslauf anlegen" })).ToHaveCountAsync(0);
+    }
+
     // Anna has the number 48. A wrong start is put right by reading the same file again.
     [Fact]
     public async Task TimeFile_WithTimesOfDay_IsCheckedTakenOverAndReplaced()

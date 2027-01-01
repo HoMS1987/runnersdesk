@@ -16,6 +16,8 @@ export interface EventSummary {
   runners: number
   /** Somebody has a time. */
   hasTimes: boolean
+  /** The event for practising, with invented people only. */
+  isPractice: boolean
 }
 
 /** One race of an event. */
@@ -50,6 +52,8 @@ export interface EventView {
   races: Race[]
   /** When it was closed, in milliseconds since 1970; null as long as it is not. */
   closedAt: number | null
+  /** The event for practising, with invented people only. */
+  isPractice: boolean
 }
 
 /** What the pages get from {@link useEvent}. */
@@ -132,11 +136,14 @@ export function isPlausibleDay(day: string): boolean {
 export type EventRefusal = 'Closed' | 'NameTaken' | 'HasEntries' | 'ChangedMeanwhile'
 
 /**
- * The event somebody most likely wants to open: the next one, or the last one that is not closed yet.
+ * The event somebody most likely wants to open: the next one, or the last one that is not closed yet. Never the one for practising,
+ * because it takes place on the day it was created and would hide the real next one.
  * @param events All events of the club.
  */
 export function currentEvent(events: readonly EventSummary[]): EventSummary | undefined {
-  const open = events.filter((event) => event.state !== 'Closed').sort((a, b) => a.day.localeCompare(b.day))
+  const open = events
+    .filter((event) => event.state !== 'Closed' && !event.isPractice)
+    .sort((a, b) => a.day.localeCompare(b.day))
   return open.find((event) => !isOver(event.day)) ?? open.at(-1)
 }
 

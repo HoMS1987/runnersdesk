@@ -59,6 +59,7 @@ internal static class StartListEndpoints
             StartList list = new(
                 raceEvent.Name, raceEvent.Location, raceEvent.Day, request.Use, request.Order, shortNames, races, time.GetLocalNow().DateTime);
             Club club = await db.Clubs.AsNoTracking().SingleAsync(c => c.Id == current.ClubId, ct).ConfigureAwait(false);
-            return Results.File(documents.StartList(list, new ClubDesign(club.Name, ResultEndpoints.MainColor), culture), "application/pdf");
+            byte[] pdf = documents.StartList(list, new ClubDesign(club.Name, ResultEndpoints.MainColor), culture);
+            return Results.File(raceEvent.IsPractice ? documents.MarkAsPractice(pdf, culture) : pdf, "application/pdf");
         }).AllowSignedIn(Right.SeeRegistrations);
 }

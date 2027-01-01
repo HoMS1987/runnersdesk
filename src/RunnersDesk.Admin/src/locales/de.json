@@ -158,6 +158,10 @@
     "keeping": {
       "title": "Läuferdaten",
       "help": "RunnersDesk löscht Namen nie von selbst. Nach der gewählten Zeit steht auf der Seite „Läufer“ ein Hinweis, und ihr entscheidet, wessen Daten gelöscht werden. Die Vorgabe passt für die meisten Vereine."
+    },
+    "practice": {
+      "title": "Übungsmodus",
+      "help": "Hier entscheidet ihr, ob RunnersDesk einen Übungslauf anbietet. Ist der Übungsmodus aus, ist in der Oberfläche nichts mehr davon zu sehen."
     }
   },
   "overview": {
@@ -754,7 +758,8 @@
     "navigation": "Bereiche der Einstellungen",
     "backup": "Sicherung",
     "users": "Benutzer",
-    "runners": "Läufer"
+    "runners": "Läufer",
+    "practice": "Übungsmodus"
   },
   "backups": {
     "lead": "Beim Start und danach jede Stunde wird von selbst gesichert, wenn sich etwas geändert hat.",
@@ -1390,5 +1395,55 @@
     "years": "{count} Jahr | {count} Jahren",
     "hint": "Gezählt ab dem letzten Lauf der Person",
     "saved": "Gespeichert."
+  },
+  "practice": {
+    "name": "Übungslauf",
+    "label": "Übung",
+    "invented": "Alle Läufer sind erfunden.",
+    "create": {
+      "open": "Übungslauf anlegen",
+      "title": "Übungslauf anlegen?",
+      "effect": "RunnersDesk legt eine Veranstaltung mit 40 erfundenen Läufern in zwei Wettbewerben an. Damit könnt ihr alles ausprobieren: Meldungen ändern, Zeiten einlesen, Listen und Urkunden drucken. Eure echten Veranstaltungen und die Läuferdatei ändern sich dabei nicht. Den Übungslauf könnt ihr jederzeit löschen.",
+      "confirm": "Anlegen",
+      "failed": "Der Übungslauf konnte nicht angelegt werden. Bitte versuche es noch einmal."
+    },
+    "restart": {
+      "open": "Von vorn beginnen",
+      "title": "Von vorn beginnen?",
+      "effect": "Der Übungslauf wird neu angelegt. Was ihr darin geändert habt, geht verloren.",
+      "confirm": "Von vorn beginnen",
+      "failed": "Der Übungslauf konnte nicht neu angelegt werden. Bitte versuche es noch einmal.",
+      "done": "Der Übungslauf beginnt von vorn."
+    },
+    "delete": {
+      "open": "Übung löschen",
+      "title": "Übung löschen?",
+      "effect": "Der Übungslauf verschwindet mit allen erfundenen Läufern und allem, was ihr darin geändert habt. Eure echten Veranstaltungen bleiben, wie sie sind.",
+      "confirm": "Löschen",
+      "failed": "Der Übungslauf konnte nicht gelöscht werden. Bitte versuche es noch einmal.",
+      "done": "Der Übungslauf ist gelöscht."
+    },
+    "refused": {
+      "Exists": "Inzwischen gibt es schon einen Übungslauf. Er steht in der Liste, sobald du die Seite neu lädst.",
+      "Off": "Der Übungsmodus wurde inzwischen ausgeschaltet. Einschalten lässt er sich in den Einstellungen."
+    },
+    "times": {
+      "hint": "Alle sind angemeldet. Lass erfundene Zeiten eintragen oder lies die Übungsdatei mit Zeiten ein.",
+      "fill": "Erfundene Zeiten eintragen",
+      "download": "Übungsdatei herunterladen",
+      "fileName": "Übungsdatei.csv",
+      "failed": "Die Zeiten konnten nicht eingetragen werden. Bitte versuche es noch einmal.",
+      "downloadFailed": "Die Übungsdatei konnte nicht geladen werden. Bitte versuche es noch einmal.",
+      "done": "Die erfundenen Zeiten sind eingetragen."
+    },
+    "setting": {
+      "lead": "Mit einem Übungslauf könnt ihr alles ausprobieren, ohne echte Daten zu ändern.",
+      "label": "Übungslauf anbieten",
+      "hint": "Auf der Seite „Veranstaltungen“ steht dann der Knopf „Übungslauf anlegen“.",
+      "title": "Übungsmodus ausschalten?",
+      "confirm": "Ausschalten und löschen",
+      "on": "Der Übungsmodus ist an.",
+      "off": "Der Übungsmodus ist aus."
+    }
   }
 }

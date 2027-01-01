@@ -155,6 +155,7 @@ internal static class ServerApplication
         app.MapTimes();
         app.MapOpenCases();
         app.MapStartLists();
+        app.MapPractice();
         app.MapResults();
         app.MapRunners();
         app.MapTiming();

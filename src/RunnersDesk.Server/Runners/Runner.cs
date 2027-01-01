@@ -66,4 +66,7 @@ public sealed class Runner : IClubOwned
 
     /// <summary>When the club last decided to keep this person although the time is over; the question comes again a year later. Null without that.</summary>
     public DateOnly? KeptOn { get; set; }
+
+    /// <summary>Whether the person belongs to the practice event. Nobody sees these people outside of it, and they go with it.</summary>
+    public bool IsPractice { get; set; }
 }

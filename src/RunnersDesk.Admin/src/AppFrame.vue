@@ -11,6 +11,7 @@ import { mergeByNumber } from './devices'
 import { provideEvent } from './events'
 import { markRuns, runMark } from './mark'
 import PasswordDialog from './PasswordDialog.vue'
+import PracticeNote from './PracticeNote.vue'
 import QuitDialog from './QuitDialog.vue'
 import { useSession } from './session'
 import SignInForm from './SignInForm.vue'
@@ -279,6 +280,7 @@ watch(
     <!-- Otherwise the last numbers would stay and look as if nobody crossed the line any more. -->
     <p v-if="failed || disconnected || sessionFailed" class="away" role="alert">{{ t('status.retrying') }}</p>
     <p v-if="status?.settingsError" role="alert">{{ t('status.settingsError', { message: status.settingsError }) }}</p>
+    <PracticeNote v-if="event?.isPractice" />
     <!-- A new page for another event: what somebody has chosen for one must not end up in the other. -->
     <RouterView :key="String(route.params.event)" />
   </main>

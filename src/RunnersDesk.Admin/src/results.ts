@@ -42,6 +42,21 @@ export const isWithoutTime = (result: Result) => result.status === 'Regular' && 
 export const isUnclear = (result: Result) => result.sameTime || (result.status === 'DidNotStart' && result.timeMs !== null)
 
 /**
+ * Saves a file on this computer.
+ * @param content What is in it.
+ * @param fileName Name to save it under. Characters Windows does not allow are replaced.
+ */
+export function saveFile(content: Blob, fileName: string): void {
+  const url = URL.createObjectURL(content)
+  const link = document.createElement('a')
+  link.href = url
+  link.download = fileName.replace(/[\\/:*?"<>|]/g, '-')
+  link.click()
+  // The browser may start reading only after the click, so the address has to stay valid for a while.
+  setTimeout(() => URL.revokeObjectURL(url), 60_000)
+}
+
+/**
  * Lets the server create a PDF and saves it on this computer. A plain link could not tell why there is none.
  * @param address Where the server creates it.
  * @param fileName Name to save it under. Characters Windows does not allow are replaced.
@@ -52,13 +67,7 @@ export async function savePdf(address: string, fileName: string): Promise<'' | '
     const response = await fetch(address)
     if (response.status === 409) return 'results.nobody'
     if (!response.ok) return 'results.failed'
-    const url = URL.createObjectURL(await response.blob())
-    const link = document.createElement('a')
-    link.href = url
-    link.download = fileName.replace(/[\\/:*?"<>|]/g, '-')
-    link.click()
-    // The browser may start reading only after the click, so the address has to stay valid for a while.
-    setTimeout(() => URL.revokeObjectURL(url), 60_000)
+    saveFile(await response.blob(), fileName)
     return ''
   } catch {
     return 'results.failed'

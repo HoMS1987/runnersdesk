@@ -206,6 +206,9 @@ internal sealed class RunnerFile(
     /// <param name="cancellationToken">Stops the work.</param>
     public async Task<IReadOnlyList<KnownRunner>> KnownForAsync(Guid eventId, CancellationToken cancellationToken)
     {
+        // While practising, nobody should see real people, and changing one there would only change a copy.
+        bool isPractice = await db.RaceEvents.AnyAsync(e => e.Id == eventId && e.IsPractice, cancellationToken).ConfigureAwait(false);
+        if (isPractice) return [];
         IReadOnlyList<StoredRunner> agreed = await runners.AgreedAsync(cancellationToken).ConfigureAwait(false);
         HashSet<Guid> inEvent = await db.Entries
             .Where(e => e.EventId == eventId && e.RunnerId != null)
@@ -242,7 +245,10 @@ internal sealed class RunnerFile(
         StoredRunner? found = await runners.GetAsync(id, cancellationToken).ConfigureAwait(false);
         if (found is null) return null;
         RunnerDetails details = found.Details;
-        List<Team> clubs = await db.Teams.AsNoTracking().ToListAsync(cancellationToken).ConfigureAwait(false);
+        // Without the invented clubs of the practice event, unless real people start for one of them as well.
+        List<Team> clubs = await db.Teams.AsNoTracking()
+            .Where(t => !db.Runners.Any(r => r.TeamId == t.Id && r.IsPractice) || db.Runners.Any(r => r.TeamId == t.Id && !r.IsPractice))
+            .ToListAsync(cancellationToken).ConfigureAwait(false);
         return new RunnerView(
             id,
             details.FirstName,

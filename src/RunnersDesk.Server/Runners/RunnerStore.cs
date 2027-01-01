@@ -28,10 +28,12 @@ internal sealed class RunnerStore(RunnersDeskDbContext db, ClubCipher cipher, Ti
     }
 
     /// <summary>The same without saving, for many runners at once.</summary>
-    internal StoredRunner Prepare(RunnerDetails details)
+    /// <param name="details">The runner.</param>
+    /// <param name="isPractice">See <see cref="Runner.IsPractice"/>.</param>
+    internal StoredRunner Prepare(RunnerDetails details, bool isPractice = false)
     {
         // The id is part of the encryption, so it has to be there before the database gets the row. Fill sets the empty names.
-        Runner runner = new() { Id = Guid.CreateVersion7(), FirstName = [], LastName = [] };
+        Runner runner = new() { Id = Guid.CreateVersion7(), FirstName = [], LastName = [], IsPractice = isPractice };
         RunnerDetails cleaned = details.Cleaned();
         Fill(runner, cleaned);
         db.Runners.Add(runner);
@@ -42,18 +44,30 @@ internal sealed class RunnerStore(RunnersDeskDbContext db, ClubCipher cipher, Ti
     public async Task<StoredRunner?> GetAsync(Guid id, CancellationToken cancellationToken) =>
         await db.Runners.AsNoTracking().SingleOrDefaultAsync(r => r.Id == id, cancellationToken).ConfigureAwait(false) is { } runner ? Open(runner) : null;
 
+    /// <summary>Reads all real runners, see <see cref="ListAsync(bool, CancellationToken)"/>.</summary>
+    /// <param name="cancellationToken">Stops the work.</param>
+    public Task<IReadOnlyList<StoredRunner>> ListAsync(CancellationToken cancellationToken) => ListAsync(ofPractice: false, cancellationToken);
+
     /// <summary>
-    /// Reads all runners. Searching and sorting by name works on the result, because the database cannot read the names (ADR 0009).
+    /// Reads all runners, either the real ones or those of the practice event. Searching and sorting by name works on the result, because the
+    /// database cannot read the names (ADR 0009).
     /// </summary>
-    public async Task<IReadOnlyList<StoredRunner>> ListAsync(CancellationToken cancellationToken) =>
-        [.. (await db.Runners.AsNoTracking().ToListAsync(cancellationToken).ConfigureAwait(false)).Select(Open)];
+    /// <param name="ofPractice">Whether to read those of the practice event.</param>
+    /// <param name="cancellationToken">Stops the work.</param>
+    public async Task<IReadOnlyList<StoredRunner>> ListAsync(bool ofPractice, CancellationToken cancellationToken)
+    {
+        List<Runner> found = await db.Runners.AsNoTracking()
+            .Where(r => r.IsPractice == ofPractice)
+            .ToListAsync(cancellationToken).ConfigureAwait(false);
+        return [.. found.Select(Open)];
+    }
 
     /// <summary>Reads the runners who agreed to being remembered for later races (A-34).</summary>
     /// <param name="cancellationToken">Stops the work.</param>
     public async Task<IReadOnlyList<StoredRunner>> AgreedAsync(CancellationToken cancellationToken)
     {
         List<Runner> found = await db.Runners.AsNoTracking()
-            .Where(r => r.AgreedOn != null)
+            .Where(r => r.AgreedOn != null && !r.IsPractice)
             .ToListAsync(cancellationToken).ConfigureAwait(false);
         return [.. found.Select(Open)];
     }

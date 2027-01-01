@@ -45,4 +45,7 @@ public sealed class RaceEvent : IClubOwned
 
     /// <summary>When it was closed, in milliseconds since 1970 (UTC); null as long as it is not. Periods for deleting data count from here (ADR 0019).</summary>
     public long? ClosedAt { get; set; }
+
+    /// <summary>Whether it is the practice event with invented people, see <see cref="Practice"/>. A club has one at most.</summary>
+    public bool IsPractice { get; set; }
 }
