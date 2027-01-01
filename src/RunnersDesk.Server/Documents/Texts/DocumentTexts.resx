@@ -13,6 +13,9 @@
   <data name="ColumnAgeClass" xml:space="preserve"><value>Class</value></data>
   <data name="ColumnAgeClassPlace" xml:space="preserve"><value>Pl. class</value></data>
   <data name="ColumnTime" xml:space="preserve"><value>Time</value></data>
+  <data name="StartList" xml:space="preserve"><value>Start list</value></data>
+  <data name="StartAt" xml:space="preserve"><value>start at {0}</value></data>
+  <data name="ColumnHandedOut" xml:space="preserve"><value>Received</value></data>
   <data name="ListOverall" xml:space="preserve"><value>Overall results</value></data>
   <data name="ListOverallByGender" xml:space="preserve"><value>Overall results by gender</value></data>
   <data name="ListAgeClasses" xml:space="preserve"><value>Results by age class</value></data>

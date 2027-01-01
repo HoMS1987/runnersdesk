@@ -96,6 +96,10 @@ public sealed partial class TimingBrowserTests
         ILocator names = page.Locator("tbody tr td:nth-child(2)");
         await Expect(names).ToHaveTextAsync(["Muster-Beispielhausen, Anna Katharina", "Probe, Kim", "Test, Özlem"]);
 
+        await page.GetByRole(AriaRole.Button, new() { Name = "Startliste (PDF)" }).ClickAsync();
+        await page.GetByLabel("Wofür ist die Liste?").SelectOptionAsync("Für die Ausgabe");
+        await SavePdfAsync(page, "Herbstlauf der Lauffreundinnen und Lauffreunde 2027, Startliste für die Ausgabe.pdf");
+
         await page.GetByLabel("Suchen").FillAsync("ozlem");
         await Expect(names).ToHaveTextAsync(["Test, Özlem"]);
         await page.GetByRole(AriaRole.Button, new() { Name = "Ändern: Test, Özlem" }).ClickAsync();

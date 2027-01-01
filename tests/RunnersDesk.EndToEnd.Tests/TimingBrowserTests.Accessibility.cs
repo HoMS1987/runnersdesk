@@ -97,6 +97,11 @@ public sealed partial class TimingBrowserTests
         await Expect(page.GetByRole(AriaRole.Button, new() { Name = "Abbrechen" })).ToBeFocusedAsync();
         barriers.AddRange(await FindBarriersAsync(page, "remove"));
 
+        await page.GotoAsync(new Uri(server.BaseAddress, registrations).ToString());
+        await page.GetByRole(AriaRole.Button, new() { Name = "Startliste (PDF)" }).ClickAsync();
+        await page.GetByLabel("Namen von Kindern und Jugendlichen ausblenden").CheckAsync();
+        barriers.AddRange(await FindBarriersAsync(page, "start list"));
+
         await page.GotoAsync(new Uri(server.BaseAddress, registrations + "/new").ToString());
         await page.GetByLabel("Vorname").FillAsync("Anna");
         await page.GetByLabel("Nachname").FillAsync("Muster");

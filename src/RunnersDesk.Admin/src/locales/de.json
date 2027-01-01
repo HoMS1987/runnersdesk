@@ -635,6 +635,28 @@
       }
     }
   },
+  "startList": {
+    "open": "Startliste (PDF)",
+    "title": "Startliste",
+    "allRaces": "Alle Wettbewerbe",
+    "use": "Wofür ist die Liste?",
+    "uses": {
+      "Notice": "Zum Aushängen",
+      "Handout": "Für die Ausgabe"
+    },
+    "order": "Sortiert nach",
+    "orders": {
+      "Name": "Nachname",
+      "Number": "Startnummer"
+    },
+    "shortNames": "Nachnamen kürzen: Anna M.",
+    "handoutHint": "Zum Abhaken, wer die Startnummer bekommen hat. Die Liste zeigt alle Namen und ist deshalb nicht zum Aushängen gedacht.",
+    "numberless": "{count} Person hat noch keine Startnummer. | {count} Personen haben noch keine Startnummer.",
+    "files": {
+      "Notice": "Startliste",
+      "Handout": "Startliste für die Ausgabe"
+    }
+  },
   "times": {
     "nothingStored": "Noch ist nichts gespeichert.",
     "fileTitle": "Datei mit den Zeiten",

@@ -146,6 +146,21 @@ describe('RegistrationsPage', () => {
     expect(drawn).toHaveBeenCalledOnce()
   })
 
+  // Whoever evaluates may only read the list, but can need it on paper as well.
+  it('offers the start list of the race that is shown, also to somebody who may only read', async () => {
+    const page = await open(['SeeRegistrations'])
+    await page.get('#race').setValue('r2')
+    await page.findAll('button').find((one) => one.text() === 'Startliste (PDF)')!.trigger('click')
+    expect(page.get<HTMLDialogElement>('dialog[aria-labelledby="pdf-title"]').element.open).toBe(true)
+    expect(page.get<HTMLSelectElement>('#start-race').element.value).toBe('r2')
+    expect(page.find('a.button').exists()).toBe(false)
+  })
+
+  it('offers no start list while nobody is registered', async () => {
+    list = []
+    expect((await open()).text()).not.toContain('Startliste (PDF)')
+  })
+
   it('says that nobody fits the search and shows everybody again', async () => {
     const page = await open()
     await searchFor(page, 'niemand')
@@ -288,7 +303,7 @@ describe('RegistrationsPage', () => {
     expect(document.activeElement?.textContent).toBe('Abbrechen')
     expect(page.get('dialog').text()).toContain('Anna Muster ist danach nicht mehr für 10 km gemeldet.')
     expect(page.get('dialog').text()).toContain('Damit werden auch die Angaben zur Person gelöscht')
-    expect(page.find('dialog .note').exists()).toBe(false)
+    expect(page.get('dialog').find('.note').exists()).toBe(false)
     expect(sent).toEqual([])
 
     list = []
@@ -341,7 +356,7 @@ describe('RegistrationsPage', () => {
   it('offers only to remove the registration of a deleted person', async () => {
     const page = await open()
     await press(page, 'Entfernen: Gelöschte Person')
-    expect(page.find('dialog form').exists()).toBe(false)
+    expect(page.get('dialog').find('form').exists()).toBe(false)
     expect(page.get('dialog').text()).toContain('Gelöschte Person ist danach nicht mehr für 5 km gemeldet.')
     expect(page.get('dialog').text()).not.toContain('Angaben zur Person')
     await button(page, 'Entfernen').trigger('click')
@@ -402,7 +417,7 @@ describe('RegistrationsPage', () => {
     list = [anna, { ...nobody, number: null }]
     const page = await open()
     expect(page.findAll('.heading a').map((link) => [link.text(), link.classes('primary')])).toEqual([['Datei einlesen', false], ['Meldung eintippen', true]])
-    expect(page.find('.check').exists()).toBe(false)
+    expect(page.find('.filter .check').exists()).toBe(false)
   })
 
   // A deleted person gets no number any more, so the list would show more people than the choice announces.
@@ -513,7 +528,7 @@ describe('RegistrationsPage', () => {
       { ...nobody, ageClass: null },
     ]
     const page = await open(undefined, '/events/e1/registrations?only=ageClass')
-    expect(page.findAll('.check').map((label) => label.text())).toEqual(['Nur ohne Altersklasse (1)'])
+    expect(page.findAll('.filter .check').map((label) => label.text())).toEqual(['Nur ohne Altersklasse (1)'])
     expect(names(page)).toEqual(['Probe, Kim'])
     expect(page.get('.found').text()).toBe('1 von 4')
   })
