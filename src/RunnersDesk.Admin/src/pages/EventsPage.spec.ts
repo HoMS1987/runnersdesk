@@ -8,14 +8,17 @@ import EventsPage from './EventsPage.vue'
 enableAutoUnmount(afterEach)
 
 // Test data only; no real club or runner data.
-const event = { id: 'e1', name: 'Herbstlauf 2027', day: '2027-10-09', location: 'Musterdorf', state: 'Planned', runners: 1183, hasTimes: false }
+const event = { id: 'e1', name: 'Herbstlauf 2027', day: '2027-10-09', location: 'Musterdorf', state: 'Planned', runners: 1183, hasTimes: false, isPractice: false }
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status })
 /** The bodies that were sent. */
 let sent: unknown[]
 
+/** What the server knows about practising. */
+let practice: { isOffered: boolean; eventId: string | null }
+
 async function open(answer: () => Response, rights: Right[] = ['SeeEvents', 'ManageEvents'], reply = () => json({ id: 'e9' })) {
-  vi.stubGlobal('fetch', vi.fn(async (_: string, init?: RequestInit) => {
-    if (!init) return answer()
+  vi.stubGlobal('fetch', vi.fn(async (url: string, init?: RequestInit) => {
+    if (!init) return url === '/api/practice' ? json(practice) : answer()
     sent.push(JSON.parse(init.body as string))
     return reply()
   }))
@@ -27,12 +30,47 @@ async function open(answer: () => Response, rights: Right[] = ['SeeEvents', 'Man
 }
 type Page = Awaited<ReturnType<typeof open>>['page']
 
+const button = (page: Page, text: string) => page.findAll('button').find((one) => one.text() === text)
 /** The texts of all rows, cell by cell. */
 const rows = (page: Page) => page.findAll('tbody tr').map((row) => row.findAll('td').map((cell) => cell.text()))
 
 // Proves that the list says what matters about each event and that a new one can be created with the least that is needed.
 describe('EventsPage', () => {
-  beforeEach(() => (sent = []))
+  beforeEach(() => {
+    sent = []
+    practice = { isOffered: false, eventId: null }
+  })
+
+  it('creates the practice event after explaining it, and opens it', async () => {
+    practice.isOffered = true
+    const { page, router } = await open(() => json([]))
+    await button(page, 'Übungslauf anlegen')!.trigger('click')
+    const dialog = page.get<HTMLDialogElement>('dialog[aria-labelledby="practice-create"]')
+    expect(dialog.element.open).toBe(true)
+    expect(dialog.text()).toContain('Eure echten Veranstaltungen und die Läuferdatei ändern sich dabei nicht.')
+    expect(sent).toEqual([])
+
+    await dialog.get('.primary').trigger('click')
+    await flushPromises()
+    expect(sent).toEqual([{ name: 'Übungslauf', again: false }])
+    expect(router.currentRoute.value.path).toBe('/events/e9')
+  })
+
+  it.each([
+    ['switched off', false, null, ['SeeEvents', 'ManageEvents']],
+    ['there already', true, 'e1', ['SeeEvents', 'ManageEvents']],
+    ['not for this person', true, null, ['SeeEvents']],
+  ] as [string, boolean, string | null, Right[]][])('offers no practice event if it is %s', async (_, isOffered, eventId, rights) => {
+    practice = { isOffered, eventId }
+    const { page } = await open(() => json([event]), rights)
+    expect(button(page, 'Übungslauf anlegen')).toBeUndefined()
+  })
+
+  it('marks the practice event in the list', async () => {
+    const { page } = await open(() => json([{ ...event, name: 'Übungslauf', isPractice: true }, { ...event, id: 'e2' }]))
+    expect(page.findAll('tbody tr').map((row) => row.find('.mark').exists())).toEqual([true, false])
+    expect(page.get('.mark').text()).toBe('Übung')
+  })
 
   it('lists the events with day, place, people and state', async () => {
     const { page } = await open(() => json([

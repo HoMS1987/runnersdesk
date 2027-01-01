@@ -1,6 +1,6 @@
 # Oberfläche
 
-Stand: 30.12.2026. Anforderungen an Aufbau und Verhalten der Verwaltungsoberfläche und der Zeitnahme am Handy und Tablet. Farben, Icon und Animation stehen in
+Stand: 01.01.2027. Anforderungen an Aufbau und Verhalten der Verwaltungsoberfläche und der Zeitnahme am Handy und Tablet. Farben, Icon und Animation stehen in
 [erscheinungsbild.md](erscheinungsbild.md). Kennzeichnung: **[E]** vom Eigentümer entschieden oder bestätigt,
 **[V]** Vorschlag, **[O]** offen.
 
@@ -19,6 +19,8 @@ Stand: 30.12.2026. Anforderungen an Aufbau und Verhalten der Verwaltungsoberflä
 - Beim Stundenlauf zählt jedes Handy eine feste Nummerngruppe, die der Verein am Laptop zuweist **[E]**; die Details
   warten auf die Rückmeldung des Vereins.
 - Der Start erfolgt am Laptop ohne Rückfrage, mit „Rückgängig“ und „Startzeit korrigieren“ **[V]**.
+- Im Übungsmodus probiert der Verein alles mit erfundenen Läufern aus; er lässt sich ganz ausschalten **[E]**
+  (Abschnitt „Übungsmodus und Online-Demo“).
 - Ein Demo-Modus für den Server setzt sich alle paar Stunden zurück und sagt das auf jeder Seite; er kommt später
   (Abschnitt „Übungsmodus und Online-Demo“).
 - Am Ende stehen die Begriffe, die überall gleich verwendet werden, und Skizzen.
@@ -139,8 +141,18 @@ Vorschläge **[V]**:
 
 ## Übungsmodus und Online-Demo
 
-- Übungsmodus mit erfundenen Läufern, um den Lauftag vorher durchzuspielen. Er ist auf jeder Seite unübersehbar
-  gekennzeichnet. Einplanung in Stufe 1 **[V]**.
+### Übungsmodus
+
+Skizzen 16 und 17 angenommen am 01.01.2027 **[E]**, gebaut. Ein Übungslauf mit 40 erfundenen Läufern in zwei Wettbewerben, um Meldungen, Zeiten, Listen und Urkunden vorher durchzuspielen.
+
+- **Nur einer [E]:** Es gibt höchstens einen Übungslauf. „Von vorn beginnen“ legt ihn neu an.
+- **Im normalen Betrieb unsichtbar [E]:** Erfundene Läufer stehen nicht in der Läuferdatei und werden nirgends vorgeschlagen, auch nicht ihre Vereine. Umgekehrt schlägt der Übungslauf keine echten Personen vor. Auch wer im Übungslauf von Hand eingetippt wird, bleibt dort.
+- **Gekennzeichnet [E]:** Über jeder Seite des Übungslaufs steht „Übung. Alle Läufer sind erfunden.“ Listen und Urkunden tragen auf jeder Seite schräg das Wort „Übung“.
+- **Abschaltbar [E]:** Unter „Einstellungen“, „Übungsmodus“ verschwindet er ganz aus der Oberfläche. Gibt es dann noch einen Übungslauf, wird er nach einer Rückfrage gelöscht **[V]**.
+- **Zeiten:** „Erfundene Zeiten eintragen“ füllt sie sofort ein. Wer das Einlesen üben möchte, lädt die Übungsdatei herunter. Zwei Läufer haben keine Zeit und zwei dieselbe, damit es offene Fälle zu klären gibt.
+- **Wer was darf [V]:** Anlegen, neu beginnen, löschen und ausschalten kann die Vereinsverwaltung. Zeiten eintragen kann auch die Auswertung.
+- **Nebenbei [V]:** Die allgemeine Übersicht führt nie zum Übungslauf, und er allein ist kein Grund, an eine Sicherung auf einem USB-Stick zu erinnern. In Sicherungen ist er enthalten.
+- **Zeitnahme mit dem Handy:** Sie gehört noch zu keiner Veranstaltung. Üben lässt sie sich deshalb nur getrennt vom Übungslauf.
 
 ### Demo-Modus auf dem Server
 

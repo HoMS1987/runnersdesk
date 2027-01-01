@@ -25,6 +25,9 @@ internal sealed partial class PdfDocuments(IConfiguration configuration, ILogger
     /// <inheritdoc cref="RunnerDataPdf.Create"/>
     public byte[] RunnerData(RunnerData data, ClubDesign club, CultureInfo culture) => RunnerDataPdf.Create(data, club, culture, MayRunInParallel());
 
+    /// <inheritdoc cref="PracticeStamp.Apply"/>
+    public byte[] MarkAsPractice(byte[] pdf, CultureInfo culture) => PracticeStamp.Apply(pdf, culture, MayRunInParallel());
+
     private bool MayRunInParallel()
     {
         if (configuration[ParallelKey] is not { } text) return false;

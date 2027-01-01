@@ -27,4 +27,7 @@ public sealed class Club
 
     /// <summary>Years after their last race for which the club keeps the data of runners before it is asked to tidy up (ADR 0019).</summary>
     public int KeepRunnersYears { get; set; } = 3;
+
+    /// <summary>Whether the club has switched off the practice event, so that nothing in the interface shows it.</summary>
+    public bool PracticeOff { get; set; }
 }

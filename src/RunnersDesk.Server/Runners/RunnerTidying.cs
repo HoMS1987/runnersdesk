@@ -56,7 +56,7 @@ internal sealed class RunnerTidying(RunnersDeskDbContext db, RunnerStore runners
             .Where(e => e.RunnerId != null)
             .Select(e => e.RunnerId!.Value);
         var found = await db.Runners
-            .Where(r => (r.KeptOn == null || r.KeptOn <= latestKept) && !tookPartLater.Contains(r.Id))
+            .Where(r => !r.IsPractice && (r.KeptOn == null || r.KeptOn <= latestKept) && !tookPartLater.Contains(r.Id))
             .Select(r => new { r.Id, HasRaces = registered.Contains(r.Id) })
             .ToListAsync(cancellationToken).ConfigureAwait(false);
         // For somebody who was added by hand and never registered, the time counts from that day.

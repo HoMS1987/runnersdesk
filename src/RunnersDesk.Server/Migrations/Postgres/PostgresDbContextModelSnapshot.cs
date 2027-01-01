@@ -46,6 +46,9 @@ namespace RunnersDesk.Server.Migrations.Postgres
                     b.Property<int?>("PasswordMaximumAgeDays")
                         .HasColumnType("integer");
 
+                    b.Property<bool>("PracticeOff")
+                        .HasColumnType("boolean");
+
                     b.Property<int>("RequiredCharacters")
                         .HasColumnType("integer");
 
@@ -231,6 +234,9 @@ namespace RunnersDesk.Server.Migrations.Postgres
                     b.Property<DateOnly>("Day")
                         .HasColumnType("date");
 
+                    b.Property<bool>("IsPractice")
+                        .HasColumnType("boolean");
+
                     b.Property<string>("Location")
                         .HasMaxLength(200)
                         .HasColumnType("character varying(200)");
@@ -388,6 +394,9 @@ namespace RunnersDesk.Server.Migrations.Postgres
                         .HasColumnType("text");
 
                     b.Property<bool>("HideName")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("IsPractice")
                         .HasColumnType("boolean");
 
                     b.Property<DateOnly?>("KeptOn")

@@ -1,6 +1,6 @@
 # Seiten für den ersten Testlauf
 
-Stand: 01.01.2027, alle Seiten für den Testlauf gebaut, die Läuferdatei ist im Bau. **[E]** = vom Eigentümer entschieden, **[V]** = Vorschlag, **[O]** = offen. Der Eigentümer hat die Skizzen der Seiten am 30.12.2026 angenommen; Reihenfolge und Aufteilung können sich beim Bauen noch ändern.
+Stand: 01.01.2027, alle Seiten für den Testlauf gebaut, dazu die Läuferdatei und der Übungsmodus. **[E]** = vom Eigentümer entschieden, **[V]** = Vorschlag, **[O]** = offen. Der Eigentümer hat die Skizzen der Seiten am 30.12.2026 angenommen; Reihenfolge und Aufteilung können sich beim Bauen noch ändern.
 
 ## Auf einen Blick
 
@@ -10,7 +10,7 @@ Stand: 01.01.2027, alle Seiten für den Testlauf gebaut, die Läuferdatei ist im
 - Vor jedem Einlesen zeigt eine Vorschau, was passiert. Gespeichert wird erst mit „Übernehmen“ **[E]**.
 - Eine abgeschlossene Veranstaltung ändert sich nicht mehr. Die Vereinsverwaltung kann sie nach einer Rückfrage wieder öffnen **[E]**.
 - Fehlt jemandem das Recht für den nächsten Schritt, nennt die Seite die zuständige Aufgabe **[E]**.
-- Die Läuferdatei des Vereins steht neben den Veranstaltungen in der Navigation **[E]**. Liste, Einzelseite und Zustimmung sind gebaut, Aufräumen und Datenausgabe folgen (Abschnitt „Läuferdatei“).
+- Die Läuferdatei des Vereins steht neben den Veranstaltungen in der Navigation **[E]**. Liste, Einzelseite, Zustimmung, Aufräumen und Datenausgabe sind gebaut (Abschnitt „Läuferdatei“).
 
 ## Stand der Seiten
 
@@ -30,6 +30,7 @@ Stand: 01.01.2027, alle Seiten für den Testlauf gebaut, die Läuferdatei ist im
 | Läufer | alle Personen des Vereins suchen, sortieren, anlegen | gebaut |
 | Eine Person | Angaben, Zustimmung, Veranstaltungen, Daten löschen | gebaut |
 | Aufräumen | Daten nach der Frist löschen | gebaut |
+| Übungsmodus | alles mit erfundenen Läufern ausprobieren ([oberflaeche.md](../oberflaeche.md), Abschnitt „Übungsmodus“) | gebaut |
 
 ## Entscheidungen vom 30.12.2026
 

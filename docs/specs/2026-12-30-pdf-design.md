@@ -33,6 +33,10 @@ Die Vereine sollen früh echte Beispiele sehen, und die Erzeugung soll fertig se
 - **Namen** (A-63, A-69): voll („Anna Muster“), gekürzt („Anna M.“) **[V]** oder nur Startnummer. Einzelne Personen lassen sich ausblenden, etwa Kinder und Jugendliche. Bei ihnen bleiben Platz und Zeit stehen.
 - **Farbe** (A-67): Die Vereinsfarbe färbt Überschriften und Tabellenkopf. Ist sie zu hell für Text auf Weiß, nimmt das Programm Dunkelgrau. Die Schrift auf der Vereinsfarbe ist weiß oder dunkel, je nachdem, was besser lesbar ist.
 
+## Übungslauf
+
+Listen und Urkunden aus dem Übungslauf tragen auf jeder Seite schräg und blass das Wort „Übung“ **[E]**, 01.01.2027. So hängt niemand eine erfundene Liste aus. Mehr dazu in [oberflaeche.md](../oberflaeche.md), Abschnitt „Übungsmodus“.
+
 ## Startliste
 
 Dazugekommen am 01.01.2027 (A-16). Kopf, Fuß, Farbe und Schrift sind dieselben wie bei der Ergebnisliste. Alles hier ist **[V]**.

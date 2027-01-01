@@ -119,7 +119,7 @@ describe('ClosingPage', () => {
       ageClasses: 'DLV',
       ageClassChoices: ['DLV'],
       races: [race('r1', '10 km'), race('r2', '5 km')],
-      closedAt: null,
+      closedAt: null, isPractice: false,
     }
     cases = { cases: [], sameTimes: [] }
     list = [registration]

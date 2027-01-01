@@ -13,6 +13,8 @@
   <data name="ColumnAgeClass" xml:space="preserve"><value>AK</value></data>
   <data name="ColumnAgeClassPlace" xml:space="preserve"><value>Platz AK</value></data>
   <data name="ColumnTime" xml:space="preserve"><value>Zeit</value></data>
+  <data name="PracticeNumber" xml:space="preserve"><value>Startnummer</value></data>
+  <data name="Practice" xml:space="preserve"><value>Übung</value></data>
   <data name="StartList" xml:space="preserve"><value>Startliste</value></data>
   <data name="StartAt" xml:space="preserve"><value>Start {0} Uhr</value></data>
   <data name="ColumnHandedOut" xml:space="preserve"><value>Erhalten</value></data>

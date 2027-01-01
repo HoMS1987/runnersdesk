@@ -215,7 +215,7 @@ internal sealed class EntryImport(RunnersDeskDbContext db, RunnerStore runners, 
         Dictionary<(Guid Race, Guid Runner), (RaceEntry Entry, int? Line)> present = stored
             .Where(e => e.RunnerId is not null)
             .ToDictionary(e => (e.RaceId, e.RunnerId!.Value), e => (e, (int?)null));
-        IReadOnlyList<StoredRunner> known = await runners.ListAsync(cancellationToken).ConfigureAwait(false);
+        IReadOnlyList<StoredRunner> known = await runners.ListAsync(raceEvent.IsPractice, cancellationToken).ConfigureAwait(false);
         return new Work
         {
             Event = raceEvent,
@@ -258,7 +258,7 @@ internal sealed class EntryImport(RunnersDeskDbContext db, RunnerStore runners, 
         }
 
         Guid? team = FindTeam(row, work, problems);
-        StoredRunner runner = await PrepareRunnerAsync(row, known, team, work.Event.Day, cancellationToken).ConfigureAwait(false);
+        StoredRunner runner = await PrepareRunnerAsync(row, known, team, work.Event, cancellationToken).ConfigureAwait(false);
         bool newlyAgreed = runner.Details.AgreedOn is not null && known?.Details.AgreedOn is null;
         if (newlyAgreed && work.ImportId is { } file)
         {
@@ -381,12 +381,13 @@ internal sealed class EntryImport(RunnersDeskDbContext db, RunnerStore runners, 
 
     /// <summary>Prepares a new runner, or brings a known one up to date.</summary>
     private async Task<StoredRunner> PrepareRunnerAsync(
-        ImportedRunner row, StoredRunner? known, Guid? team, DateOnly day, CancellationToken cancellationToken)
+        ImportedRunner row, StoredRunner? known, Guid? team, RaceEvent raceEvent, CancellationToken cancellationToken)
     {
         if (known is null)
         {
-            return runners.Prepare(new RunnerDetails(
-                row.FirstName!, row.LastName!, row.Gender, row.BirthYear, row.BirthDate, team, row.Town, AgreedOn: row.AgreedOn));
+            RunnerDetails details = new(
+                row.FirstName!, row.LastName!, row.Gender, row.BirthYear, row.BirthDate, team, row.Town, AgreedOn: row.AgreedOn);
+            return runners.Prepare(details, raceEvent.IsPractice);
         }
 
         // People move and change their club, so the newer value counts. The others hardly change: a different one is more likely a typing mistake.
@@ -401,7 +402,7 @@ internal sealed class EntryImport(RunnersDeskDbContext db, RunnerStore runners, 
             AgreedOn = old.AgreedOn ?? row.AgreedOn,
         };
         if (updated == old) return known;
-        RunnerUpdate update = await runners.PrepareUpdateAsync(known.Id, known.Version, updated, day, cancellationToken).ConfigureAwait(false);
+        RunnerUpdate update = await runners.PrepareUpdateAsync(known.Id, known.Version, updated, raceEvent.Day, cancellationToken).ConfigureAwait(false);
         if (update != RunnerUpdate.Done)
         {
             // Changed or deleted on another computer since the start of the import. Better nothing than half of it; the file can be imported again.

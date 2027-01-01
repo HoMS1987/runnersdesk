@@ -7,6 +7,7 @@ import { dateOf, useEvent } from '../events'
 import LastTimes from '../LastTimes.vue'
 import LeftOutDialog from '../LeftOutDialog.vue'
 import LeftOutRows from '../LeftOutRows.vue'
+import PracticeTimes from '../PracticeTimes.vue'
 import { keptLeftOut } from '../registrationFile'
 import { isOpenCase, lacksAgeClass, lacksTime, needsNumber, useRegistrations } from '../registrations'
 import { useSession } from '../session'
@@ -43,6 +44,13 @@ async function undone(file: { id: string; fileName: string }): Promise<void> {
   undoneFile.value = file.id
   notice.value = t('import.undo.done', { file: file.fileName })
   // The button goes with the file, so the focus needs another place.
+  heading.value?.focus()
+  await reload()
+}
+/** Shows where the practice event stands with its invented times. */
+async function filled(): Promise<void> {
+  notice.value = t('practice.times.done')
+  // The button goes with the step, so the focus needs another place.
   heading.value?.focus()
   await reload()
 }
@@ -104,6 +112,8 @@ const open = computed(() => {
   }
   return found
 })
+/** The practice event has its own ways to get times, for those who may take over times at all. */
+const fillsTimes = computed(() => event.value?.isPractice === true && next.value?.key === 'raceDay' && can('ManageTimes'))
 /** How many need a number, for the text of that step. */
 const withoutNumber = computed(() => registrations.value?.filter(needsNumber).length ?? 0)
 /** How many have no time yet, for the text of that step. */
@@ -139,12 +149,13 @@ const openCases = computed(() => {
           <h2 id="next-title">{{ t('eventOverview.next.heading', { what: t(`eventOverview.next.${next.key}.title`) }) }}</h2>
           <p v-if="next.key === 'numbers'">{{ t('startNumbers.missing', { count: n(withoutNumber) }, withoutNumber) }}</p>
           <p v-else-if="next.key === 'cases'">{{ openCases }}</p>
+          <p v-else-if="fillsTimes">{{ t('practice.times.hint') }}</p>
           <p v-else>{{ t(`eventOverview.next.${next.key}.hint`) }}</p>
         </div>
         <!-- Whoever may not do it learns who does, instead of looking for the button. -->
         <strong v-if="!can(next.right)">{{ t('eventOverview.next.doneBy', { task: t(`tasks.${taskWith[next.right]}`) }) }}</strong>
         <!-- Late registrations come on race day, and whoever takes them may not take over times. -->
-        <RouterLink v-if="next.key === 'raceDay' && can('SeeRegistrations')" :to="`${base}/registrations`" class="button">
+        <RouterLink v-if="next.key === 'raceDay' && can('SeeRegistrations') && !fillsTimes" :to="`${base}/registrations`" class="button">
           {{ t('registrations.toList') }}
         </RouterLink>
         <!-- Somebody may still need a certificate. -->
@@ -161,9 +172,10 @@ const openCases = computed(() => {
           </RouterLink>
           <!-- The time may come from another file as well. -->
           <RouterLink v-if="next.key === 'cases'" :to="`${base}/times/file`" class="button">{{ t('pages.timeFile.title') }}</RouterLink>
-          <RouterLink :to="`${base}/${next.page}`" class="button primary">
+          <RouterLink :to="`${base}/${next.page}`" class="button" :class="{ primary: !fillsTimes }">
             {{ t(`eventOverview.next.${next.key}.action`) }}
           </RouterLink>
+          <PracticeTimes v-if="fillsTimes" @filled="filled" />
         </template>
       </section>
       <ol :aria-label="t('eventOverview.steps')">

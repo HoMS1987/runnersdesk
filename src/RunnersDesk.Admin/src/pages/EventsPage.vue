@@ -6,6 +6,8 @@ import { useRouter } from 'vue-router'
 import DataTable from '../DataTable.vue'
 import { dateOf, type EventSummary } from '../events'
 import NewEventDialog from '../NewEventDialog.vue'
+import { loadPractice, type Practice } from '../practice'
+import PracticeDialog from '../PracticeDialog.vue'
 import { useSession } from '../session'
 
 const { t, d, n } = useI18n()
@@ -15,6 +17,8 @@ const { can } = useSession()
 /** Null until the server has answered. */
 const events = ref<EventSummary[] | null>(null)
 const loadFailed = ref(false)
+/** Whether an event for practising can be created; null while that is not known. */
+const practice = ref<Practice | null>(null)
 /** Set on unmount so a late answer changes nothing. */
 let disposed = false
 
@@ -30,12 +34,22 @@ async function load(): Promise<void> {
   }
 }
 onMounted(load)
+onMounted(async () => {
+  if (!can('ManageEvents')) return
+  try {
+    const answer = await loadPractice()
+    if (!disposed) practice.value = answer
+  } catch {
+    // The list matters more. Without an answer, practising is not offered this time.
+  }
+})
 onUnmounted(() => (disposed = true))
 
 /** Key of the text for how far an event is. Times without closing are named, because closing is easily forgotten. */
 const stateOf = (event: EventSummary) => (event.state === 'Closed' ? 'closed' : event.hasTimes ? 'hasTimes' : event.state === 'Running' ? 'running' : 'planned')
 
 const newEvent = useTemplateRef('newEvent')
+const practiceDialog = useTemplateRef('practiceDialog')
 </script>
 
 <template>
@@ -44,7 +58,13 @@ const newEvent = useTemplateRef('newEvent')
       <h1>{{ t('pages.events.title') }}</h1>
       <p class="muted lead">{{ t(can('ManageEvents') ? 'events.lead' : 'events.leadReading') }}</p>
     </div>
-    <button v-if="can('ManageEvents')" type="button" class="primary" aria-haspopup="dialog" @click="newEvent?.open()">{{ t('events.new') }}</button>
+    <div v-if="can('ManageEvents')" class="buttons">
+      <button type="button" class="primary" aria-haspopup="dialog" @click="newEvent?.open()">{{ t('events.new') }}</button>
+      <!-- There is only one at a time. -->
+      <button v-if="practice?.isOffered && !practice.eventId" type="button" aria-haspopup="dialog" @click="practiceDialog?.open()">
+        {{ t('practice.create.open') }}
+      </button>
+    </div>
   </div>
   <template v-if="loadFailed">
     <p role="alert">{{ t('events.loadFailed') }}</p>
@@ -63,7 +83,10 @@ const newEvent = useTemplateRef('newEvent')
       { key: 'state', label: t('events.columns.state') },
     ]"
   >
-    <template #name="{ row }"><RouterLink :to="`/events/${row.id}`" class="open">{{ row.name }}</RouterLink></template>
+    <template #name="{ row }">
+      <RouterLink :to="`/events/${row.id}`" class="open">{{ row.name }}</RouterLink>
+      <span v-if="row.isPractice" class="mark">{{ t('practice.label') }}</span>
+    </template>
     <template #day="{ row }">{{ d(dateOf(row.day), 'day') }}</template>
     <template #location="{ row }">{{ row.location }}</template>
     <template #runners="{ row }">{{ n(row.runners) }}</template>
@@ -71,6 +94,7 @@ const newEvent = useTemplateRef('newEvent')
   </DataTable>
   <!-- A new event needs its races first, so it does not begin at its overview. -->
   <NewEventDialog v-if="can('ManageEvents')" ref="newEvent" @created="router.push(`/events/${$event}/prepare`)" />
+  <PracticeDialog v-if="can('ManageEvents')" ref="practiceDialog" action="create" @done="router.push(`/events/${$event}`)" />
 </template>
 
 <style scoped>
@@ -80,5 +104,19 @@ const newEvent = useTemplateRef('newEvent')
   min-height: 44px;
   font-weight: 650;
   overflow-wrap: anywhere;
+}
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+}
+.mark {
+  margin-left: 0.5rem;
+  padding: 0.125rem 0.5rem;
+  border-radius: 999px;
+  background: var(--warning-surface);
+  color: var(--warning-text);
+  font-size: 0.875rem;
 }
 </style>

@@ -53,6 +53,32 @@ public sealed partial class TimingBrowserTests
     }
 
     [Fact]
+    public async Task PracticePages_HaveNoBarriers()
+    {
+        (RunningServer server, string _) = await StartServerAsync();
+        List<string> barriers = [];
+        IPage page = await OpenLaptopAsync(server);
+        await page.GotoAsync(new Uri(server.BaseAddress, "events").ToString());
+        await page.GetByRole(AriaRole.Button, new() { Name = "Übungslauf anlegen" }).ClickAsync();
+        barriers.AddRange(await FindBarriersAsync(page, "creating the practice event"));
+        await page.GetByRole(AriaRole.Button, new() { Name = "Anlegen", Exact = true }).ClickAsync();
+        await Expect(page.Locator(".next h2")).ToBeVisibleAsync();
+        barriers.AddRange(await FindBarriersAsync(page, "practice event"));
+        await page.GetByRole(AriaRole.Button, new() { Name = "Übung löschen" }).ClickAsync();
+        await Expect(page.GetByRole(AriaRole.Dialog)).ToBeVisibleAsync();
+        barriers.AddRange(await FindBarriersAsync(page, "deleting the practice event"));
+
+        foreach ((string path, string sign) in new[] { ("events", "tbody .mark"), ("settings/practice", "#practice-offered") })
+        {
+            await page.GotoAsync(new Uri(server.BaseAddress, path).ToString());
+            await Expect(page.Locator(sign)).ToBeVisibleAsync();
+            barriers.AddRange(await FindBarriersAsync(page, path));
+        }
+
+        barriers.Should().BeEmpty();
+    }
+
+    [Fact]
     public async Task LaptopPages_HaveNoBarriers()
     {
         (RunningServer server, string _) = await StartServerAsync();

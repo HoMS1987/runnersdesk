@@ -274,8 +274,8 @@ internal static class BackupEndpoints
         using IDisposable inside = await gate.EnterAsync(cancellationToken).ConfigureAwait(false);
         try
         {
-            // Times come from devices, everything typed belongs to an event.
-            return await db.Devices.AnyAsync(cancellationToken).ConfigureAwait(false) || await db.RaceEvents.AnyAsync(cancellationToken).ConfigureAwait(false);
+            // Times come from devices, everything typed belongs to an event. Invented data is not worth a reminder.
+            return await db.Devices.AnyAsync(cancellationToken).ConfigureAwait(false) || await db.RaceEvents.AnyAsync(e => !e.IsPractice, cancellationToken).ConfigureAwait(false);
         }
         catch (DbException)
         {
