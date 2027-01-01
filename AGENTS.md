@@ -11,7 +11,7 @@ its own. On 2026-12-30 the owner lifted that rule. What applies instead:
 
 - **Order:** first what depends least on the answers of the clubs and is least likely to change much. `docs/feste-anforderungen.md` sorts the requirements by that. The finish line, fees, waiting list, hour run and cup come last, because there the answers decide.
 - **Pages are meant to last:** no throwaway code. They use the components and translations of the admin interface (ADR 0042, `docs/oberflaeche.md`), work with keyboard and screen reader, and have tests. The owner sees a sketch before a new page is built.
-- **Still the owner's decision:** releases, merges, making the repository public and updates in the interface (step 3 of `docs/specs/2026-12-25-start-tray-installer-design.md`).
+- **Still the owner's decision:** releases, merges and updates in the interface (step 3 of `docs/specs/2026-12-25-start-tray-installer-design.md`).
 
 Built so far: timing with phones, connecting by QR code (ADR 0040), backup and restore (ADR 0041), sign-in with users (ADR 0043), start and installer on Windows (ADR 0045), the Android app from the server (ADR 0018), PDFs (`docs/specs/2026-12-30-pdf-design.md`), reading files (`docs/specs/2026-12-30-dateien-einlesen-design.md`), and the data model with the way from a file to result list and certificates (ADR 0050, `docs/specs/2026-12-30-datenmodell-design.md`). The pages for the first test run are being built from the accepted sketches; order, status and decisions are in `docs/specs/2026-12-30-seiten-testlauf-design.md`.
 

@@ -4,7 +4,7 @@ Datum: 2026-12-22
 
 ## Status
 
-Accepted
+Accepted, ergänzt durch [ADR 0051](0051-ci-mit-festen-actions-und-einer-pflichtpruefung.md): feste Actions und eine Pflichtprüfung vor dem Merge nach `dev`.
 
 ## Kontext
 
@@ -53,13 +53,13 @@ Der Eigentümer hat den Ablauf am 22.12.2026 so festgelegt **[E]**:
 - **Container-Image**, ergänzt am 24.12.2026: Mit dem Release lädt die CI auch das Image für den Server hoch
   ([ADR 0039](0039-container-image-fuer-den-server.md)).
 - **Link zum Quellcode**, ergänzt am 24.12.2026: Der Dialog „Über RunnersDesk“ führt in einem Release zum Tag der Version. Den Tag gibt es beim Bauen noch nicht, deshalb fragt die CI vorher, ob die Version schon veröffentlicht ist (`build/release/source-ref.sh`). Ist sie es nicht, kann aus dem Lauf ein Release werden, und der Link nennt den Tag. Jeder andere Stand verweist auf seinen Commit.
-- **Installer für Windows**, ergänzt am 26.12.2026: Zum Release gehört auch der Installer ([ADR 0046](0046-installer-mit-inno-setup.md)). Er entsteht aus demselben Paket wie das ZIP. Der Job dafür läuft auf Windows, richtet RunnersDesk probeweise ein und entfernt es wieder. Er läuft, solange die Version noch keinen Tag hat, sonst nur, wenn sich etwas ändert, von dem der Installer abhängt, und spätestens nach 14 Tagen erneut. Andere Änderungen kosten so keine Minuten auf Windows.
+- **Installer für Windows**, ergänzt am 26.12.2026: Zum Release gehört auch der Installer ([ADR 0046](0046-installer-mit-inno-setup.md)). Er entsteht aus demselben Paket wie das ZIP. Der Job dafür läuft auf Windows, richtet RunnersDesk probeweise ein und entfernt es wieder. Er läuft, solange die Version noch keinen Tag hat, sonst nur, wenn sich etwas ändert, von dem der Installer abhängt, und spätestens nach 14 Tagen erneut. Andere Änderungen warten so nicht auf den Job.
 - **Reihenfolge**, ergänzt am 25.12.2026: Zuerst prüft der Release-Job, ob Pakete, Installer, signiertes APK und Release-Text vollständig sind. Erst dann geht das Image hinaus, denn ein Image, das schon jemand geladen hat, lässt sich nicht zurückholen. Zwei Release-Jobs laufen nie gleichzeitig, sonst könnten Image und Tag aus verschiedenen Ständen stammen.
 - **Signieren getrennt vom Bauen**, ergänzt am 25.12.2026: npm- und Gradle-Pakete führen beim Bauen eigenen Code aus, auch in einem PR, den noch niemand angesehen hat. Der dauerhafte Schlüssel steht deshalb nur einem eigenen Job zur Verfügung, der das fertige APK signiert und nichts aus dem Repository ausführt.
 - **Lauf von Hand**, ergänzt am 29.12.2026: Über „Run workflow“ lässt sich auf GitHub ein vollständiger Lauf starten, etwa auf `dev`. Er prüft alles, auch wenn ein früherer Lauf dieselben Dateien schon geprüft hat. Er bekommt den dauerhaften Schlüssel nicht, baut also nur das Debug-APK, und veröffentlicht nie etwas. Ein Release verwendet seine Pakete deshalb auch später nicht.
 - **Kontrolle danach:** Die CI liest das Release zurück und prüft Tag, Pre-Release-Markierung und die vier Dateien.
 
-Umsetzung: Jobs `reuse`, `android`, `sign`, `package`, `installer`, `verified` und `release` in `.github/workflows/ci.yml`, Skripte unter `build/package/`, `build/installer/` und
+Umsetzung: Jobs `reuse`, `android`, `sign`, `package`, `installer`, `verified`, `passed` und `release` in `.github/workflows/ci.yml`, Skripte unter `build/package/`, `build/installer/` und
 `build/release/`. Die Auswahl des Release-Textes hat eigene Tests (`build/release/release-notes.test.sh`).
 
 ## Konsequenzen
@@ -69,8 +69,8 @@ Umsetzung: Jobs `reuse`, `android`, `sign`, `package`, `installer`, `verified` u
   finale Version mit dem Merge nach `main`. Eine finale Version lässt sich nicht aus Versehen auf `dev` veröffentlichen.
 - Die portablen Pakete sind etwa 115 MB groß, weil sie .NET mitbringen. Helfer müssen dafür nichts installieren.
 - Ein Release aus `main` dauert nur so lange wie das Hochladen der Pakete, wenn `dev` vorher geprüft wurde.
-- Branch-Schutz für `main` und `dev` ist bei privaten Repositories erst mit GitHub Pro möglich. Er wird eingerichtet,
-  sobald das Repository öffentlich ist, und muss dem Eigentümer den Fast-Forward-Push auf `main` erlauben **[V]**.
+- Branch-Schutz gibt es seit dem 30.12.2026, als das Repository öffentlich wurde: Nach `dev` führt nur ein PR, und `main`
+  nimmt nur Fast-Forwards an.
 - Noch offen: Code-Signatur für Windows, Installer für Linux und macOS. Sie kommen als eigene Schritte dazu.
 - Tags, die der Release-Job mit dem Token der CI anlegt, starten keine weiteren Workflows. Das ist gewollt: Die Prüfung
   von Tag gegen Version läuft nur bei Tags, die jemand von Hand setzt.

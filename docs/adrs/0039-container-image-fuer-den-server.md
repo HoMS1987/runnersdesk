@@ -26,7 +26,7 @@ Auf einem Server soll RunnersDesk als Container laufen ([ADR 0014](0014-server-b
 - Die CI prüft im laufenden Container: Start ohne Root, Daten nach dem Austausch des Containers, sauberes Beenden, spät startendes und ausfallendes PostgreSQL.
 - Geprüft wird nur auf amd64. Das Image für arm64 enthält dieselben Programmdateien, ist aber nicht gestartet worden.
 - Sicherheitsupdates der Basis kommen erst mit dem nächsten Release ins Image.
-- Solange das Repository privat ist, bleibt auch das Image privat, und zum Herunterladen braucht es eine Anmeldung bei GitHub.
+- Das Image ist noch privat, und zum Herunterladen braucht es eine Anmeldung bei GitHub. Das Repository ist seit dem 30.12.2026 öffentlich, über das Image wird getrennt entschieden **[O]**.
 - Seit dem 25.12.2026 braucht die Verwaltung eine Anmeldung ([ADR 0043](0043-anmeldung-mit-cookies-und-rechten.md)). Die Schutzmaßnahmen für Server kamen am 30.12.2026 dazu ([ADR 0049](0049-server-nur-ueber-https-mit-bremse.md)). Seitdem gehört vor das Image ein Reverse Proxy mit HTTPS, und nur er darf den Port erreichen.
 - Offen bleiben das Helm-Chart und die automatische Sicherung der Datenbank.
 

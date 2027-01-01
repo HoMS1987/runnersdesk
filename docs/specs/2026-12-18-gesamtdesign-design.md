@@ -97,7 +97,7 @@ Varianten verbauen **[V]**.
 - Zeitnahme auf Android und iOS über den Browser **[E]**.
 - Code-Signatur möglichst kostenlos über SignPath Foundation, das setzt eine OSI-Lizenz, ein
   öffentliches Repository und keine proprietären Abhängigkeiten voraus **[E]**. Bis zum ersten
-  Release bleibt das Repository privat **[E]**.
+  Release sollte das Repository privat bleiben; seit dem 30.12.2026 ist es öffentlich **[E]**.
 - Alle Abhängigkeiten müssen OSI-lizenziert sein und eine kommerzielle Nutzung erlauben **[V]**.
 - Lizenz des Projekts: Code unter AGPL-3.0-or-later mit App-Store-Erlaubnis, Texte unter CC BY-SA 4.0, Name und
   Logo nicht freigegeben, Beiträge mit Zustimmung nach dem DCO **[E]**, 21.12.2026 (ADR 0033).

@@ -1,6 +1,10 @@
 {
   $schema: 'https://docs.renovatebot.com/renovate-schema.json',
-  extends: ['config:recommended'],
+  extends: [
+    'config:recommended',
+    // Actions stand in the workflow with a fixed commit and their version as a comment (ADR 0051); this updates both.
+    'helpers:pinGitHubActionDigestsToSemver',
+  ],
   // All work goes through dev; main only receives releases (ADR 0032).
   baseBranchPatterns: ['dev'],
   dependencyDashboard: {

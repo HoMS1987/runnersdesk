@@ -219,7 +219,7 @@ Das Programm erkennt die Art an einer Datei `shared-data`, die der Installer bei
 
 **Auf einem Server** steht statt des Knopfs: „Das Update richtet ein, wer den Server betreibt.“ Der Server kann sich gar nicht selbst aktualisieren, denn diese Funktion steckt nur im Windows-Programm. Es gibt also keinen Schalter, den jemand falsch setzen kann.
 
-**Voraussetzung:** Installer und Hinweis brauchen öffentliche Releases. Solange das Repository privat ist, kommt niemand ohne Anmeldung an die Dateien, und ein Zugangsschlüssel darf nicht im Programm stecken.
+**Voraussetzung:** Installer und Hinweis brauchen öffentliche Releases. Seit dem 30.12.2026 ist das Repository öffentlich, und jeder kommt ohne Anmeldung an die Dateien.
 
 **Zurück zur alten Version** geht nur mit der Sicherung von vor dem Update. Was danach erfasst wurde, fehlt dann (ADR 0035).
 
