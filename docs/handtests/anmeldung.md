@@ -1,6 +1,6 @@
 # Handtests: Anmeldung und Benutzer
 
-Wie ein Ergebnis eingetragen wird, steht in der [Übersicht](README.md). **R** heißt: vor jedem Release neu prüfen.
+Wie ein Ergebnis eingetragen wird, steht in der [Übersicht](README.md). **R** heißt: neu prüfen, bevor ein Verein eine neue Version bekommt.
 
 | Nr. | Was tun | Was passieren muss | Zuletzt geprüft |
 |---|---|---|---|

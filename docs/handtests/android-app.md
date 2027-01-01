@@ -1,10 +1,10 @@
 # Handtests: Android-App
 
-Wie ein Ergebnis eingetragen wird, steht in der [Übersicht](README.md). **R** heißt: vor jedem Release neu prüfen.
+Wie ein Ergebnis eingetragen wird, steht in der [Übersicht](README.md). **R** heißt: neu prüfen, bevor ein Verein eine neue Version bekommt.
 
 | Nr. | Was tun | Was passieren muss | Zuletzt geprüft |
 |---|---|---|---|
-| APP-01 **R** | Neue Version über die vorige installieren, ohne sie zu entfernen. Vorher zwei Zeiten ohne Verbindung tippen | Installation geht ohne Fehlermeldung, die zwei Zeiten sind noch da und kommen an | bestanden 29.12.2026, Honor Magic5 Pro, 0.1.0-alpha08 auf 0.1.0-alpha09 (hier gebaute Teststände mit Testschlüssel). Die App war verbunden, zwei ohne WLAN getippte Zeiten kamen danach genau einmal an |
+| APP-01 **R** | Neue Version über die vorige installieren, ohne sie zu entfernen. Vorher zwei Zeiten ohne Verbindung tippen | Installation geht ohne Fehlermeldung, die zwei Zeiten sind noch da und kommen an | bestanden 01.01.2027, Honor Magic5 Pro, 0.1.0-alpha02 auf #128, beide mit dem dauerhaften Schlüssel signiert. Die Adresse war vorher eingetippt und blieb gespeichert, zwei ohne Verbindung getippte Zeiten kamen danach an |
 | APP-02 **R** | QR-Code scannen, „In der App öffnen“, Zeit tippen, mit Edge und mit Chrome | App öffnet sich verbunden, Zeit steht am Laptop | bestanden 24.12.2026, Honor Magic5 Pro, #61 |
 | APP-03 **R** | WLAN aus, App schließen, neu öffnen, tippen, WLAN an | App startet ohne Verbindung, alle Zeiten kommen an | bestanden 21.12.2026, Android, Prototyp; seitdem viel geändert |
 | APP-04 | WLAN ohne Internet, mobile Daten an, mindestens 5 Minuten nach dem Verbinden tippen | Zeiten kommen weiter an | bestanden 23.12.2026, Honor Magic5 Pro |

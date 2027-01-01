@@ -1,6 +1,6 @@
 # Handtests: Sicherung
 
-Wie ein Ergebnis eingetragen wird, steht in der [Übersicht](README.md). **R** heißt: vor jedem Release neu prüfen.
+Wie ein Ergebnis eingetragen wird, steht in der [Übersicht](README.md). **R** heißt: neu prüfen, bevor ein Verein eine neue Version bekommt.
 
 Nur mit Testdaten. S-05 schaltet den Laptop hart aus. Dafür einen Laptop nehmen, auf dem sonst nichts offen ist.
 
