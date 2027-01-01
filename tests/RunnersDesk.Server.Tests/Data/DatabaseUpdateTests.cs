@@ -33,9 +33,11 @@ public sealed class DatabaseUpdateTests : IDisposable
         await ExecuteAsync("INSERT INTO __EFMigrationsHistory VALUES ('29991231000000_FromTheFuture', '99.0.0')");
         byte[] before = await File.ReadAllBytesAsync(DatabaseFile, Token);
 
-        Action start = Start;
+        // Not with a ServerFactory: it asks the server for a service as soon as that is built, and if the start has failed by then, it reports that
+        // the server is gone instead of why.
+        Func<Task> start = () => ServerApplication.CreateAsync(["--data", _directory]);
 
-        start.Should().Throw<StartFailedException>().WithMessage("*newer version*29991231000000_FromTheFuture*")
+        (await start.Should().ThrowAsync<StartFailedException>()).WithMessage("*newer version*29991231000000_FromTheFuture*")
             .Which.Reason.Should().Be(StartFailure.NewerDatabase, "the program for Windows chooses its message by it");
         (await File.ReadAllBytesAsync(DatabaseFile, Token)).Should().Equal(before);
         IEnumerable<string> logs = Directory.GetFiles(Path.Combine(_directory, "logs")).Select(File.ReadAllText);
