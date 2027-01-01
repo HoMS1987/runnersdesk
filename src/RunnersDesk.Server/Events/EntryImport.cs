@@ -73,7 +73,10 @@ internal sealed class EntryImport(RunnersDeskDbContext db, RunnerStore runners, 
     /// <remarks>
     /// <para>Everything is prepared in memory and saved in one go. SQLite lets only one write at a time, and the phones must not wait for a file.</para>
     /// <para>The same file can be imported again: whoever is in the race already is reported and left alone.</para>
-    /// <para>Runners of earlier events are recognised only if they agreed to that (A-34). All others are new and count as not having agreed.</para>
+    /// <para>
+    /// Runners of earlier events are recognised only if they agreed to that (A-34). All others are new, and count as not having agreed unless the row
+    /// says so. A row without a consent never takes one back: an empty box on a form is no withdrawal.
+    /// </para>
     /// </remarks>
     /// <param name="eventId">The event.</param>
     /// <param name="rows">The runners as the file names them.</param>
@@ -256,6 +259,14 @@ internal sealed class EntryImport(RunnersDeskDbContext db, RunnerStore runners, 
 
         Guid? team = FindTeam(row, work, problems);
         StoredRunner runner = await PrepareRunnerAsync(row, known, team, work.Event.Day, cancellationToken).ConfigureAwait(false);
+        bool newlyAgreed = runner.Details.AgreedOn is not null && known?.Details.AgreedOn is null;
+        if (newlyAgreed && work.ImportId is { } file)
+        {
+            // PrepareRunnerAsync has already loaded or added this person, so this does not ask the database.
+            Runner prepared = (await db.Runners.FindAsync([runner.Id], cancellationToken).ConfigureAwait(false))!;
+            prepared.AgreedImportId = file;
+        }
+
         RaceEntry entry = AddEntry(row, runner, race, work, problems);
         return new ImportedEntry(row.Line, entry.Id, problems, ImportOutcome.Added);
     }
@@ -374,7 +385,8 @@ internal sealed class EntryImport(RunnersDeskDbContext db, RunnerStore runners, 
     {
         if (known is null)
         {
-            return runners.Prepare(new RunnerDetails(row.FirstName!, row.LastName!, row.Gender, row.BirthYear, row.BirthDate, team, row.Town));
+            return runners.Prepare(new RunnerDetails(
+                row.FirstName!, row.LastName!, row.Gender, row.BirthYear, row.BirthDate, team, row.Town, AgreedOn: row.AgreedOn));
         }
 
         // People move and change their club, so the newer value counts. The others hardly change: a different one is more likely a typing mistake.
@@ -385,6 +397,8 @@ internal sealed class EntryImport(RunnersDeskDbContext db, RunnerStore runners, 
             Town = row.Town ?? old.Town,
             Gender = old.Gender ?? row.Gender,
             BirthDate = old.BirthDate ?? row.BirthDate,
+            // The day of the first consent counts.
+            AgreedOn = old.AgreedOn ?? row.AgreedOn,
         };
         if (updated == old) return known;
         RunnerUpdate update = await runners.PrepareUpdateAsync(known.Id, known.Version, updated, day, cancellationToken).ConfigureAwait(false);

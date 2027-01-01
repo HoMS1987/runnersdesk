@@ -53,8 +53,8 @@ internal sealed class RegistrationImports(RunnersDeskDbContext db, RunnerStore r
     }
 
     /// <summary>
-    /// Removes the registrations of a file and takes back the start numbers it added. Whoever has no other registration and never agreed to being
-    /// remembered (A-34) is deleted as well, as with <see cref="Registrations.RemoveAsync"/>.
+    /// Removes the registrations of a file and takes back the start numbers and the consents it added. Whoever has no other registration and has not
+    /// agreed to being remembered (A-34) in another way is deleted as well, as with <see cref="Registrations.RemoveAsync"/>.
     /// </summary>
     /// <remarks>A club or town the file brought for somebody who was known before stays as it is.</remarks>
     /// <param name="eventId">The event.</param>
@@ -79,9 +79,12 @@ internal sealed class RegistrationImports(RunnersDeskDbContext db, RunnerStore r
             List<RaceEntry> numbered = await db.Entries
                 .Where(e => e.NumberImportId == importId)
                 .ToListAsync(cancellationToken).ConfigureAwait(false);
-            // Those who never agreed, have an entry from this file and none from anywhere else.
+            List<Runner> agreedByFile = await db.Runners
+                .Where(r => r.AgreedImportId == importId)
+                .ToListAsync(cancellationToken).ConfigureAwait(false);
+            // Those who have not agreed in another way, have an entry from this file and none from anywhere else.
             List<Runner> people = await db.Runners
-                .Where(r => r.AgreedOn == null
+                .Where(r => (r.AgreedOn == null || r.AgreedImportId == importId)
                     && db.Entries.Any(e => e.RunnerId == r.Id && e.ImportId == importId)
                     && !db.Entries.Any(e => e.RunnerId == r.Id && e.ImportId != importId))
                 .ToListAsync(cancellationToken).ConfigureAwait(false);
@@ -93,6 +96,13 @@ internal sealed class RegistrationImports(RunnersDeskDbContext db, RunnerStore r
             {
                 entry.Number = null;
                 entry.NumberImportId = null;
+            }
+
+            foreach (Runner runner in agreedByFile)
+            {
+                runner.AgreedOn = null;
+                runner.AgreedImportId = null;
+                runner.Version++;
             }
 
             db.Entries.RemoveRange(entries);

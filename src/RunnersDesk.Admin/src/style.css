@@ -293,3 +293,23 @@ select[aria-invalid='true'] {
   background: var(--warning-surface);
   color: var(--warning-text);
 }
+
+/* A box to tick with its text, and a hint below the text. */
+.tick {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  margin-top: 0.75rem;
+}
+.tick input {
+  flex: none;
+  width: 1.375rem;
+  min-height: 1.375rem;
+  margin: 0;
+}
+.tick label {
+  font-weight: 650;
+}
+.tick .hint {
+  margin: 0.125rem 0 0;
+}

@@ -48,6 +48,16 @@ internal sealed class RunnerStore(RunnersDeskDbContext db, ClubCipher cipher, Ti
     public async Task<IReadOnlyList<StoredRunner>> ListAsync(CancellationToken cancellationToken) =>
         [.. (await db.Runners.AsNoTracking().ToListAsync(cancellationToken).ConfigureAwait(false)).Select(Open)];
 
+    /// <summary>Reads the runners who agreed to being remembered for later races (A-34).</summary>
+    /// <param name="cancellationToken">Stops the work.</param>
+    public async Task<IReadOnlyList<StoredRunner>> AgreedAsync(CancellationToken cancellationToken)
+    {
+        List<Runner> found = await db.Runners.AsNoTracking()
+            .Where(r => r.AgreedOn != null)
+            .ToListAsync(cancellationToken).ConfigureAwait(false);
+        return [.. found.Select(Open)];
+    }
+
     /// <summary>Reads the runners who take part in an event.</summary>
     /// <param name="eventId">The event.</param>
     /// <param name="cancellationToken">Stops the work.</param>
@@ -192,6 +202,8 @@ internal sealed class RunnerStore(RunnersDeskDbContext db, ClubCipher cipher, Ti
         runner.TeamId = details.TeamId;
         runner.HideName = details.HideName;
         runner.AgreedOn = details.AgreedOn;
+        // If the person agrees again later, that no longer comes from the file.
+        if (details.AgreedOn is null) runner.AgreedImportId = null;
     }
 
     private StoredRunner Open(Runner r) => new(r.Id, new RunnerDetails(

@@ -419,7 +419,9 @@
     },
     "nobodyFound": "No registration fits this search. The name may be spelled differently.",
     "nobodyChosen": "No registration fits this selection.",
-    "showAll": "Show all registrations"
+    "showAll": "Show all registrations",
+    "agreedHint": "Only tick this if the person has agreed. RunnersDesk then suggests them for your next events.",
+    "knownEarlier": "From your file of runners"
   },
   "import": {
     "open": "Import a file",
@@ -463,7 +465,8 @@
       "Club": "Club",
       "Town": "Town",
       "Race": "Race",
-      "Number": "Start number"
+      "Number": "Start number",
+      "Agreed": "Remember data for future races"
     },
     "split": "First name {first}, last name {last}",
     "toCheck": "Next: check",
@@ -501,7 +504,8 @@
       "ageClass": "age class",
       "number": "start number",
       "club": "club",
-      "town": "town"
+      "town": "town",
+      "consent": "consent"
     },
     "problems": {
       "FirstName": {
@@ -542,6 +546,9 @@
         "Duplicate": "The start number {text} is in row {line} already.",
         "DuplicateStored": "Somebody else has the start number {text} already.",
         "Different": "The file says start number {text}. Another one is registered, and that one stays."
+      },
+      "Agreed": {
+        "Invalid": "“{text}” is neither a yes nor a no to remembering the data."
       }
     },
     "refused": {
@@ -1298,8 +1305,8 @@
       "hideName": "Leave the name out of result lists"
     },
     "reach": "Club and town count from today on. Earlier results keep what was true on race day.",
-    "agreedOn": "Agreed on {day}. In later registrations {name} is recognised by name and year of birth.",
-    "notAgreed": "Not agreed. If {name} registers for another event, that becomes a new entry.",
+    "agreedOn": "Agreed on {day}. RunnersDesk suggests {name} for your next events.",
+    "notAgreed": "Not agreed. {name} is not suggested for other events. RunnersDesk deletes e-mail and phone 3 months after the last race.",
     "races": "Events",
     "noRaces": "Not registered for any event yet.",
     "place": "no. {place} overall",
@@ -1320,6 +1327,7 @@
       "done": "The data of {name} is deleted.",
       "failed": "The data could not be deleted. Please try again.",
       "notMine": "Only the club administration can delete data."
-    }
+    },
+    "agreedWithoutYear": "Agreed on {day}. Without a year of birth, however, RunnersDesk cannot recognise {name} at other events."
   }
 }

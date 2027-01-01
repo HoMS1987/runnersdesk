@@ -16,6 +16,10 @@ namespace RunnersDesk.Server.Events;
 /// <param name="Town">Town; may be left out.</param>
 /// <param name="Number">Start number; may be left out.</param>
 /// <param name="Version">For a change: <see cref="RegistrationView.Version"/> as it was when somebody began to change it.</param>
+/// <param name="Agreed">
+/// For a new registration: whether the person agrees to being remembered for later races (A-34). Ignored for a change; that is done in the file of all
+/// runners.
+/// </param>
 public sealed record RegistrationRequest(
     Guid RaceId,
     string? FirstName,
@@ -25,7 +29,8 @@ public sealed record RegistrationRequest(
     string? Club,
     string? Town,
     int? Number,
-    int Version)
+    int Version,
+    bool Agreed = false)
 {
     /// <summary>Only the type: a record would otherwise write names, for example into a log or an error message.</summary>
     public override string ToString() => nameof(RegistrationRequest);
@@ -142,8 +147,9 @@ internal static class RegistrationEndpoints
         (int Year, DateOnly? Date)? born = birth is null ? null : BirthText.Read(birth, Today(time));
         if (birth is not null && born is null) return null;
 
+        DateOnly? agreedOn = request.Agreed ? Today(time) : null;
         return new ImportedRunner(
-            Line: 1, first, last, request.Gender, born?.Year, born?.Date, club, Race: null, request.Number, Problems: [], town);
+            Line: 1, first, last, request.Gender, born?.Year, born?.Date, club, Race: null, request.Number, Problems: [], town, agreedOn);
     }
 
     /// <summary>The day on this computer.</summary>

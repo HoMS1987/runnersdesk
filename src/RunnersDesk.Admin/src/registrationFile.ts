@@ -1,7 +1,7 @@
 /** Taking over registrations from a file (A-30): what the server says about the file, and what has to survive between the pages. */
 
 /** What a column of the file can mean here, in the order of the choice. */
-export const fields = ['FirstName', 'LastName', 'FullName', 'FullNameLastFirst', 'Birth', 'Gender', 'Club', 'Town', 'Race', 'Number'] as const
+export const fields = ['FirstName', 'LastName', 'FullName', 'FullNameLastFirst', 'Birth', 'Gender', 'Club', 'Town', 'Race', 'Number', 'Agreed'] as const
 /** One of {@link fields}. */
 export type Field = (typeof fields)[number]
 

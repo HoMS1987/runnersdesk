@@ -119,6 +119,22 @@ internal sealed record TypedRunner(
     public override string ToString() => nameof(TypedRunner);
 }
 
+/// <summary>Somebody of an earlier event who agreed to being remembered, as a suggestion for a new registration (A-34).</summary>
+/// <param name="Id">Identifies the person.</param>
+/// <param name="FirstName">First name.</param>
+/// <param name="LastName">Last name.</param>
+/// <param name="Gender">Gender; null if unknown.</param>
+/// <param name="BirthYear">Year of birth.</param>
+/// <param name="BirthDate">Date of birth; null if unknown.</param>
+/// <param name="Club">Club or running group; null without one.</param>
+/// <param name="Town">Town; null if unknown.</param>
+public sealed record KnownRunner(
+    Guid Id, string FirstName, string LastName, Gender? Gender, int BirthYear, DateOnly? BirthDate, string? Club, string? Town)
+{
+    /// <summary>Only the type: a record would otherwise write names, for example into a log or an error message.</summary>
+    public override string ToString() => nameof(KnownRunner);
+}
+
 /// <summary>The file of all runners of the club, whatever event they come from (A-01 to A-03).</summary>
 /// <remarks>
 /// Every change waits for <see cref="EntryImport.OneAtATime"/>. An import first reads all runners and saves at the end, so a person who was changed or
@@ -167,6 +183,41 @@ internal sealed class RunnerFile(
         }
 
         return people;
+    }
+
+    /// <summary>
+    /// Who can be suggested for an event although they are not in it: those who agreed to that. Whoever has no year of birth is left out, because
+    /// <see cref="EntryImport"/> would not recognise them and store a second person.
+    /// </summary>
+    /// <param name="eventId">The event.</param>
+    /// <param name="cancellationToken">Stops the work.</param>
+    public async Task<IReadOnlyList<KnownRunner>> KnownForAsync(Guid eventId, CancellationToken cancellationToken)
+    {
+        IReadOnlyList<StoredRunner> agreed = await runners.AgreedAsync(cancellationToken).ConfigureAwait(false);
+        HashSet<Guid> inEvent = await db.Entries
+            .Where(e => e.EventId == eventId && e.RunnerId != null)
+            .Select(e => e.RunnerId!.Value)
+            .ToHashSetAsync(cancellationToken).ConfigureAwait(false);
+        Dictionary<Guid, string> clubs = await db.Teams.AsNoTracking()
+            .ToDictionaryAsync(t => t.Id, t => t.Name, cancellationToken).ConfigureAwait(false);
+
+        List<KnownRunner> known = [];
+        foreach (StoredRunner runner in agreed)
+        {
+            RunnerDetails details = runner.Details;
+            if (details.BirthYear is not { } year || inEvent.Contains(runner.Id)) continue;
+            known.Add(new KnownRunner(
+                runner.Id,
+                details.FirstName,
+                details.LastName,
+                details.Gender,
+                year,
+                details.BirthDate,
+                details.TeamId is { } team ? clubs.GetValueOrDefault(team) : null,
+                details.Town));
+        }
+
+        return known;
     }
 
     /// <summary>One person with all races.</summary>

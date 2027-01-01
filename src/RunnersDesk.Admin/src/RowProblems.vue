@@ -40,6 +40,7 @@ const missingWith: Partial<Record<Field, string>> = {
   Number: 'number',
   Club: 'club',
   Town: 'town',
+  Agreed: 'consent',
 }
 /** What becomes of the row, for example "Wird ohne Altersklasse übernommen". */
 function outcomeOf({ outcome, problems }: CheckedRow): string {

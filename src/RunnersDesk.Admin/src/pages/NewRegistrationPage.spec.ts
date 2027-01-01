@@ -4,7 +4,7 @@ import { defineComponent, h, ref } from 'vue'
 import { createMemoryHistory, createRouter } from 'vue-router'
 import { provideEvent, type EventView } from '../events'
 import { i18n } from '../i18n'
-import { keepTyped, type Registration } from '../registrations'
+import { keepTyped, type KnownPerson, type Registration } from '../registrations'
 import { sessionKey } from '../session'
 import NewRegistrationPage from './NewRegistrationPage.vue'
 
@@ -20,6 +20,8 @@ const json = (body: unknown, status = 200) => new Response(JSON.stringify(body),
 
 let stored: EventView
 let list: Registration[]
+/** People of earlier events who agreed to being suggested. */
+let known: KnownPerson[]
 /** Every request that changes something, as `METHOD address`, with its body. */
 let sent: [string, unknown][]
 let reply: () => Response
@@ -30,6 +32,7 @@ const user = ref('Alex')
 
 async function open() {
   vi.stubGlobal('fetch', vi.fn(async (url: string, init?: RequestInit) => {
+    if (!init && url.endsWith('/known-runners')) return json(known)
     if (!init) return json(url.endsWith('/registrations') ? list : stored)
     sent.push([`${init.method} ${url}`, JSON.parse(init.body as string)])
     return reply()
@@ -58,6 +61,7 @@ describe('NewRegistrationPage', () => {
   beforeEach(() => {
     stored = structuredClone(autumn)
     list = [structuredClone(anna)]
+    known = []
     sent = []
     notice.value = ''
     user.value = 'Alex'
@@ -98,7 +102,7 @@ describe('NewRegistrationPage', () => {
     await type(page, { race: 'r2', first: 'Kim', last: 'Probe', birth: '1990', gender: 'NonBinary', club: 'TV Beispiel', town: 'Beispielstadt', number: ' 7 ' })
     await submit(page)
 
-    expect(sent).toEqual([['POST /api/events/e1/registrations', { raceId: 'r2', firstName: 'Kim', lastName: 'Probe', birth: '1990', gender: 'NonBinary', club: 'TV Beispiel', town: 'Beispielstadt', number: 7, version: 0 }]])
+    expect(sent).toEqual([['POST /api/events/e1/registrations', { raceId: 'r2', firstName: 'Kim', lastName: 'Probe', birth: '1990', gender: 'NonBinary', club: 'TV Beispiel', town: 'Beispielstadt', number: 7, version: 0, agreed: false }]])
     expect(page.get('.stored').text()).toBe('Kim Probe ist für 5 km gemeldet.')
     expect(values(page)).toEqual(['r2', '', '', '', '', '', '', ''])
     expect(focused()).toBe('registration-first')
@@ -165,6 +169,42 @@ describe('NewRegistrationPage', () => {
     const { page } = await open()
     await type(page, { first: 'Anna', last: 'M' })
     expect(page.findAll('.person').map((p) => p.get('span').text())).toEqual(['Anna Muster, 1987, SV Musterdorf gemeldet für 10 km, 5 km', 'Anna Muster, 1957, SV Musterdorf gemeldet für 10 km'])
+  })
+
+  it('suggests people of earlier events who agreed, and fills in everything', async () => {
+    const jan = { id: 'j', firstName: 'Jan', lastName: 'Muster', gender: 'Male', birthYear: 1970, birthDate: null, club: null, town: 'Altdorf' } as const
+    known = [jan, { ...jan, id: 'k', firstName: 'Kim' }]
+    const { page } = await open()
+    await type(page, { race: 'r2', first: 'Ja', last: 'mus' })
+
+    const suggested = page.findAll('.known')
+    expect(suggested).toHaveLength(1)
+    expect(suggested[0].text()).toContain('Aus eurer Läuferdatei')
+    expect(suggested[0].findAll('.person').map((one) => one.get('span').text())).toEqual(['Jan Muster, 1970, Altdorf'])
+    await suggested[0].get('button').trigger('click')
+    await flushPromises()
+    expect(values(page)).toEqual(['r2', 'Jan', 'Muster', '1970', 'Male', '', 'Altdorf', ''])
+    expect(field(page, 'agreed').element.checked).toBe(true)
+    expect(page.find('.known').exists()).toBe(false)
+  })
+
+  it('shows at most four people, those of this event first', async () => {
+    const jan = { id: 'j', firstName: 'Anna', lastName: 'Musterfrau', gender: null, birthYear: 1970, birthDate: null, club: null, town: null }
+    known = [1, 2, 3, 4, 5].map((n) => ({ ...jan, id: `k${n}`, birthYear: 1970 + n }))
+    const { page } = await open()
+    await type(page, { race: 'r2', first: 'Anna', last: 'Muster' })
+    expect(page.findAll('.person').map((one) => one.get('span').text().split(',')[1])).toEqual([' 1987', ' 1971', ' 1972', ' 1973'])
+  })
+
+  it('sends the consent only if somebody ticks the box, and for one person only', async () => {
+    const { page } = await open()
+    await type(page, { race: 'r2', first: 'Kim', last: 'Probe' })
+    expect(field(page, 'agreed').element.checked).toBe(false)
+    await field(page, 'agreed').setValue(true)
+    await submit(page)
+    await type(page, { first: 'Ole', last: 'Test' })
+    await submit(page)
+    expect(sent.map(([, body]) => (body as { agreed: boolean }).agreed)).toEqual([true, false])
   })
 
   it('writes a date in a form the server reads in English as well', async () => {

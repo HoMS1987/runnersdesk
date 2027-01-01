@@ -10,7 +10,7 @@ Stand: 01.01.2027, alle Seiten für den Testlauf gebaut, die Läuferdatei ist im
 - Vor jedem Einlesen zeigt eine Vorschau, was passiert. Gespeichert wird erst mit „Übernehmen“ **[E]**.
 - Eine abgeschlossene Veranstaltung ändert sich nicht mehr. Die Vereinsverwaltung kann sie nach einer Rückfrage wieder öffnen **[E]**.
 - Fehlt jemandem das Recht für den nächsten Schritt, nennt die Seite die zuständige Aufgabe **[E]**.
-- Die Läuferdatei des Vereins steht neben den Veranstaltungen in der Navigation **[E]**. Liste und Einzelseite sind gebaut, Zustimmung bei der Meldung, Aufräumen und Datenausgabe folgen (Abschnitt „Läuferdatei“).
+- Die Läuferdatei des Vereins steht neben den Veranstaltungen in der Navigation **[E]**. Liste, Einzelseite und Zustimmung sind gebaut, Aufräumen und Datenausgabe folgen (Abschnitt „Läuferdatei“).
 
 ## Stand der Seiten
 
@@ -192,11 +192,15 @@ Beim Bauen festgelegt, **[V]**, wo nichts anderes steht:
 
 ## Läuferdatei
 
-Skizzen 13 bis 15 angenommen am 01.01.2027 **[E]**. Umgesetzt wird in drei Schritten: Liste und Einzelseite (gebaut), Zustimmung und automatisches Löschen der Kontaktdaten, Aufräumen und Datenausgabe.
+Skizzen 13 bis 15 angenommen am 01.01.2027 **[E]**. Umgesetzt wird in drei Schritten: Liste und Einzelseite (gebaut), Zustimmung und automatisches Löschen der Kontaktdaten (gebaut), Aufräumen und Datenausgabe.
 
 - **Platz [E]:** „Läufer“ steht in der allgemeinen Navigation neben „Veranstaltungen“, denn die Datei gilt für alle Veranstaltungen.
 - **Wer was darf [E]:** Meldestelle und Vereinsverwaltung sehen und ändern die Läufer. Daten ausgeben, löschen und aufräumen darf nur die Vereinsverwaltung. Die Auswertung sieht die Läuferdatei nicht.
-- **Zustimmung [E]:** „Meldung eintippen“ bekommt ein Häkchen, das nicht vorausgewählt ist. Beim Einlesen lässt sich eine Spalte mit der Zustimmung zuordnen. Beides folgt im zweiten Schritt. Auf der Einzelseite gibt es das Häkchen schon.
+- **Zustimmung [E]:** „Meldung eintippen“ hat ein Häkchen, das nicht vorausgewählt ist. Beim Einlesen lässt sich eine Spalte mit der Zustimmung zuordnen. Ändern und zurücknehmen lässt sie sich auf der Einzelseite.
+- **Kein Häkchen ist kein Widerruf [V]:** Hat jemand früher zugestimmt und fehlt das Häkchen bei einer neuen Meldung oder in einer Datei, bleibt die Zustimmung. Wer schon gemeldet ist, bekommt durch erneutes Einlesen keine Zustimmung.
+- **Vorschläge [E]:** „Meldung eintippen“ schlägt zuerst Personen dieser Veranstaltung vor, danach Personen der Läuferdatei, die zugestimmt haben und einen Jahrgang haben. Ohne Jahrgang wäre die Person nicht sicher wiederzuerkennen.
+- **Datei rückgängig machen [V]:** Damit verschwinden auch die Zustimmungen, die nur aus dieser Datei stammen. Sonst blieben alle Personen einer falschen Datei in der Läuferdatei.
+- **Kontaktdaten (ADR 0019):** Ohne Zustimmung löscht der Server E-Mail, Telefon und Anschrift 3 Monate nach dem letzten Lauf. Er prüft das beim Start und danach einmal am Tag. Wer von Hand angelegt ist und noch keinen Lauf hat, behält sie. In Sicherungen stehen sie, bis diese gelöscht werden.
 - **Tag der Zustimmung [V]:** Gespeichert wird der Tag, an dem jemand das Häkchen setzt. Andere Änderungen lassen ihn stehen.
 - **Speichern [V]:** Wie beim Vorbereiten wird jedes Feld beim Verlassen gespeichert. Hat jemand an einem anderen Computer ein anderes Feld derselben Person geändert, bleiben beide Änderungen. War es dasselbe Feld, gilt der fremde Stand, und die Seite sagt das.
 - **Frühere Veranstaltungen [V]:** Name, Geschlecht und Geburt gelten auch für vergangene Veranstaltungen, solange sie nicht abgeschlossen sind, denn dort war die Angabe schon immer falsch. Verein und Wohnort gelten erst ab heute. In einer abgeschlossenen Veranstaltung folgt nur der Name.

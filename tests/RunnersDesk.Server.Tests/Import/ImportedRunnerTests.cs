@@ -19,6 +19,28 @@ public sealed class ImportedRunnerTests
         runner.IsUsable.Should().BeTrue();
     }
 
+    // Only a clear yes counts. What nobody can read is reported, because the consent would otherwise get lost unnoticed.
+    [Theory]
+    [InlineData("Ja", true, false)]
+    [InlineData("x", true, false)]
+    [InlineData("TRUE", true, false)]
+    [InlineData("nein", false, false)]
+    [InlineData("0", false, false)]
+    [InlineData("", false, false)]
+    [InlineData("vielleicht", false, true)]
+    public void Read_Consent_NeedsAClearYes(string text, bool agreed, bool reported)
+    {
+        ImportedRunner runner = Read($"Name;Daten merken\nAnna Muster;{text}")[0];
+
+        runner.AgreedOn.Should().Be(agreed ? Today : null);
+        runner.Problems.Should().BeEquivalentTo(
+            reported ? [new RowProblem(ImportField.Agreed, RowProblemKind.Invalid, text)] : Array.Empty<RowProblem>());
+    }
+
+    // It can also be the consent to the terms of a portal, so somebody has to choose the column.
+    [Fact]
+    public void Read_ColumnThatOnlySaysConsent_IsNotTakenByItself() => Read("Name;Verein;Zustimmung\nAnna Muster;X;ja")[0].AgreedOn.Should().BeNull();
+
     [Fact]
     public void Read_RowsAboveTheHeadings_AreNoRunners() => Read("Lauf;Musterstadt\nName;Verein\nAnna Muster;X").Should().ContainSingle().Which.Line.Should().Be(3);
 

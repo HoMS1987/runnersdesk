@@ -419,7 +419,9 @@
     },
     "nobodyFound": "Zu dieser Suche gibt es keine Meldung. Vielleicht ist der Name anders geschrieben.",
     "nobodyChosen": "Zu dieser Auswahl gibt es keine Meldung.",
-    "showAll": "Alle Meldungen anzeigen"
+    "showAll": "Alle Meldungen anzeigen",
+    "agreedHint": "Nur ankreuzen, wenn die Person zugestimmt hat. Dann schlägt RunnersDesk sie bei euren nächsten Veranstaltungen vor.",
+    "knownEarlier": "Aus eurer Läuferdatei"
   },
   "import": {
     "open": "Datei einlesen",
@@ -463,7 +465,8 @@
       "Club": "Verein",
       "Town": "Wohnort",
       "Race": "Wettbewerb",
-      "Number": "Startnummer"
+      "Number": "Startnummer",
+      "Agreed": "Daten für künftige Läufe merken"
     },
     "split": "Vorname {first}, Nachname {last}",
     "toCheck": "Weiter: prüfen",
@@ -501,7 +504,8 @@
       "ageClass": "Altersklasse",
       "number": "Startnummer",
       "club": "Verein",
-      "town": "Wohnort"
+      "town": "Wohnort",
+      "consent": "Zustimmung"
     },
     "problems": {
       "FirstName": {
@@ -542,6 +546,9 @@
         "Duplicate": "Die Startnummer {text} steht schon in Zeile {line}.",
         "DuplicateStored": "Die Startnummer {text} hat schon jemand anderes.",
         "Different": "In der Datei steht die Startnummer {text}. Gemeldet ist eine andere, und die bleibt."
+      },
+      "Agreed": {
+        "Invalid": "„{text}“ ist kein Ja und kein Nein zum Merken der Daten."
       }
     },
     "refused": {
@@ -1298,8 +1305,8 @@
       "hideName": "Name in Ergebnislisten weglassen"
     },
     "reach": "Verein und Wohnort gelten ab heute. Frühere Ergebnisse behalten, was am Lauftag galt.",
-    "agreedOn": "Zugestimmt am {day}. Bei späteren Meldungen wird {name} am Namen und Jahrgang wiedererkannt.",
-    "notAgreed": "Nicht zugestimmt. Meldet sich {name} zu einer anderen Veranstaltung an, wird das ein neuer Eintrag.",
+    "agreedOn": "Zugestimmt am {day}. Bei euren nächsten Veranstaltungen schlägt RunnersDesk {name} vor.",
+    "notAgreed": "Nicht zugestimmt. Bei anderen Veranstaltungen wird {name} nicht vorgeschlagen. E-Mail und Telefon löscht RunnersDesk 3 Monate nach dem letzten Lauf.",
     "races": "Veranstaltungen",
     "noRaces": "Noch für keine Veranstaltung gemeldet.",
     "place": "{place}. gesamt",
@@ -1320,6 +1327,7 @@
       "done": "Die Daten von {name} sind gelöscht.",
       "failed": "Die Daten konnten nicht gelöscht werden. Bitte versuche es noch einmal.",
       "notMine": "Daten löschen kann nur die Vereinsverwaltung."
-    }
+    },
+    "agreedWithoutYear": "Zugestimmt am {day}. Ohne Jahrgang kann RunnersDesk {name} bei anderen Veranstaltungen aber nicht wiedererkennen."
   }
 }

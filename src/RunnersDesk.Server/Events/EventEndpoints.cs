@@ -67,6 +67,7 @@ internal static class EventEndpoints
         builder.Services.AddScoped<EventClosing>();
         builder.Services.AddScoped<TimeImport>();
         builder.Services.AddScoped<RunnerFile>();
+        builder.Services.AddHostedService<ContactCleanup>();
     }
 
     /// <summary>Maps the endpoints.</summary>

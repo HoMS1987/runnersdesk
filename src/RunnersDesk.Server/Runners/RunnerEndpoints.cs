@@ -55,6 +55,10 @@ internal static class RunnerEndpoints
             return found is null ? Results.NotFound() : Results.Ok(found);
         }).AllowSignedIn(Right.ManageRunners);
 
+        // Belongs to the page for typing registrations, so it needs the right for that.
+        app.MapGet("/api/events/{id:guid}/known-runners", (Guid id, RunnerFile file, CancellationToken ct) => file.KnownForAsync(id, ct))
+            .AllowSignedIn(Right.ManageRegistrations);
+
         app.MapPost(Prefix, async (RunnerRequest request, RunnerFile file, TimeProvider time, CancellationToken ct) =>
         {
             TypedRunner? typed = Read(request, time);
