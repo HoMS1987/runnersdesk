@@ -3,6 +3,7 @@
 import { computed, nextTick, ref, useTemplateRef } from 'vue'
 import { useI18n } from 'vue-i18n'
 import AllowDevices from './AllowDevices.vue'
+import { copyText } from './clipboard'
 import NetworkChoice from './NetworkChoice.vue'
 import QrCode from './QrCode.vue'
 import { useServerAddress, type PageAddress, type ServerAddresses } from './serverAddress'
@@ -51,15 +52,10 @@ async function open(name: string, secret: string): Promise<void> {
 }
 defineExpose({ open })
 
-/** Copies the link. Over plain HTTP the clipboard is missing, so the older way through the selection follows. */
+/** Copies the link. */
 async function copy(): Promise<void> {
-  try {
-    await navigator.clipboard.writeText(link.value ?? '')
-    copied.value = 'copied'
-  } catch {
-    field.value?.select()
-    copied.value = document.execCommand?.('copy') ? 'copied' : 'copyFailed'
-  }
+  const worked = await copyText(link.value ?? '', () => field.value?.select())
+  copied.value = worked ? 'copied' : 'copyFailed'
 }
 </script>
 

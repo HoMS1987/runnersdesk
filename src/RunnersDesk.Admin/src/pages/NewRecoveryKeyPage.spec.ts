@@ -74,6 +74,30 @@ describe('NewRecoveryKeyPage', () => {
     expect(page.get('.sheet').text()).toContain('Gilt erst, wenn er in RunnersDesk bestätigt ist. Erst dann sind frühere Schlüssel ungültig.')
   })
 
+  // Over plain HTTP there is no clipboard, and the selection has to do.
+  it.each([
+    ['clipboard', true, false, 'Der Schlüssel ist kopiert.'],
+    ['selection', false, true, 'Der Schlüssel ist kopiert.'],
+    ['neither', false, false, 'Der Schlüssel ist markiert, kopiere ihn mit Strg+C.'],
+  ])('copies the key with the %s', async (_, clipboard, command, text) => {
+    const writeText = vi.fn(() => (clipboard ? Promise.resolve() : Promise.reject(new Error('no'))))
+    vi.stubGlobal('navigator', { clipboard: { writeText } })
+    let selected = ''
+    document.execCommand = vi.fn(() => {
+      selected = getSelection()!.toString()
+      return command
+    })
+    const page = await open()
+    await create(page)
+    await page.get('button[aria-label="Schlüssel kopieren"]').trigger('click')
+    await flushPromises()
+    vi.unstubAllGlobals()
+
+    expect(writeText).toHaveBeenCalledWith('7KQ2-M9XD-4HTR-0PWN-C3VB-6ZFG-1JYE-5SA8-K')
+    expect(selected).toBe(clipboard ? '' : '7KQ2 M9XD 4HTR 0PWNC3VB 6ZFG 1JYE 5SA8 K')
+    expect(page.get('.copied').text()).toContain(text)
+  })
+
   it('stays open after a typing error', async () => {
     const page = await open()
     await create(page)
