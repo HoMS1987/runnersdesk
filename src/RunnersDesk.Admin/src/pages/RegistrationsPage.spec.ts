@@ -1,6 +1,6 @@
-import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils'
+import { config, enableAutoUnmount, flushPromises, mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { defineComponent, h, ref } from 'vue'
+import { defineComponent, h, nextTick, ref } from 'vue'
 import { createMemoryHistory, createRouter } from 'vue-router'
 import { provideEvent, type EventView } from '../events'
 import type { Registration } from '../registrations'
@@ -63,6 +63,14 @@ const names = (page: Page) => rows(page).map((cells) => cells[1])
 const button = (page: Page, text: string) => page.findAll('dialog button').find((b) => b.text() === text)!
 const field = (page: Page, id: string) => page.get<HTMLInputElement>(`#registration-${id}`)
 const isOpen = (page: Page) => page.get<HTMLDialogElement>('dialog').element.open
+/** Types into the search and waits until the list follows. */
+async function searchFor(page: Page, text: string) {
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+  await page.get('#search').setValue(text)
+  vi.advanceTimersByTime(200)
+  vi.useRealTimers()
+  await nextTick()
+}
 async function press(page: Page, label: string) {
   await page.get(`button[aria-label="${label}"]`).trigger('click')
   await flushPromises()
@@ -108,14 +116,39 @@ describe('RegistrationsPage', () => {
     ['niemand', []],
   ])('finds "%s"', async (text, expected) => {
     const page = await open()
-    await page.get('#search').setValue(text)
+    await searchFor(page, text)
     expect(names(page)).toEqual(expected)
     expect(page.get('.found').text()).toBe(`${expected.length} von 4`)
   })
 
+  // With 1500 people each new list takes an old laptop a moment, and the letters would appear late.
+  it('searches once somebody stops typing, and not for every letter', async () => {
+    // Counts how often the table is drawn again.
+    const drawn = vi.fn()
+    config.global.mixins = [{ beforeUpdate() { if (this.$options.__name === 'DataTable') drawn() } }]
+    const page = await open()
+    config.global.mixins = []
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    await page.get('#search').setValue('a')
+    vi.advanceTimersByTime(150)
+    await page.get('#search').setValue('anna')
+    vi.advanceTimersByTime(150)
+    await nextTick()
+    expect(names(page)).toHaveLength(4)
+    expect(page.get('.found').text()).toBe('')
+    expect(drawn).not.toHaveBeenCalled()
+
+    vi.advanceTimersByTime(50)
+    await nextTick()
+    vi.useRealTimers()
+    expect(names(page)).toEqual(['Muster, Anna'])
+    expect(page.get('.found').text()).toBe('1 von 4')
+    expect(drawn).toHaveBeenCalledOnce()
+  })
+
   it('says that nobody fits the search and shows everybody again', async () => {
     const page = await open()
-    await page.get('#search').setValue('niemand')
+    await searchFor(page, 'niemand')
     expect(page.find('table').exists()).toBe(false)
     expect(page.get('.nobody').text()).toContain('Zu dieser Suche gibt es keine Meldung. Vielleicht ist der Name anders geschrieben.')
 
@@ -131,7 +164,7 @@ describe('RegistrationsPage', () => {
     const page = await open()
     await page.get('#race').setValue('r2')
     await page.get('.check input').setValue(true)
-    await page.get('#search').setValue('anna')
+    await searchFor(page, 'anna')
     expect(page.get('.nobody').text()).toContain('Zu dieser Auswahl gibt es keine Meldung.')
 
     await page.get('.nobody button').trigger('click')
@@ -143,7 +176,7 @@ describe('RegistrationsPage', () => {
   it.each(['strass', 'Straß'])('finds "ß" as "%s"', async (text) => {
     list = [person({ lastName: 'Straßen' }), person({ id: 'b', lastName: 'Strand' })]
     const page = await open()
-    await page.get('#search').setValue(text)
+    await searchFor(page, text)
     expect(names(page)).toEqual(['Straßen, Anna'])
   })
 
@@ -151,7 +184,7 @@ describe('RegistrationsPage', () => {
   it.each(['Łukasz', 'lukasz', 'sørensen', 'Sorensen'])('finds "ł" and "ø" as "%s"', async (text) => {
     list = [person({ firstName: 'Łukasz', lastName: 'Sørensen' }), person({ id: 'b', firstName: 'Kim', lastName: 'Probe' })]
     const page = await open()
-    await page.get('#search').setValue(text)
+    await searchFor(page, text)
     expect(names(page)).toEqual(['Sørensen, Łukasz'])
   })
 
@@ -160,7 +193,7 @@ describe('RegistrationsPage', () => {
     expect(page.get('.found').text()).toBe('')
     await page.get('#race').setValue('r2')
     expect(names(page)).toEqual(['Test, Ida', 'Gelöschte Person'])
-    await page.get('#search').setValue('a')
+    await searchFor(page, 'a')
     expect(names(page)).toEqual(['Test, Ida'])
   })
 

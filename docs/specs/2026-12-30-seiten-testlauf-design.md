@@ -68,6 +68,7 @@ Beim Bauen festgelegt:
 - **Vorschläge beim Eintippen [E]:** Die Seite schlägt nur Personen vor, die in dieser Veranstaltung schon gemeldet sind, zum Beispiel für eine zweite Strecke. Läufer aus früheren Veranstaltungen kommen dazu, sobald eine Seite deren Zustimmung festhalten kann (A-34).
 - **Änderung am Namen [V]:** Sie gilt für die Person, also auch für ihre anderen Meldungen. Verein und Ort gelten für den Lauftag.
 - **Zwei Computer [V]:** Hat inzwischen jemand anderes dieselbe Person geändert, wird nichts überschrieben. Die Seite bittet, die Meldung neu zu öffnen.
+- **Suchen [E], 01.01.2027:** Die Liste folgt, sobald man 0,2 Sekunden nicht tippt. Sonst käme bei vielen Meldungen jeder Buchstabe auf einem alten Laptop verspätet an.
 - **Suche ohne Treffer [V]:** Die Seite sagt, dass keine Meldung passt, und ein Knopf hebt Suche und Auswahl zusammen auf.
 - **Lange Listen [V]:** Die Überschriften der Spalten bleiben beim Scrollen oben stehen, wie bei allen Tabellen in breiten Fenstern.
 - **Entfernte Meldung und Sicherung [E]:** Wird die Person mit ihrer letzten Meldung gelöscht, entsteht kein Vermerk über gelöschte Läufer. Eine ältere Sicherung bringt sie also zurück. Anders ist es, wenn jemand die Löschung seiner Daten verlangt (ADR 0019).

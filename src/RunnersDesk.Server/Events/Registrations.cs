@@ -91,7 +91,7 @@ internal sealed class Registrations(
             .ToListAsync(cancellationToken).ConfigureAwait(false);
         IReadOnlyDictionary<Guid, StoredRunner> people = await runners.OfEventWithVersionAsync(eventId, cancellationToken).ConfigureAwait(false);
         Dictionary<Guid, string> clubs = await ClubNamesAsync(eventId, cancellationToken).ConfigureAwait(false);
-        HashSet<Guid?> withSeveral = await RunnersWithSeveralEntriesAsync(eventId, cancellationToken).ConfigureAwait(false);
+        HashSet<Guid> withSeveral = await RunnersWithSeveralEntries(db, eventId).ToHashSetAsync(cancellationToken).ConfigureAwait(false);
 
         HashSet<Guid> scored = await OpenCases.ScoredRacesAsync(db, eventId, cancellationToken).ConfigureAwait(false);
         HashSet<Guid> sameTime = OpenCases.Undecided(entries, scored);
@@ -103,7 +103,7 @@ internal sealed class Registrations(
             StoredRunner? person = entry.RunnerId is { } runnerId ? people.GetValueOrDefault(runnerId) : null;
             string? club = entry.TeamId is { } teamId ? clubs.GetValueOrDefault(teamId) : null;
             // The same rule as in RemoveAsync: never agreed, and no other registration.
-            bool deletesPerson = person is { Details.AgreedOn: null } && !withSeveral.Contains(entry.RunnerId);
+            bool deletesPerson = person is { Details.AgreedOn: null } && !withSeveral.Contains(person.Id);
             views.Add(new RegistrationView(
                 entry.Id,
                 entry.RaceId,
@@ -386,17 +386,21 @@ internal sealed class Registrations(
     }
 
     /// <summary>The runners of the event who have more than one registration, in this event or in another one.</summary>
+    /// <remarks>
+    /// Entries of deleted people are left out before the comparison. If both sides could be empty, EF Core would write a query that goes through
+    /// all entries of the event again for every stored entry. With four events of 1500 people that took two seconds instead of milliseconds.
+    /// </remarks>
+    /// <param name="db">The database.</param>
     /// <param name="eventId">The event.</param>
-    /// <param name="cancellationToken">Stops the work.</param>
-    private async Task<HashSet<Guid?>> RunnersWithSeveralEntriesAsync(Guid eventId, CancellationToken cancellationToken)
+    internal static IQueryable<Guid> RunnersWithSeveralEntries(RunnersDeskDbContext db, Guid eventId)
     {
-        IQueryable<Guid?> inEvent = db.Entries.Where(e => e.EventId == eventId).Select(e => e.RunnerId);
-        List<Guid?> found = await db.Entries
-            .Where(e => inEvent.Contains(e.RunnerId))
-            .GroupBy(e => e.RunnerId)
+        IQueryable<Guid> inEvent = db.Entries
+            .Where(e => e.EventId == eventId && e.RunnerId != null)
+            .Select(e => e.RunnerId!.Value);
+        return db.Entries
+            .Where(e => e.RunnerId != null && inEvent.Contains(e.RunnerId.Value))
+            .GroupBy(e => e.RunnerId!.Value)
             .Where(entries => entries.Count() > 1)
-            .Select(entries => entries.Key)
-            .ToListAsync(cancellationToken).ConfigureAwait(false);
-        return [.. found];
+            .Select(entries => entries.Key);
     }
 }
