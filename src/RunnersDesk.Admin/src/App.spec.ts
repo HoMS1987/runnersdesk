@@ -1055,7 +1055,7 @@ describe('App, signing in', () => {
     await router.push('/events/e1')
     await flushPromises()
 
-    expect(app.findAll('header ~ nav a').map((link) => link.text())).toEqual(['Übersicht', 'Vorbereiten', 'Anmeldung', 'Zeiten'])
+    expect(app.findAll('header ~ nav a').map((link) => link.text())).toEqual(['Übersicht', 'Vorbereiten', 'Anmeldung', 'Zeiten', 'Ergebnisse'])
     expect(app.findAll('nav [aria-current="page"]').map((link) => link.text())).toEqual(['Übersicht'])
     expect(app.get('header a.event').text()).toBe('Herbstlauf 2027')
     expect(document.title).toBe('Übersicht – RunnersDesk')
@@ -1095,7 +1095,7 @@ describe('App, signing in', () => {
 
     current = session({ rights: ['SeeEvents', 'SeeRegistrations', 'ManageRegistrations'] })
     const desk = await open('/events/e1')
-    expect(desk.app.findAll('header ~ nav a').map((one) => one.text())).toEqual(['Übersicht', 'Vorbereiten', 'Anmeldung'])
+    expect(desk.app.findAll('header ~ nav a').map((one) => one.text())).toEqual(['Übersicht', 'Vorbereiten', 'Anmeldung', 'Ergebnisse'])
   })
 
   it('keeps the page for typing away from somebody who only sees registrations', async () => {

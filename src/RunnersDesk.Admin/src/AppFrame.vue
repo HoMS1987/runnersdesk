@@ -232,6 +232,9 @@ watch(
       >
         <AppIcon name="timing" />{{ t('frame.times') }}
       </RouterLink>
+      <RouterLink v-if="can('SeeRegistrations')" :to="`/events/${route.params.event}/results`">
+        <AppIcon name="document" />{{ t('pages.results.title') }}
+      </RouterLink>
     </template>
     <template v-else>
       <RouterLink to="/"><AppIcon name="overview" />{{ t('pages.overview.title') }}</RouterLink>
@@ -524,13 +527,12 @@ main:focus {
     align-items: center;
   }
   nav {
-    flex-direction: row;
+    /* Five entries of an event do not fit next to each other on a phone, so they go on in a second row. */
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(5.5rem, 1fr));
     width: auto;
     border-right: 0;
     border-bottom: 1px solid var(--line);
-  }
-  nav a {
-    flex: 1;
   }
   main {
     /* The whole page scrolls here. If this part could scroll as well, nothing in it would stay at the top of the window. */

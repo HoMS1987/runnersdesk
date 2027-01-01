@@ -259,7 +259,8 @@ dialog::backdrop {
   color: var(--warning-text);
   font-weight: 600;
 }
-input[aria-invalid='true'] {
+input[aria-invalid='true'],
+select[aria-invalid='true'] {
   border: 2px solid var(--warning-text);
 }
 /* A heading with its action on the right. */

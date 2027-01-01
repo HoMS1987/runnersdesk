@@ -30,7 +30,7 @@ public sealed record RunnerResult(
 /// <param name="RunnerId">The runner.</param>
 /// <param name="Place">The place from 1; null without a valid result.</param>
 /// <param name="NeedsDecision">Whether others have exactly the same time and the club has not decided yet. The place is
-/// provisional then.</param>
+/// then the best one still possible, for all of them the same.</param>
 public readonly record struct RunnerPlace(Guid RunnerId, int? Place, bool NeedsDecision);
 
 /// <summary>Gives places in the order of arrival (ADR 0037, A-111).</summary>
@@ -64,11 +64,16 @@ public static class Places
         List<List<RunnerResult>> groups = ranked.GroupBy(r => r.SharedPlace ?? r.RunnerId).Select(g => g.ToList()).ToList();
         HashSet<long?> undecidedTimes = groups.Select(g => g[0]).GroupBy(r => r.TimeMs).Where(IsUndecided).Select(g => g.Key).ToHashSet();
 
+        // Nobody can say yet who of these is first, so all of them stand at the best place they can still get.
+        Dictionary<long, int> openFrom = [];
         List<RunnerPlace> places = new(results.Count);
         foreach (List<RunnerResult> group in groups)
         {
             int place = places.Count + 1;
-            bool undecided = undecidedTimes.Contains(group[0].TimeMs);
+            long time = group[0].TimeMs!.Value; // Everybody ranked has one.
+            bool undecided = undecidedTimes.Contains(time);
+            // Only the first group of a time is added; the others take its place.
+            if (undecided && !openFrom.TryAdd(time, place)) place = openFrom[time];
             places.AddRange(group.Select(r => new RunnerPlace(r.RunnerId, place, undecided)));
         }
 

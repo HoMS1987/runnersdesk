@@ -134,6 +134,10 @@
     "openCases": {
       "title": "Offene Fälle klären",
       "help": "Hier steht, was nur ihr wissen könnt: warum jemand keine Zeit hat und wer bei genau gleicher Zeit zuerst im Ziel war. Jede Entscheidung wird sofort gespeichert und lässt sich hier wieder ändern, bis die Veranstaltung abgeschlossen ist."
+    },
+    "results": {
+      "title": "Ergebnisse",
+      "help": "Hier siehst du die Plätze und Zeiten jedes Wettbewerbs. Oben erstellst du Ergebnislisten zum Aushängen und Urkunden als PDF. Vorher fragt RunnersDesk, wie sie aussehen sollen. Solange noch etwas zu klären ist, steht das über der Liste."
     }
   },
   "overview": {
@@ -287,7 +291,7 @@
       "results": {
         "title": "Auswertung",
         "hint": "Alle in der Wertung haben eine Zeit oder eine Entscheidung.",
-        "action": "Zur Meldeliste"
+        "action": "Zu den Ergebnissen"
       },
       "cases": {
         "title": "Offene Fälle klären",
@@ -1098,5 +1102,73 @@
     "closed": "Die Veranstaltung wurde inzwischen abgeschlossen. Deshalb hat sich nichts geändert.",
     "changedMeanwhile": "Inzwischen hat sich etwas geändert. Hier steht jetzt der neue Stand, bitte entscheide noch einmal.",
     "saveFailed": "Das wurde nicht gespeichert. Bitte versuche es noch einmal."
+  },
+  "results": {
+    "loadFailed": "Die Ergebnisse konnten nicht geladen werden.",
+    "noRaces": "Diese Veranstaltung hat noch keinen Wettbewerb.",
+    "nobodyRegistered": "Für diesen Wettbewerb ist niemand gemeldet.",
+    "lead": "{race}: noch niemand im Ziel | {race}: {count} Person im Ziel | {race}: {count} Personen im Ziel",
+    "unscoredLead": "{race}: niemand gemeldet | {race}: {count} Person, ohne Zeiten und Plätze | {race}: {count} Personen, ohne Zeiten und Plätze",
+    "unscored": "Dieser Wettbewerb hat keine Wertung. Du kannst für alle Teilnahmeurkunden ohne Platz und Zeit erstellen.",
+    "decide": "Jetzt klären",
+    "openHint": "Noch ist etwas zu klären: Wer keine Zeit hat, fehlt in der PDF. Bei gleicher Zeit fehlt der Platz.",
+    "missing": "fehlt",
+    "undecided": "offen",
+    "place": "Platz",
+    "year": "Jg.",
+    "club": "Verein/Ort",
+    "ageClass": "AK",
+    "ageClassPlace": "Platz AK",
+    "genderPlace": "Platz m/w",
+    "time": "Zeit",
+    "list": "Ergebnisliste (PDF)",
+    "listOf": "Ergebnisliste {race}",
+    "kind": "Art der Liste",
+    "kinds": {
+      "Overall": "Gesamt",
+      "OverallByGender": "Nach Geschlecht",
+      "AgeClasses": "Nach Altersklasse"
+    },
+    "names": "Namen",
+    "nameDisplays": {
+      "Full": "Voll: Anna Muster",
+      "Shortened": "Gekürzt: Anna M.",
+      "None": "Nur Startnummer"
+    },
+    "hideMinors": "Namen von Kindern und Jugendlichen ausblenden",
+    "unknownAge": "Bei {count} Person ist kein Jahrgang bekannt. Ihr Name bleibt sichtbar. | Bei {count} Personen ist kein Jahrgang bekannt. Ihre Namen bleiben sichtbar.",
+    "town": "Wohnort zeigen, wenn jemand keinen Verein hat",
+    "certificates": "Urkunden (PDF)",
+    "certificatesOf": "Urkunden {race}",
+    "recipient": "Für wen",
+    "recipients": {
+      "Everybody": "Alle im Ziel",
+      "FirstThreeOfAgeClass": "Die ersten 3 je Altersklasse",
+      "FirstThreeOfGender": "Die ersten 3 je Geschlecht",
+      "FirstThree": "Die ersten 3 gesamt"
+    },
+    "placeOn": "Platz auf der Urkunde",
+    "places": {
+      "AgeClass": "In der Altersklasse",
+      "Gender": "Bei den Frauen oder Männern",
+      "Overall": "Gesamt",
+      "None": "Kein Platz, nur die Teilnahme"
+    },
+    "forEverybody": "Alle bekommen eine Teilnahmeurkunde ohne Platz und Zeit.",
+    "signatures": "Linien für Unterschriften",
+    "create": "PDF erstellen",
+    "creating": "PDF wird erstellt …",
+    "saved": "„{file}“ ist erstellt und liegt bei den Downloads.",
+    "nobody": "Dafür gibt es noch niemanden mit einem Ergebnis.",
+    "failed": "Die PDF konnte nicht erstellt werden. Bitte versuche es noch einmal.",
+    "disqualifyOne": "Jemanden disqualifizieren",
+    "disqualifyIn": "Disqualifizieren: {race}",
+    "disqualifyHint": "Die Person verliert ihren Platz, und alle dahinter rücken auf. Unter „Offene Fälle klären“ lässt sich das ändern.",
+    "who": "Wer",
+    "choose": "Bitte wählen",
+    "runner": "{number}: {name}",
+    "whoMissing": "Wähle aus, um wen es geht.",
+    "disqualify": "Disqualifizieren",
+    "disqualified": "{name} ist disqualifiziert. Unter „Offene Fälle klären“ lässt sich das ändern."
   }
 }

@@ -47,10 +47,10 @@ public sealed class PlacesTests
             .Should().Equal(Place(A, 1), Place(C, 1), Place(B, 3));
 
     [Fact]
-    public void Assign_SameExactTime_GivesDifferentPlacesAndAsksForDecision()
+    public void Assign_SameExactTime_GivesTheBestPossiblePlaceAndAsksForDecision()
     {
         RunnerResult[] results = [Finished(C, 500), Finished(D, 700), Finished(B, 500), Finished(A, 100)];
-        RunnerPlace[] expected = [Place(A, 1), Place(B, 2, undecided: true), Place(C, 3, undecided: true), Place(D, 4)];
+        RunnerPlace[] expected = [Place(A, 1), Place(B, 2, undecided: true), Place(C, 2, undecided: true), Place(D, 4)];
 
         Places.Assign(results).Should().Equal(expected);
         Places.Assign([.. results.Reverse()]).Should().Equal(expected);

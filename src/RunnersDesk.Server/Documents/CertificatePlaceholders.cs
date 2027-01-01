@@ -17,6 +17,7 @@ public static partial class CertificatePlaceholders
         ["club"] = (values, _) => values.Club,
         ["place"] = (values, culture) => values.Place is int place ? DocumentTexts.Place(place, culture) : null,
         ["ageClass"] = (values, _) => values.AgeClass,
+        ["gender"] = (values, culture) => values.Gender is { } gender ? DocumentTexts.Get($"Gender{gender}", culture) : null,
         ["time"] = (values, culture) => values.TimeMs is long time ? DocumentTexts.Time(time, values.Tenths, culture) : null,
     };
 

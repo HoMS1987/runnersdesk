@@ -4,6 +4,7 @@ using PdfSharp.Pdf;
 using PdfSharp.Pdf.Content.Objects;
 using PdfSharp.Pdf.IO;
 using RunnersDesk.Server.Documents;
+using RunnersDesk.Server.Scoring;
 
 namespace RunnersDesk.Server.Tests.Documents;
 
@@ -16,7 +17,8 @@ public sealed class CertificatePdfTests
     private static readonly CertificateValues Anna = new(
         "12. Beispiellauf", "10 km", new DateOnly(2026, 10, 3), "Małgorzata Żółtowska", 17, "KS Wzór", 2, "W65", 2_922_000);
 
-    private static CertificateTemplate Suggest(bool withPlace, bool withSignatures = false) => CertificateTemplate.Suggest(withPlace, withSignatures, Green, German);
+    private static CertificateTemplate Suggest(bool withPlace, bool withSignatures = false) =>
+        CertificateTemplate.Suggest(withPlace ? CertificatePlace.AgeClass : null, withSignatures, Green, German);
 
     private static string Text(CertificateTemplate template, CertificateValues values, CultureInfo? culture = null) =>
         PdfText.Pages(CertificatePdf.Create(template, null, [values], culture ?? German)).Should().ContainSingle().Subject;
@@ -25,6 +27,20 @@ public sealed class CertificatePdfTests
     public void Create_WithPlace_ShowsAllValues() =>
         Text(Suggest(withPlace: true), Anna).Split('\n', StringSplitOptions.RemoveEmptyEntries).Should().Equal(
             "URKUNDE", "12. Beispiellauf", "03.10.2026", "Małgorzata Żółtowska", "KS Wzór", "2. Platz", "Altersklasse W65", "10 km in 48:42");
+
+    [Theory]
+    [InlineData(CertificatePlace.Overall, "Gesamtwertung")]
+    [InlineData(CertificatePlace.Gender, "Frauen")]
+    [InlineData(CertificatePlace.AgeClass, "Altersklasse W65")]
+    public void Create_WithPlace_SaysWhatItIsAmong(CertificatePlace place, string expected)
+    {
+        CertificateTemplate template = CertificateTemplate.Suggest(place, withSignatures: false, Green, German);
+
+        string text = Text(template, Anna with { Gender = Gender.Female });
+
+        text.Split('\n', StringSplitOptions.RemoveEmptyEntries).Should().ContainInConsecutiveOrder("2. Platz", expected, "10 km in 48:42")
+            .And.HaveCount(8);
+    }
 
     [Fact]
     public void Create_ForTakingPart_SaysNothingAboutPlaceAndTime() =>
@@ -57,7 +73,7 @@ public sealed class CertificatePdfTests
 
     [Fact]
     public void Create_English_WritesPlaceAndDateInEnglish() =>
-        Text(CertificateTemplate.Suggest(true, false, Green, English), Anna, English).Should().Contain("Place 2\n").And.Contain("3 October 2026").And.Contain("Age class W65");
+        Text(CertificateTemplate.Suggest(CertificatePlace.AgeClass, false, Green, English), Anna, English).Should().Contain("Place 2\n").And.Contain("3 October 2026").And.Contain("Age class W65");
 
     [Fact]
     public void Create_TimeInTenths_HasTheCommaOfTheLanguage() =>

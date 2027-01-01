@@ -151,7 +151,7 @@ const openCases = computed(() => {
           </RouterLink>
           <!-- The time may come from another file as well. -->
           <RouterLink v-if="next.key === 'cases'" :to="`${base}/times/file`" class="button">{{ t('pages.timeFile.title') }}</RouterLink>
-          <RouterLink :to="`${base}/${next.page}`" class="button" :class="{ primary: next.key !== 'results' }">
+          <RouterLink :to="`${base}/${next.page}`" class="button primary">
             {{ t(`eventOverview.next.${next.key}.action`) }}
           </RouterLink>
         </template>

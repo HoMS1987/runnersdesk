@@ -179,7 +179,65 @@ public sealed class RaceResultsTests(PostgresServer postgres)
         IReadOnlyList<CertificateValues> certificates = Results(entries).ToCertificates(place);
 
         certificates.Select(c => (c.Name, c.Place)).Should().Equal(("Vor1 Nach1", first), ("Vor2 Nach2", second), ("Vor3 Nach3", third));
-        certificates[0].Should().Be(new CertificateValues("Testlauf", "10 km", RunnersDatabase.RaceDay, "Vor1 Nach1", 1, "SV Beispiel", first, "M50", 1_000));
+        certificates[0].Should().Be(new CertificateValues("Testlauf", "10 km", RunnersDatabase.RaceDay, "Vor1 Nach1", 1, "SV Beispiel", first, "M50", 1_000, Gender: Gender.Male));
+    }
+
+    // 1 and 2 are open among all, but only 2 and 3 share an age class, where 2 is first.
+    [Fact]
+    public void SameTime_Undecided_LeavesOutOnlyThePlacesThatAreOpen()
+    {
+        RaceResults results = Results(
+        [
+            Entry(1, Gender.Male, "M50", 1_000), Entry(2, Gender.Female, "W50", 1_000), Entry(3, Gender.Female, "W50", 2_000),
+            Entry(4, Gender.Female, "W50", 2_000),
+        ]);
+
+        Describe(results.ToList(Choice(ResultListKind.Overall), Now)).Should().Equal(": . #1, . #2, . #3, . #4");
+        Describe(results.ToList(Choice(ResultListKind.OverallByGender), Now)).Should().Equal("Female: 1. #2, . #3, . #4", "Male: 1. #1");
+        ResultList classes = results.ToList(Choice(ResultListKind.AgeClasses), Now);
+        Describe(classes).Should().Equal("W50: 1. #2, . #3, . #4", "M50: 1. #1");
+        classes.Groups[0].Rows.Select(r => r.AgeClassPlace).Should().Equal(1, null, null);
+        results.ToCertificates(CertificatePlace.Overall).Should().OnlyContain(c => c.Place == null);
+        results.ToCertificates(CertificatePlace.Gender).Select(c => (c.Number, c.Place)).Should().Equal((1, 1), (2, 1), (3, null), (4, null));
+        results.ToCertificates(CertificatePlace.AgeClass).Select(c => (c.Number, c.Place)).Should().Equal((1, 1), (2, 1), (3, null), (4, null));
+    }
+
+    [Theory]
+    [InlineData(CertificateRecipients.Everybody, "1 2 3 4 5 6 7 8 10")]
+    [InlineData(CertificateRecipients.FirstThree, "1 2 3 4")]
+    [InlineData(CertificateRecipients.FirstThreeOfGender, "1 2 3 4 6 7")]
+    [InlineData(CertificateRecipients.FirstThreeOfAgeClass, "1 2 3 4 5 6 7 8")]
+    internal void ToCertificates_GoToTheChosen(CertificateRecipients recipients, string expected)
+    {
+        // 3 and 4 have the same time, so each of them can still be third.
+        RaceResults results = Results(
+        [
+            Entry(1, Gender.Male, "M50", 1_000), Entry(2, Gender.Male, "M50", 2_000), Entry(3, Gender.Male, "M50", 3_000), Entry(4, Gender.Male, "M55", 3_000),
+            Entry(5, Gender.Male, "M55", 5_000), Entry(6, Gender.Female, "W50", 6_000), Entry(7, Gender.Female, "W50", 7_000), Entry(8, Gender.Male, "M55", 8_000),
+            Entry(9, Gender.Male, "M50", 100, RunnerStatus.Disqualified), Entry(10, Gender.Male, "M50", 9_000),
+        ]);
+
+        string.Join(' ', results.ToCertificates(CertificatePlace.Overall, recipients).Select(c => c.Number)).Should().Be(expected);
+    }
+
+    // The day of the event is a day in the middle of the year, so both halves of the year of the 18th birthday can be told apart.
+    [Fact]
+    public void ToList_HideMinors_HidesWhoIsPerhapsUnder18()
+    {
+        DateOnly day = RunnersDatabase.RaceDay;
+        RaceEntry[] entries = [.. Enumerable.Range(1, 6).Select(n => Entry(n, Gender.Female, "W", n * 1_000))];
+        (entries[0].BirthYear, entries[1].BirthYear, entries[2].BirthYear, entries[3].BirthYear) = (day.Year - 18, day.Year - 19, null, day.Year - 18);
+        (entries[4].BirthYear, entries[5].BirthYear) = (day.Year - 18, day.Year - 10);
+        Born(entries[3], day.AddYears(-18));
+        Born(entries[4], day.AddYears(-18).AddDays(1));
+
+        ResultList hidden = Results(entries).ToList(Choice(ResultListKind.Overall) with { HideMinors = true }, Now);
+        ResultList shown = Results(entries).ToList(Choice(ResultListKind.Overall), Now);
+
+        hidden.Groups[0].Rows.Where(r => r.HideName).Select(r => r.Number).Should().Equal(1, 5, 6);
+        shown.Groups[0].Rows.Should().OnlyContain(r => !r.HideName);
+
+        void Born(RaceEntry entry, DateOnly date) => _people[entry.RunnerId!.Value] = _people[entry.RunnerId.Value] with { BirthDate = date };
     }
 
     // A pacer in a scored race needs a time like everybody else.
@@ -237,7 +295,7 @@ public sealed class RaceResultsTests(PostgresServer postgres)
         ClubDesign club = new("SV Musterstadt", DocumentColor.Parse("#0B5D4E"));
         string list = Words(ResultListPdf.Create(results.ToList(Choice(ResultListKind.Overall), Now), club, german));
         byte[] certificates = CertificatePdf.Create(
-            CertificateTemplate.Suggest(withPlace: true, withSignatures: false, club.MainColor, german), null, results.ToCertificates(CertificatePlace.Overall), german);
+            CertificateTemplate.Suggest(CertificatePlace.Overall, withSignatures: false, club.MainColor, german), null, results.ToCertificates(CertificatePlace.Overall), german);
 
         results.Unfinished.Select(o => o.Entry.Number).Should().Equal(13);
         // The town stands there only for the runner without a club, and the other race is not on the list.

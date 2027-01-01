@@ -39,7 +39,7 @@ Die Vereine sollen früh echte Beispiele sehen, und die Erzeugung soll fertig se
 - **Felder:** ein Text an einer Stelle, mit Größe, Schrift, Farbe und Ausrichtung. Im Text stehen Platzhalter, zum Beispiel `{place} Platz`. Ist der Text zu breit, wird er kleiner, bis er passt.
 - **Alles ist freiwillig [E]**, 30.12.2026. Eine Vorlage besteht nur aus den Feldern, die der Verein möchte. Eine Unterschrift ist ein Feld mit einer Linie darüber.
 - **Fehlt ein Wert,** etwa der Platz bei einem Lauf ohne Wertung (A-18) oder der Verein, entfällt das ganze Feld samt festem Text.
-- **Vorschläge:** Es gibt zwei fertige Vorlagen, eine mit Platz und Zeit und eine Teilnahmeurkunde (A-124), jeweils mit oder ohne Unterschriften.
+- **Vorschläge:** Es gibt zwei fertige Vorlagen, eine mit Platz und Zeit und eine Teilnahmeurkunde (A-124), jeweils mit oder ohne Unterschriften. Unter dem Platz steht, worin er gilt: „Gesamtwertung“, „Frauen“ oder „Altersklasse W40“ **[V]**.
 - **Viele auf einmal** (A-65): eine PDF mit einer Seite je Person.
 
 ## Schriften

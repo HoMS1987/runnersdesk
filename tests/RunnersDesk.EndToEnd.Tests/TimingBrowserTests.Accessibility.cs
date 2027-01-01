@@ -146,6 +146,22 @@ public sealed partial class TimingBrowserTests
         await Expect(page.GetByLabel("Grund (freiwillig)")).ToBeVisibleAsync();
         barriers.AddRange(await FindBarriersAsync(page, "open cases"));
 
+        await page.GotoAsync(new Uri(server.BaseAddress, open + "/results").ToString());
+        await Expect(page.GetByRole(AriaRole.Table)).ToBeVisibleAsync();
+        barriers.AddRange(await FindBarriersAsync(page, "results"));
+        await page.GetByRole(AriaRole.Button, new() { Name = "Ergebnisliste (PDF)" }).ClickAsync();
+        await page.GetByLabel("Namen von Kindern und Jugendlichen ausblenden").CheckAsync();
+        barriers.AddRange(await FindBarriersAsync(page, "result list"));
+        await page.Keyboard.PressAsync("Escape");
+        await page.GetByRole(AriaRole.Button, new() { Name = "Urkunden (PDF)" }).ClickAsync();
+        barriers.AddRange(await FindBarriersAsync(page, "certificates"));
+        await page.Keyboard.PressAsync("Escape");
+        await page.GetByRole(AriaRole.Button, new() { Name = "Jemanden disqualifizieren" }).ClickAsync();
+        await page.Keyboard.PressAsync("Tab");
+        await page.Keyboard.PressAsync("Enter");
+        await Expect(page.Locator("dialog[open] .invalid")).ToBeVisibleAsync();
+        barriers.AddRange(await FindBarriersAsync(page, "disqualify"));
+
         await page.GotoAsync(server.BaseAddress.ToString());
         await page.GetByRole(AriaRole.Button, new() { Name = "Menü" }).ClickAsync();
         barriers.AddRange(await FindBarriersAsync(page, "menu"));
