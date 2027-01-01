@@ -134,6 +134,20 @@ public sealed class AccessTests : IDisposable
         ["DELETE /api/club/logo"] = "SignedIn ManageClub",
         ["GET /api/club/list-columns"] = "SignedIn SeeRegistrations",
         ["PUT /api/club/list-columns"] = "SignedIn SeeRegistrations",
+        ["GET /api/certificate-designs"] = "SignedIn SeeRegistrations",
+        ["PUT /api/events/{id:guid}/races/{raceId:guid}/certificate-design"] = "SignedIn SeeRegistrations",
+        ["POST /api/certificate-designs"] = "SignedIn ManageCertificates",
+        ["GET /api/certificate-designs/{id:guid}"] = "SignedIn ManageCertificates",
+        ["PUT /api/certificate-designs/{id:guid}"] = "SignedIn ManageCertificates",
+        ["DELETE /api/certificate-designs/{id:guid}"] = "SignedIn ManageCertificates",
+        ["POST /api/certificate-designs/{id:guid}/copy"] = "SignedIn ManageCertificates",
+        ["PUT /api/certificate-designs/{id:guid}/page"] = "SignedIn ManageCertificates",
+        ["GET /api/certificate-designs/{id:guid}/background"] = "SignedIn ManageCertificates",
+        ["PUT /api/certificate-designs/{id:guid}/background"] = "SignedIn ManageCertificates",
+        ["DELETE /api/certificate-designs/{id:guid}/background"] = "SignedIn ManageCertificates",
+        ["GET /api/certificate-designs/{id:guid}/sample.pdf"] = "SignedIn ManageCertificates",
+        ["GET /api/certificate-designs/samples"] = "SignedIn ManageCertificates",
+        ["GET /api/certificate-designs/fonts/{font}"] = "SignedIn ManageCertificates",
     };
 
     private readonly ServerFactory _factory = new();
@@ -769,7 +783,7 @@ public sealed class AccessTests : IDisposable
         using HttpRequestMessage request = new(
             method == "*" ? HttpMethod.Get : new HttpMethod(method),
             path.Replace("{number:int}", "1", StringComparison.Ordinal).Replace("{deviceId:guid}", Guid.CreateVersion7().ToString(), StringComparison.Ordinal)
-                .Replace("{id:guid}", Guid.CreateVersion7().ToString(), StringComparison.Ordinal).Replace("{raceId:guid}", Guid.CreateVersion7().ToString(), StringComparison.Ordinal)
+                .Replace("{id:guid}", Guid.CreateVersion7().ToString(), StringComparison.Ordinal).Replace("{font}", "Sans", StringComparison.Ordinal).Replace("{raceId:guid}", Guid.CreateVersion7().ToString(), StringComparison.Ordinal)
                 .Replace("{entryId:guid}", Guid.CreateVersion7().ToString(), StringComparison.Ordinal).Replace("{importId:guid}", Guid.CreateVersion7().ToString(), StringComparison.Ordinal)
                 .Replace("{name}", "none", StringComparison.Ordinal));
         if (method is "POST" or "PUT")

@@ -77,25 +77,29 @@ public static class CertificatePdf
         }, parallel);
     }
 
+    /// <summary>Whether a file starts with the letters every PDF starts with.</summary>
+    internal static bool IsPdf(byte[] file) => file.AsSpan().StartsWith("%PDF"u8);
+
     /// <summary>Opens the background once for all pages, so that the file holds it only once.</summary>
-    private static XImage Open(MemoryStream source)
+    internal static XImage Open(MemoryStream source)
     {
-        // The letters every PDF starts with.
-        bool isPdf = source.ToArray().AsSpan().StartsWith("%PDF"u8);
+        bool isPdf = IsPdf(source.ToArray());
         try
         {
             return isPdf ? XPdfForm.FromStream(source) : XImage.FromStream(source);
         }
-        catch (PdfReaderException exception) when (exception.Message.Contains("password", StringComparison.OrdinalIgnoreCase))
-        {
-            throw new UnusableBackgroundException(BackgroundProblem.Protected, exception);
-        }
         // Clubs upload whatever they have, and the library reports a damaged file with many different exceptions.
         catch (Exception exception)
         {
-            throw new UnusableBackgroundException(BackgroundProblem.Unreadable, exception);
+            throw new UnusableBackgroundException(ProblemOf(exception), exception);
         }
     }
+
+    /// <summary>What an exception of the library says about a file.</summary>
+    internal static BackgroundProblem ProblemOf(Exception exception) =>
+        exception is PdfReaderException && exception.Message.Contains("password", StringComparison.OrdinalIgnoreCase)
+            ? BackgroundProblem.Protected
+            : BackgroundProblem.Unreadable;
 
     private static (XUnitPt Width, XUnitPt Height) SizeOf(XImage? background, CertificateTemplate template)
     {

@@ -44,7 +44,9 @@ public sealed record EventSummary(
 /// <param name="PlannedStart">Planned start in local time; null if there is none.</param>
 /// <param name="WithoutScoring">Whether nobody gets a place.</param>
 /// <param name="Entries">How many are registered for it.</param>
-public sealed record RaceView(Guid Id, string Name, int? DistanceMeters, TimeOnly? PlannedStart, bool WithoutScoring, int Entries);
+/// <param name="CertificateDesignId">The design its last certificates were created with; null for the one of RunnersDesk.</param>
+public sealed record RaceView(
+    Guid Id, string Name, int? DistanceMeters, TimeOnly? PlannedStart, bool WithoutScoring, int Entries, Guid? CertificateDesignId);
 
 /// <summary>An event with its races.</summary>
 /// <param name="Id">Identifies it.</param>
@@ -106,7 +108,14 @@ internal sealed class RaceEventStore(RunnersDeskDbContext db, EntryStore entries
     {
         if (await db.RaceEvents.AsNoTracking().SingleOrDefaultAsync(e => e.Id == id, cancellationToken).ConfigureAwait(false) is not { } found) return null;
         List<RaceView> races = await db.Races.Where(r => r.EventId == id).OrderBy(r => r.Position).ThenBy(r => r.Id)
-            .Select(r => new RaceView(r.Id, r.Name, r.DistanceMeters, r.PlannedStart, r.WithoutScoring, db.Entries.Count(e => e.RaceId == r.Id)))
+            .Select(r => new RaceView(
+                r.Id,
+                r.Name,
+                r.DistanceMeters,
+                r.PlannedStart,
+                r.WithoutScoring,
+                db.Entries.Count(e => e.RaceId == r.Id),
+                db.CertificateChoices.Where(c => c.RaceId == r.Id).Select(c => (Guid?)c.DesignId).SingleOrDefault()))
             .ToListAsync(cancellationToken).ConfigureAwait(false);
         // An event of last year, or one with it as its template, may have an older version of a standard, which is not delivered any more.
         IReadOnlyList<string> choices = [.. DeliveredAgeClasses.All.Select(s => s.Name).Prepend(found.AgeClasses.Name).Distinct()];
@@ -154,11 +163,15 @@ internal sealed class RaceEventStore(RunnersDeskDbContext db, EntryStore entries
         List<Race> races = await db.Races.AsNoTracking()
             .Where(r => r.EventId == from)
             .ToListAsync(cancellationToken).ConfigureAwait(false);
+        Dictionary<Guid, Guid> designs = await db.CertificateChoices
+            .Where(c => c.EventId == from)
+            .ToDictionaryAsync(c => c.RaceId, c => c.DesignId, cancellationToken).ConfigureAwait(false);
         foreach (Race race in races)
         {
+            Guid copy = Guid.CreateVersion7();
             db.Races.Add(new Race
             {
-                Id = Guid.CreateVersion7(),
+                Id = copy,
                 EventId = to,
                 Name = race.Name,
                 Position = race.Position,
@@ -169,6 +182,14 @@ internal sealed class RaceEventStore(RunnersDeskDbContext db, EntryStore entries
                 FinishCloses = race.FinishCloses,
                 WithoutScoring = race.WithoutScoring,
                 AgeClasses = race.AgeClasses,
+            });
+            if (!designs.TryGetValue(race.Id, out Guid design)) continue;
+            db.CertificateChoices.Add(new CertificateChoice
+            {
+                Id = Guid.CreateVersion7(),
+                EventId = to,
+                RaceId = copy,
+                DesignId = design,
             });
         }
     }

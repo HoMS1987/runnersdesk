@@ -13,7 +13,7 @@ import ClosingPage from './ClosingPage.vue'
 enableAutoUnmount(afterEach)
 
 // Test data only; no real club or runner data.
-const race = (id: string, name: string) => ({ id, name, distanceMeters: null, plannedStart: null, withoutScoring: false, entries: 0 })
+const race = (id: string, name: string) => ({ id, name, distanceMeters: null, plannedStart: null, withoutScoring: false, entries: 0, certificateDesignId: null })
 const oneCase = (id: string, more: Partial<Case> = {}): Case => ({
   id,
   raceId: 'r1',

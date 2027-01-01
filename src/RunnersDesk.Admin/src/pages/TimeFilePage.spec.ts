@@ -10,7 +10,7 @@ import TimeFilePage from './TimeFilePage.vue'
 enableAutoUnmount(afterEach)
 
 // Test data only; no real club or runner data.
-const race = (id: string, name: string): Race => ({ id, name, distanceMeters: null, plannedStart: '09:00:00', withoutScoring: false, entries: 0 })
+const race = (id: string, name: string): Race => ({ id, name, distanceMeters: null, plannedStart: '09:00:00', withoutScoring: false, entries: 0, certificateDesignId: null })
 const looked: TimeFileView = {
   sheets: [''],
   sheet: 0,

@@ -9,7 +9,7 @@ import StartListDialog from './StartListDialog.vue'
 enableAutoUnmount(afterEach)
 
 // Test data only; no real club or runner data.
-const race = (id: string, name: string) => ({ id, name, distanceMeters: null, plannedStart: null, withoutScoring: false, entries: 0 })
+const race = (id: string, name: string) => ({ id, name, distanceMeters: null, plannedStart: null, withoutScoring: false, entries: 0, certificateDesignId: null })
 const autumn = { id: 'e1', name: 'Herbstlauf', day: '2027-10-09', location: null, state: 'Planned', ageClasses: 'DLV', ageClassChoices: ['DLV'], closedAt: null, isPractice: false, races: [race('r1', '10 km'), race('r2', '5 km')] }
 const person = (raceId: string, number: number | null, birthYear: number | null, lastName: string | null = 'Muster') =>
   ({ raceId, number, birthYear, lastName }) as Registration

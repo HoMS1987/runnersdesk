@@ -86,6 +86,11 @@ function stubServer(statusAnswer: () => Promise<Response> = () => answer(status)
     if (url === '/api/runners') return answer([])
     if (url === '/api/teams') return answer({ teams: [], similar: [] })
     if (url === '/api/club') return answer({ name: 'SV Musterdorf', color: null, productColor: '#14206B', logo: null })
+    if (url === '/api/certificate-designs') return answer([])
+    if (url === '/api/certificate-designs/samples?language=de') return answer({ ordinary: {}, longest: {} })
+    if (url === '/api/certificate-designs/d1') {
+      return answer({ id: 'd1', name: 'Herbstlauf', background: 'None', backgroundId: null, template: { fields: [], logo: null, pageWidth: 210, pageHeight: 297 } })
+    }
     if (url === '/api/practice') return answer({ isOffered: true, eventId: null })
     if (url === '/api/runners/keeping') return answer({ years: 3, fewestYears: 1, mostYears: 10 })
     if (url === '/api/runners/a') return answer(runner)
@@ -1210,6 +1215,20 @@ describe('App, signing in', () => {
     const { app, router } = await open('/settings/club')
     expect(app.find('header img').exists()).toBe(false)
     expect(router.currentRoute.value.path).toBe('/')
+  })
+
+  it('keeps the certificates open in the settings while somebody designs one, and shows them only to those who may', async () => {
+    current = session({ rights: ['ManageCertificates', 'ManageBackups'] })
+    const { app, router } = await open('/settings/certificates/d1')
+    expect(router.currentRoute.value.path).toBe('/settings/certificates/d1')
+    expect(app.findAll('.settings nav .area.open').map((one) => one.text())).toEqual(['Urkunden'])
+    app.unmount()
+
+    current = session({ rights: ['ManageBackups'] })
+    const list = await open('/settings/certificates')
+    expect(list.router.currentRoute.value.path).toBe('/')
+    list.app.unmount()
+    expect((await open('/settings/certificates/d1')).router.currentRoute.value.path).toBe('/')
   })
 
   it('opens the setting for practising only for those who may create events', async () => {

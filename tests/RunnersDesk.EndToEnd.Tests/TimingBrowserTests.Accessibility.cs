@@ -56,6 +56,19 @@ public sealed partial class TimingBrowserTests
         await Expect(page.Locator("#club-color-hint")).ToContainTextAsync("zu hell");
         barriers.AddRange(await FindBarriersAsync(page, "design of the club"));
 
+        await page.GotoAsync(new Uri(server.BaseAddress, "settings/certificates").ToString());
+        await AddCertificateDesignAsync(page, server);
+        barriers.AddRange(await FindBarriersAsync(page, "designing a certificate"));
+        await page.GetByRole(AriaRole.Button, new() { Name = "Anna Muster" }).ClickAsync();
+        await page.GetByLabel("Text", new() { Exact = true }).FillAsync("[Unbekannt]");
+        barriers.AddRange(await FindBarriersAsync(page, "a field of a certificate"));
+        await page.GetByRole(AriaRole.Link, new() { Name = "Zurück zu allen Vorlagen" }).ClickAsync();
+        await Expect(page.Locator(".small svg")).ToHaveCountAsync(2);
+        barriers.AddRange(await FindBarriersAsync(page, "certificates"));
+        await page.GetByRole(AriaRole.Button, new() { Name = "Neue Vorlage" }).ClickAsync();
+        barriers.AddRange(await FindBarriersAsync(page, "a new certificate"));
+        await page.Keyboard.PressAsync("Escape");
+
         await AddRunnersWithClubsAsync(page, server);
         await page.GotoAsync(new Uri(server.BaseAddress, "runners/clubs").ToString());
         await Expect(page.Locator(".suggestion")).ToHaveCountAsync(2);

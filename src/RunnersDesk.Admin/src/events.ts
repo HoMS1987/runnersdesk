@@ -32,6 +32,8 @@ export interface Race {
   withoutScoring: boolean
   /** How many are registered for it. */
   entries: number
+  /** The design of its last certificates; null for the one of RunnersDesk. */
+  certificateDesignId: string | null
 }
 
 /** The ids of the races in which people get places. The others, for example for small children, need neither numbers nor age classes. */

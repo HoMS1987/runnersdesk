@@ -14,6 +14,10 @@ const areas: readonly { key: string; pages: readonly [{ key: string; path: strin
     pages: [{ key: 'club', path: '/settings/club' }],
   },
   {
+    key: 'certificates',
+    pages: [{ key: 'certificates', path: '/settings/certificates' }],
+  },
+  {
     key: 'users',
     pages: [
       { key: 'users', path: '/settings/users' },
@@ -38,8 +42,8 @@ const areas: readonly { key: string; pages: readonly [{ key: string; path: strin
   },
 ]
 
-/** Only one area is open at a time, so the column stays short however many there will be. */
-const isOpen = (area: (typeof areas)[number]) => area.pages.some((page) => page.path === route.path)
+/** Only one area is open at a time, so the column stays short however many there will be. A page below another one belongs to the same area. */
+const isOpen = (area: (typeof areas)[number]) => area.pages.some((page) => route.path === page.path || route.path.startsWith(`${page.path}/`))
 </script>
 
 <template>

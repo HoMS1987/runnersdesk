@@ -183,7 +183,7 @@ public sealed class RaceResultsTests(PostgresServer postgres)
         IReadOnlyList<CertificateValues> certificates = Results(entries).ToCertificates(place);
 
         certificates.Select(c => (c.Name, c.Place)).Should().Equal(("Vor1 Nach1", first), ("Vor2 Nach2", second), ("Vor3 Nach3", third));
-        certificates[0].Should().Be(new CertificateValues("Testlauf", "10 km", RunnersDatabase.RaceDay, "Vor1 Nach1", 1, "SV Beispiel", first, "M50", 1_000, Gender: Gender.Male));
+        certificates[0].Should().Be(new CertificateValues("Testlauf", "10 km", RunnersDatabase.RaceDay, "Vor1 Nach1", 1, "SV Beispiel", first, "M50", 1_000, Gender: Gender.Male, PlaceAmong: place));
     }
 
     // 1 and 2 are open among all, but only 2 and 3 share an age class, where 2 is first.
@@ -299,7 +299,7 @@ public sealed class RaceResultsTests(PostgresServer postgres)
         ClubDesign club = new("SV Musterstadt", DocumentColor.Parse("#0B5D4E"));
         string list = Words(ResultListPdf.Create(results.ToList(Choice(ResultListKind.Overall), Now), club, german));
         byte[] certificates = CertificatePdf.Create(
-            CertificateTemplate.Suggest(CertificatePlace.Overall, withSignatures: false, club.MainColor, german), null, results.ToCertificates(CertificatePlace.Overall), german);
+            CertificateTemplate.Suggest(withPlace: true, withSignatures: false, club.MainColor, german), null, results.ToCertificates(CertificatePlace.Overall), german);
 
         results.Unfinished.Select(o => o.Entry.Number).Should().Equal(13);
         // The town stands there only for the runner without a club, and the other race is not on the list.

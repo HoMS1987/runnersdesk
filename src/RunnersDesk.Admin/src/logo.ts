@@ -22,8 +22,9 @@ async function load(address: string): Promise<HTMLImageElement> {
  * @param image The picture.
  * @param longest Longest side in pixels.
  * @param mayGrow Drawings have no size of their own and stay sharp; photos must not get larger.
+ * @param paper Colour behind the picture; transparent without it.
  */
-function draw(image: HTMLImageElement, longest: number, mayGrow: boolean): CanvasRenderingContext2D {
+function draw(image: HTMLImageElement, longest: number, mayGrow: boolean, paper?: string): CanvasRenderingContext2D {
   // Some browsers do not know the size of a drawing that names none.
   const width = image.naturalWidth || longest
   const height = image.naturalHeight || longest
@@ -35,25 +36,40 @@ function draw(image: HTMLImageElement, longest: number, mayGrow: boolean): Canva
   canvas.height = Math.max(1, Math.round(height * factor))
   const context = canvas.getContext('2d')!
   context.imageSmoothingQuality = 'high'
+  if (paper) {
+    context.fillStyle = paper
+    context.fillRect(0, 0, canvas.width, canvas.height)
+  }
   context.drawImage(image, 0, 0, canvas.width, canvas.height)
   return context
 }
 
 /**
- * Makes a PNG of the right size out of any picture the browser can show. What a photo says about its camera or place gets lost on the way.
+ * Draws any picture the browser can show. What a photo says about its camera or place gets lost on the way.
+ * @param file The file somebody has chosen.
+ * @param longest Longest side in pixels.
+ * @param paper Colour behind the picture; transparent without it.
+ * @throws If it is no picture.
+ */
+export async function drawFile(file: File, longest: number, paper?: string): Promise<CanvasRenderingContext2D> {
+  const address = URL.createObjectURL(file)
+  try {
+    return draw(await load(address), longest, file.type === 'image/svg+xml', paper)
+  } finally {
+    URL.revokeObjectURL(address)
+  }
+}
+
+/**
+ * Makes a PNG of the right size for the logo.
  * @param file The file somebody has chosen.
  * @throws If it is no picture.
  */
 export async function preparePicture(file: File): Promise<Blob> {
-  const address = URL.createObjectURL(file)
-  try {
-    const { canvas } = draw(await load(address), maxPixels, file.type === 'image/svg+xml')
-    const png = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/png'))
-    if (!png) throw new Error('The browser could not create the PNG')
-    return png
-  } finally {
-    URL.revokeObjectURL(address)
-  }
+  const { canvas } = await drawFile(file, maxPixels)
+  const png = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/png'))
+  if (!png) throw new Error('The browser could not create the PNG')
+  return png
 }
 
 /** The main colours of the stored logo. */
