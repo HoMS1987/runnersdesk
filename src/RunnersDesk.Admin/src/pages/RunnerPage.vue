@@ -145,6 +145,9 @@ async function store(field: Field, value: string | boolean): Promise<void> {
     if (runner.value) message.value = t('prepare.saved', { what })
   } catch {
     report(t('prepare.saveFailed'))
+    // A box or a list shows again what is stored: the consent must not look given if it is not. Typed text stays, so that nobody has to type it again.
+    const isChoice = typeof value === 'boolean' || field === 'gender'
+    if (isChoice && runner.value && input[field] === value) Object.assign(input, { [field]: runnerInput(runner.value, locale.value)[field] })
   }
 }
 
