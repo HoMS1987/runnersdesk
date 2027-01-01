@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /** All events of the club, the latest first. From here somebody opens one or creates a new one. */
-import { onMounted, onUnmounted, ref, useTemplateRef } from 'vue'
+import { computed, onMounted, onUnmounted, ref, useTemplateRef } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import DataTable from '../DataTable.vue'
@@ -12,7 +12,7 @@ import { useSession } from '../session'
 
 const { t, d, n } = useI18n()
 const router = useRouter()
-const { can } = useSession()
+const { can, warning } = useSession()
 
 /** Null until the server has answered. */
 const events = ref<EventSummary[] | null>(null)
@@ -47,6 +47,20 @@ onUnmounted(() => (disposed = true))
 
 /** Key of the text for how far an event is. Times without closing are named, because closing is easily forgotten. */
 const stateOf = (event: EventSummary) => (event.state === 'Closed' ? 'closed' : event.hasTimes ? 'hasTimes' : event.state === 'Running' ? 'running' : 'planned')
+
+/** Events a new one can be based on. The invented one is no example for a real one. */
+const templates = computed(() => (events.value ?? []).filter((event) => !event.isPractice))
+
+/**
+ * Opens the new event where its races are, because it needs them first.
+ * @param id The new event.
+ * @param template Name of the event whose races it has got; empty if it has none yet.
+ */
+async function prepare(id: string, template: string): Promise<void> {
+  await router.push(`/events/${id}/prepare`)
+  // It asks for a check, so it stays until somebody closes it. Changing the page clears it, so it comes after that.
+  if (template) warning.value = t('events.template.done', { name: template })
+}
 
 const newEvent = useTemplateRef('newEvent')
 const practiceDialog = useTemplateRef('practiceDialog')
@@ -92,8 +106,7 @@ const practiceDialog = useTemplateRef('practiceDialog')
     <template #runners="{ row }">{{ n(row.runners) }}</template>
     <template #state="{ row }">{{ t(`events.state.${stateOf(row)}`) }}</template>
   </DataTable>
-  <!-- A new event needs its races first, so it does not begin at its overview. -->
-  <NewEventDialog v-if="can('ManageEvents')" ref="newEvent" @created="router.push(`/events/${$event}/prepare`)" />
+  <NewEventDialog v-if="can('ManageEvents')" ref="newEvent" :templates="templates" @created="prepare" />
   <PracticeDialog v-if="can('ManageEvents')" ref="practiceDialog" action="create" @done="router.push(`/events/${$event}`)" />
 </template>
 

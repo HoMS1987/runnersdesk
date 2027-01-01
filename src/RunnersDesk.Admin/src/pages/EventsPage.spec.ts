@@ -6,6 +6,7 @@ import { sessionKey, type Right } from '../session'
 import EventsPage from './EventsPage.vue'
 
 enableAutoUnmount(afterEach)
+afterEach(() => vi.useRealTimers())
 
 // Test data only; no real club or runner data.
 const event = { id: 'e1', name: 'Herbstlauf 2027', day: '2027-10-09', location: 'Musterdorf', state: 'Planned', runners: 1183, hasTimes: false, isPractice: false }
@@ -16,14 +17,25 @@ let sent: unknown[]
 /** What the server knows about practising. */
 let practice: { isOffered: boolean; eventId: string | null }
 
+/** The open message of the frame that stays. */
+const warning = ref('')
+/** The races of each event; without an entry the server cannot say them. */
+let races: Record<string, { name: string; plannedStart: string | null }[]>
+
+/** Answers reading one event. */
+function one(url: string): Response {
+  const found = races[url.replace('/api/events/', '')]
+  return found ? json({ races: found }) : json({}, 503)
+}
+
 async function open(answer: () => Response, rights: Right[] = ['SeeEvents', 'ManageEvents'], reply = () => json({ id: 'e9' })) {
   vi.stubGlobal('fetch', vi.fn(async (url: string, init?: RequestInit) => {
-    if (!init) return url === '/api/practice' ? json(practice) : answer()
+    if (!init) return url === '/api/practice' ? json(practice) : url === '/api/events' ? answer() : one(url)
     sent.push(JSON.parse(init.body as string))
     return reply()
   }))
   const router = createRouter({ history: createMemoryHistory(), routes: [{ path: '/:rest(.*)*', component: { render: () => null } }] })
-  const session = { session: ref(null), failed: ref(false), notice: ref(''), newPassword: ref(null), reload: () => Promise.resolve(), can: (right: Right) => rights.includes(right) }
+  const session = { session: ref(null), failed: ref(false), notice: ref(''), warning, newPassword: ref(null), reload: () => Promise.resolve(), can: (right: Right) => rights.includes(right) }
   const page = mount(EventsPage, { attachTo: document.body, global: { plugins: [router], provide: { [sessionKey as symbol]: session } } })
   await flushPromises()
   return { page, router }
@@ -38,6 +50,8 @@ const rows = (page: Page) => page.findAll('tbody tr').map((row) => row.findAll('
 describe('EventsPage', () => {
   beforeEach(() => {
     sent = []
+    races = {}
+    warning.value = ''
     practice = { isOffered: false, eventId: null }
   })
 
@@ -99,7 +113,8 @@ describe('EventsPage', () => {
     await page.get('form').trigger('submit')
     await flushPromises()
 
-    expect(sent).toEqual([{ name: 'Osterlauf 2028', day: '2028-04-16', location: '' }])
+    expect(sent).toEqual([{ name: 'Osterlauf 2028', day: '2028-04-16', location: '', templateId: null }])
+    expect(warning.value).toBe('')
     expect(router.currentRoute.value.path).toBe('/events/e9/prepare')
     expect(page.get<HTMLDialogElement>('dialog').element.open).toBe(false)
   })
@@ -141,6 +156,129 @@ describe('EventsPage', () => {
     await page.get('button').trigger('click')
     expect(page.get<HTMLInputElement>('#new-name').element.value).toBe('')
     expect(page.find('dialog [role="alert"]').exists()).toBe(false)
+  })
+
+  /** Earlier events, and the invented one, which is no template. */
+  const earlier = [
+    { ...event, id: 'e0', name: 'Übungslauf', isPractice: true },
+    { ...event, id: 'e3', name: 'Herbstlauf 2026', day: '2026-10-10', state: 'Closed' },
+    { ...event, id: 'e4', name: 'Osterlauf 2026', day: '2026-04-05', location: null, state: 'Closed' },
+  ]
+  /** What the three fields hold. */
+  const fields = (page: Page) => ['#new-name', '#new-day', '#new-location'].map((field) => page.get<HTMLInputElement>(field).element.value)
+
+  it('fills in a new event from an earlier one, shows what is copied and asks to check it', async () => {
+    vi.setSystemTime('2027-01-01T12:00:00')
+    races.e3 = [{ name: '10 km', plannedStart: '10:00:00' }, { name: '5 km', plannedStart: null }, { name: 'Bambinilauf', plannedStart: '09:30:00' }]
+    const { page, router } = await open(() => json(earlier))
+    await button(page, 'Neue Veranstaltung')!.trigger('click')
+    const dialog = page.get('dialog[aria-labelledby="new-event-title"]')
+    expect(dialog.findAll('option').map((option) => option.text())).toEqual(['Ohne Vorlage', 'Herbstlauf 2026', 'Osterlauf 2026'])
+    expect(dialog.get<HTMLSelectElement>('#new-template').element.value).toBe('')
+    expect(fields(page)).toEqual(['', '', ''])
+    expect(dialog.find('#new-day-hint').exists()).toBe(false)
+
+    await dialog.get('#new-template').setValue('e3')
+    await flushPromises()
+    expect(fields(page)).toEqual(['Herbstlauf 2027', '2027-10-09', 'Musterdorf'])
+    expect(dialog.get('[role="status"]').text()).toBe(
+      'Wird übernommen: 10 km (Start 10:00 Uhr), 5 km und Bambinilauf (Start 09:30 Uhr), dazu Streckenlängen und Altersklassen.'
+      + 'Meldungen, Startnummern und Zeiten bleiben bei „Herbstlauf 2026“.',
+    )
+    expect(dialog.get(`#${dialog.get('#new-day').attributes('aria-describedby')}`).text()).toBe('Vorschlag: Samstag wie bei „Herbstlauf 2026“. Bitte prüfen.')
+
+    // Whoever has chosen the day has checked it.
+    await dialog.get('#new-day').setValue('2027-10-16')
+    expect(dialog.find('#new-day-hint').exists()).toBe(false)
+    await dialog.get('form').trigger('submit')
+    await flushPromises()
+    expect(sent).toEqual([{ name: 'Herbstlauf 2027', day: '2027-10-16', location: 'Musterdorf', templateId: 'e3' }])
+    expect(router.currentRoute.value.path).toBe('/events/e9/prepare')
+    expect(warning.value).toBe('Aus „Herbstlauf 2026“ übernommen: Wettbewerbe und Altersklassen. Schau bitte kurz, ob Strecken und Startzeiten noch stimmen.')
+  })
+
+  it('keeps what somebody has typed when the template changes, and begins without one the next time', async () => {
+    vi.setSystemTime('2027-01-01T12:00:00')
+    races = { e3: [{ name: '10 km', plannedStart: null }], e4: [] }
+    const { page } = await open(() => json(earlier))
+    await button(page, 'Neue Veranstaltung')!.trigger('click')
+    await page.get('#new-name').setValue('Waldlauf')
+    await page.get('#new-template').setValue('e3')
+    await page.get('#new-location').setValue('Beispielsee')
+    await page.get('#new-template').setValue('e4')
+    await flushPromises()
+    expect(fields(page)).toEqual(['Waldlauf', '2027-04-04', 'Beispielsee'])
+    expect(page.get('dialog [role="status"]').text()).toContain('Nur die Altersklassen, denn dort gibt es keinen Wettbewerb.')
+
+    await page.get('#new-template').setValue('')
+    expect(fields(page)).toEqual(['Waldlauf', '', 'Beispielsee'])
+    expect(page.get('dialog [role="status"]').text()).toBe('')
+
+    await page.get('#new-template').setValue('e3')
+    page.get<HTMLDialogElement>('dialog').element.close()
+    await button(page, 'Neue Veranstaltung')!.trigger('click')
+    expect(fields(page)).toEqual(['', '', ''])
+    expect(page.get<HTMLSelectElement>('#new-template').element.value).toBe('')
+    expect(page.get('dialog [role="status"]').text()).toBe('')
+  })
+
+  it('does not ask to check races if the template has none', async () => {
+    races.e4 = []
+    const { page, router } = await open(() => json(earlier))
+    await button(page, 'Neue Veranstaltung')!.trigger('click')
+    await page.get('#new-template').setValue('e4')
+    await flushPromises()
+    await page.get('form').trigger('submit')
+    await flushPromises()
+    expect(router.currentRoute.value.path).toBe('/events/e9/prepare')
+    expect(warning.value).toBe('')
+  })
+
+  it('works also if the races of the template cannot be shown', async () => {
+    const { page } = await open(() => json(earlier))
+    await button(page, 'Neue Veranstaltung')!.trigger('click')
+    await page.get('#new-template').setValue('e3')
+    await flushPromises()
+    expect(page.get('dialog [role="status"]').text()).toContain('Welche das sind, lässt sich gerade nicht anzeigen.')
+    await page.get('form').trigger('submit')
+    await flushPromises()
+    expect(sent).toMatchObject([{ templateId: 'e3' }])
+    expect(warning.value).toContain('Aus „Herbstlauf 2026“ übernommen')
+  })
+
+  it('shows the races of the template chosen last, also if an earlier answer comes later', async () => {
+    const { page } = await open(() => json(earlier))
+    const answers: Record<string, (answer: Response) => void> = {}
+    vi.stubGlobal('fetch', (url: string) => new Promise<Response>((resolve) => (answers[url] = resolve)))
+    await button(page, 'Neue Veranstaltung')!.trigger('click')
+    await page.get('#new-template').setValue('e3')
+    await page.get('#new-template').setValue('e4')
+    answers['/api/events/e4']!(json({ races: [{ name: '7 km', plannedStart: null }] }))
+    await flushPromises()
+    answers['/api/events/e3']!(json({ races: [{ name: '10 km', plannedStart: null }] }))
+    await flushPromises()
+    expect(page.get('dialog [role="status"]').text()).toContain('Wird übernommen: 7 km, dazu')
+  })
+
+  it('says that somebody has deleted the template meanwhile', async () => {
+    const { page, router } = await open(() => json(earlier), undefined, () => json({}, 404))
+    await button(page, 'Neue Veranstaltung')!.trigger('click')
+    await page.get('#new-template').setValue('e3')
+    await page.get('form').trigger('submit')
+    await flushPromises()
+    expect(page.get('dialog [role="alert"]').text()).toContain('Diese Vorlage gibt es nicht mehr.')
+    expect(router.currentRoute.value.path).toBe('/')
+    await page.get('#new-template').setValue('')
+    expect(page.find('dialog [role="alert"]').exists()).toBe(false)
+  })
+
+  it('tells templates with the same name apart by their day, and offers none without an earlier event', async () => {
+    const same = [{ ...event, id: 'a', name: 'Waldlauf', day: '2026-06-06' }, { ...event, id: 'b', name: 'Waldlauf', day: '2025-06-07' }, event]
+    const { page } = await open(() => json(same))
+    expect(page.findAll('#new-template option').map((option) => option.text()).slice(1)).toEqual(['Waldlauf (06.06.2026)', 'Waldlauf (07.06.2025)', 'Herbstlauf 2027'])
+
+    const { page: first } = await open(() => json([earlier[0]]))
+    expect(first.find('#new-template').exists()).toBe(false)
   })
 
   it('offers no new event to somebody who may only look, and says who can', async () => {

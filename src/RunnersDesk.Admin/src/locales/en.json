@@ -56,7 +56,7 @@
     },
     "events": {
       "title": "Events",
-      "help": "All events of the club, the latest first. Click on a name to open an event. Its name at the very top always leads back here."
+      "help": "All events of the club, the latest first. Click on a name to open an event. A new one can copy the races and age classes of an earlier one. Its name at the very top always leads back here."
     },
     "eventOverview": {
       "title": "Overview",
@@ -215,6 +215,20 @@
       "running": "Running",
       "hasTimes": "Results are there, not closed yet",
       "closed": "Closed"
+    },
+    "template": {
+      "label": "Template (optional)",
+      "none": "No template",
+      "withDay": "{name} ({day})",
+      "takenOver": "Will be copied:",
+      "races": "{races}, with distances and age classes.",
+      "noRaces": "Only the age classes, because it has no race.",
+      "raceWithStart": "{name} (start {time})",
+      "stays": "Registrations, start numbers and times stay with “{name}”.",
+      "unknown": "Races and age classes will be copied. They cannot be shown at the moment.",
+      "dayHint": "Suggestion: {weekday}, as for “{name}”. Please check.",
+      "gone": "This template no longer exists. Please choose another one or “No template”.",
+      "done": "Copied from “{name}”: races and age classes. Please check whether distances and start times are still right."
     }
   },
   "prepare": {

@@ -65,6 +65,33 @@ public sealed partial class TimingBrowserTests
         await Expect(page.GetByText("Es gibt noch keine Veranstaltung.")).ToBeVisibleAsync();
     }
 
+    // From the list to the prepared event with the keyboard alone.
+    [Fact]
+    public async Task NewEvent_TakesOverTheRacesOfAnEarlierOne()
+    {
+        (RunningServer server, string _) = await StartServerAsync();
+        IPage page = await OpenLaptopAsync(server);
+        await AddEventAsync(page, server);
+        await page.GotoAsync(new Uri(server.BaseAddress, "events").ToString());
+        await page.GetByRole(AriaRole.Button, new() { Name = "Neue Veranstaltung" }).ClickAsync();
+        // Nobody misses it: it has the focus.
+        ILocator template = page.GetByLabel("Vorlage (freiwillig)");
+        await Expect(template).ToBeFocusedAsync();
+        await template.SelectOptionAsync("Herbstlauf der Lauffreundinnen und Lauffreunde 2027");
+        await Expect(page.GetByRole(AriaRole.Dialog)).ToContainTextAsync("Halbmarathon (Start 10:00 Uhr) und Bambinilauf rund um den Sportplatz");
+        await Expect(page.GetByLabel("Name")).ToHaveValueAsync("Herbstlauf der Lauffreundinnen und Lauffreunde 2028");
+        await Expect(page.GetByLabel("Tag")).ToHaveValueAsync("2028-10-07");
+        (await FindBarriersAsync(page, "template")).Should().BeEmpty();
+
+        await page.GetByLabel("Name").PressAsync("Enter");
+        await Expect(page.GetByRole(AriaRole.Heading, new() { Name = "Vorbereiten" })).ToBeVisibleAsync();
+        await Expect(page.Locator(".notice > .message")).ToContainTextAsync("Schau bitte kurz, ob Strecken und Startzeiten noch stimmen.");
+        await Expect(page.Locator("tbody tr")).ToHaveCountAsync(2);
+        await Expect(page.GetByRole(AriaRole.Row).Filter(new() { HasText = "Halbmarathon" })).ToContainTextAsync("21.097 m");
+        // Nobody is registered yet, so it can still be deleted.
+        await Expect(page.GetByRole(AriaRole.Button, new() { Name = "Veranstaltung löschen" })).ToBeVisibleAsync();
+    }
+
     // The way of somebody with a pile of paper: only the keyboard, one registration after the other.
     [Fact]
     public async Task Registrations_AreTypedWithTheKeyboardChangedAndRemoved()

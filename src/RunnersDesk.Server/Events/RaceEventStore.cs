@@ -108,23 +108,69 @@ internal sealed class RaceEventStore(RunnersDeskDbContext db, EntryStore entries
         List<RaceView> races = await db.Races.Where(r => r.EventId == id).OrderBy(r => r.Position).ThenBy(r => r.Id)
             .Select(r => new RaceView(r.Id, r.Name, r.DistanceMeters, r.PlannedStart, r.WithoutScoring, db.Entries.Count(e => e.RaceId == r.Id)))
             .ToListAsync(cancellationToken).ConfigureAwait(false);
-        // An event of last year may have an older version of a standard, which nobody can choose for a new one.
+        // An event of last year, or one with it as its template, may have an older version of a standard, which is not delivered any more.
         IReadOnlyList<string> choices = [.. DeliveredAgeClasses.All.Select(s => s.Name).Prepend(found.AgeClasses.Name).Distinct()];
         return new EventView(id, found.Name, found.Day, found.Location, found.State, found.AgeClasses.Name, choices, races, found.ClosedAt, found.IsPractice);
     }
 
-    /// <summary>Creates an event with the default age classes and without races.</summary>
+    /// <summary>Creates an event, with the races and age classes of an earlier one or with the default age classes and without races.</summary>
     /// <param name="name">Its name.</param>
     /// <param name="day">Its day.</param>
     /// <param name="location">Where it takes place; null or empty for unknown.</param>
+    /// <param name="templateId">The earlier event; null for none. The practice event cannot be one.</param>
     /// <param name="cancellationToken">Stops the work.</param>
-    /// <returns>Id of the new event.</returns>
-    public async Task<Guid> AddAsync(string name, DateOnly day, string? location, CancellationToken cancellationToken)
+    /// <returns>Id of the new event; null if there is no such earlier event.</returns>
+    public async Task<Guid?> AddAsync(string name, DateOnly day, string? location, Guid? templateId, CancellationToken cancellationToken)
     {
-        RaceEvent added = new() { Id = Guid.CreateVersion7(), Name = name, Day = day, Location = NullIfEmpty(location), AgeClasses = DeliveredAgeClasses.All[0] };
+        RaceEvent? template = null;
+        if (templateId is not null)
+        {
+            template = await db.RaceEvents.AsNoTracking()
+                .SingleOrDefaultAsync(e => e.Id == templateId && !e.IsPractice, cancellationToken).ConfigureAwait(false);
+            if (template is null) return null;
+        }
+
+        RaceEvent added = new()
+        {
+            Id = Guid.CreateVersion7(),
+            Name = name,
+            Day = day,
+            Location = NullIfEmpty(location),
+            AgeClasses = template?.AgeClasses ?? DeliveredAgeClasses.All[0],
+        };
         db.RaceEvents.Add(added);
+        if (template is not null) await CopyRacesAsync(template.Id, added.Id, cancellationToken).ConfigureAwait(false);
+        // Event and races are stored together or not at all.
         await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
         return added.Id;
+    }
+
+    /// <summary>Adds the races of one event to another one, with everything that describes them. Registrations and times stay where they are.</summary>
+    /// <param name="from">The event that has them.</param>
+    /// <param name="to">The event that gets them.</param>
+    /// <param name="cancellationToken">Stops the work.</param>
+    private async Task CopyRacesAsync(Guid from, Guid to, CancellationToken cancellationToken)
+    {
+        List<Race> races = await db.Races.AsNoTracking()
+            .Where(r => r.EventId == from)
+            .ToListAsync(cancellationToken).ConfigureAwait(false);
+        foreach (Race race in races)
+        {
+            db.Races.Add(new Race
+            {
+                Id = Guid.CreateVersion7(),
+                EventId = to,
+                Name = race.Name,
+                Position = race.Position,
+                DistanceMeters = race.DistanceMeters,
+                Surface = race.Surface,
+                Rounding = race.Rounding,
+                PlannedStart = race.PlannedStart,
+                FinishCloses = race.FinishCloses,
+                WithoutScoring = race.WithoutScoring,
+                AgeClasses = race.AgeClasses,
+            });
+        }
     }
 
     /// <summary>Changes an event. After another day or other age classes, all its entries get their age class anew.</summary>

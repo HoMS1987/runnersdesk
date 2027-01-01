@@ -54,7 +54,7 @@ Stand: 01.01.2027. Anforderungen an Aufbau und Verhalten der Verwaltungsoberflä
 - Als Knöpfe stehen oben rechts nur Schloss, Menü ☰ und „?“ **[E]**, 24.12.2026. Das Schloss sperrt sofort. Im Menü stehen die angemeldete Person mit ihren Aufgaben, Einstellungen (Zahnrad), „Über RunnersDesk“ und Abmelden ([Entwurf zur Anmeldung](specs/2026-12-24-anmeldung-design.md)). Am Laptop selbst steht darunter „RunnersDesk beenden“ **[E]**, 25.12.2026.
 - Gesperrt zeigt die Seite oben eine Leiste „Gesperrt. Zeiten laufen weiter, Namen sind ausgeblendet.“ mit dem Knopf „Entsperren“. Übersicht und Zeitnahme bleiben, Einstellungen und alles zum Ändern verschwinden **[E]**, 24.12.2026. Entsperrt dieselbe Person, steht sie wieder auf der Seite von vorher, und eine halb eingetippte Meldung ist noch da **[V]**.
 - Eine Meldung über etwas Erledigtes verschwindet nach einigen Sekunden von selbst **[E]**, 01.01.2027. Wie lange sie steht, hängt von der Länge des Textes ab: bei „Kim ist gespeichert.“ knapp 6 Sekunden. Solange die Maus darauf zeigt oder ihre Taste den Fokus hat, bleibt sie **[V]**. Sie verschwindet auch mit der Seite, zu der sie gehört, und beim Sperren **[V]**.
-- Was nicht geklappt hat oder worauf jemand reagieren muss, bleibt stehen, bis es geschlossen wird **[V]**.
+- Was nicht geklappt hat oder worauf jemand reagieren muss, bleibt stehen, bis es geschlossen wird **[E]**, 01.01.2027.
 - Zwischen hell und dunkel wechselt ein Eintrag mit Sonne oder Mond im Menü **[E]**, 24.12.2026. Er zeigt, wohin er wechselt. Ohne eigene Wahl gilt die Einstellung des Geräts ([ADR 0021](adrs/0021-helles-und-dunkles-design.md)).
 - Die Navigation zeigt nur Seiten, die es schon gibt **[E]**, 24.12.2026. Außerhalb einer Veranstaltung sind das Übersicht, Veranstaltungen und Zeitnahme, in einer Veranstaltung bisher Übersicht, Vorbereiten und Anmeldung ([ADR 0042](adrs/0042-rahmen-der-verwaltung.md), [Entwurf zu den Seiten](specs/2026-12-30-seiten-testlauf-design.md)).
 
@@ -148,7 +148,7 @@ Skizzen 16 und 17 angenommen am 01.01.2027 **[E]**, gebaut. Ein Übungslauf mit 
 - **Nur einer [E]:** Es gibt höchstens einen Übungslauf. „Von vorn beginnen“ legt ihn neu an.
 - **Im normalen Betrieb unsichtbar [E]:** Erfundene Läufer stehen nicht in der Läuferdatei und werden nirgends vorgeschlagen, auch nicht ihre Vereine. Umgekehrt schlägt der Übungslauf keine echten Personen vor. Auch wer im Übungslauf von Hand eingetippt wird, bleibt dort.
 - **Gekennzeichnet [E]:** Über jeder Seite des Übungslaufs steht „Übung. Alle Läufer sind erfunden.“ Listen und Urkunden tragen auf jeder Seite schräg das Wort „Übung“.
-- **Abschaltbar [E]:** Unter „Einstellungen“, „Übungsmodus“ verschwindet er ganz aus der Oberfläche. Gibt es dann noch einen Übungslauf, wird er nach einer Rückfrage gelöscht **[V]**.
+- **Abschaltbar [E]:** Unter „Einstellungen“, „Übungsmodus“ verschwindet er ganz aus der Oberfläche. Gibt es dann noch einen Übungslauf, wird er nach einer Rückfrage gelöscht **[E]**, 01.01.2027.
 - **Zeiten:** „Erfundene Zeiten eintragen“ füllt sie sofort ein. Wer das Einlesen üben möchte, lädt die Übungsdatei herunter. Zwei Läufer haben keine Zeit und zwei dieselbe, damit es offene Fälle zu klären gibt.
 - **Wer was darf [V]:** Anlegen, neu beginnen, löschen und ausschalten kann die Vereinsverwaltung. Zeiten eintragen kann auch die Auswertung.
 - **Nebenbei [V]:** Die allgemeine Übersicht führt nie zum Übungslauf, und er allein ist kein Grund, an eine Sicherung auf einem USB-Stick zu erinnern. In Sicherungen ist er enthalten.
