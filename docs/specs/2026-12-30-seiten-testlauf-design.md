@@ -1,6 +1,6 @@
 # Seiten für den ersten Testlauf
 
-Stand: 01.01.2027, alle Seiten für den Testlauf gebaut, dazu die Läuferdatei und der Übungsmodus. **[E]** = vom Eigentümer entschieden, **[V]** = Vorschlag, **[O]** = offen. Der Eigentümer hat die Skizzen der Seiten am 30.12.2026 angenommen; Reihenfolge und Aufteilung können sich beim Bauen noch ändern.
+Stand: 01.01.2027, alle Seiten für den Testlauf gebaut, dazu die Läuferdatei, der Übungsmodus und das Zusammenführen von Vereinen. **[E]** = vom Eigentümer entschieden, **[V]** = Vorschlag, **[O]** = offen. Der Eigentümer hat die Skizzen der Seiten am 30.12.2026 angenommen; Reihenfolge und Aufteilung können sich beim Bauen noch ändern.
 
 ## Auf einen Blick
 
@@ -30,6 +30,7 @@ Stand: 01.01.2027, alle Seiten für den Testlauf gebaut, dazu die Läuferdatei u
 | Läufer | alle Personen des Vereins suchen, sortieren, anlegen | gebaut |
 | Eine Person | Angaben, Zustimmung, Veranstaltungen, Daten löschen | gebaut |
 | Aufräumen | Daten nach der Frist löschen | gebaut |
+| Vereine | Schreibweisen desselben Vereins zusammenführen, umbenennen | gebaut |
 | Übungsmodus | alles mit erfundenen Läufern ausprobieren ([oberflaeche.md](../oberflaeche.md), Abschnitt „Übungsmodus“) | gebaut |
 
 ## Entscheidungen vom 30.12.2026
@@ -91,7 +92,7 @@ Beim Bauen festgelegt:
 - **Entfernte Meldung und Sicherung [E]:** Wird die Person mit ihrer letzten Meldung gelöscht, entsteht kein Vermerk über gelöschte Läufer. Eine ältere Sicherung bringt sie also zurück. Anders ist es, wenn jemand die Löschung seiner Daten verlangt (ADR 0019).
 - **Erinnerung an die Sicherung [E]:** Sie erscheint jetzt auch, sobald es eine Veranstaltung gibt, nicht erst mit dem ersten verbundenen Gerät.
 
-Noch nicht auf den Seiten: die Zustimmung zum Merken (A-34), das Sortieren über die Spalten und eine andere Schreibweise für einen Verein, den es schon gibt.
+Noch nicht auf den Seiten: die Zustimmung zum Merken (A-34), das Sortieren über die Spalten. Andere Schreibweisen eines Vereins führt die Seite „Vereine“ zusammen.
 
 ## Meldungen einlesen
 
@@ -227,3 +228,18 @@ Skizzen 13 bis 15 angenommen am 01.01.2027 **[E]**. Umgesetzt wird in drei Schri
 - **Ohne jede Meldung [V]:** Bei Personen, die von Hand angelegt wurden, zählt die Frist ab dem Tag des Anlegens.
 - **Frist [V]:** 1 bis 10 Jahre, voreingestellt 3. Sie steht in den Einstellungen unter „Läufer“ und gilt für den ganzen Verein.
 - **Daten ausgeben [V]:** Die PDF enthält alle gespeicherten Angaben, auch solche, die auf keiner Seite stehen (Anschrift, Nationalität), und alle Meldungen mit Ergebnis und dem Grund einer Disqualifikation. Bei der Person steht ausdrücklich, was nicht gespeichert ist. Wer mehrfach in der Liste steht, braucht je Eintrag eine PDF.
+
+## Vereine zusammenführen (A-09)
+
+Skizze 20 angenommen am 01.01.2027 **[E]**. Die Seite „Vereine“ ist über einen Knopf auf der Seite „Läufer“ erreichbar.
+
+- **Wer was darf [E]:** nur die Vereinsverwaltung, denn eine Änderung betrifft die Listen aller Veranstaltungen. Dafür gibt es ein eigenes Recht, damit sich das später leicht ändern lässt.
+- **Zusammenführen [E]:** Man wählt zwei oder mehr Vereine aus und entscheidet, welcher Name bleibt. Vorausgewählt ist der mit den meisten Läufern. Die anderen Namen bleiben als Schreibweisen gespeichert und führen künftig zum richtigen Verein, auch beim Einlesen.
+- **Abgeschlossene Veranstaltungen [E]:** Auch ihre Listen zeigen danach den gewählten Namen. Schon gedruckte Listen können davon abweichen.
+- **Nicht rückgängig zu machen [E]:** Die Rückfrage sagt das vorher.
+- **Umbenennen [E]:** Der alte Name bleibt als Schreibweise. Gehört der neue Name schon einem anderen Verein, lehnt die Seite ab und verweist auf das Zusammenführen.
+- **Vorschläge [E]:** RunnersDesk nennt ähnliche Namen, führt aber nie selbst etwas zusammen. Nach „Verschiedene Vereine“ kommt derselbe Vorschlag nicht wieder.
+- **Was als ähnlich gilt [V]:** gleiche Wörter in anderer Reihenfolge, mit oder ohne „e. V.“ und Gründungsjahr, oder ein einzelner Tippfehler. Verschiedene Zahlen gelten als verschiedene Vereine, zum Beispiel „Lauftreff 1“ und „Lauftreff 2“. Ein Name ohne „SV“ davor fällt nicht auf, dafür gibt es die Auswahl von Hand.
+- **Viele Vorschläge [V]:** Zuerst stehen drei da, ein Knopf zeigt alle.
+- **Anzahl der Läufer [V]:** Gezählt wird, wer heute für den Verein startet oder es in einer Veranstaltung getan hat, jede Person einmal.
+- **Übungslauf [V]:** Erfundene Vereine erscheinen nicht auf der Seite. Ein Name, den nur der Übungslauf benutzt, ist frei.

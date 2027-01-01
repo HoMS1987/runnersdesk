@@ -1,6 +1,6 @@
 # Datenmodell für Läufer und Veranstaltungen
 
-Stand: 30.12.2026, umgesetzt. **[E]** = vom Eigentümer entschieden, **[V]** = Vorschlag, **[O]** = offen. Der Eigentümer hat den Entwurf am 30.12.2026 angenommen. Die Entscheidungen dahinter stehen in [ADR 0050](../adrs/0050-meldung-mit-kopie-name-nur-beim-laeufer.md).
+Stand: 01.01.2027, umgesetzt. **[E]** = vom Eigentümer entschieden, **[V]** = Vorschlag, **[O]** = offen. Der Eigentümer hat den Entwurf am 30.12.2026 angenommen. Die Entscheidungen dahinter stehen in [ADR 0050](../adrs/0050-meldung-mit-kopie-name-nur-beim-laeufer.md).
 
 ## Auf einen Blick
 
@@ -29,6 +29,7 @@ Jede Tabelle gehört einem Verein (`IClubOwned`, [ADR 0010](../adrs/0010-verein-
 | Bereich | Im Code | Angaben |
 |---|---|---|
 | Verein oder Laufgruppe | `Team`, `TeamSpelling` | Name, dazu alle bekannten Schreibweisen, auch die übliche (A-09). Jede gibt es im Verein nur einmal, darauf achtet die Datenbank |
+| Verschiedene Vereine | `DifferentTeams` | zwei Teams mit ähnlichem Namen, die nach Auskunft des Vereins nicht dasselbe sind. Sie werden nicht mehr zum Zusammenführen vorgeschlagen |
 | Läufer | `Runner` | **geheim:** Vorname, Nachname, Geburtsdatum, Wohnort, Anschrift, E-Mail, Telefon, Nationalität. **Lesbar:** Jahrgang, Geschlecht, Team, „ohne Namen führen“ (A-69), Datum der Zustimmung (A-34) |
 | Veranstaltung | `RaceEvent` | Name, Tag, Ort, Kopie des Altersklassen-Standards, Zustand (geplant, läuft, abgeschlossen), Zeitpunkt des Abschlusses |
 | Wettbewerb | `Race` | Name, Reihenfolge, Strecke, Straße oder Bahn, Rundung, geplanter Start, Zielschluss, ohne Wertung (A-18), eigene Altersklassen, z. B. fürs Walking (A-25) |

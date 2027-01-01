@@ -84,6 +84,7 @@ function stubServer(statusAnswer: () => Promise<Response> = () => answer(status)
     if (url === '/api/events/e1/registrations') return answer([])
     if (url === '/api/events/e1/imports/last') return new Response(null, { status: 204 })
     if (url === '/api/runners') return answer([])
+    if (url === '/api/teams') return answer({ teams: [], similar: [] })
     if (url === '/api/practice') return answer({ isOffered: true, eventId: null })
     if (url === '/api/runners/keeping') return answer({ years: 3, fewestYears: 1, mostYears: 10 })
     if (url === '/api/runners/a') return answer(runner)
@@ -1163,6 +1164,19 @@ describe('App, signing in', () => {
     current = session({ rights: ['SeeEvents', 'ManageRunners', 'ManageBackups'] })
     const other = await open(address)
     expect(other.router.currentRoute.value.path).toBe('/')
+  })
+
+  it('opens the clubs of the runners only for those who may join them', async () => {
+    stubServer()
+    current = session({ rights: ['ManageRunners', 'ManageTeams'] })
+    const { app, router } = await open('/runners/clubs')
+    expect(router.currentRoute.value.path).toBe('/runners/clubs')
+    expect(app.get('main h1').text()).toBe('Vereine')
+    expect(app.findAll('nav [aria-current="page"]').map((link) => link.text())).toEqual(['Läufer'])
+    app.unmount()
+
+    current = session({ rights: ['ManageRunners', 'DeleteRunners'] })
+    expect((await open('/runners/clubs')).router.currentRoute.value.path).toBe('/')
   })
 
   it.each(['', '/prepare', '/registrations', '/results'])('says that nobody is real on the page %s of the practice event only', async (page) => {

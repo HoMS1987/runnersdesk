@@ -50,3 +50,19 @@ public sealed class TeamSpelling : IClubOwned
         return simple.Length > 0 ? simple : name.Trim();
     }
 }
+
+/// <summary>Two teams with similar names of which the club has said that they are not the same, so that nobody is asked again.</summary>
+public sealed class DifferentTeams : IClubOwned
+{
+    /// <inheritdoc />
+    public Guid Id { get; set; }
+
+    /// <inheritdoc />
+    public Guid ClubId { get; set; }
+
+    /// <summary>The team with the smaller id, so that a pair is always stored in the same way.</summary>
+    public Guid FirstId { get; set; }
+
+    /// <summary>The other team.</summary>
+    public Guid SecondId { get; set; }
+}

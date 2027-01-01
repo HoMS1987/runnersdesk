@@ -202,4 +202,11 @@ describe('RunnersPage', () => {
     await page.get('#new-birth').setValue(birth)
     expect(page.find('dialog .note').exists()).toBe(there)
   })
+
+  it('leads to the clubs, but only those who may join them', async () => {
+    const { page } = await open(['ManageRunners', 'ManageTeams'])
+    expect(page.get('a[href="/runners/clubs"]').text()).toBe('Vereine')
+    page.unmount()
+    expect((await open()).page.find('a[href="/runners/clubs"]').exists()).toBe(false)
+  })
 })
