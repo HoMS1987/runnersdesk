@@ -14,7 +14,7 @@ type Field = 'name' | 'day' | 'location' | 'ageClasses'
 const fields: readonly Field[] = ['name', 'day', 'location', 'ageClasses']
 
 const { t, n } = useI18n()
-const { can, notice } = useSession()
+const { can, warning } = useSession()
 const { event, problem: missing, reload } = useEvent()
 const editable = useEditable(event, () => can('ManageEvents'))
 
@@ -80,7 +80,7 @@ async function store(id: string, field: Field, text: string): Promise<void> {
     const reason = await refusedBecause(response)
     if (!reason && !response.ok) throw new Error(`HTTP ${response.status}`)
     if (!isOpen()) {
-      if (reason) notice.value = t(`prepare.refused.${reason}`)
+      if (reason) warning.value = t(`prepare.refused.${reason}`)
       return
     }
     await reload()
@@ -89,7 +89,7 @@ async function store(id: string, field: Field, text: string): Promise<void> {
   } catch {
     // Without the page only the frame can still say it.
     if (isOpen()) problem.value = 'prepare.saveFailed'
-    else notice.value = t('prepare.saveFailed')
+    else warning.value = t('prepare.saveFailed')
   }
 }
 

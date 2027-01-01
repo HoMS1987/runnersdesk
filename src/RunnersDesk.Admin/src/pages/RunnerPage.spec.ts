@@ -31,6 +31,7 @@ let sent: [string, Record<string, unknown> | undefined][]
 /** The answers to these requests, first to last; afterwards everything works. */
 let replies: (() => Response | Promise<Response>)[]
 const notice = ref('')
+const warning = ref('')
 
 async function open(rights: Right[] = ['ManageRunners', 'DeleteRunners', 'ExportRunners']) {
   vi.stubGlobal('fetch', vi.fn(async (url: string, init?: RequestInit) => {
@@ -55,7 +56,7 @@ async function open(rights: Right[] = ['ManageRunners', 'DeleteRunners', 'Export
     routes: [{ path: '/runners/:runner', component: RunnerPage }, { path: '/:rest(.*)*', component: { render: () => null } }],
   })
   await router.push('/runners/a')
-  const session = { notice, can: (right: Right) => rights.includes(right) }
+  const session = { notice, warning, can: (right: Right) => rights.includes(right) }
   const page = mount({ template: '<RouterView />' }, { attachTo: document.body, global: { plugins: [router], provide: { [sessionKey as symbol]: session } } })
   await flushPromises()
   return { page, router }
@@ -77,7 +78,7 @@ describe('RunnerPage', () => {
     sent = []
     pdfs = []
     replies = []
-    notice.value = ''
+    notice.value = warning.value = ''
   })
 
   it('shows what is known and the races', async () => {
@@ -186,7 +187,7 @@ describe('RunnerPage', () => {
     await router.push('/runners')
     answer(json({}, 500))
     await flushPromises()
-    expect(notice.value).toContain('konnte nicht gespeichert werden')
+    expect(warning.value).toContain('konnte nicht gespeichert werden')
   })
 
   it('warns what gets lost and deletes the person', async () => {

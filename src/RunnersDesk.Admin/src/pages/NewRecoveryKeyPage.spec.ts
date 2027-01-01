@@ -6,7 +6,7 @@ import NewRecoveryKeyPage from './NewRecoveryKeyPage.vue'
 
 const session = ref<SessionView | null>(null)
 const reload = vi.fn(() => Promise.resolve())
-const notice = ref('')
+const warning = ref('')
 /** Every request: method and body. */
 let sent: unknown[][]
 /** Keys the server hands out, one after the other. */
@@ -15,7 +15,7 @@ let keys: string[]
 let status: number
 
 async function open() {
-  const provided: Session = { session: computed(() => session.value), failed: ref(false), notice, newPassword: ref(null), stopped: ref(false), stop: () => {}, reload, can: () => true }
+  const provided: Session = { session: computed(() => session.value), failed: ref(false), notice: ref(''), warning, newPassword: ref(null), stopped: ref(false), stop: () => {}, reload, can: () => true }
   const page = mount(NewRecoveryKeyPage, { global: { provide: { [sessionKey as symbol]: provided } }, attachTo: document.body })
   await flushPromises()
   return page
@@ -35,7 +35,7 @@ async function confirm(page: Page, characters: string) {
 
 beforeEach(() => {
   document.body.innerHTML = ''
-  notice.value = ''
+  warning.value = ''
   reload.mockClear()
   sent = []
   keys = ['7KQ2-M9XD-4HTR-0PWN-C3VB-6ZFG-1JYE-5SA8-K', 'AAAA-M9XD-4HTR-0PWN-C3VB-6ZFG-1JYE-5SA8-Q']
@@ -90,7 +90,7 @@ describe('NewRecoveryKeyPage', () => {
     status = 409
     await confirm(page, '5sa8k')
     // The one on paper still counts. Without these words somebody would throw it away.
-    expect(notice.value).toBe('Der eben gezeigte Schlüssel lässt sich nicht mehr verwenden, bitte wirf seinen Ausdruck weg. Bis du den neuen hier bestätigst, gilt weiter der zuletzt bestätigte.')
+    expect(warning.value).toBe('Der eben gezeigte Schlüssel lässt sich nicht mehr verwenden, bitte wirf seinen Ausdruck weg. Bis du den neuen hier bestätigst, gilt weiter der zuletzt bestätigte.')
     expect(page.get('.key').text()).toContain('AAAA')
   })
 })
