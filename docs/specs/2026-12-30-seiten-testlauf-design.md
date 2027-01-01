@@ -61,7 +61,19 @@ Beim Bauen festgelegt, alles **[V]**:
 - **Teilnehmer in der Liste:** Wer zwei Strecken läuft, zählt einmal.
 - **Ablauf links:** In einer Veranstaltung zeigt die Navigation nur deren Seiten, der Name oben führt zurück zu allen. Außerhalb bleibt die allgemeine „Übersicht“ mit ihren Hinweisen zu Geräten und Sicherungen. Beide heißen gleich **[E]**, denn in der Navigation steht immer nur eine.
 
-Noch nicht auf der Seite, obwohl die Datenbank es kennt oder eine Anforderung es verlangt: Zielschluss (A-12), Läufe auf der Bahn und andere Rundung (A-110), eigene Altersklassen für einen Wettbewerb (A-25) und das Vorjahr als Vorlage (A-10).
+### Vorjahr als Vorlage (A-10)
+
+Skizzen angenommen am 01.01.2027.
+
+- **Auswahl [E]:** Im Fenster „Neue Veranstaltung“ lässt sich eine frühere wählen. Voreingestellt ist „Ohne Vorlage“, damit niemand versehentlich den falschen Lauf übernimmt. Der Übungslauf steht nicht zur Wahl.
+- **Was übernommen wird [E]:** Wettbewerbe mit Strecke, Startzeit und Wertung, die Altersklassen und der Ort. Meldungen, Startnummern und Zeiten bleiben bei der Vorlage. Das Fenster zählt die Wettbewerbe vorher auf.
+- **Vorschlag für den Tag [E]:** derselbe Wochentag um dasselbe Datum, mit der Bitte zu prüfen. Liegt die Vorlage mehrere Jahre zurück, ist es der nächste Termin, der noch kommt **[V]**. Bei einem Lauf, der sich nach Ostern oder Silvester richtet, passt der Vorschlag nicht.
+- **Name [E]:** Die Jahreszahl der Vorlage zählt weiter, aus „Herbstlauf 2026“ wird „Herbstlauf 2027“. Beginnt der Name mit einer Nummer, zählt auch sie weiter, aus „12. Herbstlauf“ wird „13. Herbstlauf“ **[E]**. Ein Datum am Anfang, etwa „1. Mai-Lauf“, bleibt **[V]**.
+- **Eigene Eingaben bleiben [V]:** Wer Name, Tag oder Ort schon geändert hat, behält das auch nach der Wahl einer anderen Vorlage.
+- **Danach [V]:** Die Seite „Vorbereiten“ öffnet sich. Eine Meldung bittet, Strecken und Startzeiten zu prüfen, und bleibt stehen, bis sie jemand schließt.
+- **Fassung der Altersklassen [V]:** Die neue Veranstaltung bekommt dieselbe Fassung wie die Vorlage, auch wenn es inzwischen eine neuere gibt. Die neuere lässt sich auf der Seite wählen.
+
+Noch nicht auf der Seite, obwohl die Datenbank es kennt oder eine Anforderung es verlangt: Zielschluss (A-12), Läufe auf der Bahn und andere Rundung (A-110) und eigene Altersklassen für einen Wettbewerb (A-25).
 
 ## Meldeliste und Meldung eintippen
 

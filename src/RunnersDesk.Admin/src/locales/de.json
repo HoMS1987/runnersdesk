@@ -56,7 +56,7 @@
     },
     "events": {
       "title": "Veranstaltungen",
-      "help": "Hier stehen alle Läufe des Vereins, der neueste oben. Ein Klick auf den Namen öffnet eine Veranstaltung. Zurück kommst du jederzeit über ihren Namen ganz oben."
+      "help": "Hier stehen alle Läufe des Vereins, der neueste oben. Ein Klick auf den Namen öffnet eine Veranstaltung. Eine neue kann die Wettbewerbe und Altersklassen einer früheren übernehmen. Zurück kommst du jederzeit über ihren Namen ganz oben."
     },
     "eventOverview": {
       "title": "Übersicht",
@@ -215,6 +215,20 @@
       "running": "Läuft",
       "hasTimes": "Ergebnisse da, noch nicht abgeschlossen",
       "closed": "Abgeschlossen"
+    },
+    "template": {
+      "label": "Vorlage (freiwillig)",
+      "none": "Ohne Vorlage",
+      "withDay": "{name} ({day})",
+      "takenOver": "Wird übernommen:",
+      "races": "{races}, dazu Streckenlängen und Altersklassen.",
+      "noRaces": "Nur die Altersklassen, denn dort gibt es keinen Wettbewerb.",
+      "raceWithStart": "{name} (Start {time} Uhr)",
+      "stays": "Meldungen, Startnummern und Zeiten bleiben bei „{name}“.",
+      "unknown": "Wettbewerbe und Altersklassen werden übernommen. Welche das sind, lässt sich gerade nicht anzeigen.",
+      "dayHint": "Vorschlag: {weekday} wie bei „{name}“. Bitte prüfen.",
+      "gone": "Diese Vorlage gibt es nicht mehr. Bitte wähle eine andere oder „Ohne Vorlage“.",
+      "done": "Aus „{name}“ übernommen: Wettbewerbe und Altersklassen. Schau bitte kurz, ob Strecken und Startzeiten noch stimmen."
     }
   },
   "prepare": {

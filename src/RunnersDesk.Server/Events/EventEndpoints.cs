@@ -10,7 +10,8 @@ namespace RunnersDesk.Server.Events;
 /// <param name="Name">Name of the event.</param>
 /// <param name="Day">Its day.</param>
 /// <param name="Location">Where it takes place; may be left out.</param>
-public sealed record NewEventRequest(string? Name, DateOnly? Day, string? Location);
+/// <param name="TemplateId">An earlier event whose races and age classes it gets; null for none.</param>
+public sealed record NewEventRequest(string? Name, DateOnly? Day, string? Location, Guid? TemplateId);
 
 /// <summary>Answer of POST /api/events.</summary>
 /// <param name="Id">Id of the new event.</param>
@@ -82,9 +83,18 @@ internal static class EventEndpoints
             await events.GetAsync(id, ct).ConfigureAwait(false) is { } found ? Results.Ok(found) : Results.NotFound()).AllowSignedIn(Right.SeeEvents);
 
         app.MapPost(Prefix, async (NewEventRequest request, RaceEventStore events, CancellationToken ct) =>
-            Text(request.Name) is { Length: > 0 } name && Text(request.Location ?? "") is { } location && request.Day is { Year: >= FirstYear and <= LastYear } day
-                ? Results.Ok(new NewEventAnswer(await events.AddAsync(name, day, location, ct).ConfigureAwait(false)))
-                : Results.BadRequest()).AllowSignedIn(Right.ManageEvents);
+        {
+            if (Text(request.Name) is not { Length: > 0 } name
+                || Text(request.Location ?? "") is not { } location
+                || request.Day is not { Year: >= FirstYear and <= LastYear } day)
+            {
+                return Results.BadRequest();
+            }
+
+            Guid? added = await events.AddAsync(name, day, location, request.TemplateId, ct).ConfigureAwait(false);
+            // Somebody has deleted the template meanwhile.
+            return added is { } id ? Results.Ok(new NewEventAnswer(id)) : Results.NotFound();
+        }).AllowSignedIn(Right.ManageEvents);
 
         app.MapPatch(Prefix + "/{id:guid}", async (Guid id, EventRequest request, RaceEventStore events, CancellationToken ct) =>
         {

@@ -39,9 +39,9 @@ Listen und Urkunden aus dem Übungslauf tragen auf jeder Seite schräg und blass
 
 ## Startliste
 
-Dazugekommen am 01.01.2027 (A-16). Kopf, Fuß, Farbe und Schrift sind dieselben wie bei der Ergebnisliste. Alles hier ist **[V]**.
+Dazugekommen am 01.01.2027 (A-16). Kopf, Fuß, Farbe und Schrift sind dieselben wie bei der Ergebnisliste. Alles hier ist **[V]**, wo nichts anderes steht.
 
-- **Zwei Zwecke:** Die Liste zum Aushängen kann Nachnamen kürzen und Kinder und Jugendliche ausblenden. Die Liste für die Ausgabe der Startnummern hat hinter jedem Namen ein Kästchen zum Abhaken und zeigt immer alle Namen voll, denn die Helfer müssen jeden finden.
+- **Zwei Zwecke:** Die Liste zum Aushängen kann Nachnamen kürzen und Kinder und Jugendliche ausblenden. Die Liste für die Ausgabe der Startnummern hat hinter jedem Namen ein Kästchen zum Abhaken und zeigt immer alle Namen voll **[E]**, denn die Helfer müssen jeden finden.
 - **Wettbewerbe:** einer oder alle. Jeder beginnt auf einer neuen Seite, damit sich die Blätter auf mehrere Tische oder Aushänge verteilen lassen. Im Kopf steht die geplante Startzeit.
 - **Reihenfolge:** nach Nachname („Muster, Anna“) oder nach Startnummer („Anna Muster“). Gekürzte Namen sortiert das Programm nach dem Anfangsbuchstaben und dann nach dem Vornamen, weil niemand den ganzen Nachnamen sieht.
 - **Spalten:** Startnummer, Name, Jahrgang, Verein oder Ort, Altersklasse. Hat in einem Wettbewerb niemand eine Altersklasse, entfällt die Spalte.

@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text;
+using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using RunnersDesk.Server.Data;
@@ -37,6 +38,70 @@ public abstract class EventEndpointTests(PostgresServer? postgres) : ClubServerT
         EventAnswer created = await GetAsync(id);
         created.Should().BeEquivalentTo(new EventAnswer(id, "Herbstlauf 2027", "2027-10-09", "Musterdorf", "Planned", DlvAgeClasses.Standard.Name,
             [.. DeliveredAgeClasses.All.Select(s => s.Name)], []), o => o.WithStrictOrdering());
+    }
+
+    // Everything is unlike the default, and another event has a race as well, so that a forgotten value or filter shows.
+    [Fact]
+    public async Task Event_FromATemplate_GetsItsRacesAndClassesButNobody()
+    {
+        Guid template = await CreateAsync("Herbstlauf 2026", "2026-10-10", "Musterdorf");
+        Guid other = await CreateAsync("Osterlauf 2026", "2026-04-05", null);
+        await SendAsync("POST", $"/api/events/{other}/races", """{ "name": "7 km", "distanceMeters": 7000, "withoutScoring": false }""");
+        await SendAsync("PATCH", $"/api/events/{template}", $$"""{ "ageClasses": "{{TenYearAgeClasses.Standard.Name}}" }""");
+        await SendAsync("POST", $"/api/events/{template}/races", Race10);
+        await SendAsync("POST", $"/api/events/{template}/races", """{ "name": "Bambinilauf", "withoutScoring": true }""");
+        await InDatabaseAsync(async (db, _) =>
+        {
+            Race race = await db.Races.SingleAsync(r => r.Name == "10 km", Token);
+            race.Surface = RaceSurface.Track;
+            race.Rounding = RoundingRule.Track;
+            race.FinishCloses = new TimeOnly(12, 30);
+            race.AgeClasses = SwissAgeClasses.Standard;
+        });
+        Guid raceId = (await GetAsync(template)).Races[0].Id;
+        (await SendAsync("POST", $"/api/events/{template}/registrations", $$"""{ "raceId": "{{raceId}}", "firstName": "Anna", "lastName": "Muster", "number": 48 }"""))
+            .Status.Should().Be(HttpStatusCode.NoContent);
+        await InDatabaseAsync(async (db, _) => (await db.Entries.SingleAsync(Token)).TimeMs = 2_922_000);
+        (await SendAsync("POST", $"/api/events/{template}/close", """{ "openCases": 0 }""")).Status.Should().Be(HttpStatusCode.NoContent);
+        EventAnswer before = await GetAsync(template);
+
+        (HttpStatusCode status, string answer) = await SendAsync(
+            "POST", "/api/events", $$"""{ "name": "Herbstlauf 2027", "day": "2027-10-09", "location": "Beispielstadt", "templateId": "{{template}}" }""");
+
+        status.Should().Be(HttpStatusCode.OK);
+        Guid id = JsonDocument.Parse(answer).RootElement.GetProperty("id").GetGuid();
+        EventAnswer created = await GetAsync(id);
+        (created.Name, created.Day, created.Location, created.State, created.AgeClasses)
+            .Should().Be(("Herbstlauf 2027", "2027-10-09", "Beispielstadt", "Planned", TenYearAgeClasses.Standard.Name));
+        created.Races.Select(r => (r.Name, r.DistanceMeters, r.PlannedStart, r.WithoutScoring, r.Entries))
+            .Should().Equal(("10 km", 10_000, "10:00:00", false, 0), ("Bambinilauf", null, null, true, 0));
+        await InDatabaseAsync(async (db, _) =>
+        {
+            Race copy = await db.Races.SingleAsync(r => r.EventId == id && r.Name == "10 km", Token);
+            (copy.Surface, copy.Rounding, copy.FinishCloses, copy.AgeClasses?.Name)
+                .Should().Be((RaceSurface.Track, RoundingRule.Track, new TimeOnly(12, 30), SwissAgeClasses.Standard.Name));
+        });
+        (await GetAsync(template)).Should().BeEquivalentTo(before);
+    }
+
+    [Fact]
+    public async Task Event_FromAnUnknownTemplate_IsNotCreated()
+    {
+        (await SendAsync("POST", "/api/events", $$"""{ "name": "Lauf", "day": "2027-10-09", "templateId": "{{Guid.NewGuid()}}" }"""))
+            .Status.Should().Be(HttpStatusCode.NotFound);
+        (await ListAsync()).Should().BeEmpty();
+    }
+
+    // Nothing invented gets into a real event.
+    [Fact]
+    public async Task Event_FromThePracticeEvent_IsNotCreated()
+    {
+        (_, string answer) = await SendAsync("POST", "/api/practice", """{ "name": "Übungslauf", "again": false }""");
+        Guid practice = JsonDocument.Parse(answer).RootElement.GetProperty("id").GetGuid();
+
+        (await SendAsync("POST", "/api/events", $$"""{ "name": "Lauf", "day": "2027-10-09", "templateId": "{{practice}}" }"""))
+            .Status.Should().Be(HttpStatusCode.NotFound);
+        (await ListAsync()).Should().ContainSingle().Which.Id.Should().Be(practice);
     }
 
     [Theory]
