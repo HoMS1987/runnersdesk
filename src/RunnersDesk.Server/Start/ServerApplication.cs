@@ -148,6 +148,8 @@ internal static class ServerApplication
             .RequireCors(TimingEndpoints.AppCorsPolicy).AllowEveryone();
 
         app.UseNoNewsWhileStopping();
+        // Before the access rules, so that a refusal is not kept either.
+        app.UseNoKeptAnswers();
         // Applies the CORS policies the endpoints ask for; only those the phones use have one (ADR 0018).
         app.UseCors();
         app.UseAccessRules();
