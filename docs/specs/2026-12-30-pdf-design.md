@@ -28,7 +28,7 @@ Die Vereine sollen früh echte Beispiele sehen, und die Erzeugung soll fertig se
 
 - **Kopf** auf jeder Seite: Logo, Veranstaltung, Art der Liste, Wettbewerb, Ort und Datum. **Fuß:** Verein, Stand, Seitenzahl.
 - **Arten** (A-61): Gesamtwertung gemischt und nach Geschlecht, Altersklassen gemischt und nach Geschlecht. Gruppen haben eine Überschrift, die nie allein am Seitenende steht.
-- **Spalten** (A-62): Platz, Startnummer, Name, Jahrgang, Verein, Altersklasse, Platz in der Altersklasse, Zeit. Der Verein wählt aus. Name und Verein teilen sich den freien Platz.
+- **Spalten** (A-62): Platz, Startnummer, Name, Jahrgang, Verein, Altersklasse, Platz in der Altersklasse, Zeit. Der Verein wählt aus, Platz, Name und Zeit stehen immer da. Name und Verein teilen sich den freien Platz.
 - **Ohne Wertung** stehen am Ende: aufgegeben, nicht angetreten, disqualifiziert (A-57).
 - **Namen** (A-63, A-69): voll („Anna Muster“), gekürzt („Anna M.“) **[V]** oder nur Startnummer. Einzelne Personen lassen sich ausblenden, etwa Kinder und Jugendliche. Bei ihnen bleiben Platz und Zeit stehen.
 - **Farbe** (A-67): Die Vereinsfarbe färbt Überschriften und Tabellenkopf. Ist sie zu hell für Text auf Weiß, nimmt das Programm Dunkelgrau. Die Schrift auf der Vereinsfarbe ist weiß oder dunkel, je nachdem, was besser lesbar ist.
@@ -56,6 +56,7 @@ Dazugekommen am 01.01.2027 (A-16). Kopf, Fuß, Farbe und Schrift sind dieselben 
 - **Alles ist freiwillig [E]**, 30.12.2026. Eine Vorlage besteht nur aus den Feldern, die der Verein möchte. Eine Unterschrift ist ein Feld mit einer Linie darüber.
 - **Fehlt ein Wert,** etwa der Platz bei einem Lauf ohne Wertung (A-18) oder der Verein, entfällt das ganze Feld samt festem Text.
 - **Vorschläge:** Es gibt zwei fertige Vorlagen, eine mit Platz und Zeit und eine Teilnahmeurkunde (A-124), jeweils mit oder ohne Unterschriften. Unter dem Platz steht, worin er gilt: „Gesamtwertung“, „Frauen“ oder „Altersklasse W40“ **[V]**.
+- **Logo** (A-67): steht bei den Vorschlägen oben in der Mitte und lässt sich weglassen **[V]**.
 - **Viele auf einmal** (A-65): eine PDF mit einer Seite je Person.
 
 ## Schriften

@@ -2,6 +2,7 @@ using System.Data.Common;
 using Microsoft.AspNetCore.SignalR;
 using RunnersDesk.Server.Backup;
 using RunnersDesk.Server.Data;
+using RunnersDesk.Server.Design;
 using RunnersDesk.Server.Encryption;
 using RunnersDesk.Server.Start;
 using RunnersDesk.Server.Timing;
@@ -44,10 +45,11 @@ public enum SignInState
 /// <param name="CanQuit">Whether RunnersDesk can be ended on this browser.</param>
 /// <param name="NeedsHttps">Whether this server takes no passwords, because the connection is not encrypted.</param>
 /// <param name="AsksForSetupPassword">Whether setting up the club needs the password from the settings.</param>
+/// <param name="Logo">Id of the logo of the club for the header; null without one or while nobody is signed in.</param>
 public sealed record SessionView(
     SignInState State, string? Club, string? User, IReadOnlyList<string> Tasks, IReadOnlyList<Right> Rights, bool NeedsRecoveryKey,
     bool AsksForName, int MinimumPasswordLength, IReadOnlyList<CharacterKinds> RequiredCharacters, bool MayConnectDevices, bool PasswordIsExposed, bool CanRestore, bool CanQuit = false,
-    bool NeedsHttps = false, bool AsksForSetupPassword = false);
+    bool NeedsHttps = false, bool AsksForSetupPassword = false, Guid? Logo = null);
 
 /// <summary>Body of POST /api/setup.</summary>
 /// <param name="Club">Name of the club.</param>
@@ -274,7 +276,7 @@ internal static class SignInEndpoints
                 SignInState.SignedIn, session.ClubName, session.UserName, session.Tasks, [.. session.Rights],
                 session.Rights.Contains(Right.ManageBackups) && await LacksRecoveryKeyAsync(accounts, cancellationToken).ConfigureAwait(false),
                 false, own.MinimumLength, own.Characters.ToList(), MayConnectDevices: true, exposed, CanRestore: false,
-                mode.MayQuit(http), needsHttps);
+                mode.MayQuit(http), needsHttps, Logo: await FindLogoAsync(http, cancellationToken).ConfigureAwait(false));
         }
 
         // With PostgreSQL there are no backups of our own.
@@ -294,6 +296,19 @@ internal static class SignInEndpoints
             visitor.IsKnown && found?.Club.LockedMayConnect == true, exposed,
             hasBackups && !await accounts.HasDataAsync(cancellationToken).ConfigureAwait(false), NeedsHttps: needsHttps,
             AsksForSetupPassword: found is null && setupPassword.IsSet);
+    }
+
+    private static async Task<Guid?> FindLogoAsync(HttpContext http, CancellationToken cancellationToken)
+    {
+        try
+        {
+            return await http.RequestServices.GetRequiredService<ClubDesigns>().FindLogoAsync(cancellationToken).ConfigureAwait(false);
+        }
+        catch (Exception e) when (e is DbException || SqliteFiles.IsUnreadable(e))
+        {
+            // See LacksRecoveryKeyAsync: a damaged table must not keep anybody from the page for restoring a backup.
+            return null;
+        }
     }
 
     private static async Task<Club?> ReadRulesAsync(Accounts accounts, CancellationToken cancellationToken)

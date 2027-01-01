@@ -1,6 +1,7 @@
 using System.Net;
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
+using PdfSharp.Pdf.Content.Objects;
 using RunnersDesk.Server.Events;
 using RunnersDesk.Server.Scoring;
 using RunnersDesk.Server.SignIn;
@@ -82,6 +83,53 @@ public abstract class ResultEndpointTests(PostgresServer? postgres) : ClubServer
     }
 
     [Fact]
+    public async Task List_LeavesOutWhatTheClubDoesNotWant()
+    {
+        (Guid id, Guid race, _) = await AddEventAsync();
+        await TimesAsync((1, 3_000_000), (2, 2_000_000));
+        string address = $"/api/events/{id}/races/{race}/results.pdf?{List}&hide=";
+
+        (await PdfAsync(address + "None")).Single().Should().ContainAll("Platz", "Nr.", "Name", "Jg.", "Verein/Ort", "AK", "Platz AK", "Zeit");
+        (await PdfAsync(address + "Year,AgeClass,AgeClassPlace")).Single().Should().ContainAll("Platz", "Nr.", "Name", "Verein/Ort", "Zeit").And.NotContainAny("Jg.", "1990", "AK", "M35");
+        (await PdfAsync(address + "Number,Club")).Single().Should().ContainAll("Jg.", "M35").And.NotContainAny("Nr.", "Verein/Ort", "Beispielstadt");
+        // Otherwise nobody could tell whose times these are.
+        (await PdfAsync((address + "Number").Replace("names=Full", "names=None", StringComparison.Ordinal))).Single().Should().Contain("Nr.");
+        (await SendAsync("GET", address + "Time")).Status.Should().Be(HttpStatusCode.BadRequest);
+        (await SendAsync("GET", address + "64")).Status.Should().Be(HttpStatusCode.BadRequest);
+    }
+
+    [Fact]
+    public async Task Design_ReachesListAndCertificates()
+    {
+        (Guid id, Guid race, _) = await AddEventAsync();
+        await TimesAsync((1, 3_000_000), (2, 2_000_000));
+        string list = $"/api/events/{id}/races/{race}/results.pdf?{List}", certificates = $"/api/events/{id}/races/{race}/certificates.pdf?{Certificates}";
+        foreach (string address in new[] { list, certificates })
+        {
+            byte[] plain = await FileAsync(address);
+            PdfText.Colors(plain).Should().Contain("#14206B").And.NotContain("#1E6B3A");
+            PdfText.Count(plain, OpCodeName.Do).Should().Be(0);
+        }
+
+        (await SendAsync("PUT", "/api/club", """{ "name": "TSV Musterdorf", "color": "#1E6B3A" }""")).Status.Should().Be(HttpStatusCode.NoContent);
+        using (ByteArrayContent logo = new(TestImages.Wide))
+        {
+            using HttpResponseMessage stored = await Alex.PutAsync(new Uri("/api/club/logo", UriKind.Relative), logo, Token);
+            stored.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        }
+
+        foreach (string address in new[] { list, certificates })
+        {
+            byte[] own = await FileAsync(address);
+            PdfText.Colors(own).Should().Contain("#1E6B3A").And.NotContain("#14206B");
+            PdfText.Count(own, OpCodeName.Do).Should().Be(1);
+        }
+        PdfText.Pages(await FileAsync(list)).Single().Replace('\n', ' ').Should().Contain("TSV Musterdorf · Stand");
+        // For certificates on paper that already has one.
+        PdfText.Count(await FileAsync(certificates + "&logo=false"), OpCodeName.Do).Should().Be(0);
+    }
+
+    [Fact]
     public async Task Certificates_ShowWhatWasChosen()
     {
         (Guid id, Guid race, Guid unscored) = await AddEventAsync();
@@ -128,6 +176,8 @@ public abstract class ResultEndpointTests(PostgresServer? postgres) : ClubServer
         response.Content.Headers.ContentType!.MediaType.Should().Be("application/pdf");
         return [.. PdfText.Pages(await response.Content.ReadAsByteArrayAsync(Token)).Select(page => page.Replace('\n', ' '))];
     }
+
+    private Task<byte[]> FileAsync(string address) => Alex.GetByteArrayAsync(new Uri(address, UriKind.Relative), Token);
 
     private Task TimesAsync(params (int Number, long TimeMs)[] times) => InDatabaseAsync(async (db, _) =>
     {

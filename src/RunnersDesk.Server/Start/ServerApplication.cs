@@ -1,6 +1,7 @@
 using System.Reflection;
 using RunnersDesk.Server.Backup;
 using RunnersDesk.Server.Data;
+using RunnersDesk.Server.Design;
 using RunnersDesk.Server.Documents;
 using RunnersDesk.Server.Events;
 using RunnersDesk.Server.Logging;
@@ -159,6 +160,7 @@ internal static class ServerApplication
         app.MapResults();
         app.MapRunners();
         app.MapTeams();
+        app.MapDesign();
         app.MapTiming();
         app.MapAndroidApp(version);
         app.MapBackups(settings);

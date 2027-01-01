@@ -57,6 +57,13 @@ public enum CertificatePlace
     AgeClass,
 }
 
+/// <summary>Room for the logo on a certificate. The logo keeps its shape and stands in the middle of it.</summary>
+/// <param name="Left">Left edge in millimetres.</param>
+/// <param name="Top">Upper edge in millimetres.</param>
+/// <param name="Width">Width in millimetres.</param>
+/// <param name="Height">Height in millimetres.</param>
+public sealed record LogoArea(double Left, double Top, double Width, double Height);
+
 /// <summary>What a certificate looks like. Plain data, so a club can keep it as JSON (ADR 0011); the background is a file of its own.</summary>
 /// <param name="Fields">The texts.</param>
 /// <param name="PageWidth">Width of the page in millimetres. The fields are placed for this size. A PDF as background brings its own.</param>
@@ -70,6 +77,9 @@ public sealed record CertificateTemplate(
     /// <summary>Height of A4 upright in millimetres.</summary>
     public const double A4Height = 297;
 
+    /// <summary>Where the logo of the club stands; null to leave it out, as with every field (A-124).</summary>
+    public LogoArea? Logo { get; init; }
+
     /// <summary>A template to start with, for A4 upright without a background.</summary>
     /// <param name="place">Which place it names, together with the time; null for a certificate for having taken part (A-124).</param>
     /// <param name="withSignatures">With two lines to sign on.</param>
@@ -79,8 +89,7 @@ public sealed record CertificateTemplate(
     {
         ArgumentNullException.ThrowIfNull(culture);
         const double left = 25, width = 160;
-        DocumentColor readable = color.AsText;
-        string main = $"#{readable.Red:X2}{readable.Green:X2}{readable.Blue:X2}";
+        string main = color.AsText.ToString();
         List<CertificateField> fields =
         [
             new(DocumentTexts.Get("CertificateHeading", culture), left, 60, width, 48, CertificateFont.Serif, Bold: true, main),
@@ -114,7 +123,7 @@ public sealed record CertificateTemplate(
             fields.Add(new CertificateField(DocumentTexts.Get("SignatureChair", culture), 30, 262, 60, 10, LineAbove: true));
             fields.Add(new CertificateField(DocumentTexts.Get("SignatureRaceDirector", culture), 120, 262, 60, 10, LineAbove: true));
         }
-        return new CertificateTemplate(fields);
+        return new CertificateTemplate(fields) { Logo = new LogoArea(75, 20, 60, 32) };
     }
 }
 

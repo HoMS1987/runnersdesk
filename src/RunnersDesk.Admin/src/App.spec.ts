@@ -85,6 +85,7 @@ function stubServer(statusAnswer: () => Promise<Response> = () => answer(status)
     if (url === '/api/events/e1/imports/last') return new Response(null, { status: 204 })
     if (url === '/api/runners') return answer([])
     if (url === '/api/teams') return answer({ teams: [], similar: [] })
+    if (url === '/api/club') return answer({ name: 'SV Musterdorf', color: null, productColor: '#14206B', logo: null })
     if (url === '/api/practice') return answer({ isOffered: true, eventId: null })
     if (url === '/api/runners/keeping') return answer({ years: 3, fewestYears: 1, mostYears: 10 })
     if (url === '/api/runners/a') return answer(runner)
@@ -1191,6 +1192,24 @@ describe('App, signing in', () => {
 
     practising = false
     expect((await open(`/events/e1${page}`)).app.find('.practice').exists()).toBe(false)
+  })
+
+  it('shows the logo of the club next to the mark, and its name for screen readers where it is not written', async () => {
+    current = session({ logo: 'l1', rights: ['ManageClub', 'SeeEvents', 'ManageBackups'] })
+    const { app, router } = await open('/settings/club')
+    expect(router.currentRoute.value.path).toBe('/settings/club')
+    expect(app.get('header img').attributes()).toMatchObject({ src: '/api/club/logo?l1', alt: '' })
+
+    await router.push('/events/e1')
+    await flushPromises()
+    expect(app.get('header img').attributes('alt')).toBe('SV Musterdorf')
+  })
+
+  it('shows no picture without a logo, and the page of the club only to those who may change it', async () => {
+    current = session({ logo: null, rights: ['ManageBackups'] })
+    const { app, router } = await open('/settings/club')
+    expect(app.find('header img').exists()).toBe(false)
+    expect(router.currentRoute.value.path).toBe('/')
   })
 
   it('opens the setting for practising only for those who may create events', async () => {

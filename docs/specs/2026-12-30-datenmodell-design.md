@@ -28,6 +28,7 @@ Jede Tabelle gehört einem Verein (`IClubOwned`, [ADR 0010](../adrs/0010-verein-
 
 | Bereich | Im Code | Angaben |
 |---|---|---|
+| Der Verein selbst | `Club`, `ClubLogo` | Name, Hauptfarbe, Spalten, die er in Ergebnislisten weglässt, und sein Logo als PNG. Das Logo hat eine eigene Tabelle, weil der Verein bei fast jeder Anfrage gelesen wird |
 | Verein oder Laufgruppe | `Team`, `TeamSpelling` | Name, dazu alle bekannten Schreibweisen, auch die übliche (A-09). Jede gibt es im Verein nur einmal, darauf achtet die Datenbank |
 | Verschiedene Vereine | `DifferentTeams` | zwei Teams mit ähnlichem Namen, die nach Auskunft des Vereins nicht dasselbe sind. Sie werden nicht mehr zum Zusammenführen vorgeschlagen |
 | Läufer | `Runner` | **geheim:** Vorname, Nachname, Geburtsdatum, Wohnort, Anschrift, E-Mail, Telefon, Nationalität. **Lesbar:** Jahrgang, Geschlecht, Team, „ohne Namen führen“ (A-69), Datum der Zustimmung (A-34) |

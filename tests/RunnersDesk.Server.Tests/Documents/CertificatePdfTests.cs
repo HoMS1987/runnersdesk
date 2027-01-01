@@ -102,6 +102,20 @@ public sealed class CertificatePdfTests
     }
 
     [Fact]
+    public void Create_Logo_IsInTheFileOnlyOnceAndNeedsItsPlace()
+    {
+        CertificateTemplate template = Suggest(true);
+
+        byte[] one = CertificatePdf.Create(template, null, [Anna], German, logo: TestImages.Wide);
+        byte[] fifty = CertificatePdf.Create(template, null, [.. Enumerable.Repeat(Anna, 50)], German, logo: TestImages.Wide);
+        byte[] without = CertificatePdf.Create(template with { Logo = null }, null, [Anna], German, logo: TestImages.Wide);
+
+        PdfText.Count(one, OpCodeName.Do).Should().Be(1);
+        PdfText.Count(without, OpCodeName.Do).Should().Be(0);
+        PdfText.Images(fifty).Should().Be(PdfText.Images(one)).And.BePositive();
+    }
+
+    [Fact]
     public void Create_PdfAsBackground_GivesItsSizeToThePages()
     {
         byte[] background = CertificatePdf.Create(new([], 297, 210), null, [Anna, Anna], German);

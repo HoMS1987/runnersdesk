@@ -27,6 +27,10 @@ export interface Result {
 export const listKinds = ['Overall', 'OverallByGender', 'AgeClasses'] as const
 /** How much of the names a list shows. */
 export const nameDisplays = ['Full', 'Shortened', 'None'] as const
+/** Columns a club can leave out (OptionalColumns.cs), in the order of the list. */
+export const optionalColumns = ['Number', 'Year', 'Club', 'AgeClass', 'AgeClassPlace'] as const
+/** One of {@link optionalColumns}. */
+export type OptionalColumn = (typeof optionalColumns)[number]
 /** Who gets a certificate (RaceResults.cs). */
 export const recipients = ['Everybody', 'FirstThreeOfAgeClass', 'FirstThreeOfGender', 'FirstThree'] as const
 /** Which place a certificate names (CertificateTemplate.cs). */

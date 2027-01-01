@@ -37,6 +37,9 @@ public class RunnersDeskDbContext : DbContext
     /// <summary>All clubs of this installation; not filtered, see <see cref="Club"/>.</summary>
     public DbSet<Club> Clubs => Set<Club>();
 
+    /// <summary>The logos of the clubs.</summary>
+    public DbSet<ClubLogo> ClubLogos => Set<ClubLogo>();
+
     /// <summary>The people who can sign in.</summary>
     public DbSet<User> Users => Set<User>();
 
@@ -127,6 +130,8 @@ public class RunnersDeskDbContext : DbContext
         {
             e.Property(x => x.Id).HasValueGenerator<UuidV7Generator>();
             e.Property(x => x.Name).HasMaxLength(Club.NameMaxLength);
+            // "#" and six digits.
+            e.Property(x => x.MainColor).HasMaxLength(7);
         });
 
         modelBuilder.Entity<User>(e =>
@@ -202,6 +207,9 @@ public class RunnersDeskDbContext : DbContext
     /// <remarks>The links here and below include the club, so that the database itself refuses one to a row of another club.</remarks>
     private static void ConfigureRunners(ModelBuilder modelBuilder)
     {
+        // At most one for each club.
+        modelBuilder.Entity<ClubLogo>(e => e.HasIndex(x => x.ClubId).IsUnique());
+
         modelBuilder.Entity<Team>(e => e.Property(x => x.Name).HasMaxLength(Team.NameMaxLength));
 
         modelBuilder.Entity<TeamSpelling>(e =>

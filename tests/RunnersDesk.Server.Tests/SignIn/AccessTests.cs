@@ -127,6 +127,13 @@ public sealed class AccessTests : IDisposable
         ["PUT /api/teams/{id:guid}"] = "SignedIn ManageTeams",
         ["POST /api/teams/merge"] = "SignedIn ManageTeams",
         ["POST /api/teams/different"] = "SignedIn ManageTeams",
+        ["GET /api/club"] = "SignedIn ManageClub",
+        ["PUT /api/club"] = "SignedIn ManageClub",
+        ["GET /api/club/logo"] = "SignedIn",
+        ["PUT /api/club/logo"] = "SignedIn ManageClub",
+        ["DELETE /api/club/logo"] = "SignedIn ManageClub",
+        ["GET /api/club/list-columns"] = "SignedIn SeeRegistrations",
+        ["PUT /api/club/list-columns"] = "SignedIn SeeRegistrations",
     };
 
     private readonly ServerFactory _factory = new();

@@ -17,6 +17,7 @@ const props = defineProps<{
   hint: string
 }>()
 
+const emit = defineEmits<{ /** The PDF is there. */ created: [] }>()
 const { t } = useI18n()
 const { notice } = useSession()
 const dialog = useTemplateRef('dialog')
@@ -39,6 +40,7 @@ async function create(): Promise<void> {
   problem.value = await savePdf(props.address, file)
   busy.value = false
   if (problem.value) return
+  emit('created')
   dialog.value?.close()
   notice.value = t('results.saved', { file })
 }

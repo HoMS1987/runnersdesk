@@ -26,12 +26,25 @@ public readonly record struct DocumentColor(byte Red, byte Green, byte Blue)
     public static DocumentColor Parse(string text)
     {
         ArgumentNullException.ThrowIfNull(text);
-        if (text.Length != 7 || text[0] != '#' || !uint.TryParse(text.AsSpan(1), NumberStyles.AllowHexSpecifier, CultureInfo.InvariantCulture, out uint value))
-        {
-            throw new FormatException($"'{text}' is no colour such as #0B5D4E.");
-        }
-        return new DocumentColor((byte)(value >> 16), (byte)(value >> 8), (byte)value);
+        return TryParse(text, out DocumentColor color) ? color : throw new FormatException($"'{text}' is no colour such as #0B5D4E.");
     }
+
+    /// <summary>Reads a colour that somebody has entered.</summary>
+    /// <param name="text">Six hexadecimal digits after a <c>#</c>.</param>
+    /// <param name="color">The colour, if it is one.</param>
+    /// <returns>Whether it is one.</returns>
+    public static bool TryParse(string text, out DocumentColor color)
+    {
+        ArgumentNullException.ThrowIfNull(text);
+        color = default;
+        if (text.Length != 7 || text[0] != '#') return false;
+        if (!uint.TryParse(text.AsSpan(1), NumberStyles.AllowHexSpecifier, CultureInfo.InvariantCulture, out uint value)) return false;
+        color = new DocumentColor((byte)(value >> 16), (byte)(value >> 8), (byte)value);
+        return true;
+    }
+
+    /// <summary>The colour as <see cref="Parse"/> reads it.</summary>
+    public override string ToString() => $"#{Red:X2}{Green:X2}{Blue:X2}";
 
     /// <summary>White or dark, whichever is easier to read on this colour.</summary>
     internal DocumentColor TextOnIt => Contrast(White) >= Contrast(Dark) ? White : Dark;

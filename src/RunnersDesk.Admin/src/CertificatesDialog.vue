@@ -5,6 +5,7 @@ import { useI18n } from 'vue-i18n'
 import { useEvent } from './events'
 import PdfDialog from './PdfDialog.vue'
 import { certificatePlaces, recipients } from './results'
+import { useSession } from './session'
 
 const props = defineProps<{
   /** Address of the race. */
@@ -19,6 +20,7 @@ const props = defineProps<{
 
 const { t, locale } = useI18n()
 const { event } = useEvent()
+const { session } = useSession()
 const dialog = useTemplateRef('dialog')
 const title = computed(() => t('results.certificatesOf', { race: props.race }))
 const choice = reactive({
@@ -26,6 +28,8 @@ const choice = reactive({
   /** Empty for a certificate without place and time. */
   place: 'AgeClass' as (typeof certificatePlaces)[number] | '',
   signatures: false,
+  /** Off for paper that already has one. */
+  logo: true,
 })
 
 const address = computed(() => {
@@ -34,6 +38,7 @@ const address = computed(() => {
     signatures: String(choice.signatures),
     language: locale.value,
   })
+  if (session.value?.logo) query.set('logo', String(choice.logo))
   if (choice.place) query.set('place', choice.place)
   return `${props.base}/certificates.pdf?${query}`
 })
@@ -55,6 +60,7 @@ defineExpose({ open: () => dialog.value?.open() })
       </select>
     </template>
     <label class="check"><input v-model="choice.signatures" type="checkbox" />{{ t('results.signatures') }}</label>
+    <label v-if="session?.logo" class="check"><input v-model="choice.logo" type="checkbox" />{{ t('results.withLogo') }}</label>
   </PdfDialog>
 </template>
 

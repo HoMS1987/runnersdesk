@@ -34,10 +34,17 @@ public static class CertificatePdf
     /// <param name="people">The values, in the order of the pages.</param>
     /// <param name="culture">The language of dates, times and places.</param>
     /// <param name="parallel">Experimental: does not wait until other PDFs are finished, see <see cref="PdfDocuments.ParallelKey"/>.</param>
+    /// <param name="logo">The logo of the club as PNG or JPEG; null without one. It only appears where the template has room for it.</param>
     /// <returns>The PDF.</returns>
     /// <exception cref="ArgumentException">Nobody gets a certificate, or the template has a placeholder that does not exist or a page without a size.</exception>
     /// <exception cref="UnusableBackgroundException">The background cannot be used.</exception>
-    public static byte[] Create(CertificateTemplate template, byte[]? background, IReadOnlyList<CertificateValues> people, CultureInfo culture, bool parallel = false)
+    public static byte[] Create(
+        CertificateTemplate template,
+        byte[]? background,
+        IReadOnlyList<CertificateValues> people,
+        CultureInfo culture,
+        bool parallel = false,
+        byte[]? logo = null)
     {
         ArgumentNullException.ThrowIfNull(template);
         ArgumentNullException.ThrowIfNull(people);
@@ -51,6 +58,9 @@ public static class CertificatePdf
         {
             using MemoryStream? source = background is null ? null : new MemoryStream(background);
             using XImage? image = source is null ? null : Open(source);
+            // Opened once for all pages as well.
+            using MemoryStream? logoSource = logo is null ? null : new MemoryStream(logo);
+            using XImage? logoImage = logoSource is null ? null : XImage.FromStream(logoSource);
             using PdfDocument document = new();
             foreach (CertificateValues values in people)
             {
@@ -58,6 +68,7 @@ public static class CertificatePdf
                 (page.Width, page.Height) = SizeOf(image, template);
                 using XGraphics graphics = XGraphics.FromPdfPage(page);
                 if (image is not null) graphics.DrawImage(image, 0, 0, page.Width.Point, page.Height.Point);
+                if (logoImage is not null && template.Logo is { } area) DrawLogo(graphics, logoImage, area);
                 foreach (CertificateField field in template.Fields) Draw(graphics, field, values, culture);
             }
             using MemoryStream file = new();
@@ -90,6 +101,16 @@ public static class CertificatePdf
     {
         if (background is XPdfForm form) return (XUnitPt.FromPoint(form.PointWidth), XUnitPt.FromPoint(form.PointHeight));
         return (XUnitPt.FromMillimeter(template.PageWidth), XUnitPt.FromMillimeter(template.PageHeight));
+    }
+
+    /// <summary>Draws the logo as large as its area allows.</summary>
+    private static void DrawLogo(XGraphics graphics, XImage logo, LogoArea area)
+    {
+        double scale = Math.Min(Points(area.Width) / logo.PixelWidth, Points(area.Height) / logo.PixelHeight);
+        double width = logo.PixelWidth * scale, height = logo.PixelHeight * scale;
+        double left = Points(area.Left) + ((Points(area.Width) - width) / 2);
+        double top = Points(area.Top) + ((Points(area.Height) - height) / 2);
+        graphics.DrawImage(logo, left, top, width, height);
     }
 
     private static void Draw(XGraphics graphics, CertificateField field, CertificateValues values, CultureInfo culture)

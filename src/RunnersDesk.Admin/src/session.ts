@@ -2,7 +2,7 @@
 import { inject, onMounted, onUnmounted, provide, ref, type InjectionKey, type Ref } from 'vue'
 
 /** A single right, as the server names it (Rights.cs). The interface asks for rights and never for the task of a person. */
-export type Right = 'ManageDevices' | 'SeeBackups' | 'ManageBackups' | 'ManageUsers' | 'SeeEvents' | 'ManageEvents' | 'SeeRegistrations' | 'ManageRegistrations' | 'ManageTimes' | 'ManageRunners' | 'DeleteRunners' | 'ExportRunners' | 'ManageTeams'
+export type Right = 'ManageDevices' | 'SeeBackups' | 'ManageBackups' | 'ManageUsers' | 'SeeEvents' | 'ManageEvents' | 'SeeRegistrations' | 'ManageRegistrations' | 'ManageTimes' | 'ManageRunners' | 'DeleteRunners' | 'ExportRunners' | 'ManageTeams' | 'ManageClub'
 
 /** Kinds of characters a club can require in passwords, in the order the pages show them (CharacterKinds.cs). */
 export const characterKinds = ['Capital', 'Small', 'Digit', 'Special'] as const
@@ -18,6 +18,8 @@ export interface SessionView {
   state: 'NewClub' | 'Damaged' | 'SignedOut' | 'Locked' | 'SignedIn'
   /** Name of the club; null before the setup. */
   club: string | null
+  /** Id of the logo of the club, for its address; null without one or while nobody is signed in. */
+  logo: string | null
   /** Name of the person who is signed in. */
   user: string | null
   /** Names of the tasks of that person. A newer server may know some that have no text here. */

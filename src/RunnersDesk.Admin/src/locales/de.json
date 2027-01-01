@@ -166,6 +166,10 @@
     "clubs": {
       "title": "Vereine",
       "help": "Hier stehen alle Vereine und Laufgruppen, für die eure Läufer starten. Ist derselbe Verein verschieden geschrieben, führst du die Namen hier zusammen. RunnersDesk schlägt ähnliche Namen vor, entscheidet aber nie selbst. Die anderen Schreibweisen bleiben gespeichert: Steht eine davon später in einer Datei, landet sie beim richtigen Verein."
+    },
+    "club": {
+      "title": "Verein",
+      "help": "Hier stehen Name, Logo und Hauptfarbe des Vereins. Sie erscheinen auf Ergebnislisten, Startlisten und Urkunden. Es gibt keinen Knopf zum Speichern: Jede Änderung gilt sofort. Listen, die du schon erstellt hast, ändern sich nicht."
     }
   },
   "overview": {
@@ -777,7 +781,8 @@
     "backup": "Sicherung",
     "users": "Benutzer",
     "runners": "Läufer",
-    "practice": "Übungsmodus"
+    "practice": "Übungsmodus",
+    "club": "Verein"
   },
   "backups": {
     "lead": "Beim Start und danach jede Stunde wird von selbst gesichert, wenn sich etwas geändert hat.",
@@ -1286,7 +1291,31 @@
     "disqualified": "{name} ist disqualifiziert. Mit „Entscheidungen ändern“ lässt sich das zurücknehmen.",
     "toClosing": "Weiter: Abschluss",
     "withoutClass": "Bei {count} Person im Ziel fehlt die Altersklasse, meist wegen Jahrgang oder Geschlecht. In Listen nach Altersklasse oder Geschlecht steht sie dann ohne Platz. | Bei {count} Personen im Ziel fehlt die Altersklasse, meist wegen Jahrgang oder Geschlecht. In Listen nach Altersklasse oder Geschlecht stehen sie dann ohne Platz.",
-    "showThem": "In der Meldeliste ansehen"
+    "showThem": "In der Meldeliste ansehen",
+    "columns": "Spalten",
+    "always": "Platz, Name und Zeit stehen immer da.",
+    "alwaysWithoutNames": "Platz, Startnummer und Zeit stehen immer da.",
+    "remembered": "RunnersDesk merkt sich die Spalten für eure nächsten Listen.",
+    "columnPreview": "Vorschau einer Zeile",
+    "withLogo": "Logo des Vereins",
+    "columnNames": {
+      "Number": "Startnummer",
+      "Year": "Jahrgang",
+      "Club": "Verein",
+      "AgeClass": "Altersklasse",
+      "AgeClassPlace": "Platz in der Altersklasse"
+    },
+    "column": {
+      "Place": "Platz",
+      "Number": "Nr.",
+      "Name": "Name",
+      "Year": "Jg.",
+      "Club": "Verein",
+      "ClubOrTown": "Verein/Ort",
+      "AgeClass": "AK",
+      "AgeClassPlace": "Platz AK",
+      "Time": "Zeit"
+    }
   },
   "closing": {
     "lead": "Schließe die Veranstaltung ab, wenn die Ergebnisse stimmen.",
@@ -1507,6 +1536,44 @@
       "missing": "Bitte gib einen Namen ein.",
       "taken": "So heißt schon „{name}“ oder eine seiner Schreibweisen. Ist es derselbe Verein, wähle beide in der Liste aus und führe sie zusammen.",
       "done": "Der Verein heißt jetzt „{name}“."
+    }
+  },
+  "club": {
+    "lead": "Änderungen werden sofort gespeichert und gelten für alle neuen Listen und Urkunden.",
+    "name": "Name",
+    "nameMissing": "Ohne Namen geht es nicht. Bis du einen eingibst, bleibt der alte.",
+    "logo": "Logo",
+    "logoOf": "Logo {club}",
+    "chooseLogo": "Logo wählen",
+    "otherLogo": "Anderes Logo wählen",
+    "removeLogo": "Entfernen",
+    "logoHint": "Ein Bild, zum Beispiel PNG oder JPEG. Am besten mit durchsichtigem Hintergrund.",
+    "logoUnreadable": "Diese Datei lässt sich nicht als Bild öffnen. Bitte wähle ein PNG oder JPEG.",
+    "color": "Hauptfarbe",
+    "pickColor": "Farbe aussuchen",
+    "colorValue": "Farbwert",
+    "colorWrong": "Ein Farbwert sieht so aus: #1E6B3A",
+    "fromLogo": "Aus dem Logo:",
+    "readable": "Auf weißem Papier gut lesbar.",
+    "tooLight": "Für Schrift auf weißem Papier ist diese Farbe zu hell. Überschriften erscheinen deshalb dunkel, der Tabellenkopf behält die Farbe.",
+    "productColor": "Zurück zum Blau von RunnersDesk",
+    "preview": "Vorschau",
+    "previewTitle": "So sieht die Ergebnisliste aus",
+    "previewHint": "Gilt auch für Startlisten und Urkunden. In RunnersDesk selbst steht das Logo oben links neben dem Vereinsnamen.",
+    "example": {
+      "event": "Herbstlauf 2027",
+      "race": "10 km"
+    },
+    "colors": {
+      "Red": "Rot",
+      "Orange": "Orange",
+      "Brown": "Braun",
+      "Yellow": "Gelb",
+      "Green": "Grün",
+      "Turquoise": "Türkis",
+      "Blue": "Blau",
+      "Violet": "Violett",
+      "Pink": "Rosa"
     }
   }
 }

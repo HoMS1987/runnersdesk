@@ -166,6 +166,10 @@
     "clubs": {
       "title": "Clubs",
       "help": "This page lists all clubs and running groups your runners start for. If the same club is written in different ways, you join the names here. RunnersDesk suggests similar names but never decides by itself. The other spellings stay stored: if a file contains one of them later, it leads to the right club."
+    },
+    "club": {
+      "title": "Club",
+      "help": "Here are the name, the logo and the main colour of the club. They appear on result lists, start lists and certificates. There is no button for saving: every change applies at once. Lists you have already created do not change."
     }
   },
   "overview": {
@@ -777,7 +781,8 @@
     "backup": "Backup",
     "users": "Users",
     "runners": "Runners",
-    "practice": "Practice mode"
+    "practice": "Practice mode",
+    "club": "Club"
   },
   "backups": {
     "lead": "At the start and then every hour a backup is made by itself if something has changed.",
@@ -1286,7 +1291,31 @@
     "disqualified": "{name} is disqualified. “Change decisions” takes it back.",
     "toClosing": "Next: closing",
     "withoutClass": "{count} person at the finish has no age class, mostly because the year of birth or the gender is missing. Lists by age class or gender then show this person without a place. | {count} people at the finish have no age class, mostly because the year of birth or the gender is missing. Lists by age class or gender then show them without a place.",
-    "showThem": "Show in the list of registrations"
+    "showThem": "Show in the list of registrations",
+    "columns": "Columns",
+    "always": "Place, name and time are always there.",
+    "alwaysWithoutNames": "Place, start number and time are always there.",
+    "remembered": "RunnersDesk remembers the columns for your next lists.",
+    "columnPreview": "Preview of a line",
+    "withLogo": "Logo of the club",
+    "columnNames": {
+      "Number": "Start number",
+      "Year": "Year of birth",
+      "Club": "Club",
+      "AgeClass": "Age class",
+      "AgeClassPlace": "Place in the age class"
+    },
+    "column": {
+      "Place": "Place",
+      "Number": "No.",
+      "Name": "Name",
+      "Year": "Born",
+      "Club": "Club",
+      "ClubOrTown": "Club/Town",
+      "AgeClass": "Class",
+      "AgeClassPlace": "Pl. class",
+      "Time": "Time"
+    }
   },
   "closing": {
     "lead": "Close the event when the results are right.",
@@ -1507,6 +1536,44 @@
       "missing": "Please enter a name.",
       "taken": "“{name}” or one of its spellings already has this name. If it is the same club, choose both in the list and join them.",
       "done": "The club is now called “{name}”."
+    }
+  },
+  "club": {
+    "lead": "Changes are saved at once and apply to all new lists and certificates.",
+    "name": "Name",
+    "nameMissing": "It does not work without a name. The old one stays until you enter one.",
+    "logo": "Logo",
+    "logoOf": "Logo of {club}",
+    "chooseLogo": "Choose a logo",
+    "otherLogo": "Choose another logo",
+    "removeLogo": "Remove",
+    "logoHint": "A picture, for example PNG or JPEG. It looks best with a transparent background.",
+    "logoUnreadable": "This file cannot be opened as a picture. Please choose a PNG or JPEG.",
+    "color": "Main colour",
+    "pickColor": "Pick a colour",
+    "colorValue": "Colour value",
+    "colorWrong": "A colour value looks like this: #1E6B3A",
+    "fromLogo": "From the logo:",
+    "readable": "Easy to read on white paper.",
+    "tooLight": "This colour is too light for text on white paper. Headings therefore appear dark, and the head of the table keeps the colour.",
+    "productColor": "Back to the blue of RunnersDesk",
+    "preview": "Preview",
+    "previewTitle": "This is what the result list looks like",
+    "previewHint": "Also applies to start lists and certificates. In RunnersDesk itself the logo is at the top left next to the name of the club.",
+    "example": {
+      "event": "Autumn Run 2027",
+      "race": "10 km"
+    },
+    "colors": {
+      "Red": "Red",
+      "Orange": "Orange",
+      "Brown": "Brown",
+      "Yellow": "Yellow",
+      "Green": "Green",
+      "Turquoise": "Turquoise",
+      "Blue": "Blue",
+      "Violet": "Violet",
+      "Pink": "Pink"
     }
   }
 }
