@@ -73,6 +73,8 @@ public sealed partial class TimingBrowserTests
         IPage page = await OpenLaptopAsync(server);
         await AddEventAsync(page, server);
         await page.GotoAsync(new Uri(server.BaseAddress, "events").ToString());
+        // Before the list is there, the dialog has no templates to offer.
+        await Expect(page.Locator("tbody tr")).ToBeVisibleAsync();
         await page.GetByRole(AriaRole.Button, new() { Name = "Neue Veranstaltung" }).ClickAsync();
         // Nobody misses it: it has the focus.
         ILocator template = page.GetByLabel("Vorlage (freiwillig)");
