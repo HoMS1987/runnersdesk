@@ -32,7 +32,7 @@ Geprüft am 2026-12-30:
 ## Konsequenzen
 
 - Ein Paket mehr, ohne weitere Abhängigkeiten.
-- Excel-Dateien **schreiben** (Export, A-08) kann ExcelDataReader nicht. Dafür ist später eine eigene Entscheidung nötig. Ein Kandidat ist SpreadCheetah (MIT, unter .NET 10 ohne weitere Pakete); ausprobiert ist es noch nicht. `.ods` zu schreiben ist nicht vorgesehen, weil LibreOffice auch `.xlsx` öffnet.
+- Excel-Dateien **schreiben** (Export, A-08) kann ExcelDataReader nicht. Das macht SpreadCheetah ([ADR 0052](0052-excel-dateien-mit-spreadcheetah-schreiben.md)). `.ods` zu schreiben ist nicht vorgesehen, weil LibreOffice auch `.xlsx` öffnet.
 - Den Code für OpenDocument pflegen wir selbst. Das Format ist ein offener Standard, und der Code liest nur Werte und Texte, keine Formeln und keine Formatierung.
 
 Quellen, abgerufen am 2026-12-30: [ExcelDataReader](https://github.com/ExcelDataReader/ExcelDataReader), [ClosedXML](https://github.com/ClosedXML/ClosedXML), [Open XML SDK](https://github.com/dotnet/Open-XML-SDK), [MiniExcel](https://github.com/mini-software/MiniExcel), [NPOI](https://github.com/nissl-lab/npoi) mit [Vereinbarung](https://github.com/nissl-lab/npoi/blob/master/OSMFEULA.txt), [SpreadCheetah](https://github.com/sveinungf/spreadcheetah), [OpenDocument 1.3](https://docs.oasis-open.org/office/OpenDocument/v1.3/os/part3-schema/OpenDocument-v1.3-os-part3-schema.html), Angaben zu Paketen von [NuGet](https://www.nuget.org/)
