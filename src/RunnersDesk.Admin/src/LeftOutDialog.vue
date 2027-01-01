@@ -38,5 +38,12 @@ h2:focus {
 }
 .wide {
   width: min(760px, calc(100vw - 2rem));
+  padding-top: 0;
+}
+/* Scrolls away, so that no rows are seen above the headings of the table. */
+.wide::before {
+  display: block;
+  height: 1.5rem;
+  content: '';
 }
 </style>

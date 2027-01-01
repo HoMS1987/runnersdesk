@@ -62,6 +62,22 @@ const shown = computed(() => {
     return inRace && numberFits && classFits && texts.value.get(r.id)!.some((text) => text.includes(wanted))
   })
 })
+/** Why the list is empty. Whoever only searches has perhaps typed another name; with more choices it can be any of them. */
+const nobodyText = computed(() => {
+  const onlySearch = raceId.value === '' && !filtersNumbers.value && !filtersClasses.value
+  return t(onlySearch ? 'registrations.nobodyFound' : 'registrations.nobodyChosen')
+})
+const searchField = useTemplateRef('searchField')
+
+/** Undoes the search and every other choice. */
+function showAll(): void {
+  search.value = ''
+  raceId.value = ''
+  numberless.value = false
+  classless.value = false
+  // The button goes away with this, and the focus with it.
+  searchField.value?.focus()
+}
 /** How many there are in each race, for example "10 km 34, 5 km 12". */
 const counts = computed(() => {
   const inRace = (id: string) => sorted.value.filter((r) => r.raceId === id).length
@@ -133,7 +149,7 @@ async function changed(text: string, removed: boolean): Promise<void> {
       <div class="filter">
         <div class="wide">
           <label for="search">{{ t('registrations.search') }}</label>
-          <input id="search" v-model="search" type="search" autocomplete="off" />
+          <input id="search" ref="searchField" v-model="search" type="search" autocomplete="off" />
         </div>
         <div>
           <label for="race">{{ t('registrations.race') }}</label>
@@ -155,8 +171,12 @@ async function changed(text: string, removed: boolean): Promise<void> {
       <p class="muted found" role="status">
         {{ filtered ? t('registrations.found', { count: n(shown.length), all: n(registrations.length) }) : '' }}
       </p>
+      <div v-if="!shown.length" class="nobody">
+        <p>{{ nobodyText }}</p>
+        <button type="button" @click="showAll">{{ t('registrations.showAll') }}</button>
+      </div>
       <DataTable
-        v-if="shown.length"
+        v-else
         :label="t('pages.registrations.title')"
         :rows="shown"
         :columns="[

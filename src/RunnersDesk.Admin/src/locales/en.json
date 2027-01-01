@@ -408,7 +408,10 @@
       "AlreadyEntered": "This person is registered for this race already. If it is somebody else, enter the full date of birth for both.",
       "ChangedMeanwhile": "This person has been changed at another computer in the meantime. Close this window and open them again to see the current state.",
       "Unknown": "This registration or its race does not exist any more."
-    }
+    },
+    "nobodyFound": "No registration fits this search. The name may be spelled differently.",
+    "nobodyChosen": "No registration fits this selection.",
+    "showAll": "Show all registrations"
   },
   "import": {
     "open": "Import a file",
@@ -742,7 +745,7 @@
     "restoreOne": "Restore state from {when}",
     "confirm": {
       "title": "Restore the state “{name}”?",
-      "lost": "What was changed after it will no longer be visible. The current state is backed up first, so you can go back.",
+      "lost": "Registrations, start numbers and results go back to this state as well. What was added or changed after it will no longer be visible. The current state is backed up first, so you can go back.",
       "devices": "Devices send times taken after it once more by themselves. Devices connected only after it have to scan the QR code again.",
       "access": "Devices you have disconnected since then have access again afterwards, and the QR code of that time is valid again. Disconnect them once more then and get a new code under “Timing”.",
       "cancel": "Cancel",

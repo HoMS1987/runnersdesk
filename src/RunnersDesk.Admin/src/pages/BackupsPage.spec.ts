@@ -198,6 +198,8 @@ describe('BackupsPage', () => {
     const dialog = page.get('dialog')
     expect((dialog.element as HTMLDialogElement).open).toBe(true)
     expect(dialog.text()).toContain('Stand „gestern, 18:42“ wiederherstellen?')
+    // Whoever only wants the devices back must not lose the registrations of the day unaware.
+    expect(dialog.text()).toContain('Auch Meldungen, Startnummern und Ergebnisse gehen auf diesen Stand zurück.')
     // Whoever disconnected a lost phone has to know that it is back.
     expect(dialog.text()).toContain('haben danach wieder Zugang, und der QR-Code von damals gilt wieder')
     await click(page, 'Abbrechen')
