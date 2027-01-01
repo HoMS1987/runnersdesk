@@ -79,4 +79,16 @@
   <data name="DataGenderFemale" xml:space="preserve"><value>weiblich</value></data>
   <data name="DataGenderMale" xml:space="preserve"><value>männlich</value></data>
   <data name="DataGenderNonBinary" xml:space="preserve"><value>divers</value></data>
+  <data name="ExcelAgeClass" xml:space="preserve"><value>AK</value></data>
+  <data name="ExcelAgeClassPlace" xml:space="preserve"><value>Platz AK</value></data>
+  <data name="ExcelGenderPlace" xml:space="preserve"><value>Platz m/w</value></data>
+  <data name="ExcelNote" xml:space="preserve"><value>Bemerkung</value></data>
+  <data name="ExcelBirth" xml:space="preserve"><value>Geburtsdatum</value></data>
+  <data name="ExcelAgreedOn" xml:space="preserve"><value>Zugestimmt am</value></data>
+  <data name="ExcelGenderFemale" xml:space="preserve"><value>w</value></data>
+  <data name="ExcelGenderMale" xml:space="preserve"><value>m</value></data>
+  <data name="ExcelGenderNonBinary" xml:space="preserve"><value>d</value></data>
+  <data name="ExcelDayFormat" xml:space="preserve"><value>dd.mm.yyyy</value></data>
+  <data name="SheetRegistrations" xml:space="preserve"><value>Meldeliste</value></data>
+  <data name="SheetRunners" xml:space="preserve"><value>Läufer</value></data>
 </root>

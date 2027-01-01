@@ -34,7 +34,7 @@ import {
 import FileButton from '../FileButton.vue'
 import { logoAddress } from '../logo'
 import NumberField from '../NumberField.vue'
-import { savePdf } from '../results'
+import { saveCreated } from '../results'
 import { send, useSession } from '../session'
 import StatusMessage from '../StatusMessage.vue'
 
@@ -343,7 +343,7 @@ async function savePreview(): Promise<void> {
   // Otherwise the last change would be missing in it.
   await saving
   const file = `${t('certificates.sampleOf', { name: design.value!.name })}.pdf`
-  const wrong = await savePdf(`${address}/sample.pdf?language=${locale.value}&long=${isLong.value}`, file)
+  const wrong = await saveCreated(`${address}/sample.pdf?language=${locale.value}&long=${isLong.value}`, file)
   if (wrong) problem.value = 'pdfFailed'
   else {
     if (problem.value === 'pdfFailed') problem.value = ''

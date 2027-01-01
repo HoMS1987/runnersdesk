@@ -74,9 +74,10 @@ public enum NameDisplay
 /// <param name="TimeMs">Running time, already rounded by <see cref="RoundingRule"/>.</param>
 /// <param name="HideName">Leaves out name, year and club of this one person, for example of a child (A-69) or after its data were deleted (A-87).</param>
 /// <param name="Town">Town the runner lives in; only shown with <see cref="ResultList.TownWithoutClub"/>.</param>
+/// <param name="GenderPlace">Place within the gender; only the Excel file shows it.</param>
 public sealed record ResultListRow(
     int? Number, string? FirstName, string? LastName, int? Year, string? Club, string? AgeClass, int? Place, int? AgeClassPlace,
-    long? TimeMs, bool HideName = false, string? Town = null)
+    long? TimeMs, bool HideName = false, string? Town = null, int? GenderPlace = null)
 {
     /// <summary>Only the type: a record would otherwise write names, for example into a log or an error message.</summary>
     public override string ToString() => nameof(ResultListRow);

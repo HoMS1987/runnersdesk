@@ -196,7 +196,7 @@ describe('ResultsPage', () => {
     const reader = await open(['SeeRegistrations'])
     expect(reader.get('.note').text()).toBe(text)
     expect(button(reader, 'Jemanden disqualifizieren')).toBeUndefined()
-    expect(buttons(reader)).toEqual(['Urkunden (PDF)', 'Ergebnisliste (PDF)'])
+    expect(buttons(reader)).toEqual(['Urkunden (PDF)', 'Ergebnisliste (Excel)', 'Ergebnisliste (PDF)'])
   })
 
   it('changes the race and never shows an old answer below the new name', async () => {
@@ -218,6 +218,13 @@ describe('ResultsPage', () => {
     expect(lead(page)).toBe('5/2 km: noch niemand im Ziel')
     expect(page.text()).toContain('Für diesen Wettbewerb ist niemand gemeldet.')
     expect(buttons(page)).toEqual([])
+  })
+
+  it('names each dialog after its own heading', async () => {
+    const page = await open()
+    const names = page.findAll('dialog').map((dialog) => page.get(`[id="${dialog.attributes('aria-labelledby')}"]`).text())
+    expect(names).toEqual(expect.arrayContaining(['Ergebnisliste (Excel)']))
+    expect(new Set(names).size).toBe(names.length)
   })
 
   it('offers only certificates for a race without scoring', async () => {
@@ -506,7 +513,7 @@ describe('ResultsPage', () => {
     expect(problem()).toContain('Die Veranstaltung wurde inzwischen abgeschlossen.')
     expect(button(page, 'Jemanden disqualifizieren')).toBeUndefined()
     // Lists and certificates are often made afterwards.
-    expect(buttons(page)).toEqual(['Urkunden (PDF)', 'Ergebnisliste (PDF)'])
+    expect(buttons(page)).toEqual(['Urkunden (PDF)', 'Ergebnisliste (Excel)', 'Ergebnisliste (PDF)'])
     expect(notice.value).toBe('')
   })
 

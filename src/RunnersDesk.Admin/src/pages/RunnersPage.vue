@@ -3,10 +3,12 @@
 import { computed, onMounted, onUnmounted, ref, useTemplateRef } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
+import AppIcon from '../AppIcon.vue'
 import DataTable from '../DataTable.vue'
 import NewRunnerDialog from '../NewRunnerDialog.vue'
 import { plain } from '../registrations'
 import { byOrder, loadKeeping, runnerOrders, type RunnerOrder, type RunnerSummary } from '../runners'
+import RunnerExcelDialog from '../RunnerExcelDialog.vue'
 import SearchField from '../SearchField.vue'
 import { useSession } from '../session'
 
@@ -89,6 +91,7 @@ function showAll(): void {
 }
 
 const newRunner = useTemplateRef('newRunner')
+const excelDialog = useTemplateRef('excelDialog')
 </script>
 
 <template>
@@ -101,6 +104,9 @@ const newRunner = useTemplateRef('newRunner')
       </p>
     </div>
     <div v-if="runners" class="buttons">
+      <button v-if="can('ExportRunners') && runners.length" type="button" class="file" aria-haspopup="dialog" @click="excelDialog?.open()">
+        <AppIcon name="download" :size="18" />{{ t('runners.excel.open') }}
+      </button>
       <RouterLink v-if="can('ManageTeams')" to="/runners/clubs" class="button">{{ t('pages.clubs.title') }}</RouterLink>
       <button type="button" aria-haspopup="dialog" @click="newRunner?.open()">{{ t('runners.new') }}</button>
     </div>
@@ -167,6 +173,7 @@ const newRunner = useTemplateRef('newRunner')
       <template #agreed="{ row }">{{ t(row.agreed ? 'runners.yes' : 'runners.no') }}</template>
     </DataTable>
   </template>
+  <RunnerExcelDialog v-if="runners && can('ExportRunners')" ref="excelDialog" :all="runners.length" :agreed="agreed" />
   <NewRunnerDialog v-if="runners" ref="newRunner" :known="runners" @created="router.push(`/runners/${$event}`)" />
 </template>
 
@@ -177,6 +184,11 @@ const newRunner = useTemplateRef('newRunner')
   flex-wrap: wrap;
   gap: 0.75rem;
   margin-bottom: 1rem;
+}
+.file {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
 }
 .tidy {
   display: flex;

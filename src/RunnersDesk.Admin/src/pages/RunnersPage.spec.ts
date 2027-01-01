@@ -42,7 +42,7 @@ async function open(rights: Right[] = ['ManageRunners', 'DeleteRunners']) {
   const router = createRouter({ history: createMemoryHistory(), routes: [{ path: '/:rest(.*)*', component: { render: () => null } }] })
   const page = mount(RunnersPage, {
     attachTo: document.body,
-    global: { plugins: [router], provide: { [sessionKey as symbol]: { notice: ref(''), can: (right: Right) => rights.includes(right) } } },
+    global: { plugins: [router], provide: { [sessionKey as symbol]: { session: ref({ club: 'SV Musterdorf' }), notice: ref(''), can: (right: Right) => rights.includes(right) } } },
   })
   await flushPromises()
   return { page, router }
@@ -70,6 +70,26 @@ describe('RunnersPage', () => {
     askedForYears = 0
     sent = []
     reply = () => json({ id: 'new' })
+  })
+
+  it('offers the Excel file only to those who may give out data', async () => {
+    const offered = async (rights: Right[]) => (await open(rights)).page.findAll('button').map((one) => one.text()).includes('Läufer (Excel)')
+    expect(await offered(['ManageRunners', 'DeleteRunners'])).toBe(false)
+    expect(await offered(['ManageRunners', 'ExportRunners'])).toBe(true)
+    list = []
+    expect(await offered(['ManageRunners', 'ExportRunners'])).toBe(false)
+  })
+
+  it('suggests only those who agreed, and everybody if nobody did', async () => {
+    const choices = async () => {
+      const { page } = await open(['ManageRunners', 'ExportRunners'])
+      await button(page, 'Läufer (Excel)').trigger('click')
+      const select = page.get<HTMLSelectElement>('dialog[open] select')
+      return [select.element.selectedOptions[0]!.text, ...select.findAll('option').map((one) => one.text())]
+    }
+    expect(await choices()).toEqual(['Nur wer zugestimmt hat (1)', 'Nur wer zugestimmt hat (1)', 'Alle (3)'])
+    list = list.map((one) => ({ ...one, agreed: false }))
+    expect(await choices()).toEqual(['Alle (3)', 'Alle (3)'])
   })
 
   it('lists everybody by name, with the last event and the consent', async () => {

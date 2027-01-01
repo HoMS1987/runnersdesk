@@ -7,6 +7,7 @@ import CertificatesDialog from '../CertificatesDialog.vue'
 import DataTable from '../DataTable.vue'
 import DisqualifyDialog from '../DisqualifyDialog.vue'
 import { useEditable, useEvent } from '../events'
+import ResultExcelDialog from '../ResultExcelDialog.vue'
 import ResultListDialog from '../ResultListDialog.vue'
 import { isFinished, isUnclear, isWithoutTime, lacksClass, type Result } from '../results'
 import { useSession } from '../session'
@@ -18,6 +19,7 @@ const { event, problem: missing, reload: reloadEvent } = useEvent()
 const editable = useEditable(event, () => can('ManageTimes'))
 const heading = useTemplateRef('heading')
 const listDialog = useTemplateRef('listDialog')
+const excelDialog = useTemplateRef('excelDialog')
 const certificatesDialog = useTemplateRef('certificatesDialog')
 const disqualifyDialog = useTemplateRef('disqualifyDialog')
 
@@ -127,6 +129,9 @@ async function outdated(): Promise<void> {
       <button type="button" :class="{ primary: race.withoutScoring }" @click="certificatesDialog?.open()">
         <AppIcon name="download" :size="18" />{{ t('results.certificates') }}
       </button>
+      <button v-if="!race.withoutScoring" type="button" @click="excelDialog?.open()">
+        <AppIcon name="download" :size="18" />{{ t('results.excel') }}
+      </button>
       <button v-if="!race.withoutScoring" type="button" class="primary" @click="listDialog?.open()">
         <AppIcon name="download" :size="18" />{{ t('results.list') }}
       </button>
@@ -197,6 +202,7 @@ async function outdated(): Promise<void> {
       <RouterLink :to="`/events/${event!.id}/closing`" class="button">{{ t('results.toClosing') }}</RouterLink>
     </p>
     <ResultListDialog ref="listDialog" :base="base" :race="race.name" :results="results" :hint="pdfHint" />
+    <ResultExcelDialog ref="excelDialog" :race-id="race.id" />
     <CertificatesDialog ref="certificatesDialog" :base="base" :race="race.name" :without-scoring="race.withoutScoring" :design="race.certificateDesignId" :hint="pdfHint" />
     <DisqualifyDialog
       ref="disqualifyDialog"

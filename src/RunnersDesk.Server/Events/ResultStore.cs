@@ -11,6 +11,35 @@ namespace RunnersDesk.Server.Events;
 /// <param name="cipher">Decrypts with the key of the current club.</param>
 internal sealed class ResultStore(RunnersDeskDbContext db, RunnerStore runners, ClubCipher cipher)
 {
+    /// <summary>Works out the results of several races of an event, in the order of the event.</summary>
+    /// <param name="eventId">The event.</param>
+    /// <param name="raceId">Only this race; null for all.</param>
+    /// <param name="cancellationToken">Stops the work.</param>
+    /// <returns>Null if there is no such event, or if it has no such race.</returns>
+    public async Task<IReadOnlyList<RaceResults>?> OfEventAsync(Guid eventId, Guid? raceId, CancellationToken cancellationToken)
+    {
+        List<Guid> raceIds = await db.Races
+            .Where(r => r.EventId == eventId)
+            .Where(r => raceId == null || r.Id == raceId)
+            .OrderBy(r => r.Position)
+            .Select(r => r.Id)
+            .ToListAsync(cancellationToken).ConfigureAwait(false);
+        if (raceIds.Count == 0)
+        {
+            bool isThere = raceId is null && await db.RaceEvents.AnyAsync(e => e.Id == eventId, cancellationToken).ConfigureAwait(false);
+            return isThere ? [] : null;
+        }
+
+        List<RaceResults> races = [];
+        foreach (Guid id in raceIds)
+        {
+            // Somebody may have deleted the race since.
+            if (await OfRaceAsync(id, cancellationToken).ConfigureAwait(false) is { } race) races.Add(race);
+        }
+
+        return races;
+    }
+
     /// <summary>Works out the results of a race from what is stored now; null if there is no such race.</summary>
     /// <param name="raceId">The race.</param>
     /// <param name="cancellationToken">Stops the work.</param>

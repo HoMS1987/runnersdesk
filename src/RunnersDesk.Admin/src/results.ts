@@ -1,4 +1,4 @@
-/** Results of a race, and the PDFs the server creates from them (A-60 to A-65). */
+/** Results of a race, and the files the server creates from them (A-08, A-60 to A-65). */
 import type { RunnerStatus } from './registrations'
 
 /** One runner in the answer of GET …/results, in the order of the places. */
@@ -61,19 +61,31 @@ export function saveFile(content: Blob, fileName: string): void {
 }
 
 /**
- * Lets the server create a PDF and saves it on this computer. A plain link could not tell why there is none.
+ * Lets the server create a PDF or an Excel file and saves it on this computer. A plain link could not tell why there is none.
  * @param address Where the server creates it.
  * @param fileName Name to save it under. Characters Windows does not allow are replaced.
- * @returns Key of the text for what went wrong; empty if it worked.
+ * @returns What went wrong; empty if it worked.
  */
-export async function savePdf(address: string, fileName: string): Promise<'' | 'results.nobody' | 'results.failed'> {
+export async function saveCreated(address: string, fileName: string): Promise<'' | 'nobody' | 'failed'> {
   try {
     const response = await fetch(address)
-    if (response.status === 409) return 'results.nobody'
-    if (!response.ok) return 'results.failed'
+    if (response.status === 409) return 'nobody'
+    if (!response.ok) return 'failed'
     saveFile(await response.blob(), fileName)
     return ''
   } catch {
-    return 'results.failed'
+    return 'failed'
+  }
+}
+
+/** Asks which columns the club has left out of its last result list. Null if the server cannot say. */
+export async function loadHiddenColumns(): Promise<OptionalColumn[] | null> {
+  try {
+    const response = await fetch('/api/club/list-columns')
+    if (!response.ok) return null
+    const answer = (await response.json()) as { hidden: string[] }
+    return optionalColumns.filter((column) => answer.hidden.includes(column))
+  } catch {
+    return null
   }
 }

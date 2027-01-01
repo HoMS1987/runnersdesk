@@ -36,26 +36,16 @@ internal static class StartListEndpoints
             CultureInfo? culture = ResultEndpoints.CultureOf(request.Language);
             if (culture is null || !Enum.IsDefined(request.Use) || !Enum.IsDefined(request.Order)) return Results.BadRequest();
             RaceEvent? raceEvent = await db.RaceEvents.AsNoTracking().SingleOrDefaultAsync(e => e.Id == id, ct).ConfigureAwait(false);
-            List<Guid> raceIds = await db.Races
-                .Where(r => r.EventId == id)
-                .Where(r => request.RaceId == null || r.Id == request.RaceId)
-                .OrderBy(r => r.Position)
-                .Select(r => r.Id)
-                .ToListAsync(ct)
-                .ConfigureAwait(false);
-            if (raceEvent is null || (request.RaceId is not null && raceIds.Count == 0)) return Results.NotFound();
+            IReadOnlyList<RaceResults>? found = await store.OfEventAsync(id, request.RaceId, ct).ConfigureAwait(false);
+            if (raceEvent is null || found is null) return Results.NotFound();
 
             // The desk has to find everybody, whatever was asked for.
             bool shortNames = request.ShortNames && request.Use == StartListUse.Notice;
             StartListChoice choice = new(request.Use, request.Order, request.HideMinors, shortNames);
-            List<StartListRace> races = [];
-            foreach (Guid raceId in raceIds)
-            {
-                RaceResults? results = await store.OfRaceAsync(raceId, ct).ConfigureAwait(false);
-                // Somebody may have deleted the race since, and an empty page helps nobody.
-                if (results?.Outcomes.Count > 0) races.Add(results.ToStartList(choice, culture));
-            }
-
+            // An empty page helps nobody.
+            List<StartListRace> races = [.. found
+                .Where(race => race.Outcomes.Count > 0)
+                .Select(race => race.ToStartList(choice, culture))];
             if (races.Count == 0) return Results.Conflict(new { Reason = "Nobody" });
             StartList list = new(
                 raceEvent.Name, raceEvent.Location, raceEvent.Day, request.Use, request.Order, shortNames, races, time.GetLocalNow().DateTime);

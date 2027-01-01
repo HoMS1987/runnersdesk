@@ -112,7 +112,7 @@ public static class ResultListPdf
             ResultListColumn.Number => row.Number?.ToString(CultureInfo.InvariantCulture) ?? "",
             ResultListColumn.Name => NameOf(row, list.Names),
             ResultListColumn.Year => row.Year?.ToString(CultureInfo.InvariantCulture) ?? "",
-            ResultListColumn.Club => row.Club ?? (list.TownWithoutClub ? row.Town : null) ?? "",
+            ResultListColumn.Club => ClubOf(row, list) ?? "",
             ResultListColumn.AgeClass => row.AgeClass ?? "",
             ResultListColumn.AgeClassPlace => row.AgeClassPlace is int place ? DocumentTexts.Place(place, culture) : "",
             ResultListColumn.Time => row.TimeMs is long time ? DocumentTexts.Time(time, list.Tenths, culture) : "",
@@ -120,14 +120,18 @@ public static class ResultListPdf
         };
     }
 
-    private static string NameOf(ResultListRow row, NameDisplay names)
+    /// <summary>The club, or the town of whoever has none if the list wants that.</summary>
+    internal static string? ClubOf(ResultListRow row, ResultList list) => row.Club ?? (list.TownWithoutClub ? row.Town : null);
+
+    /// <summary>The name as the list shows it; empty without one.</summary>
+    internal static string NameOf(ResultListRow row, NameDisplay names)
     {
         if (row.HideName || names == NameDisplay.None) return "";
         return JoinName(row.FirstName, row.LastName, shortened: names == NameDisplay.Shortened);
     }
 
     /// <summary>Whether the column tells who the runner is.</summary>
-    private static bool IsPersonal(ResultListColumn column) => column is ResultListColumn.Name or ResultListColumn.Year or ResultListColumn.Club;
+    internal static bool IsPersonal(ResultListColumn column) => column is ResultListColumn.Name or ResultListColumn.Year or ResultListColumn.Club;
 
     /// <summary>Heading and width of a column. Names and clubs share the width that is left over, and club names are longer than names.</summary>
     private static TableColumn Describe(ResultListColumn column, ResultList list) => column switch

@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text;
 using Microsoft.Playwright;
+using RunnersDesk.Server.Import;
 using static Microsoft.Playwright.Assertions;
 
 namespace RunnersDesk.EndToEnd.Tests;
@@ -129,6 +130,9 @@ public sealed partial class TimingBrowserTests
         await page.GetByRole(AriaRole.Button, new() { Name = "Startliste (PDF)" }).ClickAsync();
         await page.GetByLabel("Wofür ist die Liste?").SelectOptionAsync("Für die Ausgabe");
         await SavePdfAsync(page, "Herbstlauf der Lauffreundinnen und Lauffreunde 2027, Startliste für die Ausgabe.pdf");
+        await page.GetByRole(AriaRole.Button, new() { Name = "Meldeliste (Excel)" }).ClickAsync();
+        TableSheet registrations = await SaveExcelAsync(page, "Herbstlauf der Lauffreundinnen und Lauffreunde 2027, Meldeliste.xlsx");
+        registrations.Rows.Select(row => row.Cells[1]).Should().Equal("Nachname", "Muster-Beispielhausen", "Probe", "Test");
 
         await page.GetByLabel("Suchen").FillAsync("ozlem");
         await Expect(names).ToHaveTextAsync(["Test, Özlem"]);
@@ -332,6 +336,9 @@ public sealed partial class TimingBrowserTests
         await SavePdfAsync(page, "Herbstlauf der Lauffreundinnen und Lauffreunde 2027, Ergebnisliste Halbmarathon.pdf");
         await page.GetByRole(AriaRole.Button, new() { Name = "Urkunden (PDF)" }).ClickAsync();
         await SavePdfAsync(page, "Herbstlauf der Lauffreundinnen und Lauffreunde 2027, Urkunden Halbmarathon.pdf");
+        await page.GetByRole(AriaRole.Button, new() { Name = "Ergebnisliste (Excel)" }).ClickAsync();
+        TableSheet results = await SaveExcelAsync(page, "Herbstlauf der Lauffreundinnen und Lauffreunde 2027, Ergebnisliste.xlsx");
+        results.Rows.Select(row => row.Cells[^1]).Should().Equal("Zeit", "1:44:05", "1:50:00");
 
         await page.GetByRole(AriaRole.Button, new() { Name = "Jemanden disqualifizieren" }).ClickAsync();
         await page.GetByLabel("Wer", new() { Exact = true }).SelectOptionAsync("48: Anna Katharina Muster-Beispielhausen");
@@ -703,6 +710,22 @@ public sealed partial class TimingBrowserTests
         byte[] content = await File.ReadAllBytesAsync(await download.PathAsync());
         Encoding.ASCII.GetString(content, 0, 5).Should().Be("%PDF-");
         await Expect(page.GetByRole(AriaRole.Dialog)).ToHaveCountAsync(0);
+    }
+
+    /// <summary>Creates the Excel file of the open dialog. Its headings have to be those of the preview.</summary>
+    /// <param name="page">The page.</param>
+    /// <param name="fileName">The expected name.</param>
+    /// <returns>The first sheet.</returns>
+    private static async Task<TableSheet> SaveExcelAsync(IPage page, string fileName)
+    {
+        IReadOnlyList<string> preview = await page.Locator("dialog[open] th").AllTextContentsAsync();
+        ILocator create = page.GetByRole(AriaRole.Button, new() { Name = "Excel-Datei erstellen" });
+        IDownload download = await page.RunAndWaitForDownloadAsync(() => create.ClickAsync());
+        download.SuggestedFilename.Should().Be(fileName);
+        TableSheet sheet = TableFile.Read(await File.ReadAllBytesAsync(await download.PathAsync())).Sheets[0];
+        sheet.Rows[0].Cells.Should().Equal(preview.Select(heading => heading.Trim()));
+        await Expect(page.GetByRole(AriaRole.Dialog)).ToHaveCountAsync(0);
+        return sheet;
     }
 
     // The whole way of practising: create, read the practice file with times, begin again, and switch it off for good.

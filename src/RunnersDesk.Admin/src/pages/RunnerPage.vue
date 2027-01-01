@@ -6,7 +6,7 @@ import { useRoute } from 'vue-router'
 import DataTable from '../DataTable.vue'
 import DeleteRunnerDialog from '../DeleteRunnerDialog.vue'
 import { dateOf } from '../events'
-import PdfDialog from '../PdfDialog.vue'
+import FileDialog from '../FileDialog.vue'
 import { genders } from '../registrations'
 import { runnerInput, type Participation, type RunnerInput, type RunnerView } from '../runners'
 import { send, useSession } from '../session'
@@ -267,17 +267,16 @@ const dataDialog = useTemplateRef('dataDialog')
     </DataTable>
     <p v-if="!can('DeleteRunners')" class="muted">{{ t('runners.delete.notMine') }}</p>
     <DeleteRunnerDialog v-else ref="deleteDialog" :runner="runner" />
-    <PdfDialog
+    <FileDialog
       v-if="can('ExportRunners')"
       ref="dataDialog"
       :title="t('runners.data.title', { name })"
       :file="t('runners.data.file', { name })"
       :address="`${address}/data.pdf?language=${locale}`"
-      hint=""
     >
       <p>{{ t('runners.data.content', { name }) }}</p>
       <p>{{ t('runners.data.several') }}</p>
-    </PdfDialog>
+    </FileDialog>
   </template>
   <StatusMessage v-model="message" />
 </template>

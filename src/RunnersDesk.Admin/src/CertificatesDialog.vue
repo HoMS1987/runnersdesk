@@ -4,7 +4,7 @@ import { computed, reactive, ref, useTemplateRef } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { designsAddress, type DesignSummary } from './certificates'
 import { useEvent } from './events'
-import PdfDialog from './PdfDialog.vue'
+import FileDialog from './FileDialog.vue'
 import { certificatePlaces, recipients } from './results'
 import { send, useSession } from './session'
 
@@ -88,7 +88,7 @@ async function remember(): Promise<void> {
 </script>
 
 <template>
-  <PdfDialog ref="dialog" :title="title" :file="`${event?.name}, ${title}`" :address="address" :hint="hint" @created="remember">
+  <FileDialog ref="dialog" :title="title" :file="`${event?.name}, ${title}`" :address="address" :hint="hint" @created="remember">
     <p v-if="failed" role="alert">{{ t('results.designsFailed') }}</p>
     <template v-if="designs.length">
       <label for="certificate-design">{{ t('results.design') }}</label>
@@ -118,7 +118,7 @@ async function remember(): Promise<void> {
       <label class="check"><input v-model="choice.signatures" type="checkbox" />{{ t('results.signatures') }}</label>
       <label v-if="session?.logo" class="check"><input v-model="choice.logo" type="checkbox" />{{ t('results.withLogo') }}</label>
     </template>
-  </PdfDialog>
+  </FileDialog>
 </template>
 
 <style scoped>

@@ -151,14 +151,23 @@ describe('RegistrationsPage', () => {
     const page = await open(['SeeRegistrations'])
     await page.get('#race').setValue('r2')
     await page.findAll('button').find((one) => one.text() === 'Startliste (PDF)')!.trigger('click')
-    expect(page.get<HTMLDialogElement>('dialog[aria-labelledby="pdf-title"]').element.open).toBe(true)
+    expect(page.get('dialog[open] h2').text()).toBe('Startliste')
     expect(page.get<HTMLSelectElement>('#start-race').element.value).toBe('r2')
     expect(page.find('a.button').exists()).toBe(false)
   })
 
-  it('offers no start list while nobody is registered', async () => {
+  it('offers no lists while nobody is registered', async () => {
     list = []
-    expect((await open()).text()).not.toContain('Startliste (PDF)')
+    const buttons = (await open()).findAll('.heading button').map((one) => one.text())
+    expect(buttons).toEqual([])
+  })
+
+  it('offers the Excel file of the race that is shown, also to somebody who may only read', async () => {
+    const page = await open(['SeeRegistrations'])
+    await page.get('#race').setValue('r2')
+    await page.findAll('button').find((one) => one.text() === 'Meldeliste (Excel)')!.trigger('click')
+    expect(page.get('dialog[open] h2').text()).toBe('Meldeliste (Excel)')
+    expect(page.get<HTMLSelectElement>('#excel-race').element.value).toBe('r2')
   })
 
   it('says that nobody fits the search and shows everybody again', async () => {

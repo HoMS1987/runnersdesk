@@ -463,7 +463,11 @@
     "nobodyChosen": "Zu dieser Auswahl gibt es keine Meldung.",
     "showAll": "Alle Meldungen anzeigen",
     "agreedHint": "Nur ankreuzen, wenn die Person zugestimmt hat. Dann schlägt RunnersDesk sie bei euren nächsten Veranstaltungen vor.",
-    "knownEarlier": "Aus eurer Läuferdatei"
+    "knownEarlier": "Aus eurer Läuferdatei",
+    "excel": "Meldeliste (Excel)",
+    "excelAgain": "RunnersDesk kann die Datei wieder einlesen, auch bei einer anderen Veranstaltung.",
+    "excelNames": "Die Datei enthält volle Namen und Jahrgänge. Zum Aushängen nimm die Startliste als PDF.",
+    "nobodyInRace": "Dafür ist noch niemand gemeldet."
   },
   "import": {
     "open": "Datei einlesen",
@@ -1329,7 +1333,14 @@
     "designRemembered": "RunnersDesk merkt sich die Vorlage für diesen Wettbewerb.",
     "designsFailed": "Die eigenen Vorlagen konnten nicht geladen werden. Du kannst nur die Urkunde von RunnersDesk erstellen.",
     "noPlace": "Diese Vorlage nennt keinen Platz.",
-    "ownForEverybody": "Alle bekommen eine Urkunde. Platz und Zeit gibt es in diesem Wettbewerb nicht, solche Felder entfallen."
+    "ownForEverybody": "Alle bekommen eine Urkunde. Platz und Zeit gibt es in diesem Wettbewerb nicht, solche Felder entfallen.",
+    "excel": "Ergebnisliste (Excel)",
+    "listOfAll": "Ergebnisliste",
+    "eachRace": "Alle, je ein Blatt",
+    "onlyRace": "Nur {race}",
+    "withoutYear": "Ist kein Jahrgang bekannt, bleibt der Name sichtbar.",
+    "excelColumns": "Die Spalten sind dieselben wie in eurer letzten Ergebnisliste als PDF. Dazu kommt der Platz bei den Frauen oder Männern. Mit den Zeiten kann Excel rechnen.",
+    "excelOpen": "Wer noch keine Zeit hat, fehlt in der Datei. Bei gleicher Zeit fehlt der Platz, bis ihr entschieden habt."
   },
   "closing": {
     "lead": "Schließe die Veranstaltung ab, wenn die Ergebnisse stimmen.",
@@ -1451,6 +1462,15 @@
       "file": "Daten von {name}",
       "content": "Die PDF enthält alles, was über {name} gespeichert ist: die Angaben zur Person, die Zustimmung und alle Meldungen mit Ergebnis. Gib sie nur {name} selbst.",
       "several": "Steht die Person mehrmals in der Läuferdatei, gehört zu jedem Eintrag eine eigene PDF."
+    },
+    "excel": {
+      "open": "Läufer (Excel)",
+      "who": "Wer soll in die Datei?",
+      "agreed": "Nur wer zugestimmt hat ({count})",
+      "all": "Alle ({count})",
+      "content": "Die Datei enthält alle Angaben zur Person, die gespeichert sind: Name, Geschlecht, Geburtsdatum oder Jahrgang, Nationalität, Verein, Wohnort, Anschrift, E-Mail, Telefon und die Zustimmung.",
+      "careful": "In der Excel-Datei sind die Daten nicht mehr verschlüsselt. Gib sie nicht weiter und lösche sie, wenn du sie nicht mehr brauchst.",
+      "nobody": "Dafür gibt es niemanden in der Läuferdatei."
     }
   },
   "keeping": {
@@ -1737,5 +1757,24 @@
       "gender": "Geschlecht",
       "number": "Startnummer"
     }
+  },
+  "excel": {
+    "columns": {
+      "number": "Startnummer",
+      "lastName": "Nachname",
+      "firstName": "Vorname",
+      "gender": "Geschlecht",
+      "year": "Jahrgang",
+      "club": "Verein",
+      "town": "Wohnort",
+      "race": "Wettbewerb",
+      "ageClass": "AK"
+    },
+    "female": "w",
+    "male": "m",
+    "preview": "So sieht die Datei aus:",
+    "create": "Excel-Datei erstellen",
+    "creating": "Excel-Datei wird erstellt …",
+    "failed": "Die Excel-Datei konnte nicht erstellt werden. Bitte versuche es noch einmal."
   }
 }

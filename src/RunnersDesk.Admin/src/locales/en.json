@@ -463,7 +463,11 @@
     "nobodyChosen": "No registration fits this selection.",
     "showAll": "Show all registrations",
     "agreedHint": "Only tick this if the person has agreed. RunnersDesk then suggests them for your next events.",
-    "knownEarlier": "From your file of runners"
+    "knownEarlier": "From your file of runners",
+    "excel": "Registrations (Excel)",
+    "excelAgain": "RunnersDesk can read the file again, also for another event.",
+    "excelNames": "The file has full names and years of birth. To hang up a list, use the start list as a PDF.",
+    "nobodyInRace": "Nobody is registered for this yet."
   },
   "import": {
     "open": "Import a file",
@@ -1329,7 +1333,14 @@
     "designRemembered": "RunnersDesk remembers the template for this race.",
     "designsFailed": "Your own templates could not be loaded. You can only create the certificate of RunnersDesk.",
     "noPlace": "This template names no place.",
-    "ownForEverybody": "Everybody gets a certificate. There are no places and times in this race, so such fields are left out."
+    "ownForEverybody": "Everybody gets a certificate. There are no places and times in this race, so such fields are left out.",
+    "excel": "Result list (Excel)",
+    "listOfAll": "Result list",
+    "eachRace": "All, each on its own sheet",
+    "onlyRace": "Only {race}",
+    "withoutYear": "If the year of birth is not known, the name stays visible.",
+    "excelColumns": "The columns are those of your last result list as a PDF, and the place among the women or men. Excel can calculate with the times.",
+    "excelOpen": "People without a time are missing in the file. With an equal time, the place is missing until you have decided."
   },
   "closing": {
     "lead": "Close the event when the results are right.",
@@ -1451,6 +1462,15 @@
       "file": "Data of {name}",
       "content": "The PDF has everything that is stored about {name}: the personal details, the consent and all registrations with their results. Only give it to {name}.",
       "several": "If the person is in the list of runners several times, each entry has a PDF of its own."
+    },
+    "excel": {
+      "open": "Runners (Excel)",
+      "who": "Who should be in the file?",
+      "agreed": "Only those who agreed ({count})",
+      "all": "Everybody ({count})",
+      "content": "The file has all stored details of each person: name, gender, date or year of birth, nationality, club, town, address, e-mail, phone and the consent.",
+      "careful": "In the Excel file the data are no longer encrypted. Do not pass it on, and delete it when you no longer need it.",
+      "nobody": "There is nobody like that in the file of runners."
     }
   },
   "keeping": {
@@ -1737,5 +1757,24 @@
       "gender": "Gender",
       "number": "Start number"
     }
+  },
+  "excel": {
+    "columns": {
+      "number": "Start number",
+      "lastName": "Last name",
+      "firstName": "First name",
+      "gender": "Gender",
+      "year": "Year of birth",
+      "club": "Club",
+      "town": "Town",
+      "race": "Race",
+      "ageClass": "Age class"
+    },
+    "female": "f",
+    "male": "m",
+    "preview": "This is what the file looks like:",
+    "create": "Create Excel file",
+    "creating": "Creating the Excel file …",
+    "failed": "The Excel file could not be created. Please try again."
   }
 }

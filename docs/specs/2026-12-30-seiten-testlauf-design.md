@@ -1,6 +1,6 @@
 # Seiten für den ersten Testlauf
 
-Stand: 01.01.2027, alle Seiten für den Testlauf gebaut, dazu die Läuferdatei, der Übungsmodus, das Zusammenführen von Vereinen, die Gestaltung mit Logo und Farbe und eigene Urkunden. **[E]** = vom Eigentümer entschieden, **[V]** = Vorschlag, **[O]** = offen. Der Eigentümer hat die Skizzen der Seiten am 30.12.2026 angenommen; Reihenfolge und Aufteilung können sich beim Bauen noch ändern.
+Stand: 01.01.2027, alle Seiten für den Testlauf gebaut, dazu die Läuferdatei, der Übungsmodus, das Zusammenführen von Vereinen, die Gestaltung mit Logo und Farbe, eigene Urkunden und die Ausgabe als Excel-Datei. **[E]** = vom Eigentümer entschieden, **[V]** = Vorschlag, **[O]** = offen. Der Eigentümer hat die Skizzen der Seiten am 30.12.2026 angenommen; Reihenfolge und Aufteilung können sich beim Bauen noch ändern.
 
 ## Auf einen Blick
 
@@ -10,6 +10,7 @@ Stand: 01.01.2027, alle Seiten für den Testlauf gebaut, dazu die Läuferdatei, 
 - Vor jedem Einlesen zeigt eine Vorschau, was passiert. Gespeichert wird erst mit „Übernehmen“ **[E]**.
 - Eine abgeschlossene Veranstaltung ändert sich nicht mehr. Die Vereinsverwaltung kann sie nach einer Rückfrage wieder öffnen **[E]**.
 - Fehlt jemandem das Recht für den nächsten Schritt, nennt die Seite die zuständige Aufgabe **[E]**.
+- Meldeliste, Ergebnisse und Läuferdatei gibt es auch als Excel-Datei **[E]** (Abschnitt „Ausgabe als Excel-Datei“).
 - Die Läuferdatei des Vereins steht neben den Veranstaltungen in der Navigation **[E]**. Liste, Einzelseite, Zustimmung, Aufräumen und Datenausgabe sind gebaut (Abschnitt „Läuferdatei“).
 
 ## Stand der Seiten
@@ -25,7 +26,7 @@ Stand: 01.01.2027, alle Seiten für den Testlauf gebaut, dazu die Läuferdatei, 
 | Übersicht | nächster Schritt und was noch offen ist | gebaut |
 | Zeiten einlesen | Datei mit Startnummern und Zeiten | gebaut |
 | Offene Fälle klären | fehlende und gleiche Zeiten, Disqualifikation | gebaut |
-| Ergebnisse | Listen und Urkunden als PDF, jemanden disqualifizieren | gebaut |
+| Ergebnisse | Listen als PDF und Excel-Datei, Urkunden als PDF, jemanden disqualifizieren | gebaut |
 | Abschluss | abschließen und wieder öffnen | gebaut |
 | Läufer | alle Personen des Vereins suchen, sortieren, anlegen | gebaut |
 | Eine Person | Angaben, Zustimmung, Veranstaltungen, Daten löschen | gebaut |
@@ -265,6 +266,25 @@ Skizze 21 angenommen am 01.01.2027 **[E]**. Die Seite „Verein“ steht als ers
 - **Neuer Name [V]:** Er gilt sofort für alle, die angemeldet sind. Schon erstellte PDFs ändern sich nicht.
 
 Noch nicht dabei: Zweitfarbe, Schrift der Überschriften, die Hauptfarbe als Akzent in der Oberfläche, Logo in der Live-Anzeige.
+
+## Ausgabe als Excel-Datei (A-08)
+
+Skizzen angenommen am 01.01.2027. Die Technik steht in [ADR 0052](../adrs/0052-excel-dateien-mit-spreadcheetah-schreiben.md).
+
+| Knopf | Inhalt | Wer |
+|---|---|---|
+| Meldeliste (Excel) | alle Meldungen oder ein Wettbewerb, nach Wettbewerb und Name sortiert | alle, die die Meldeliste sehen |
+| Ergebnisliste (Excel) | je Wettbewerb ein Blatt, oder nur der angezeigte | alle, die die Ergebnisse sehen |
+| Läufer (Excel) | alle Angaben zur Person | nur die Vereinsverwaltung |
+
+- **Namen der Knöpfe [E]:** Sie heißen wie die der PDFs, nur mit „(Excel)“.
+- **Wieder einlesen [E]:** RunnersDesk erkennt die Spalten der Meldeliste und der Läufer selbst. Anschrift, E-Mail, Telefon und Nationalität liest es noch nicht ein.
+- **Meldeliste auf einem Blatt [E]:** Der Wettbewerb ist eine Spalte, weil sich beim Einlesen nur ein Blatt wählen lässt. Die Liste ist für den Verein selbst und zeigt deshalb alle Namen. Der Dialog verweist zum Aushängen auf die Startliste.
+- **Ergebnisse wie in der PDF [E]:** Es gelten die Spalten der letzten Ergebnisliste und dieselben Möglichkeiten, Namen zu kürzen oder auszublenden. Dazu kommt der Platz bei den Frauen oder Männern. Wer keinen Platz hat, steht mit dem Grund am Ende. Ein noch nicht entschiedener Platz bleibt leer, und wer keine Zeit hat, fehlt **[V]**.
+- **Läufer [E]:** Vorausgewählt ist „Nur wer zugestimmt hat“. Hat niemand zugestimmt, gibt es nur „Alle“ **[V]**. Der Dialog weist darauf hin, dass die Daten in der Datei nicht mehr verschlüsselt sind.
+- **Gelöschte Personen [V]:** In der Meldeliste bleiben Startnummer, Wettbewerb und Altersklasse stehen, sonst nichts.
+- **Übungslauf [V]:** Der Name jedes Blatts beginnt mit „Übung“.
+- **Zahlen, Zeiten und Datum:** Sie stehen als Werte in der Datei, damit Excel damit sortieren und rechnen kann.
 
 ## Eigene Urkunden (A-64)
 
