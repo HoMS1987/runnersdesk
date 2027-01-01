@@ -1,6 +1,6 @@
 # Handtests: Start und Symbol
 
-Wie ein Ergebnis eingetragen wird, steht in der [Übersicht](README.md). **R** heißt: vor jedem Release neu prüfen.
+Wie ein Ergebnis eingetragen wird, steht in der [Übersicht](README.md). **R** heißt: neu prüfen, bevor ein Verein eine neue Version bekommt.
 
 Gilt für das Paket für Windows. Die Freigabe der Firewall gilt für einen Ordner. Wer St-02 bis St-05 wiederholen will, entpackt das Paket in einen neuen Ordner.
 

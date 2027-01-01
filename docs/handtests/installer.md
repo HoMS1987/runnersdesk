@@ -1,6 +1,6 @@
 # Handtests: Installer
 
-Wie ein Ergebnis eingetragen wird, steht in der [Übersicht](README.md). **R** heißt: vor jedem Release neu prüfen.
+Wie ein Ergebnis eingetragen wird, steht in der [Übersicht](README.md). **R** heißt: neu prüfen, bevor ein Verein eine neue Version bekommt.
 
 Gilt für den Installer für Windows. Gebraucht werden zwei Installer mit verschiedenen Versionen, ein Laptop ohne RunnersDesk und für In-05, In-06 und In-12 ein zweiter Windows-Benutzer ohne Administratorrechte.
 

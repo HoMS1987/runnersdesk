@@ -1,6 +1,6 @@
 # Tests von Hand
 
-Stand: 30.12.2026
+Stand: 01.01.2027
 
 ## Auf einen Blick
 
@@ -8,8 +8,8 @@ Stand: 30.12.2026
 - Je Thema gibt es eine Liste. Jede Zeile sagt, was zu tun ist, was passieren muss und wann es zuletzt geprüft wurde.
 - Als geprüft gilt nur, was mit Datum und Gerät belegt ist. Alles andere steht auf „offen“.
 - Ändert sich etwas an der geprüften Stelle, wird die Zeile wieder „offen“.
-- Vor einem Release werden die mit **R** markierten Zeilen neu geprüft.
-- Am 29.12.2026 ist fast alles auf einem Surface, einem zweiten PC, zwei Android-Handys und einem iPhone geprüft. Drei dabei gefundene Fehler der Zeitnahme sind behoben und auf iPhone und Android nachgeprüft. Offen sind vor allem die Generalprobe, Strom weg (S-05) und die Bedienung mit Hilfsmitteln. Vor einem Release wird das Update der App (APP-01, APP-13) mit der richtig signierten App wiederholt.
+- Bevor ein Verein eine neue Version bekommt, werden die mit **R** markierten Zeilen mit genau dieser Version neu geprüft. Solange kein Verein das Programm nutzt, dürfen Testversionen (`alpha`) auch ohne diese Prüfung erscheinen **[E]**, 01.01.2027.
+- Am 29.12.2026 ist fast alles auf einem Surface, einem zweiten PC, zwei Android-Handys und einem iPhone geprüft. Drei dabei gefundene Fehler der Zeitnahme sind behoben und auf iPhone und Android nachgeprüft. Offen sind vor allem die Generalprobe, Strom weg (S-05) und die Bedienung mit Hilfsmitteln. Das Update der App mit der richtig signierten App ist am 01.01.2027 geprüft (APP-01), nach dem Verbinden per QR-Code noch nicht (APP-13).
 
 ## Listen
 
