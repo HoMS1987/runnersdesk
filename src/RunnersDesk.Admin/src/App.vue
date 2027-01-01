@@ -21,7 +21,7 @@ defineProps<{
 
 const { t } = useI18n()
 const route = useRoute()
-const { session, failed, notice, stopped } = provideSession()
+const { session, failed, notice, warning, stopped } = provideSession()
 
 /** The page before the interface; null for the interface itself and for pages that need no sign-in. */
 const entry = computed(() => {
@@ -49,7 +49,7 @@ watch(
 watch(
   () => route.path,
   () => {
-    if (session.value?.state !== 'Locked') notice.value = ''
+    if (session.value?.state !== 'Locked') notice.value = warning.value = ''
   },
   // At once, so that it does not take away the message of the new page.
   { flush: 'sync' },
@@ -91,6 +91,8 @@ watch(
   <AppFrame v-else :connect="connect" />
   <!-- Outside the pages, because restoring a backup ends the session and with it the page that asked for it. -->
   <StatusMessage v-model="notice" class="notice" />
+  <!-- Lies over the other one, which goes away by itself. -->
+  <StatusMessage v-model="warning" class="notice" stays />
 </template>
 
 <style scoped>

@@ -35,7 +35,7 @@ async function open() {
 }
 
 /** The message that outlives the page, from the session every test gets. */
-const useNotice = () => (config.global.provide as Record<symbol, Session>)[sessionKey as symbol].notice
+const useWarning = () => (config.global.provide as Record<symbol, Session>)[sessionKey as symbol].warning
 
 type Page = Awaited<ReturnType<typeof open>>
 
@@ -212,7 +212,7 @@ describe('BackupsPage', () => {
 
     expect(sent).toEqual([['POST', '/api/backups/restore', { name: yesterday.name }]])
     // Outside this page, because the page goes away with the session.
-    expect(useNotice().value).toBe('Stand „gestern, 18:42“ ist wiederhergestellt. Melde dich neu an.')
+    expect(useWarning().value).toBe('Stand „gestern, 18:42“ ist wiederhergestellt. Melde dich neu an.')
   })
 
   // The browser tells that a dialog was closed only some time after Escape. Who opens it again before that must not end up with

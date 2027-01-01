@@ -6,7 +6,7 @@ import NewRecoveryKeyPage from './NewRecoveryKeyPage.vue'
 
 const session = ref<SessionView | null>(null)
 const reload = vi.fn(() => Promise.resolve())
-const notice = ref('')
+const warning = ref('')
 /** Every request: method and body. */
 let sent: unknown[][]
 /** Keys the server hands out, one after the other. */
@@ -15,7 +15,7 @@ let keys: string[]
 let status: number
 
 async function open() {
-  const provided: Session = { session: computed(() => session.value), failed: ref(false), notice, newPassword: ref(null), stopped: ref(false), stop: () => {}, reload, can: () => true }
+  const provided: Session = { session: computed(() => session.value), failed: ref(false), notice: ref(''), warning, newPassword: ref(null), stopped: ref(false), stop: () => {}, reload, can: () => true }
   const page = mount(NewRecoveryKeyPage, { global: { provide: { [sessionKey as symbol]: provided } }, attachTo: document.body })
   await flushPromises()
   return page
@@ -35,7 +35,7 @@ async function confirm(page: Page, characters: string) {
 
 beforeEach(() => {
   document.body.innerHTML = ''
-  notice.value = ''
+  warning.value = ''
   reload.mockClear()
   sent = []
   keys = ['7KQ2-M9XD-4HTR-0PWN-C3VB-6ZFG-1JYE-5SA8-K', 'AAAA-M9XD-4HTR-0PWN-C3VB-6ZFG-1JYE-5SA8-Q']
@@ -74,6 +74,30 @@ describe('NewRecoveryKeyPage', () => {
     expect(page.get('.sheet').text()).toContain('Gilt erst, wenn er in RunnersDesk bestätigt ist. Erst dann sind frühere Schlüssel ungültig.')
   })
 
+  // Over plain HTTP there is no clipboard, and the selection has to do.
+  it.each([
+    ['clipboard', true, false, 'Der Schlüssel ist kopiert.'],
+    ['selection', false, true, 'Der Schlüssel ist kopiert.'],
+    ['neither', false, false, 'Der Schlüssel ist markiert, kopiere ihn mit Strg+C.'],
+  ])('copies the key with the %s', async (_, clipboard, command, text) => {
+    const writeText = vi.fn(() => (clipboard ? Promise.resolve() : Promise.reject(new Error('no'))))
+    vi.stubGlobal('navigator', { clipboard: { writeText } })
+    let selected = ''
+    document.execCommand = vi.fn(() => {
+      selected = getSelection()!.toString()
+      return command
+    })
+    const page = await open()
+    await create(page)
+    await page.get('button[aria-label="Schlüssel kopieren"]').trigger('click')
+    await flushPromises()
+    vi.unstubAllGlobals()
+
+    expect(writeText).toHaveBeenCalledWith('7KQ2-M9XD-4HTR-0PWN-C3VB-6ZFG-1JYE-5SA8-K')
+    expect(selected).toBe(clipboard ? '' : '7KQ2 M9XD 4HTR 0PWNC3VB 6ZFG 1JYE 5SA8 K')
+    expect(page.get('.copied').text()).toContain(text)
+  })
+
   it('stays open after a typing error', async () => {
     const page = await open()
     await create(page)
@@ -90,7 +114,7 @@ describe('NewRecoveryKeyPage', () => {
     status = 409
     await confirm(page, '5sa8k')
     // The one on paper still counts. Without these words somebody would throw it away.
-    expect(notice.value).toBe('Der eben gezeigte Schlüssel lässt sich nicht mehr verwenden, bitte wirf seinen Ausdruck weg. Bis du den neuen hier bestätigst, gilt weiter der zuletzt bestätigte.')
+    expect(warning.value).toBe('Der eben gezeigte Schlüssel lässt sich nicht mehr verwenden, bitte wirf seinen Ausdruck weg. Bis du den neuen hier bestätigst, gilt weiter der zuletzt bestätigte.')
     expect(page.get('.key').text()).toContain('AAAA')
   })
 })

@@ -1248,6 +1248,35 @@ describe('App, signing in', () => {
     expect(app.find('.message').exists()).toBe(false)
   })
 
+  // Whoever looks away for a moment must still learn that something was not stored.
+  it('lets a message go away by itself, but not the one about a failure', async () => {
+    stubServer()
+    const { app, router } = await open('/events/e1/prepare')
+    const stubbed = fetch
+    vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
+      if (init?.method !== 'PATCH') return stubbed(url, init)
+      // The answer comes only after the page was left.
+      await new Promise((resolve) => setTimeout(resolve, 1000))
+      return new Response(null, { status: 500 })
+    })
+    await app.get('#event-name').setValue('Winterlauf')
+    await router.push('/timing')
+    await vi.advanceTimersByTimeAsync(1000)
+    const failure = app.get('.message').text()
+    expect(failure).toContain('konnte nicht gespeichert werden')
+    await vi.advanceTimersByTimeAsync(60_000)
+    expect(app.get('.message').text()).toBe(failure)
+
+    await router.push('/events/e1/prepare')
+    await flushPromises()
+    await app.findAll('button').find((one) => one.text() === 'Veranstaltung löschen')!.trigger('click')
+    await app.findAll('dialog[open] button').find((one) => one.text() === 'Löschen')!.trigger('click')
+    await flushPromises()
+    expect(app.get('.message').text()).toContain('ist gelöscht')
+    await vi.advanceTimersByTimeAsync(10_000)
+    expect(app.find('.message').exists()).toBe(false)
+  })
+
   it('hides the event when somebody locks', async () => {
     stubServer()
     effects['DELETE /api/session'] = () => (current = without('Locked'))

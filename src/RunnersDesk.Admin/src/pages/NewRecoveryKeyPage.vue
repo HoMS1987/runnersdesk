@@ -33,7 +33,8 @@ function onConfirmed(): void {
     <p>{{ t('recovery.untilConfirmed') }}</p>
     <RecoveryKeyForm ref="form" replacing @confirmed="onConfirmed" @outdated="form?.load()" />
   </div>
-  <StatusMessage v-model="message" />
+  <!-- It asks for something: the earlier sheets have to go. -->
+  <StatusMessage v-model="message" stays />
 </template>
 
 <style scoped>

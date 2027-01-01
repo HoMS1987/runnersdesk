@@ -61,7 +61,7 @@ public sealed partial class TimingBrowserTests
         await Expect(page.GetByRole(AriaRole.Button, new() { Name = "Abbrechen" })).ToBeFocusedAsync();
         (await FindBarriersAsync(page, "delete")).Should().BeEmpty();
         await page.GetByRole(AriaRole.Button, new() { Name = "Löschen", Exact = true }).ClickAsync();
-        await Expect(page.Locator(".notice[role=status]")).ToContainTextAsync("„Herbstlauf 2027“ ist gelöscht.");
+        await Expect(page.Locator(".notice > .message")).ToContainTextAsync("„Herbstlauf 2027“ ist gelöscht.");
         await Expect(page.GetByText("Es gibt noch keine Veranstaltung.")).ToBeVisibleAsync();
     }
 

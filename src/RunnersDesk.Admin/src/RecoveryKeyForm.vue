@@ -1,8 +1,9 @@
 <script setup lang="ts">
 /** Shows a new key for the emergency. It counts only after its last characters were typed, so that it is really on paper. */
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, ref, useTemplateRef } from 'vue'
 import { useI18n } from 'vue-i18n'
 import AppIcon from './AppIcon.vue'
+import { copyText } from './clipboard'
 import { send, useSession } from './session'
 
 const { replacing = false } = defineProps<{
@@ -17,7 +18,7 @@ const emit = defineEmits<{
 }>()
 
 const { t, d } = useI18n()
-const { session, reload, notice } = useSession()
+const { session, reload, warning } = useSession()
 
 /** The key with hyphens as the server writes it; null while it is loading. */
 const key = ref<string | null>(null)
@@ -33,9 +34,18 @@ const lines = computed(() => {
 })
 const today = d(Date.now(), 'date')
 
+const shown = useTemplateRef('shown')
+/** What became of copying. */
+const copied = ref<'' | 'copied' | 'copyFailed'>('')
+/** Copies the key, for people who keep it in a password manager. */
+async function copy(): Promise<void> {
+  const worked = await copyText(key.value ?? '', () => getSelection()?.selectAllChildren(shown.value!))
+  copied.value = worked ? 'copied' : 'copyFailed'
+}
+
 /** Asks for the key. The server gives the same one to everybody in the club until somebody confirms it. */
 async function load(): Promise<void> {
-  problem.value = ''
+  problem.value = copied.value = ''
   try {
     const response = await send('POST', '/api/recovery-key')
     if (!response.ok) throw new Error(`HTTP ${response.status}`)
@@ -68,14 +78,14 @@ async function confirm(): Promise<void> {
   busy.value = true
   problem.value = ''
   // It is about an older sheet and must not stay when the current one is confirmed.
-  notice.value = ''
+  warning.value = ''
   try {
     const response = await send('PUT', '/api/recovery-key', { key: key.value, lastCharacters: typed.value })
     if (response.status === 422) problem.value = 'wrong'
     else if (response.status === 409) {
       // The program was restarted since, somebody who has seen it was removed, or another one was confirmed. The message outlives
       // this page.
-      notice.value = t(replacing ? 'recovery.unusable' : 'recovery.outdated')
+      warning.value = t(replacing ? 'recovery.unusable' : 'recovery.outdated')
       typed.value = ''
       await reload()
       emit('outdated')
@@ -96,11 +106,14 @@ async function confirm(): Promise<void> {
   <p v-if="problem" role="alert">{{ t(`recovery.${problem}`) }}</p>
   <button v-if="problem === 'loadFailed'" type="button" @click="load">{{ t('recovery.retry') }}</button>
   <template v-if="key">
-    <p class="key">{{ lines[0] }}<br />{{ lines[1] }}</p>
+    <p ref="shown" class="key">{{ lines[0] }}<br />{{ lines[1] }}</p>
     <div class="form-actions">
       <button type="button" class="primary icon" @click="print"><AppIcon name="print" :size="18" />{{ t('recovery.print') }}</button>
       <button type="button" @click="save">{{ t('recovery.save') }}</button>
+      <button type="button" class="copy" :aria-label="t('recovery.copy')" :title="t('recovery.copy')" @click="copy"><AppIcon name="copy" /></button>
     </div>
+    <!-- Always there, so that a screen reader reads out what became of it. -->
+    <p role="status" class="hint copied">{{ copied && t(`recovery.${copied}`) }}</p>
     <form class="stacked" @submit.prevent="confirm">
       <label for="last">{{ t('recovery.last') }}</label>
       <div class="check">
@@ -135,6 +148,15 @@ async function confirm(): Promise<void> {
   display: inline-flex;
   align-items: center;
   gap: 0.5rem;
+}
+.copy {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  padding: 0;
+}
+.copied {
+  margin: 0.5rem 0 0;
 }
 .check {
   display: flex;

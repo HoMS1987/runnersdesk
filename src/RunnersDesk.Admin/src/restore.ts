@@ -25,7 +25,7 @@ export interface Restore {
 /** Nothing to confirm, because nothing is there or nothing of it can be read. */
 export function useRestore(): Restore {
   const { t } = useI18n()
-  const { session, reload, notice } = useSession()
+  const { session, reload, warning } = useSession()
   const restoring = ref(false)
   const refused = ref('')
 
@@ -45,7 +45,7 @@ export function useRestore(): Restore {
         if (response.ok || response.status === 401) await reload()
         if (!response.ok) throw new Error(`HTTP ${response.status}`)
         // A backup from before the sign-in has no users; then the club is still missing.
-        notice.value = t(session.value?.state === 'NewClub' ? 'setup.restoredWithoutClub' : 'backups.done.restoreHere', { name })
+        warning.value = t(session.value?.state === 'NewClub' ? 'setup.restoredWithoutClub' : 'backups.done.restoreHere', { name })
       }
     } catch {
       refused.value = t('setup.restoreFailed')

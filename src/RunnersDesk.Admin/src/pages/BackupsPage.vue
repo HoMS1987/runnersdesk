@@ -12,7 +12,7 @@ import StatusMessage from '../StatusMessage.vue'
 const { t, n } = useI18n()
 const { overview, loadFailed, reload } = useBackups()
 const { when } = useWhen()
-const { notice } = useSession()
+const { warning } = useSession()
 
 /** While this page is open, a USB drive that is plugged in should show up without a click. */
 const driveIntervalMs = 5000
@@ -65,7 +65,7 @@ watch(problemText, (text) => text?.scrollIntoView({ block: 'center' }))
  */
 async function run(what: 'backup' | 'copy' | 'restore', send: () => Promise<Response>, done: string): Promise<void> {
   busy.value = what
-  message.value = problem.value = notice.value = ''
+  message.value = problem.value = warning.value = ''
   let worked = false
   try {
     const response = await send()
@@ -74,7 +74,7 @@ async function run(what: 'backup' | 'copy' | 'restore', send: () => Promise<Resp
     else {
       worked = true
       // Restoring ends the session and with it this page, so its message lives outside.
-      if (what === 'restore') notice.value = done
+      if (what === 'restore') warning.value = done
       // A copy is less than a backup; the message is enough for it.
       if (what !== 'copy') runMark()
     }

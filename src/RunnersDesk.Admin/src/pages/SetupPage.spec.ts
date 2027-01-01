@@ -8,11 +8,11 @@ import SetupPage from './SetupPage.vue'
 /** The state the page sees; the tests change it. */
 const session = ref<SessionView | null>(null)
 const reload = vi.fn(() => Promise.resolve())
-const notice = ref('')
+const warning = ref('')
 
 /** Mounts a page of the first start. */
 async function open(page: typeof SetupPage | typeof RecoveryKeyPage) {
-  const provided: Session = { session: computed(() => session.value), failed: ref(false), notice, newPassword: ref(null), stopped: ref(false), stop: () => {}, reload, can: () => true }
+  const provided: Session = { session: computed(() => session.value), failed: ref(false), notice: ref(''), warning, newPassword: ref(null), stopped: ref(false), stop: () => {}, reload, can: () => true }
   const wrapper = mount(page, { global: { provide: { [sessionKey as symbol]: provided } }, attachTo: document.body })
   // The list of common passwords arrives a moment after the page.
   await vi.dynamicImportSettled()
@@ -30,7 +30,7 @@ function answer(status: number, body: unknown = null) {
 beforeEach(() => {
   document.body.innerHTML = ''
   reload.mockClear()
-  notice.value = ''
+  warning.value = ''
   session.value = {
     state: 'NewClub', club: null, user: null, tasks: [], rights: [], needsRecoveryKey: false, asksForName: false,
     minimumPasswordLength: 8, requiredCharacters: [], mayConnectDevices: false, passwordIsExposed: false, canQuit: false, canRestore: true, needsHttps: false, asksForSetupPassword: false,
@@ -132,8 +132,8 @@ describe('SetupPage', () => {
     await choose(await open(SetupPage))
 
     expect(fetched.mock.calls[0]).toEqual(['/api/backups/restore', { method: 'PUT', body: expect.any(File) }])
-    expect(notice.value).toContain('alt.db.gz')
-    expect(notice.value).toContain(text)
+    expect(warning.value).toContain('alt.db.gz')
+    expect(warning.value).toContain(text)
   })
 
   it.each([
@@ -147,7 +147,7 @@ describe('SetupPage', () => {
 
     expect(page.get('[role="alert"]').text()).toContain(text)
     expect(reload).not.toHaveBeenCalled()
-    expect(notice.value).toBe('')
+    expect(warning.value).toBe('')
   })
 
   it('asks for the setup password first and sends it along', async () => {
@@ -268,7 +268,7 @@ describe('RecoveryKeyPage', () => {
     await page.get('form').trigger('submit')
     await flushPromises()
 
-    expect(notice.value).toContain('Der vorherige Notfallschlüssel gilt nicht mehr')
+    expect(warning.value).toContain('Der vorherige Notfallschlüssel gilt nicht mehr')
     expect(fetched).toHaveBeenCalledTimes(needed ? 2 : 1)
     expect(page.get('.key').text()).toContain(needed ? 'AAAA' : '7KQ2')
   })
@@ -277,14 +277,14 @@ describe('RecoveryKeyPage', () => {
   it('takes the message about the old sheet away once the new one is confirmed', async () => {
     answer(200, { key })
     const page = await open(RecoveryKeyPage)
-    notice.value = 'Der vorherige Notfallschlüssel gilt nicht mehr.'
+    warning.value = 'Der vorherige Notfallschlüssel gilt nicht mehr.'
     answer(204)
     await page.get('#last').setValue('5sa8k')
 
     await page.get('form').trigger('submit')
     await flushPromises()
 
-    expect(notice.value).toBe('')
+    expect(warning.value).toBe('')
   })
 
   it('offers another try if no key arrives', async () => {
