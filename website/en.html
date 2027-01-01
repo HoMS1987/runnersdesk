@@ -26,7 +26,11 @@
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <nav class="lang"><a href="./" hreflang="de" lang="de">Deutsch</a></nav>
+  <nav class="lang">
+    <a class="symbol" href="mailto:runnersdesk@outlook.com" aria-label="Write an email" title="Write an email"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="1.5" y="4" width="21" height="16" rx="2.5"/><path d="m2.5 6 9.5 7.5L21.5 6"/></svg></a>
+    <a class="symbol github" href="https://github.com/HoMS1987/runnersdesk" aria-label="Source code on GitHub" title="Source code on GitHub"></a>
+    <a href="./" hreflang="de" lang="de">Deutsch</a>
+  </nav>
   <main>
     <!-- The brand mark with both lanes extended, so that they run in from the left edge of the window -->
     <svg class="mark" viewBox="0 0 100 100" aria-hidden="true">
@@ -44,39 +48,63 @@
       </section>
       <section>
         <p class="lead">What already exists</p>
-        <p>A first prototype for timing with ordinary phones. No internet is needed at the finish line: every time is saved on the phone and sent to the laptop as soon as it can be reached.</p>
+        <ul>
+          <li>Create events with several races</li>
+          <li>Type registrations or import them from an Excel or CSV file</li>
+          <li>Give out all start numbers together</li>
+          <li>Take times with ordinary phones, even without internet at the finish line</li>
+          <li>Import times from the file of another program</li>
+        </ul>
+      </section>
+      <section>
+        <p class="lead">What is still missing</p>
+        <p>The pages for result lists and certificates come next. The times from the phones are not matched with the start numbers automatically yet either. So it is still too early for a real race.</p>
       </section>
       <section>
         <p class="lead">Your experience helps</p>
         <p>Do you organise races yourself? Tell me what works well for you and what costs time and nerves on race day: <a href="mailto:runnersdesk@outlook.com">runnersdesk@outlook.com</a></p>
       </section>
+      <section>
+        <p class="lead">Open to everybody</p>
+        <p>RunnersDesk is free software. If you like, you can read the source code on <a href="https://github.com/HoMS1987/runnersdesk">GitHub</a> and follow the development. You do not need it to have a say, an email is enough.</p>
+      </section>
     </div>
   </main>
   <section class="glimpse" id="glimpse">
     <h2>A first glimpse</h2>
-    <!-- Fragments of the planned screens, deliberately blurred and cut off: a hint, not a design to hold on to -->
+    <p class="caption">Simplified sketches, some of it is still being planned.</p>
+    <!-- Hints at real and planned pages, deliberately simplified, blurred and cut off: nobody should take them for the finished design -->
     <div class="collage" aria-hidden="true">
-      <div class="card phone">
-        <div class="bar short"></div>
-        <div class="tap">Zeit</div>
-        <div class="row"><span>#14</span><span>12:03:41,2</span><span class="chip">übertragen</span></div>
-        <div class="row faint"><span>#13</span><span>12:03:38,7</span><span class="chip">übertragen</span></div>
-        <div class="row fainter"><span>#12</span><span class="bar"></span><span class="chip"></span></div>
-      </div>
-      <div class="card tiles">
-        <span>101</span><span>102</span><span class="done">103</span><span>104</span>
-        <span>105</span><span class="done">106</span><span>107</span><span>108</span>
-        <span>109</span><span>110</span><span>111</span><span class="done">112</span>
+      <div class="card desk">
+        <div class="next"><strong>Next: race day</strong><i class="bar"></i></div>
+        <div class="steps">
+          <span>Prepare<i class="bar"></i></span>
+          <span>Registration<i class="bar"></i></span>
+          <span class="now">Race day<i class="bar"></i></span>
+          <span>Results<i class="bar"></i></span>
+        </div>
+        <i class="bar"></i>
+        <i class="bar short"></i>
       </div>
       <div class="card list">
         <div class="line head"></div>
-        <div class="line"><i></i><i></i><i class="w"></i></div>
-        <div class="line"><i></i><i></i><i class="w"></i></div>
-        <div class="line"><i></i><i></i><i class="w"></i></div>
-        <div class="line"><i></i><i></i><i class="w"></i></div>
+        <div class="line"><b>5</b><i class="bar" style="width: 46%"></i><span>M35</span></div>
+        <div class="line"><b>48</b><i class="bar" style="width: 34%"></i><span>W40</span></div>
+        <div class="line"><b>112</b><i class="bar" style="width: 52%"></i><span>M50</span></div>
+        <div class="line"><b>113</b><i class="bar" style="width: 40%"></i><span>W30</span></div>
+        <div class="line"><b>7</b><i class="bar" style="width: 30%"></i><span>MU16</span></div>
+      </div>
+      <div class="card phone">
+        <div class="speaker"></div>
+        <div class="clock"><i class="bar"></i><b>0:51:06</b></div>
+        <div class="tiles"><b>115</b><b>161</b><b>123</b><b>127</b><b>136</b></div>
+        <div class="tap">Time without number</div>
+        <div class="row"><span>0:51:00.8</span><b>131</b><i class="bar"></i></div>
+        <div class="row faint"><span>0:50:12.8</span><b>104</b><i class="bar"></i></div>
+        <div class="keys"><b>1</b><b>2</b><b>3</b><b>4</b><b>5</b><b>6</b></div>
       </div>
       <div class="card certificate">
-        <div class="title">Urkunde</div>
+        <div class="title">Certificate</div>
         <div class="bar"></div>
         <div class="bar short"></div>
         <div class="big">00:41:</div>
