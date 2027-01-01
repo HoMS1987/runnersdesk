@@ -382,6 +382,37 @@ public sealed partial class TimingBrowserTests
         await Expect(main).ToContainTextAsync("Noch niemand.");
     }
 
+    /// <summary>Somebody of the runner file who agreed to it is suggested while typing, and the registration belongs to the same person.</summary>
+    [Fact]
+    public async Task Runners_WhoAgreed_AreSuggestedForARegistration()
+    {
+        (RunningServer server, string _) = await StartServerAsync();
+        IPage page = await OpenLaptopAsync(server);
+        string open = await AddEventAsync(page, server);
+        await page.GetByRole(AriaRole.Link, new() { Name = "Läufer" }).ClickAsync();
+        await page.GetByRole(AriaRole.Button, new() { Name = "Läufer anlegen" }).ClickAsync();
+        await page.GetByLabel("Vorname").FillAsync("Kim");
+        await page.GetByLabel("Nachname").FillAsync("Probe");
+        await page.GetByLabel("Jahrgang oder Geburtsdatum").FillAsync("1990");
+        await page.Keyboard.PressAsync("Enter");
+        await page.GetByLabel("Daten für künftige Läufe merken").CheckAsync();
+        await Expect(page.GetByText("Zugestimmt am")).ToBeVisibleAsync();
+
+        await page.GotoAsync(new Uri(server.BaseAddress, open + "/registrations/new").ToString());
+        await page.GetByLabel("Wettbewerb").SelectOptionAsync(new SelectOptionValue { Index = 1 });
+        await page.GetByLabel("Vorname").FillAsync("Ki");
+        await page.GetByLabel("Nachname").FillAsync("Pro");
+        await page.GetByRole(AriaRole.Button, new() { Name = "Übernehmen: Kim Probe, 1990" }).ClickAsync();
+        await Expect(page.GetByLabel("Jahrgang oder Geburtsdatum")).ToHaveValueAsync("1990");
+        await page.GetByRole(AriaRole.Button, new() { Name = "Speichern und fertig" }).ClickAsync();
+        await Expect(page.GetByText("Kim Probe ist für")).ToBeVisibleAsync();
+
+        // The navigation of an event has no link to the file of all runners.
+        await page.GotoAsync(new Uri(server.BaseAddress, "runners").ToString());
+        await page.GetByRole(AriaRole.Link, new() { Name = "Probe, Kim" }).ClickAsync();
+        await Expect(page.GetByRole(AriaRole.Row)).ToHaveCountAsync(2);
+    }
+
     /// <summary>Types a time for somebody on the page with the open cases.</summary>
     /// <param name="page">The page.</param>
     /// <param name="name">First and last name.</param>

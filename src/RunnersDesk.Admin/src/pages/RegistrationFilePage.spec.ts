@@ -215,6 +215,7 @@ describe('RegistrationFilePage', () => {
       row(8, 'Added', problem('FullName', 'NameSplitGuessed', 'Anna Muster')),
       row(9, 'Present', problem('Number', 'Different', '7')),
       row(10, 'NumberAdded', problem('Number', 'Different', '8')),
+      row(11, 'Added', problem('Agreed', 'Invalid', 'vielleicht')),
     ]
     check = () => json({ ...checked, added: 5, numbers: 1, present: 1, skipped: 2, notable: 900, rows: all })
     const { page } = await open()
@@ -230,8 +231,9 @@ describe('RegistrationFilePage', () => {
       ['8', 'Anna Muster', 'Vorname „Anna“, Nachname „Muster“: Stimmt das?', 'Wird so übernommen'],
       ['9', 'Anna Muster', 'In der Datei steht die Startnummer 7. Gemeldet ist eine andere, und die bleibt.', 'Bleibt, wie sie ist'],
       ['10', 'Anna Muster', 'In der Datei steht die Startnummer 8. Gemeldet ist eine andere, und die bleibt.', 'Bleibt, wie sie ist'],
+      ['11', 'Anna Muster', '„vielleicht“ ist kein Ja und kein Nein zum Merken der Daten.', 'Wird ohne Zustimmung übernommen'],
     ])
-    expect(page.text()).toContain('nur die ersten 9 Zeilen')
+    expect(page.text()).toContain('nur die ersten 10 Zeilen')
     expect(page.findAll('.counts li').map((li) => li.text())).toEqual([
       '5 werden übernommen', '1 bekommt ihre Startnummer aus der Datei', '1 ist schon gemeldet und bleibt, wie sie ist', '2 werden nicht übernommen', '900 solltest du dir ansehen',
     ])
@@ -250,6 +252,7 @@ describe('RegistrationFilePage', () => {
       Town: ['Invalid'],
       Race: ['Missing', 'Unknown'],
       Number: ['Invalid', 'Duplicate', 'DuplicateStored', 'Different'],
+      Agreed: ['Invalid'],
     })
     expect(fields.filter((field) => !(field in texts))).toEqual(['FullNameLastFirst'])
   })

@@ -37,6 +37,9 @@ public enum ImportField
 
     /// <summary>A running time or a time of day.</summary>
     Time,
+
+    /// <summary>Whether the person agreed to being remembered for later races (A-34).</summary>
+    Agreed,
 }
 
 /// <summary>Which column of a table means what (A-30, A-54). Plain data, so that it can be remembered later.</summary>
@@ -64,6 +67,9 @@ public sealed record ColumnMapping(int FirstRow, IReadOnlyDictionary<ImportField
         (ImportField.Race, ["wettbewerb", "wettkampf", "bewerb", "strecke", "distanz", "disziplin", "lauf", "race", "distance", "dystans", "bieg"]),
         (ImportField.Number, ["startnummer", "startnr", "stnr", "snr", "bib", "bibnumber", "bibno", "startnumber", "numerstartowy", "nrstartowy", "nr", "nummer", "number", "no"]),
         (ImportField.Time, ["zeit", "laufzeit", "endzeit", "zielzeit", "bruttozeit", "uhrzeit", "nettozeit", "time", "finishtime", "racetime", "guntime", "chiptime", "czas"]),
+        // Only words that say what the consent is about. Portals also ask for other ones, for example to their terms, and under "Zustimmung" nobody can
+        // tell which one it is. Whoever knows it can still choose the column.
+        (ImportField.Agreed, ["datenmerken", "datenfurkunftigelaufemerken", "rememberdata", "rememberdataforfutureraces"]),
     ];
 
     /// <summary>For files of TriaZeit (<c>.trz</c>): start number, tab, time of day, without headings (ADR 0020).</summary>

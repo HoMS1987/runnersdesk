@@ -354,6 +354,9 @@ namespace RunnersDesk.Server.Migrations.Sqlite
                     b.Property<byte[]>("Address")
                         .HasColumnType("BLOB");
 
+                    b.Property<Guid?>("AgreedImportId")
+                        .HasColumnType("TEXT");
+
                     b.Property<DateOnly?>("AgreedOn")
                         .HasColumnType("TEXT");
 

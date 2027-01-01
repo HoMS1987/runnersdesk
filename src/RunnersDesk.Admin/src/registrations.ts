@@ -47,7 +47,12 @@ export interface RegistrationInput {
   number: string
   club: string
   town: string
+  /** Whether the person agrees to being remembered for later races (A-34). Only for a new registration. */
+  agreed: boolean
 }
+
+/** Somebody who can be suggested for a registration. */
+export type KnownPerson = Pick<Registration, 'id' | 'firstName' | 'lastName' | 'gender' | 'birthYear' | 'birthDate' | 'club' | 'town'>
 
 /** What the pages get from {@link useRegistrations}. */
 export interface LoadedRegistrations {
@@ -97,9 +102,44 @@ export function useRegistrations(eventId: () => string | undefined): LoadedRegis
   return { registrations, failed, reload }
 }
 
+/**
+ * Loads the people of earlier events who agreed to being suggested (A-34). Typing works without them, so nothing is said if that fails.
+ * @param eventId The event; undefined while it is not known.
+ */
+export function useKnownPeople(eventId: () => string | undefined): { known: Readonly<Ref<KnownPerson[]>>; reload: () => Promise<void> } {
+  const known = ref<KnownPerson[]>([])
+  /** Counts loads so a slow, older answer cannot overwrite a newer one. */
+  let generation = 0
+
+  async function reload(): Promise<void> {
+    const mine = ++generation
+    const id = eventId()
+    if (!id) return
+    try {
+      const response = await fetch(`/api/events/${id}/known-runners`)
+      if (!response.ok) return
+      const body = (await response.json()) as KnownPerson[]
+      if (mine === generation) known.value = body
+    } catch {
+      // What was loaded before stays.
+    }
+  }
+
+  watch(
+    eventId,
+    () => {
+      known.value = []
+      void reload()
+    },
+    { immediate: true },
+  )
+  onUnmounted(() => generation++)
+  return { known, reload }
+}
+
 /** Empty fields for a new registration. */
 export function emptyInput(raceId = ''): RegistrationInput {
-  return { raceId, firstName: '', lastName: '', birth: '', gender: '', number: '', club: '', town: '' }
+  return { raceId, firstName: '', lastName: '', birth: '', gender: '', number: '', club: '', town: '', agreed: false }
 }
 
 /**
@@ -117,6 +157,7 @@ export function inputOf(from: Registration, language: string): RegistrationInput
     number: from.number === null ? '' : String(from.number),
     club: from.club ?? '',
     town: from.town ?? '',
+    agreed: false,
   }
 }
 

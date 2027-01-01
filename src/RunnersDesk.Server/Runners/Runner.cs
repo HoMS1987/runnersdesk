@@ -57,4 +57,10 @@ public sealed class Runner : IClubOwned
 
     /// <summary>When the person agreed that the club keeps the data for later races (A-34); null without that.</summary>
     public DateOnly? AgreedOn { get; set; }
+
+    /// <summary>
+    /// The file the consent comes from, so that undoing the file takes it back; null if somebody entered the consent by hand. It is no link the
+    /// database checks, because a file that was deleted with its event changes nothing about the consent.
+    /// </summary>
+    public Guid? AgreedImportId { get; set; }
 }

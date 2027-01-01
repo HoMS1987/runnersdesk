@@ -359,6 +359,9 @@ namespace RunnersDesk.Server.Migrations.Postgres
                     b.Property<byte[]>("Address")
                         .HasColumnType("bytea");
 
+                    b.Property<Guid?>("AgreedImportId")
+                        .HasColumnType("uuid");
+
                     b.Property<DateOnly?>("AgreedOn")
                         .HasColumnType("date");
 

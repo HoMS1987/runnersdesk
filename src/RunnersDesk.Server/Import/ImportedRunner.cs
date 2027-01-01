@@ -15,9 +15,12 @@ namespace RunnersDesk.Server.Import;
 /// <param name="Number">Start number.</param>
 /// <param name="Problems">What to look at. The value concerned is null, except for duplicates and guessed names.</param>
 /// <param name="Town">Town the runner lives in.</param>
+/// <param name="AgreedOn">
+/// The day on which the club noted that the person agrees to being remembered (A-34), so the day of reading; null if the file says no or nothing.
+/// </param>
 public sealed record ImportedRunner(
     int Line, string? FirstName, string? LastName, Gender? Gender, int? BirthYear, DateOnly? BirthDate, string? Club, string? Race, int? Number,
-    IReadOnlyList<RowProblem> Problems, string? Town = null)
+    IReadOnlyList<RowProblem> Problems, string? Town = null, DateOnly? AgreedOn = null)
 {
     /// <summary>Largest start number that is taken. More is a mistake, for example a phone number.</summary>
     internal const int LargestNumber = 999_999;
@@ -32,6 +35,10 @@ public sealed record ImportedRunner(
     private static readonly string[] FemaleWords = ["w", "f", "k", "weiblich", "frau", "damen", "female", "woman", "women", "kobieta"];
     private static readonly string[] MaleWords = ["m", "mannlich", "maennlich", "mann", "herr", "herren", "male", "man", "men", "mezczyzna"];
     private static readonly string[] NonBinaryWords = ["d", "x", "nb", "divers", "nichtbinar", "nichtbinaer", "nonbinary", "diverse"];
+
+    // The words for a consent, in the same form.
+    private static readonly string[] YesWords = ["ja", "j", "yes", "y", "tak", "t", "true", "wahr", "x", "1", "zugestimmt", "einverstanden", "agreed"];
+    private static readonly string[] NoWords = ["nein", "n", "no", "nie", "false", "falsch", "0", "nichtzugestimmt", "nichteinverstanden", "notagreed"];
 
     /// <summary>Only the type: a record would otherwise write names, for example into a log or an error message.</summary>
     public override string ToString() => nameof(ImportedRunner);
@@ -73,6 +80,8 @@ public sealed record ImportedRunner(
             (int Year, DateOnly? Date)? birth = Value(ImportField.Birth, text => BirthText.Read(text, today));
             // Clubs often give out the start numbers later, so an empty one is no problem.
             int? number = Value(ImportField.Number, ReadNumber, mayBeMissing: true);
+            // Whoever did not tick the box often has an empty cell. A word nobody knows is reported and never taken for a yes.
+            bool agreed = Value(ImportField.Agreed, ReadConsent, mayBeMissing: true) ?? false;
 
             if (first is not null && last is not null)
             {
@@ -99,7 +108,9 @@ public sealed record ImportedRunner(
                 town = null;
             }
 
-            runners.Add(new ImportedRunner(row.Line, first, last, gender, birth?.Year, birth?.Date, club, race, number, problems, town));
+            DateOnly? agreedOn = agreed ? today : null;
+            runners.Add(new ImportedRunner(
+                row.Line, first, last, gender, birth?.Year, birth?.Date, club, race, number, problems, town, agreedOn));
 
             // Reads one value of the row with the given function and notes a problem if it is missing or cannot be understood.
             T? Value<T>(ImportField field, Func<string, T?> read, bool mayBeMissing = false) where T : struct
@@ -130,6 +141,14 @@ public sealed record ImportedRunner(
         if (FemaleWords.Contains(word)) return Scoring.Gender.Female;
         if (MaleWords.Contains(word)) return Scoring.Gender.Male;
         return NonBinaryWords.Contains(word) ? Scoring.Gender.NonBinary : null;
+    }
+
+    /// <summary>Reads whether somebody agreed; null if the word is unknown.</summary>
+    private static bool? ReadConsent(string text)
+    {
+        string word = ColumnMapping.Simplify(text);
+        if (YesWords.Contains(word)) return true;
+        return NoWords.Contains(word) ? false : null;
     }
 
     /// <summary>Reads first and last name from two columns or from one. In one column, it is partly a guess where the last name begins.</summary>

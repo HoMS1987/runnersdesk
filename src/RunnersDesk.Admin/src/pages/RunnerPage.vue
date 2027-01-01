@@ -153,6 +153,14 @@ function put(known: RunnerInput, field: Field, value: string | boolean): Promise
   return send('PUT', address, { ...body, gender: body.gender || null, version: runner.value!.version })
 }
 
+/** What the consent means for this person. */
+const consentHint = computed(() => {
+  const agreedOn = runner.value?.agreedOn
+  if (!agreedOn) return t('runners.notAgreed', { name: name.value })
+  const text = runner.value?.birthYear === null ? 'runners.agreedWithoutYear' : 'runners.agreedOn'
+  return t(text, { day: d(dateOf(agreedOn), 'date'), name: name.value })
+})
+
 /** Place of a race as people say it: among all, and within the age class. */
 function placeOf(race: Participation): string {
   if (race.status !== 'Regular') return t(`runners.status.${race.status}`)
@@ -216,16 +224,16 @@ const deleteDialog = useTemplateRef('deleteDialog')
     </div>
     <p class="hint">{{ t('runners.reach') }}</p>
 
-    <div class="check">
+    <div class="tick">
       <input id="runner-agreed" v-model="input.agreed" type="checkbox" aria-describedby="runner-agreed-hint" @change="save('agreed')" />
       <div>
         <label for="runner-agreed">{{ t('runners.fields.agreed') }}</label>
         <p id="runner-agreed-hint" class="hint">
-          {{ runner.agreedOn ? t('runners.agreedOn', { day: d(dateOf(runner.agreedOn), 'date'), name }) : t('runners.notAgreed', { name }) }}
+          {{ consentHint }}
         </p>
       </div>
     </div>
-    <div class="check">
+    <div class="tick">
       <input id="runner-hide" v-model="input.hideName" type="checkbox" @change="save('hideName')" />
       <label for="runner-hide">{{ t('runners.fields.hideName') }}</label>
     </div>
@@ -281,24 +289,6 @@ const deleteDialog = useTemplateRef('deleteDialog')
 }
 .fields :is(input, select) {
   width: 100%;
-}
-.check {
-  display: flex;
-  align-items: flex-start;
-  gap: 0.75rem;
-  margin-top: 0.75rem;
-}
-.check input {
-  flex: none;
-  width: 1.375rem;
-  min-height: 1.375rem;
-  margin: 0;
-}
-.check label {
-  font-weight: 650;
-}
-.check .hint {
-  margin: 0.125rem 0 0;
 }
 h2 {
   margin: 1.5rem 0 0.5rem;

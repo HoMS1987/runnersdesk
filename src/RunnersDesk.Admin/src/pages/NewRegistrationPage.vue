@@ -6,7 +6,7 @@ import { useRouter } from 'vue-router'
 import AppIcon from '../AppIcon.vue'
 import { useEditable, useEvent } from '../events'
 import RegistrationForm from '../RegistrationForm.vue'
-import { birthOf, emptyInput, fullName, keepTyped, keptTyped, plain, useRegistrations, type Registration } from '../registrations'
+import { birthOf, emptyInput, fullName, keepTyped, keptTyped, plain, useKnownPeople, useRegistrations, type KnownPerson, type Registration } from '../registrations'
 import { useSession } from '../session'
 
 /** More would push the next fields too far away. */
@@ -17,6 +17,7 @@ const router = useRouter()
 const { can, notice, session } = useSession()
 const { event, problem: missing, reload: reloadEvent } = useEvent()
 const { registrations, reload } = useRegistrations(() => event.value?.id)
+const { known, reload: reloadKnown } = useKnownPeople(() => event.value?.id)
 const editable = useEditable(event, () => can('ManageRegistrations'))
 
 const races = computed(() => event.value?.races ?? [])
@@ -42,7 +43,7 @@ watch(
 onBeforeUnmount(() => {
   // The race alone was not typed. It only stays chosen from one registration to the next.
   const { raceId: _, ...fields } = input.value
-  const begun = Object.values(fields).some((text) => text.trim() !== '')
+  const begun = Object.values(fields).some((value) => (typeof value === 'string' ? value.trim() !== '' : value))
   if (openId) keepTyped(begun ? { eventId: openId, user, input: input.value } : null)
 })
 watch(
@@ -71,20 +72,23 @@ const nameKey = (firstName: string, lastName: string) => `${plain(firstName)} ${
 /** The name whose suggestion was taken, as `nameKey` writes it. As long as it stands in the fields, nothing is suggested. */
 const takenName = ref('')
 
-/** People in this event whose first and last name begin like the typed ones, each of them once with all their races. */
-const matches = computed(() => {
+/** Tells whose first and last name begin like the typed ones; null as long as nobody is suggested. */
+const fits = computed(() => {
   const { firstName, lastName } = input.value
   const first = plain(firstName)
   const last = plain(lastName)
   // Before that, half the list would match.
-  if (first.length < 2 || !last) return []
-  if (takenName.value === nameKey(firstName, lastName)) return []
-
+  if (first.length < 2 || !last) return null
+  if (takenName.value === nameKey(firstName, lastName)) return null
+  return (person: KnownPerson) => plain(person.firstName ?? '').startsWith(first) && plain(person.lastName ?? '').startsWith(last)
+})
+/** People in this event who fit, each of them once with all their races. */
+const matches = computed(() => {
+  if (!fits.value) return []
   const people = new Map<string, { person: Registration; raceIds: string[] }>()
   for (const r of registrations.value ?? []) {
     // Deleted people have no name.
-    if (!r.firstName || !r.lastName) continue
-    if (!plain(r.firstName).startsWith(first) || !plain(r.lastName).startsWith(last)) continue
+    if (!r.firstName || !r.lastName || !fits.value(r)) continue
     // The list has a row for each race. Rows with the same name and birth are the same person.
     const key = `${r.firstName}|${r.lastName}|${r.birthYear}|${r.birthDate}`
     const known = people.get(key)
@@ -93,19 +97,32 @@ const matches = computed(() => {
   }
   return [...people.values()]
 })
-/** What the page says about the first of them. People of other events are not suggested, because that needs their consent (A-34). */
+/** For example "Anna Muster, 1987, SV Musterdorf"; what is unknown is left out. */
+const describe = (person: KnownPerson) =>
+  [`${person.firstName} ${person.lastName}`, person.birthYear, person.club ?? person.town].filter(Boolean).join(', ')
+/** What the page says about the first of them. */
 const suggestions = computed(() =>
   matches.value.slice(0, mostSuggestions).map(({ person, raceIds }) => ({
     person,
-    // For example "Anna Muster, 1987, SV Musterdorf"; what is unknown is left out.
-    text: [fullName(person), person.birthYear, person.club ?? person.town].filter(Boolean).join(', '),
+    text: describe(person),
     races: raceIds.map((id) => raceNames.value.get(id)).join(', '),
     inRace: raceIds.includes(input.value.raceId),
   })),
 )
 
-/** Fills the fields with somebody who is in another race already. Race and start number stay as they are. */
-async function take(person: Registration): Promise<void> {
+/** People of earlier events who fit and agreed to being suggested (A-34), as many as there is room for below those of this event. */
+const earlier = computed(() => {
+  if (!fits.value) return []
+  const room = mostSuggestions - suggestions.value.length
+  return known.value.filter(fits.value).slice(0, room)
+})
+
+/**
+ * Fills the fields with somebody who is known. Race and start number stay as they are.
+ * @param person The person.
+ * @param agreed Whether the person is known to have agreed to being remembered.
+ */
+async function take(person: KnownPerson, agreed: boolean): Promise<void> {
   Object.assign(input.value, {
     firstName: person.firstName,
     lastName: person.lastName,
@@ -113,6 +130,7 @@ async function take(person: Registration): Promise<void> {
     gender: person.gender ?? '',
     club: person.club ?? '',
     town: person.town ?? '',
+    agreed,
   })
   takenName.value = nameKey(person.firstName!, person.lastName!)
   // The button has gone, and only race and number are left to fill in.
@@ -148,7 +166,7 @@ async function saved(button: string): Promise<void> {
   message.value = text
   await nextTick()
   focus('registration-first')
-  await Promise.all([reload(), reloadEvent()])
+  await Promise.all([reload(), reloadKnown(), reloadEvent()])
 }
 </script>
 
@@ -185,12 +203,21 @@ async function saved(button: string): Promise<void> {
     >
       <template #hints>
         <!-- Always there, so that a screen reader reads out what appears in it. -->
-        <div class="whole" :class="{ empty: !suggestions.length }" role="status">
+        <div class="whole suggestions" :class="{ empty: !suggestions.length && !earlier.length }" role="status">
           <div v-if="suggestions.length" class="known">
             <strong>{{ t('registrations.known') }}</strong>
             <div v-for="s in suggestions" :key="s.person.id" class="person">
               <span>{{ s.text }} <span class="muted">{{ t('registrations.isIn', { races: s.races }) }}</span></span>
-              <button v-if="!s.inRace" type="button" :aria-label="t('registrations.takeOne', { name: s.text })" @click="take(s.person)">
+              <button v-if="!s.inRace" type="button" :aria-label="t('registrations.takeOne', { name: s.text })" @click="take(s.person, false)">
+                {{ t('registrations.take') }}
+              </button>
+            </div>
+          </div>
+          <div v-if="earlier.length" class="known">
+            <strong>{{ t('registrations.knownEarlier') }}</strong>
+            <div v-for="person in earlier" :key="person.id" class="person">
+              <span>{{ describe(person) }}</span>
+              <button type="button" :aria-label="t('registrations.takeOne', { name: describe(person) })" @click="take(person, true)">
                 {{ t('registrations.take') }}
               </button>
             </div>
@@ -229,6 +256,10 @@ async function saved(button: string): Promise<void> {
 /* Takes no room between the fields as long as there is nothing in it. */
 .empty {
   position: absolute;
+}
+.suggestions {
+  display: grid;
+  gap: 0.5rem;
 }
 .known {
   padding: 0.625rem 0.875rem;

@@ -103,7 +103,7 @@ async function save(button = ''): Promise<void> {
   checked.value = true
   problem.value = ''
   leftNumber.value = input.value.number
-  const { raceId, firstName, lastName, birth, gender, number, club, town } = input.value
+  const { raceId, firstName, lastName, birth, gender, number, club, town, agreed } = input.value
   const complete = raceId && firstName.trim() && lastName.trim()
   if (!complete || !isNumberOrEmpty(number)) return focusInvalid()
 
@@ -119,6 +119,8 @@ async function save(button = ''): Promise<void> {
     town,
     // The server ignores it for a new registration.
     version: props.changed?.version ?? 0,
+    // Only a new registration has the box.
+    ...(props.changed ? {} : { agreed }),
   }
   try {
     const response = props.changed
@@ -235,6 +237,14 @@ async function save(button = ''): Promise<void> {
         <!-- Always there, because it has to be read out after the field was left. -->
         <p id="registration-number-hint" class="hint invalid" aria-live="polite">{{ numberHint }}</p>
       </div>
+      <!-- For somebody who is registered already, the page of the person has it. -->
+      <div v-if="!changed" class="whole tick">
+        <input id="registration-agreed" v-model="input.agreed" type="checkbox" aria-describedby="registration-agreed-hint" />
+        <div>
+          <label for="registration-agreed">{{ t('runners.fields.agreed') }}</label>
+          <p id="registration-agreed-hint" class="hint">{{ t('registrations.agreedHint') }}</p>
+        </div>
+      </div>
     </div>
     <div class="form-actions"><slot name="actions" :busy="busy" :save="save" /></div>
   </form>
@@ -258,7 +268,7 @@ label {
   margin-bottom: 0.3rem;
   font-weight: 650;
 }
-.fields :is(input, select) {
+.fields :is(input:not([type='checkbox']), select) {
   width: 100%;
 }
 select[aria-invalid='true'] {

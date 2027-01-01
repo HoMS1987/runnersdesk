@@ -46,6 +46,7 @@ Voranmeldungen (A-30), Läuferdaten (A-08) und Zeiten anderer Programme (A-54) s
 
 ## Läufer
 
+- **Zustimmung zum Merken der Daten (A-34) [E]:** Eine Spalte mit „ja“, „x“ oder „1“ zählt als Zustimmung, „nein“, „0“ und ein leeres Feld nicht. Andere Wörter werden gemeldet und nie als Ja gelesen. Von selbst erkannt wird nur eine Überschrift, die das Merken nennt, zum Beispiel „Daten merken“. Bei „Zustimmung“ oder „Einwilligung“ kann auch die Teilnahmebedingung eines Portals gemeint sein, deshalb wählt der Verein diese Spalte selbst **[V]**.
 - **Name:** Steht er in einer Spalte, wird er getrennt, auch bei „Muster, Anna“ und „Anna von der Heide“. Bei mehr als zwei Wörtern ohne Komma ist das geraten, und die Zeile wird zum Ansehen markiert.
 - **Geschlecht (A-07):** w, m, d und die ausgeschriebenen Wörter. Das polnische „k“ gilt als weiblich.
 - **Jahrgang oder Geburtsdatum:** Zwei Ziffern meinen das letzte passende Jahr, „61“ also 1961 und „15“ 2015 **[E]**, 30.12.2026. Bei „3/10/1961“ gilt der Tag zuerst. Unmögliche und künftige Angaben werden gemeldet.

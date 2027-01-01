@@ -117,10 +117,16 @@ describe('RunnerPage', () => {
     await field(page, 'agreed').setValue(true)
     await flushPromises()
     expect(sent.at(-1)![1]).toEqual({ ...unchanged, agreed: true })
-    expect(page.get('#runner-agreed-hint').text()).toContain('Zugestimmt am 01.01.2027.')
+    expect(page.get('#runner-agreed-hint').text()).toBe('Zugestimmt am 01.01.2027. Bei euren nächsten Veranstaltungen schlägt RunnersDesk Anna Muster vor.')
     await field(page, 'agreed').setValue(false)
     await flushPromises()
     expect(sent.at(-1)![1]).toEqual({ ...unchanged, agreed: false, version: 5 })
+  })
+
+  it('says that somebody without a year of birth is not recognised', async () => {
+    Object.assign(stored!, { agreedOn: '2026-10-10', birthYear: null })
+    const { page } = await open()
+    expect(page.get('#runner-agreed-hint').text()).toContain('Ohne Jahrgang')
   })
 
   it('keeps an empty name and a birth nobody can read away from the server', async () => {
