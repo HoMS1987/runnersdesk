@@ -58,6 +58,12 @@ const dayAndPlace = computed(() => {
 /** Null until everything is loaded, and once the event is closed. */
 const next = computed(() => (event.value && registrations.value ? nextStep(event.value, registrations.value) : null))
 const current = computed<Stage>(() => next.value?.stage ?? 'closing')
+/** Key of the text for how far the results are. */
+const resultsFact = computed(() => {
+  if (event.value?.state === 'Closed') return 'eventOverview.final'
+  // Both steps only come once nothing is open any more.
+  return next.value?.key === 'results' || next.value?.key === 'closing' ? 'eventOverview.nothingOpen' : 'eventOverview.afterTimes'
+})
 /** What is known about each step in a few words. */
 const facts = computed<Record<Stage, string>>(() => {
   const races = event.value?.races.length ?? 0
@@ -67,7 +73,7 @@ const facts = computed<Record<Stage, string>>(() => {
     prepare: t('eventOverview.races', { count: n(races) }, races),
     registration: t('eventOverview.registrations', { count: n(entries) }, entries),
     raceDay: t('eventOverview.times', { count: n(times) }, times),
-    results: t('eventOverview.afterTimes'),
+    results: t(resultsFact.value),
     closing: t(event.value?.state === 'Closed' ? 'eventOverview.closed' : 'eventOverview.atTheEnd'),
   }
 })
@@ -140,6 +146,10 @@ const openCases = computed(() => {
         <!-- Late registrations come on race day, and whoever takes them may not take over times. -->
         <RouterLink v-if="next.key === 'raceDay' && can('SeeRegistrations')" :to="`${base}/registrations`" class="button">
           {{ t('registrations.toList') }}
+        </RouterLink>
+        <!-- Somebody may still need a certificate. -->
+        <RouterLink v-if="next.key === 'closing' && can('SeeRegistrations')" :to="`${base}/results`" class="button">
+          {{ t('eventOverview.next.results.action') }}
         </RouterLink>
         <!-- A decision can be wrong, so there is a way back to it. -->
         <RouterLink v-if="next.key === 'results' && can('ManageTimes')" :to="`${base}/times/open`" class="button">

@@ -185,6 +185,9 @@ async function outdated(): Promise<void> {
         <template #time="{ row }">{{ timeOf(row) }}</template>
       </DataTable>
     </template>
+    <p v-if="editable && finished" class="onward">
+      <RouterLink :to="`/events/${event!.id}/closing`" class="button">{{ t('results.toClosing') }}</RouterLink>
+    </p>
     <ResultListDialog ref="listDialog" :base="base" :race="race.name" :results="results" :hint="pdfHint" />
     <CertificatesDialog ref="certificatesDialog" :base="base" :race="race.name" :without-scoring="race.withoutScoring" :hint="pdfHint" />
     <DisqualifyDialog
@@ -222,6 +225,9 @@ h1:focus {
 .races [aria-pressed='true'] {
   border-color: var(--primary);
   background: var(--selected);
+}
+.onward {
+  text-align: right;
 }
 .status {
   display: block;

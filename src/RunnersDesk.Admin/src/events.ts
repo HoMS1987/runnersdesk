@@ -48,6 +48,8 @@ export interface EventView {
   /** Names of the age classes it can have. */
   ageClassChoices: string[]
   races: Race[]
+  /** When it was closed, in milliseconds since 1970; null as long as it is not. */
+  closedAt: number | null
 }
 
 /** What the pages get from {@link useEvent}. */
@@ -114,14 +116,24 @@ export function dateOf(day: string): Date {
   return new Date(`${day}T00:00:00`)
 }
 
+/** Whether a day of the server is over on this computer. */
+export function isOver(day: string): boolean {
+  const next = dateOf(day)
+  next.setDate(next.getDate() + 1)
+  return Date.now() >= next.getTime()
+}
+
 /** Whether the server takes this text of a field for a day. While somebody types the year 2027, the field already gives 0002 and 0202. */
 export function isPlausibleDay(day: string): boolean {
   return /^(19|20)\d\d-/.test(day)
 }
 
+/** Why the server does not change an event (EventProblem in RaceEventStore.cs). */
+export type EventRefusal = 'Closed' | 'NameTaken' | 'HasEntries' | 'ChangedMeanwhile'
+
 /** The reason the server gives for refusing a change (409); null for every other answer. */
-export async function refusedBecause(response: Response): Promise<'Closed' | 'NameTaken' | 'HasEntries' | null> {
-  return response.status === 409 ? ((await response.json()) as { reason: 'Closed' | 'NameTaken' | 'HasEntries' }).reason : null
+export async function refusedBecause(response: Response): Promise<EventRefusal | null> {
+  return response.status === 409 ? ((await response.json()) as { reason: EventRefusal }).reason : null
 }
 
 /** Whether something in the open event can be changed by this person. */

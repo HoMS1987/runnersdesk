@@ -276,6 +276,36 @@ public sealed partial class TimingBrowserTests
         await Expect(page.GetByRole(AriaRole.Main)).ToContainTextAsync("Für diesen Wettbewerb ist niemand gemeldet.");
     }
 
+    // Kim has no time, so closing warns. Afterwards even the server refuses changes until somebody reopens the event.
+    [Fact]
+    public async Task Closing_FixesTheResultsUntilTheEventIsReopened()
+    {
+        (RunningServer server, string _) = await StartServerAsync();
+        IPage page = await OpenLaptopAsync(server);
+        string open = await AddEventAsync(page, server);
+        await AddPersonAsync(page, server, open + "/registrations", "Kim", "Probe");
+        await page.GotoAsync(new Uri(server.BaseAddress, open + "/times/open").ToString());
+        await AddTimeAsync(page, "Anna Katharina Muster-Beispielhausen", "1:44:05");
+        await page.GetByRole(AriaRole.Link, new() { Name = "Abschluss" }).ClickAsync();
+        ILocator main = page.GetByRole(AriaRole.Main);
+        await Expect(main).ToContainTextAsync("Halbmarathon: 1 Person ohne Zeit");
+
+        await page.GetByRole(AriaRole.Button, new() { Name = "Veranstaltung abschließen" }).ClickAsync();
+        await Expect(page.GetByRole(AriaRole.Button, new() { Name = "Abbrechen" })).ToBeFocusedAsync();
+        await Expect(page.GetByRole(AriaRole.Dialog)).ToContainTextAsync("1 Fall ist noch offen.");
+        await page.GetByRole(AriaRole.Button, new() { Name = "Trotzdem abschließen" }).ClickAsync();
+        await Expect(main).ToContainTextAsync("Abgeschlossen: heute,");
+        await Expect(page.GetByRole(AriaRole.Heading, new() { Name = "Abschluss" })).ToBeFocusedAsync();
+
+        await page.GotoAsync(new Uri(server.BaseAddress, open + "/registrations").ToString());
+        await Expect(main).ToContainTextAsync("Diese Veranstaltung ist abgeschlossen");
+
+        await page.GetByRole(AriaRole.Link, new() { Name = "Abschluss" }).ClickAsync();
+        await page.GetByRole(AriaRole.Button, new() { Name = "Wieder öffnen" }).ClickAsync();
+        await page.GetByRole(AriaRole.Dialog).GetByRole(AriaRole.Button, new() { Name = "Wieder öffnen" }).ClickAsync();
+        await Expect(page.GetByRole(AriaRole.Button, new() { Name = "Veranstaltung abschließen" })).ToBeVisibleAsync();
+    }
+
     /// <summary>Types a time for somebody on the page with the open cases.</summary>
     /// <param name="page">The page.</param>
     /// <param name="name">First and last name.</param>

@@ -235,6 +235,9 @@ watch(
       <RouterLink v-if="can('SeeRegistrations')" :to="`/events/${route.params.event}/results`">
         <AppIcon name="document" />{{ t('pages.results.title') }}
       </RouterLink>
+      <RouterLink v-if="can('ManageTimes')" :to="`/events/${route.params.event}/closing`">
+        <AppIcon name="done" />{{ t('pages.closing.title') }}
+      </RouterLink>
     </template>
     <template v-else>
       <RouterLink to="/"><AppIcon name="overview" />{{ t('pages.overview.title') }}</RouterLink>
@@ -527,7 +530,7 @@ main:focus {
     align-items: center;
   }
   nav {
-    /* Five entries of an event do not fit next to each other on a phone, so they go on in a second row. */
+    /* The entries of an event do not fit next to each other on a phone, so they go on in a second row. */
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(5.5rem, 1fr));
     width: auto;

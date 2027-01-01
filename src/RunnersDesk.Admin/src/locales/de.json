@@ -138,6 +138,10 @@
     "results": {
       "title": "Ergebnisse",
       "help": "Hier siehst du die Plätze und Zeiten jedes Wettbewerbs. Oben erstellst du Ergebnislisten zum Aushängen und Urkunden als PDF. Vorher fragt RunnersDesk, wie sie aussehen sollen. Solange noch etwas zu klären ist, steht das über der Liste."
+    },
+    "closing": {
+      "title": "Abschluss",
+      "help": "Schließt die Veranstaltung ab, sobald die Ergebnisse stimmen. Danach ändert sich nichts mehr daran, auch wenn später jemand umzieht oder den Verein wechselt. Ergebnislisten und Urkunden lassen sich weiter erstellen. Fällt doch noch ein Fehler auf, kann die Vereinsverwaltung die Veranstaltung wieder öffnen."
     }
   },
   "overview": {
@@ -257,6 +261,8 @@
     "times": "noch keine Zeiten | {count} Zeit | {count} Zeiten",
     "withoutTime": "{count} Person in der Wertung hat noch keine Zeit. | {count} Personen in der Wertung haben noch keine Zeit.",
     "afterTimes": "nach den Zeiten",
+    "nothingOpen": "nichts offen",
+    "final": "steht fest",
     "atTheEnd": "zum Schluss",
     "closed": "abgeschlossen",
     "stages": {
@@ -296,6 +302,11 @@
       "cases": {
         "title": "Offene Fälle klären",
         "action": "Offene Fälle klären"
+      },
+      "closing": {
+        "title": "Abschluss",
+        "hint": "Schließe die Veranstaltung ab, wenn die Ergebnisse stimmen. Erst dann bleiben sie, wie sie sind.",
+        "action": "Zum Abschluss"
       }
     },
     "open": "Noch offen",
@@ -1169,6 +1180,39 @@
     "runner": "{number}: {name}",
     "whoMissing": "Wähle aus, um wen es geht.",
     "disqualify": "Disqualifizieren",
-    "disqualified": "{name} ist disqualifiziert. Unter „Offene Fälle klären“ lässt sich das ändern."
+    "disqualified": "{name} ist disqualifiziert. Unter „Offene Fälle klären“ lässt sich das ändern.",
+    "toClosing": "Weiter: Abschluss"
+  },
+  "closing": {
+    "lead": "Schließe die Veranstaltung ab, wenn die Ergebnisse stimmen.",
+    "effect": "Danach bleiben die Ergebnisse, wie sie sind, auch wenn später jemand umzieht oder den Verein wechselt.",
+    "close": "Veranstaltung abschließen",
+    "withoutTimes": "Noch hat niemand eine Zeit.",
+    "withoutTime": "{race}: {count} Person ohne Zeit | {race}: {count} Personen ohne Zeit",
+    "contradicting": "{race}: {count} Person gilt als nicht gestartet, hat aber eine Zeit | {race}: {count} Personen gelten als nicht gestartet, haben aber eine Zeit",
+    "sameTime": "{race}: {count} Personen mit derselben Zeit {time}, die Reihenfolge ist offen",
+    "question": "„{name}“ abschließen?",
+    "stillOpen": "{count} Fall ist noch offen. Wer keine Zeit hat, fehlt dann in der Ergebnisliste. Bei gleicher Zeit fehlt der Platz. | {count} Fälle sind noch offen. Wer keine Zeit hat, fehlt dann in der Ergebnisliste. Bei gleicher Zeit fehlt der Platz.",
+    "fixed": "Danach lässt sich nicht mehr ändern:",
+    "fixedParts": {
+      "times": "Zeiten und Entscheidungen, zum Beispiel „aufgegeben“",
+      "registrations": "Meldungen und Startnummern",
+      "people": "Vereine, Wohnorte und Altersklassen in den Ergebnissen",
+      "event": "Name, Tag, Ort und Wettbewerbe"
+    },
+    "canReopen": "Die Vereinsverwaltung kann die Veranstaltung wieder öffnen.",
+    "confirm": "Abschließen",
+    "confirmAnyway": "Trotzdem abschließen",
+    "closed": "„{name}“ ist abgeschlossen.",
+    "closedAt": "Abgeschlossen: {when} Uhr",
+    "stillPossible": "Die Ergebnisse stehen fest. Ergebnislisten und Urkunden kannst du weiter erstellen.",
+    "mistake": "Doch noch ein Fehler?",
+    "mistakeHint": "Nach dem Öffnen lässt sich wieder alles ändern.",
+    "reopen": "Wieder öffnen",
+    "reopenQuestion": "„{name}“ wieder öffnen?",
+    "reopenEffect": "Danach lassen sich Zeiten und Meldungen wieder ändern. Schon gedruckte Listen und Urkunden können dann abweichen. Schließe die Veranstaltung nach der Korrektur wieder ab.",
+    "reopened": "„{name}“ ist wieder offen.",
+    "changedMeanwhile": "Inzwischen hat sich etwas geändert. Bitte prüfe noch einmal, was offen ist.",
+    "failed": "Das hat nicht geklappt, es hat sich nichts geändert. Bitte versuche es noch einmal."
   }
 }

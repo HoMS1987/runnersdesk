@@ -87,4 +87,10 @@ watch(
 .notice {
   position: absolute;
 }
+/* Room to scroll to the end of the page while a message covers the bottom of the window. Otherwise it could lie on the last button. */
+:global(main:has(~ .notice > .message)::after) {
+  content: '';
+  display: block;
+  height: 5rem;
+}
 </style>

@@ -19,6 +19,7 @@ const autumn: EventView = {
   state: 'Planned',
   ageClasses: 'DLV',
   ageClassChoices: ['DLV'],
+  closedAt: null,
   races: [race('r0', 'Bambini', true), race('r1', '10 km'), race('r2', '5/2 km')],
 }
 const result = (id: string, number: number | null, lastName: string | null, more: Partial<Result> = {}): Result => ({
@@ -349,6 +350,14 @@ describe('ResultsPage', () => {
     await click(page, 'Noch einmal versuchen')
     expect(rows(page)).toHaveLength(3)
     expect(page.find('[role="alert"]').exists()).toBe(false)
+  })
+
+  it('leads on to the closing, but only those who may close and only with results', async () => {
+    const onward = (page: Awaited<ReturnType<typeof open>>) => page.findAll('a').map((link) => link.attributes('href')).includes('/events/e1/closing')
+    expect(onward(await open())).toBe(true)
+    expect(onward(await open(['SeeRegistrations']))).toBe(false)
+    results = { r1: [], r2: [], r3: [] }
+    expect(onward(await open())).toBe(false)
   })
 
   it('works without a race', async () => {

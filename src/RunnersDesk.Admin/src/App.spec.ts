@@ -34,7 +34,7 @@ function session(over: Record<string, unknown> = {}) {
 }
 
 /** An event as GET /api/events/{id} gives it. */
-const autumnRun = { id: 'e1', name: 'Herbstlauf 2027', day: '2027-10-09', location: null, state: 'Planned', ageClasses: 'DLV', ageClassChoices: ['DLV'], races: [] }
+const autumnRun = { id: 'e1', name: 'Herbstlauf 2027', day: '2027-10-09', location: null, state: 'Planned', ageClasses: 'DLV', ageClassChoices: ['DLV'], closedAt: null, races: [] }
 
 /** The browser after locking or for a stranger. */
 const without = (state: 'Locked' | 'SignedOut' | 'NewClub' | 'Damaged', over: Record<string, unknown> = {}) => session({ state, user: null, tasks: [], rights: [], ...over })
@@ -1055,7 +1055,7 @@ describe('App, signing in', () => {
     await router.push('/events/e1')
     await flushPromises()
 
-    expect(app.findAll('header ~ nav a').map((link) => link.text())).toEqual(['Übersicht', 'Vorbereiten', 'Anmeldung', 'Zeiten', 'Ergebnisse'])
+    expect(app.findAll('header ~ nav a').map((link) => link.text())).toEqual(['Übersicht', 'Vorbereiten', 'Anmeldung', 'Zeiten', 'Ergebnisse', 'Abschluss'])
     expect(app.findAll('nav [aria-current="page"]').map((link) => link.text())).toEqual(['Übersicht'])
     expect(app.get('header a.event').text()).toBe('Herbstlauf 2027')
     expect(document.title).toBe('Übersicht – RunnersDesk')

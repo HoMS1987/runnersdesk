@@ -1,5 +1,5 @@
 /** Works out where an event stands: which step comes next and what is still open. */
-import { scoredRaces, type EventView } from './events'
+import { isOver, scoredRaces, type EventView } from './events'
 import { isOpenCase, needsNumber, type Registration } from './registrations'
 import type { Right } from './session'
 
@@ -10,7 +10,7 @@ export type Stage = (typeof stages)[number]
 /** What to do next. */
 export interface NextStep {
   /** Its texts are below `eventOverview.next` in the translations. */
-  key: 'races' | 'registrations' | 'numbers' | 'raceDay' | 'cases' | 'results'
+  key: 'races' | 'registrations' | 'numbers' | 'raceDay' | 'cases' | 'results' | 'closing'
   stage: Stage
   /** What somebody must be allowed to do for it. */
   right: Right
@@ -31,8 +31,11 @@ export function nextStep(event: EventView, registrations: readonly Registration[
   }
   // Once there are times, the race is over. Whoever has no number yet is then among those without a time.
   if (registrations.some((r) => r.hasTime)) {
-    return registrations.some(isOpenCase(event.races))
-      ? { key: 'cases', stage: 'raceDay', right: 'ManageTimes', page: 'times/open' }
+    if (registrations.some(isOpenCase(event.races))) return { key: 'cases', stage: 'raceDay', right: 'ManageTimes', page: 'times/open' }
+    // Lists and certificates are usually made on race day. From the next day on it matters more that nobody forgets to close the event:
+    // until then a move or another club still changes its results.
+    return isOver(event.day)
+      ? { key: 'closing', stage: 'closing', right: 'ManageTimes', page: 'closing' }
       : { key: 'results', stage: 'results', right: 'SeeRegistrations', page: 'results' }
   }
   // A race without scoring can do without numbers, so it must not hold up everything else.

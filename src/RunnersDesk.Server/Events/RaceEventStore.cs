@@ -20,6 +20,9 @@ public enum EventProblem
 
     /// <summary>Somebody is registered for the race.</summary>
     HasEntries,
+
+    /// <summary>More or less is open than the person knew who wanted to close the event.</summary>
+    ChangedMeanwhile,
 }
 
 /// <summary>One event in the list.</summary>
@@ -50,8 +53,17 @@ public sealed record RaceView(Guid Id, string Name, int? DistanceMeters, TimeOnl
 /// <param name="AgeClasses">Name of its age classes.</param>
 /// <param name="AgeClassChoices">Names of the age classes it can have, its own included.</param>
 /// <param name="Races">Its races in their order.</param>
+/// <param name="ClosedAt">When it was closed, in milliseconds since 1970 (UTC); null as long as it is not.</param>
 public sealed record EventView(
-    Guid Id, string Name, DateOnly Day, string? Location, RaceEventState State, string AgeClasses, IReadOnlyList<string> AgeClassChoices, IReadOnlyList<RaceView> Races);
+    Guid Id,
+    string Name,
+    DateOnly Day,
+    string? Location,
+    RaceEventState State,
+    string AgeClasses,
+    IReadOnlyList<string> AgeClassChoices,
+    IReadOnlyList<RaceView> Races,
+    long? ClosedAt);
 
 /// <summary>What is changed about an event. What is null stays as it is, so that two people do not undo each other's changes.</summary>
 /// <param name="Name">New name.</param>
@@ -93,7 +105,7 @@ internal sealed class RaceEventStore(RunnersDeskDbContext db, EntryStore entries
             .ToListAsync(cancellationToken).ConfigureAwait(false);
         // An event of last year may have an older version of a standard, which nobody can choose for a new one.
         IReadOnlyList<string> choices = [.. DeliveredAgeClasses.All.Select(s => s.Name).Prepend(found.AgeClasses.Name).Distinct()];
-        return new EventView(id, found.Name, found.Day, found.Location, found.State, found.AgeClasses.Name, choices, races);
+        return new EventView(id, found.Name, found.Day, found.Location, found.State, found.AgeClasses.Name, choices, races, found.ClosedAt);
     }
 
     /// <summary>Creates an event with the default age classes and without races.</summary>

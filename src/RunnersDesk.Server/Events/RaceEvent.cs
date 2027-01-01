@@ -42,4 +42,7 @@ public sealed class RaceEvent : IClubOwned
 
     /// <summary>How far the event is.</summary>
     public RaceEventState State { get; set; }
+
+    /// <summary>When it was closed, in milliseconds since 1970 (UTC); null as long as it is not. Periods for deleting data count from here (ADR 0019).</summary>
+    public long? ClosedAt { get; set; }
 }
