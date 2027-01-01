@@ -8,6 +8,7 @@ import { useEditable, useEvent } from '../events'
 import LastImport from '../LastImport.vue'
 import RegistrationDialog from '../RegistrationDialog.vue'
 import { byName, lacksAgeClass, listName, needsNumber, plain, useRegistrations, type Registration } from '../registrations'
+import SearchField from '../SearchField.vue'
 import { useSession } from '../session'
 import StatusMessage from '../StatusMessage.vue'
 
@@ -71,12 +72,11 @@ const searchField = useTemplateRef('searchField')
 
 /** Undoes the search and every other choice. */
 function showAll(): void {
-  search.value = ''
   raceId.value = ''
   numberless.value = false
   classless.value = false
-  // The button goes away with this, and the focus with it.
-  searchField.value?.focus()
+  // Also takes the focus, which would go away with the button.
+  searchField.value?.clear()
 }
 /** How many there are in each race, for example "10 km 34, 5 km 12". */
 const counts = computed(() => {
@@ -149,7 +149,7 @@ async function changed(text: string, removed: boolean): Promise<void> {
       <div class="filter">
         <div class="wide">
           <label for="search">{{ t('registrations.search') }}</label>
-          <input id="search" ref="searchField" v-model="search" type="search" autocomplete="off" />
+          <SearchField id="search" ref="searchField" v-model="search" />
         </div>
         <div>
           <label for="race">{{ t('registrations.race') }}</label>
