@@ -5,6 +5,7 @@ import EventOverviewPage from './pages/EventOverviewPage.vue'
 import EventsPage from './pages/EventsPage.vue'
 import ForgotPage from './pages/ForgotPage.vue'
 import InvitePage from './pages/InvitePage.vue'
+import KeepingPage from './pages/KeepingPage.vue'
 import NewRecoveryKeyPage from './pages/NewRecoveryKeyPage.vue'
 import NewRegistrationPage from './pages/NewRegistrationPage.vue'
 import OpenCasesPage from './pages/OpenCasesPage.vue'
@@ -19,6 +20,7 @@ import RunnersPage from './pages/RunnersPage.vue'
 import ResultsPage from './pages/ResultsPage.vue'
 import SettingsPage from './pages/SettingsPage.vue'
 import StartNumbersPage from './pages/StartNumbersPage.vue'
+import TidyPage from './pages/TidyPage.vue'
 import TimeFilePage from './pages/TimeFilePage.vue'
 import TimingPage from './pages/TimingPage.vue'
 import UsersPage from './pages/UsersPage.vue'
@@ -27,7 +29,7 @@ import type { Right } from './session'
 declare module 'vue-router' {
   interface RouteMeta {
     /** Key of the page below `pages` in the translations: its title and its help text. */
-    page: 'overview' | 'events' | 'eventOverview' | 'prepare' | 'registrations' | 'newRegistration' | 'registrationFile' | 'startNumbers' | 'timeFile' | 'openCases' | 'results' | 'closing' | 'runners' | 'runner' | 'timing' | 'backups' | 'retention' | 'recovery' | 'users' | 'rules' | 'invite' | 'forgot'
+    page: 'overview' | 'events' | 'eventOverview' | 'prepare' | 'registrations' | 'newRegistration' | 'registrationFile' | 'startNumbers' | 'timeFile' | 'openCases' | 'results' | 'closing' | 'runners' | 'runner' | 'tidy' | 'timing' | 'backups' | 'retention' | 'recovery' | 'users' | 'rules' | 'keeping' | 'invite' | 'forgot'
     /** What the person must be allowed to see the page; without it everybody may who sees the interface. */
     right?: Right
     /** The page needs no sign-in and appears without the frame. */
@@ -57,6 +59,7 @@ export function createAppRouter(history: RouterHistory = createWebHistory()): Ro
       { path: '/events/:event/results', component: ResultsPage, meta: { page: 'results', right: 'SeeRegistrations' } },
       { path: '/events/:event/closing', component: ClosingPage, meta: { page: 'closing', right: 'ManageTimes' } },
       { path: '/runners', component: RunnersPage, meta: { page: 'runners', right: 'ManageRunners' } },
+      { path: '/runners/tidy', component: TidyPage, meta: { page: 'tidy', right: 'DeleteRunners' } },
       { path: '/runners/:runner', component: RunnerPage, meta: { page: 'runner', right: 'ManageRunners' } },
       { path: '/timing', component: TimingPage, meta: { page: 'timing' } },
       {
@@ -68,6 +71,7 @@ export function createAppRouter(history: RouterHistory = createWebHistory()): Ro
           { path: 'backup', component: BackupsPage, meta: { page: 'backups', right: 'ManageBackups' } },
           { path: 'backup/retention', component: RetentionPage, meta: { page: 'retention', right: 'ManageBackups' } },
           { path: 'backup/recovery-key', component: NewRecoveryKeyPage, meta: { page: 'recovery', right: 'ManageBackups' } },
+          { path: 'runners', component: KeepingPage, meta: { page: 'keeping', right: 'DeleteRunners' } },
           { path: 'users', component: UsersPage, meta: { page: 'users', right: 'ManageUsers' } },
           { path: 'users/rules', component: RulesPage, meta: { page: 'rules', right: 'ManageUsers' } },
         ],

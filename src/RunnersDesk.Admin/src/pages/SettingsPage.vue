@@ -17,6 +17,10 @@ const areas: readonly { key: string; pages: readonly [{ key: string; path: strin
     ],
   },
   {
+    key: 'runners',
+    pages: [{ key: 'keeping', path: '/settings/runners' }],
+  },
+  {
     key: 'backup',
     pages: [
       { key: 'backups', path: '/settings/backup' },

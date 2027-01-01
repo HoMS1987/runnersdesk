@@ -24,14 +24,20 @@ const json = (body: unknown, status = 200) => new Response(JSON.stringify(body),
 
 /** The person as the server has them; null after deleting. */
 let stored: RunnerView | null
+/** Addresses of the PDFs somebody has asked for. */
+let pdfs: string[]
 /** Every request that changes something, as `METHOD address`, with its body. */
 let sent: [string, Record<string, unknown> | undefined][]
 /** The answers to these requests, first to last; afterwards everything works. */
 let replies: (() => Response | Promise<Response>)[]
 const notice = ref('')
 
-async function open(rights: Right[] = ['ManageRunners', 'DeleteRunners']) {
+async function open(rights: Right[] = ['ManageRunners', 'DeleteRunners', 'ExportRunners']) {
   vi.stubGlobal('fetch', vi.fn(async (url: string, init?: RequestInit) => {
+    if (url.includes('data.pdf')) {
+      pdfs.push(url)
+      return new Response('%PDF')
+    }
     if (!init) return stored ? json(stored) : new Response(null, { status: 404 })
     const body = init.body ? JSON.parse(init.body as string) : undefined
     sent.push([`${init.method} ${url}`, body])
@@ -69,6 +75,7 @@ describe('RunnerPage', () => {
   beforeEach(() => {
     stored = structuredClone(anna)
     sent = []
+    pdfs = []
     replies = []
     notice.value = ''
   })
@@ -201,10 +208,28 @@ describe('RunnerPage', () => {
     expect(notice.value).toBe('Die Daten von Anna Muster sind gelöscht.')
   })
 
+  it('gives out everything about the person as a PDF', async () => {
+    const saved: string[] = []
+    vi.stubGlobal('URL', Object.assign(URL, { createObjectURL: () => 'blob:pdf', revokeObjectURL: () => undefined }))
+    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (this: HTMLAnchorElement) {
+      saved.push(this.download)
+    })
+    const { page } = await open()
+    await button(page, 'Daten ausgeben')!.trigger('click')
+    expect(page.get('dialog[open]').text()).toContain('Gib sie nur Anna Muster selbst.')
+    await page.get('dialog[open] form').trigger('submit')
+    await flushPromises()
+    expect(pdfs).toEqual(['/api/runners/a/data.pdf?language=de'])
+    expect(saved).toEqual(['Daten von Anna Muster.pdf'])
+    expect(page.find('dialog[open]').exists()).toBe(false)
+    vi.restoreAllMocks()
+  })
+
   it('says who may delete', async () => {
     const { page } = await open(['ManageRunners'])
     expect(button(page, 'Daten löschen')).toBeUndefined()
-    expect(page.text()).toContain('Daten löschen kann nur die Vereinsverwaltung.')
+    expect(button(page, 'Daten ausgeben')).toBeUndefined()
+    expect(page.text()).toContain('Daten ausgeben und löschen kann nur die Vereinsverwaltung.')
   })
 
   it('says that the person is gone', async () => {

@@ -2,6 +2,7 @@
 /** Asks what a result list looks like (A-61, A-63, A-69). */
 import { computed, reactive, useTemplateRef } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { useEvent } from './events'
 import PdfDialog from './PdfDialog.vue'
 import { isWithoutTime, listKinds, nameDisplays, type Result } from './results'
 
@@ -17,7 +18,9 @@ const props = defineProps<{
 }>()
 
 const { t, n, locale } = useI18n()
+const { event } = useEvent()
 const dialog = useTemplateRef('dialog')
+const title = computed(() => t('results.listOf', { race: props.race }))
 const choice = reactive({
   kind: 'Overall' as (typeof listKinds)[number],
   names: 'Full' as (typeof nameDisplays)[number],
@@ -43,7 +46,7 @@ defineExpose({ open: () => dialog.value?.open() })
 </script>
 
 <template>
-  <PdfDialog ref="dialog" :title="t('results.listOf', { race })" :address="address" :hint="hint">
+  <PdfDialog ref="dialog" :title="title" :file="`${event?.name}, ${title}`" :address="address" :hint="hint">
     <label for="list-kind">{{ t('results.kind') }}</label>
     <select id="list-kind" v-model="choice.kind">
       <option v-for="kind in listKinds" :key="kind" :value="kind">{{ t(`results.kinds.${kind}`) }}</option>

@@ -24,4 +24,7 @@ public sealed class Club
 
     /// <summary>Whether a locked computer shows the code for connecting devices, so that a spare phone on race day needs no password.</summary>
     public bool LockedMayConnect { get; set; } = true;
+
+    /// <summary>Years after their last race for which the club keeps the data of runners before it is asked to tidy up (ADR 0019).</summary>
+    public int KeepRunnersYears { get; set; } = 3;
 }

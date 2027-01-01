@@ -6,11 +6,13 @@ import { useRouter } from 'vue-router'
 import DataTable from '../DataTable.vue'
 import NewRunnerDialog from '../NewRunnerDialog.vue'
 import { plain } from '../registrations'
-import { byOrder, runnerOrders, type RunnerOrder, type RunnerSummary } from '../runners'
+import { byOrder, loadKeeping, runnerOrders, type RunnerOrder, type RunnerSummary } from '../runners'
 import SearchField from '../SearchField.vue'
+import { useSession } from '../session'
 
 const { t, n, locale } = useI18n()
 const router = useRouter()
+const { can } = useSession()
 
 /** Null until the server has answered. */
 const runners = ref<RunnerSummary[] | null>(null)
@@ -30,7 +32,23 @@ async function load(): Promise<void> {
     if (!disposed) loadFailed.value = true
   }
 }
-onMounted(load)
+/** After how many years without a race the club is asked to tidy up; null as long as there is nothing to tidy up. */
+const years = ref<number | null>(null)
+const due = computed(() => (runners.value ?? []).filter((runner) => runner.due).length)
+/** Finds out whether there is something to tidy up, for those who may do that. */
+async function askToTidyUp(): Promise<void> {
+  if (!due.value || !can('DeleteRunners')) return
+  try {
+    const keeping = await loadKeeping()
+    if (!disposed) years.value = keeping.years
+  } catch {
+    // Only a reminder. It comes with the next visit, and the list works without it.
+  }
+}
+onMounted(async () => {
+  await load()
+  await askToTidyUp()
+})
 onUnmounted(() => (disposed = true))
 
 const search = ref('')
@@ -90,6 +108,13 @@ const newRunner = useTemplateRef('newRunner')
   </template>
   <p v-else-if="runners && !runners.length" class="muted">{{ t('runners.none') }}</p>
   <template v-else-if="runners">
+    <div v-if="years !== null" class="note tidy">
+      <p>
+        <strong>{{ t('runners.tidy.due', { count: n(due), since: t('runners.tidy.since', years) }, due) }}</strong>
+        {{ t('runners.tidy.invitation') }}
+      </p>
+      <RouterLink to="/runners/tidy" class="button">{{ t('pages.tidy.title') }}</RouterLink>
+    </div>
     <div class="filter">
       <div class="wide">
         <label for="search">{{ t('registrations.search') }}</label>
@@ -146,6 +171,16 @@ const newRunner = useTemplateRef('newRunner')
 /* In a narrow window it stands right above the first field. */
 .heading > button {
   margin-bottom: 1rem;
+}
+.tidy {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+}
+.tidy p {
+  flex: 1 1 18rem;
+  margin: 0;
 }
 .filter {
   display: flex;

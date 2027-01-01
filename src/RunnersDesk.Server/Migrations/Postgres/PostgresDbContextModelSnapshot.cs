@@ -29,6 +29,9 @@ namespace RunnersDesk.Server.Migrations.Postgres
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
+                    b.Property<int>("KeepRunnersYears")
+                        .HasColumnType("integer");
+
                     b.Property<bool>("LockedMayConnect")
                         .HasColumnType("boolean");
 
@@ -386,6 +389,9 @@ namespace RunnersDesk.Server.Migrations.Postgres
 
                     b.Property<bool>("HideName")
                         .HasColumnType("boolean");
+
+                    b.Property<DateOnly?>("KeptOn")
+                        .HasColumnType("date");
 
                     b.Property<byte[]>("LastName")
                         .IsRequired()

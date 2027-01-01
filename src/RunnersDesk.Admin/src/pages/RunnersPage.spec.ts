@@ -1,15 +1,16 @@
 import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { nextTick } from 'vue'
+import { nextTick, ref } from 'vue'
 import { createMemoryHistory, createRouter } from 'vue-router'
 import type { RunnerSummary } from '../runners'
+import { sessionKey, type Right } from '../session'
 import RunnersPage from './RunnersPage.vue'
 
 enableAutoUnmount(afterEach)
 
 // Test data only; no real runner data.
 const runner = (over: Partial<RunnerSummary>): RunnerSummary => ({
-  id: 'a', firstName: 'Anna', lastName: 'Muster', birthYear: 1987, club: null, town: null, agreed: false, lastEvent: null, lastDay: null, ...over,
+  id: 'a', firstName: 'Anna', lastName: 'Muster', birthYear: 1987, club: null, town: null, agreed: false, lastEvent: null, lastDay: null, due: false, ...over,
 })
 const people = [
   runner({ id: 't', firstName: 'Ida', lastName: 'Test', birthYear: null, lastEvent: 'Herbstlauf 2026', lastDay: '2026-10-10' }),
@@ -21,18 +22,28 @@ const json = (body: unknown, status = 200) => new Response(JSON.stringify(body),
 /** Everybody as the server has them, and the status of that answer. */
 let list: RunnerSummary[]
 let loading: number
+/** After how many years the club is asked; 0 for an answer that fails. */
+let years: number
+let askedForYears: number
 /** Bodies of the requests that add somebody, and the answer to them. */
 let sent: unknown[]
 let reply: () => Response
 
-async function open() {
-  vi.stubGlobal('fetch', vi.fn(async (_url: string, init?: RequestInit) => {
+async function open(rights: Right[] = ['ManageRunners', 'DeleteRunners']) {
+  vi.stubGlobal('fetch', vi.fn(async (url: string, init?: RequestInit) => {
+    if (url === '/api/runners/keeping') {
+      askedForYears++
+      return json({ years, fewestYears: 1, mostYears: 10 }, years ? 200 : 500)
+    }
     if (!init) return json(list, loading)
     sent.push(JSON.parse(init.body as string))
     return reply()
   }))
   const router = createRouter({ history: createMemoryHistory(), routes: [{ path: '/:rest(.*)*', component: { render: () => null } }] })
-  const page = mount(RunnersPage, { attachTo: document.body, global: { plugins: [router] } })
+  const page = mount(RunnersPage, {
+    attachTo: document.body,
+    global: { plugins: [router], provide: { [sessionKey as symbol]: { notice: ref(''), can: (right: Right) => rights.includes(right) } } },
+  })
   await flushPromises()
   return { page, router }
 }
@@ -55,6 +66,8 @@ describe('RunnersPage', () => {
   beforeEach(() => {
     list = structuredClone(people)
     loading = 200
+    years = 3
+    askedForYears = 0
     sent = []
     reply = () => json({ id: 'new' })
   })
@@ -68,6 +81,33 @@ describe('RunnersPage', () => {
     ])
     expect(page.get('.lead').text()).toBe('3 Personen aus allen Veranstaltungen. 1 hat zugestimmt, dass ihr die Daten für künftige Läufe merkt.')
     expect(page.get('tbody a').attributes('href')).toBe('/runners/a')
+  })
+
+  it.each([
+    [1, 3, '1 Person war seit 3 Jahren nicht mehr dabei.'],
+    [2, 1, '2 Läufer waren seit 1 Jahr nicht mehr dabei.'],
+  ])('invites to tidy up with %i due after %i years', async (due, after, expected) => {
+    for (const one of list.slice(0, due)) one.due = true
+    years = after
+    const { page } = await open()
+    expect(page.get('.tidy').text()).toContain(expected)
+    expect(page.get('.tidy a').attributes('href')).toBe('/runners/tidy')
+  })
+
+  it('does not speak of tidying up if there is nothing to do, or somebody else does it', async () => {
+    expect((await open()).page.find('.tidy').exists()).toBe(false)
+    list[0]!.due = true
+    expect((await open(['ManageRunners'])).page.find('.tidy').exists()).toBe(false)
+    expect(askedForYears).toBe(0)
+  })
+
+  it('shows the list also if the reminder fails', async () => {
+    list[0]!.due = true
+    years = 0
+    const { page } = await open()
+    expect(rows(page)).toHaveLength(3)
+    expect(page.find('.tidy').exists()).toBe(false)
+    expect(page.find('[role="alert"]').exists()).toBe(false)
   })
 
   it.each([

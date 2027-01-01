@@ -150,6 +150,14 @@
     "runner": {
       "title": "Runner",
       "help": "Here is everything that is stored about a person. Each field is saved as soon as you leave it. Only tick “Remember data for future races” if the person has agreed. They can take that back at any time."
+    },
+    "tidy": {
+      "title": "Tidy up",
+      "help": "Here is everybody who has not taken part for a long time. Data protection rules do not let you keep for ever what you no longer need. Remove the tick if you want to keep the data of a person. The settings say after how many years RunnersDesk asks."
+    },
+    "keeping": {
+      "title": "Data of runners",
+      "help": "RunnersDesk never deletes names by itself. After the chosen time there is a hint on the page \"Runners\", and you decide whose data is deleted. The default suits most clubs."
     }
   },
   "overview": {
@@ -723,7 +731,8 @@
   "settings": {
     "navigation": "Areas of the settings",
     "backup": "Backup",
-    "users": "Users"
+    "users": "Users",
+    "runners": "Runners"
   },
   "backups": {
     "lead": "At the start and then every hour a backup is made by itself if something has changed.",
@@ -1326,8 +1335,38 @@
       "confirm": "Delete for good",
       "done": "The data of {name} is deleted.",
       "failed": "The data could not be deleted. Please try again.",
-      "notMine": "Only the club administration can delete data."
+      "notMine": "Only the club administration can give out and delete data."
     },
-    "agreedWithoutYear": "Agreed on {day}. Without a year of birth, however, RunnersDesk cannot recognise {name} at other events."
+    "agreedWithoutYear": "Agreed on {day}. Without a year of birth, however, RunnersDesk cannot recognise {name} at other events.",
+    "tidy": {
+      "due": "{count} person has not taken part {since}. | {count} runners have not taken part {since}.",
+      "since": "for {count} year | for {count} years",
+      "invitation": "Their data can be deleted now. Look through the list first.",
+      "lead": "These runners have not taken part {since}. The time is in the settings.",
+      "hint": "Remove the tick if you want to keep the data of a person. The results stay, only without the name.",
+      "nobody": "There is nothing to tidy up at the moment: all runners have taken part in this time, or you have decided to keep their data.",
+      "delete": "Delete the data of {count} person | Delete the data of {count} runners",
+      "keepAll": "Keep everybody",
+      "title": "Delete the data of {count} person? | Delete the data of {count} runners?",
+      "effect": "Names, contact details, clubs, towns and years of birth are deleted. Place, time, age class and start number stay in the results.",
+      "final": "This cannot be undone.",
+      "done": "The data of {count} person is deleted. | The data of {count} runners is deleted.",
+      "others": "The other people are in this list again in a year.",
+      "failed": "That did not work. Please try again."
+    },
+    "data": {
+      "open": "Give out data",
+      "title": "Give out the data of {name}",
+      "file": "Data of {name}",
+      "content": "The PDF has everything that is stored about {name}: the personal details, the consent and all registrations with their results. Only give it to {name}.",
+      "several": "If the person is in the list of runners several times, each entry has a PDF of its own."
+    }
+  },
+  "keeping": {
+    "lead": "Whoever has not taken part for this long is ready for tidying up under \"Runners\".",
+    "label": "Ask after",
+    "years": "{count} year | {count} years",
+    "hint": "Counted from the last race of the person",
+    "saved": "Saved."
   }
 }

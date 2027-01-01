@@ -81,6 +81,7 @@ function stubServer(statusAnswer: () => Promise<Response> = () => answer(status)
     if (url === '/api/events/e1/registrations') return answer([])
     if (url === '/api/events/e1/imports/last') return new Response(null, { status: 204 })
     if (url === '/api/runners') return answer([])
+    if (url === '/api/runners/keeping') return answer({ years: 3, fewestYears: 1, mostYears: 10 })
     if (url === '/api/runners/a') return answer(runner)
     if (url === '/api/users') return answer({ users: [], tasks: ['Registration', 'Results', 'Administration'] })
     return asked()
@@ -1144,6 +1145,18 @@ describe('App, signing in', () => {
     const other = await open('/runners/a')
     expect(other.router.currentRoute.value.path).toBe('/')
     expect(other.app.findAll('nav a').map((link) => link.text())).not.toContain('Läufer')
+  })
+
+  it.each(['/runners/tidy', '/settings/runners'])('opens %s only for those who may delete people', async (address) => {
+    stubServer()
+    current = session({ rights: ['ManageRunners', 'DeleteRunners', 'ManageBackups'] })
+    const { app, router } = await open(address)
+    expect(router.currentRoute.value.path).toBe(address)
+    app.unmount()
+
+    current = session({ rights: ['SeeEvents', 'ManageRunners', 'ManageBackups'] })
+    const other = await open(address)
+    expect(other.router.currentRoute.value.path).toBe('/')
   })
 
   it('keeps the page for typing away from somebody who only sees registrations', async () => {

@@ -146,7 +146,7 @@ internal static class ResultEndpoints
         SameTime: outcome.NeedsDecision);
 
     /// <summary>How dates and times are written; null for a language there are no texts for.</summary>
-    private static CultureInfo? CultureOf(string language) => language switch
+    internal static CultureInfo? CultureOf(string language) => language switch
     {
         "de" => CultureInfo.GetCultureInfo("de-DE"),
         "en" => CultureInfo.GetCultureInfo("en-GB"),

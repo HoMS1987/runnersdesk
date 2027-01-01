@@ -28,8 +28,8 @@ Stand: 01.01.2027, alle Seiten für den Testlauf gebaut, die Läuferdatei ist im
 | Ergebnisse | Listen und Urkunden als PDF, jemanden disqualifizieren | gebaut |
 | Abschluss | abschließen und wieder öffnen | gebaut |
 | Läufer | alle Personen des Vereins suchen, sortieren, anlegen | gebaut |
-| Eine Person | Angaben, Zustimmung, Veranstaltungen, Daten löschen | gebaut, „Daten ausgeben“ fehlt noch |
-| Aufräumen | Daten nach der Frist löschen | Skizze angenommen |
+| Eine Person | Angaben, Zustimmung, Veranstaltungen, Daten löschen | gebaut |
+| Aufräumen | Daten nach der Frist löschen | gebaut |
 
 ## Entscheidungen vom 30.12.2026
 
@@ -192,7 +192,7 @@ Beim Bauen festgelegt, **[V]**, wo nichts anderes steht:
 
 ## Läuferdatei
 
-Skizzen 13 bis 15 angenommen am 01.01.2027 **[E]**. Umgesetzt wird in drei Schritten: Liste und Einzelseite (gebaut), Zustimmung und automatisches Löschen der Kontaktdaten (gebaut), Aufräumen und Datenausgabe.
+Skizzen 13 bis 15 angenommen am 01.01.2027 **[E]**. Umgesetzt wird in drei Schritten: Liste und Einzelseite (gebaut), Zustimmung und automatisches Löschen der Kontaktdaten (gebaut), Aufräumen und Datenausgabe (gebaut).
 
 - **Platz [E]:** „Läufer“ steht in der allgemeinen Navigation neben „Veranstaltungen“, denn die Datei gilt für alle Veranstaltungen.
 - **Wer was darf [E]:** Meldestelle und Vereinsverwaltung sehen und ändern die Läufer. Daten ausgeben, löschen und aufräumen darf nur die Vereinsverwaltung. Die Auswertung sieht die Läuferdatei nicht.
@@ -207,3 +207,9 @@ Skizzen 13 bis 15 angenommen am 01.01.2027 **[E]**. Umgesetzt wird in drei Schri
 - **Anlegen [V]:** Ein kleines Fenster fragt nach Name und Geburt und nennt Personen, die schon da sein könnten. Alles Weitere steht auf der Einzelseite.
 - **Mehrfach in der Liste:** Wer nicht zugestimmt hat, wird in einer anderen Veranstaltung nicht wiedererkannt (A-34) und steht deshalb einmal je Veranstaltung in der Liste.
 - **Löschen [V]:** Die Rückfrage nennt, was gelöscht wird und was bleibt, und warnt, wenn die Person noch für eine kommende Veranstaltung gemeldet ist.
+- **Aufräumen (ADR 0019):** Wer seit 3 Jahren an keinem Lauf teilgenommen hat, steht auf der Seite „Aufräumen“. Ein Hinweis unter „Läufer“ führt dorthin. Gelöscht wird nur, was jemand auf dieser Seite bestätigt. Auch wer zugestimmt hat, steht dort, denn die Frist zählt ab dem letzten Lauf.
+- **Behalten [E]:** Wer kein Häkchen hat, bleibt und steht in einem Jahr wieder in der Liste. Sind alle Häkchen weg, heißt die Taste „Alle behalten“ **[V]**.
+- **Inzwischen wieder gemeldet [V]:** Meldet jemand eine Person an, während die Liste offen ist, wird sie nicht gelöscht.
+- **Ohne jede Meldung [V]:** Bei Personen, die von Hand angelegt wurden, zählt die Frist ab dem Tag des Anlegens.
+- **Frist [V]:** 1 bis 10 Jahre, voreingestellt 3. Sie steht in den Einstellungen unter „Läufer“ und gilt für den ganzen Verein.
+- **Daten ausgeben [V]:** Die PDF enthält alle gespeicherten Angaben, auch solche, die auf keiner Seite stehen (Anschrift, Nationalität), und alle Meldungen mit Ergebnis und dem Grund einer Disqualifikation. Bei der Person steht ausdrücklich, was nicht gespeichert ist. Wer mehrfach in der Liste steht, braucht je Eintrag eine PDF.

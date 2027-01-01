@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using RunnersDesk.Server.Data;
+using RunnersDesk.Server.Documents;
 using RunnersDesk.Server.Events;
 using RunnersDesk.Server.Scoring;
 
@@ -15,6 +16,7 @@ namespace RunnersDesk.Server.Runners;
 /// <param name="Agreed">Whether the person agreed to being remembered for later races (A-34).</param>
 /// <param name="LastEvent">Name of the latest event the person is registered for; null without one.</param>
 /// <param name="LastDay">Its day.</param>
+/// <param name="Due">Whether the person was not there for so long that the data can be deleted, see <see cref="RunnerTidying"/>.</param>
 public sealed record RunnerSummary(
     Guid Id,
     string FirstName,
@@ -24,7 +26,8 @@ public sealed record RunnerSummary(
     string? Town,
     bool Agreed,
     string? LastEvent,
-    DateOnly? LastDay)
+    DateOnly? LastDay,
+    bool Due)
 {
     /// <summary>Only the type: a record would otherwise write names, for example into a log or an error message.</summary>
     public override string ToString() => nameof(RunnerSummary);
@@ -144,9 +147,17 @@ public sealed record KnownRunner(
 /// <param name="runners">Reads and writes single runners.</param>
 /// <param name="teams">The clubs the runners start for.</param>
 /// <param name="results">Works out places.</param>
+/// <param name="tidying">Knows whose data can be deleted.</param>
+/// <param name="entries">Reads what is encrypted in a registration.</param>
 /// <param name="time">The clock.</param>
 internal sealed class RunnerFile(
-    RunnersDeskDbContext db, RunnerStore runners, TeamStore teams, ResultStore results, TimeProvider time)
+    RunnersDeskDbContext db,
+    RunnerStore runners,
+    TeamStore teams,
+    ResultStore results,
+    RunnerTidying tidying,
+    EntryStore entries,
+    TimeProvider time)
 {
     private DateOnly Today => DateOnly.FromDateTime(time.GetLocalNow().DateTime);
 
@@ -164,6 +175,7 @@ internal sealed class RunnerFile(
         var latest = registrations
             .GroupBy(r => r.RunnerId)
             .ToDictionary(ofRunner => ofRunner.Key, ofRunner => ofRunner.MaxBy(r => r.Day)!);
+        IReadOnlySet<Guid> due = await tidying.DueAsync(cancellationToken).ConfigureAwait(false);
 
         List<RunnerSummary> people = new(stored.Count);
         foreach (StoredRunner runner in stored)
@@ -179,7 +191,8 @@ internal sealed class RunnerFile(
                 details.Town,
                 Agreed: details.AgreedOn is not null,
                 last?.Name,
-                last?.Day));
+                last?.Day,
+                Due: due.Contains(runner.Id)));
         }
 
         return people;
@@ -246,6 +259,24 @@ internal sealed class RunnerFile(
             found.Version,
             await ParticipationsAsync(id, cancellationToken).ConfigureAwait(false),
             [.. clubs.Select(t => t.Name)]);
+    }
+
+    /// <summary>Everything that is stored about a person, to hand it to them (A-88).</summary>
+    /// <param name="id">The person.</param>
+    /// <param name="cancellationToken">Stops the work.</param>
+    /// <returns>Null if there is no such person.</returns>
+    public async Task<RunnerData?> GetDataAsync(Guid id, CancellationToken cancellationToken)
+    {
+        StoredRunner? found = await runners.GetAsync(id, cancellationToken).ConfigureAwait(false);
+        if (found is null) return null;
+        string? team = await db.Teams
+            .Where(t => t.Id == found.Details.TeamId)
+            .Select(t => t.Name)
+            .SingleOrDefaultAsync(cancellationToken).ConfigureAwait(false);
+        IReadOnlyList<RunnerRace> races = await RacesAsync(id, cancellationToken).ConfigureAwait(false);
+        List<RunnerDataRace> withReasons = [.. races.Select(r => new RunnerDataRace(
+            r.Event, r.Day, r.Race, r.Tenths, r.Outcome, entries.ReasonOf(r.Outcome.Entry)))];
+        return new RunnerData(found.Details, team, withReasons, time.GetLocalNow().DateTime);
     }
 
     /// <summary>Adds a person without a registration.</summary>
@@ -329,36 +360,47 @@ internal sealed class RunnerFile(
         };
     }
 
-    /// <summary>The races of a person, the latest first.</summary>
+    /// <summary>The races of a person for the page, the latest first.</summary>
     private async Task<IReadOnlyList<Participation>> ParticipationsAsync(Guid id, CancellationToken cancellationToken)
+    {
+        IReadOnlyList<RunnerRace> races = await RacesAsync(id, cancellationToken).ConfigureAwait(false);
+        return [.. races.Select(race => new Participation(
+            race.Outcome.Entry.Id,
+            race.Outcome.Entry.EventId,
+            race.Event,
+            race.Day,
+            race.Race,
+            race.Outcome.TimeMs,
+            race.Outcome.NeedsDecision ? null : race.Outcome.Place,
+            race.Outcome.Entry.AgeClass,
+            race.Outcome.AgeClassNeedsDecision ? null : race.Outcome.AgeClassPlace,
+            race.Outcome.Entry.Status))];
+    }
+
+    /// <summary>The races of a person with their results, the latest first.</summary>
+    private async Task<IReadOnlyList<RunnerRace>> RacesAsync(Guid id, CancellationToken cancellationToken)
     {
         var races = await db.Entries
             .Where(e => e.RunnerId == id)
-            .Join(db.Races, e => e.RaceId, r => r.Id, (entry, race) => new { entry.RaceId, race.EventId, Race = race.Name })
-            .Join(db.RaceEvents, r => r.EventId, e => e.Id, (race, raceEvent) => new { race.RaceId, race.Race, race.EventId, Event = raceEvent.Name, raceEvent.Day })
+            .Join(db.Races, e => e.RaceId, r => r.Id, (entry, race) => race)
+            .Join(db.RaceEvents, r => r.EventId, e => e.Id, (race, raceEvent) => new { Race = race, Event = raceEvent.Name, raceEvent.Day })
+            .AsNoTracking()
             .ToListAsync(cancellationToken).ConfigureAwait(false);
 
-        List<Participation> found = [];
-        foreach (var race in races.OrderByDescending(r => r.Day).ThenBy(r => r.Race, StringComparer.Ordinal))
+        List<RunnerRace> found = [];
+        foreach (var race in races.OrderByDescending(r => r.Day).ThenBy(r => r.Race.Name, StringComparer.Ordinal))
         {
             // A place depends on everybody in the race, so the whole race has to be worked out.
-            RaceResults? all = await results.OfRaceAsync(race.RaceId, cancellationToken).ConfigureAwait(false);
+            RaceResults? all = await results.OfRaceAsync(race.Race.Id, cancellationToken).ConfigureAwait(false);
             RaceOutcome? own = all?.Outcomes.FirstOrDefault(o => o.Entry.RunnerId == id);
             // Removed since the query above.
-            if (own is null) continue;
-            found.Add(new Participation(
-                own.Entry.Id,
-                race.EventId,
-                race.Event,
-                race.Day,
-                race.Race,
-                own.TimeMs,
-                own.NeedsDecision ? null : own.Place,
-                own.Entry.AgeClass,
-                own.AgeClassNeedsDecision ? null : own.AgeClassPlace,
-                own.Entry.Status));
+            if (all is null || own is null) continue;
+            found.Add(new RunnerRace(race.Event, race.Day, race.Race.Name, all.Tenths, own));
         }
 
         return found;
     }
+
+    /// <summary>A race of a person with its result.</summary>
+    private sealed record RunnerRace(string Event, DateOnly Day, string Race, bool Tenths, RaceOutcome Outcome);
 }

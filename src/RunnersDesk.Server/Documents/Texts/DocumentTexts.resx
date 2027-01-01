@@ -36,4 +36,38 @@
   <data name="CertificateTookPart" xml:space="preserve"><value>took part successfully</value></data>
   <data name="SignatureChair" xml:space="preserve"><value>Chair</value></data>
   <data name="SignatureRaceDirector" xml:space="preserve"><value>Race director</value></data>
+  <data name="DataTitle" xml:space="preserve"><value>Stored data of {0}</value></data>
+  <data name="DataLead" xml:space="preserve"><value>{0} has stored these details in RunnersDesk.</value></data>
+  <data name="DataPerson" xml:space="preserve"><value>Personal details</value></data>
+  <data name="DataNothing" xml:space="preserve"><value>not stored</value></data>
+  <data name="DataNoRaces" xml:space="preserve"><value>No registration for an event is stored.</value></data>
+  <data name="DataFirstName" xml:space="preserve"><value>First name</value></data>
+  <data name="DataLastName" xml:space="preserve"><value>Last name</value></data>
+  <data name="DataBirth" xml:space="preserve"><value>Date or year of birth</value></data>
+  <data name="DataBirthYear" xml:space="preserve"><value>Year of birth</value></data>
+  <data name="DataGender" xml:space="preserve"><value>Gender</value></data>
+  <data name="DataTeam" xml:space="preserve"><value>Club</value></data>
+  <data name="DataTown" xml:space="preserve"><value>Town</value></data>
+  <data name="DataAddress" xml:space="preserve"><value>Address</value></data>
+  <data name="DataEmail" xml:space="preserve"><value>E-mail</value></data>
+  <data name="DataPhone" xml:space="preserve"><value>Phone</value></data>
+  <data name="DataNationality" xml:space="preserve"><value>Nationality</value></data>
+  <data name="DataAgreed" xml:space="preserve"><value>Remember data for future races</value></data>
+  <data name="DataAgreedOn" xml:space="preserve"><value>agreed on {0}</value></data>
+  <data name="DataNotAgreed" xml:space="preserve"><value>not agreed</value></data>
+  <data name="DataHideName" xml:space="preserve"><value>Leave the name out of result lists</value></data>
+  <data name="DataYes" xml:space="preserve"><value>yes</value></data>
+  <data name="DataNo" xml:space="preserve"><value>no</value></data>
+  <data name="DataRace" xml:space="preserve"><value>Race</value></data>
+  <data name="DataNumber" xml:space="preserve"><value>Start number</value></data>
+  <data name="DataAgeClass" xml:space="preserve"><value>Age class</value></data>
+  <data name="DataTime" xml:space="preserve"><value>Time</value></data>
+  <data name="DataPlace" xml:space="preserve"><value>Place overall</value></data>
+  <data name="DataGenderPlace" xml:space="preserve"><value>Place by gender</value></data>
+  <data name="DataAgeClassPlace" xml:space="preserve"><value>Place in the age class</value></data>
+  <data name="DataStatus" xml:space="preserve"><value>Scoring</value></data>
+  <data name="DataReason" xml:space="preserve"><value>Reason</value></data>
+  <data name="DataGenderFemale" xml:space="preserve"><value>female</value></data>
+  <data name="DataGenderMale" xml:space="preserve"><value>male</value></data>
+  <data name="DataGenderNonBinary" xml:space="preserve"><value>non-binary</value></data>
 </root>

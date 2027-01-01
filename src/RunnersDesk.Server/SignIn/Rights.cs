@@ -33,8 +33,11 @@ public enum Right
     /// <summary>See, add and change people in the file of runners, with their contact data.</summary>
     ManageRunners,
 
-    /// <summary>Delete people from the file of runners.</summary>
+    /// <summary>Delete people from the file of runners, one by one or by tidying up.</summary>
     DeleteRunners,
+
+    /// <summary>Give a person everything that is stored about them.</summary>
+    ExportRunners,
 }
 
 /// <summary>The tasks a person can have in the club, each a list of rights. The only place that connects the two.</summary>
