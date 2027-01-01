@@ -68,7 +68,7 @@ Skizzen angenommen am 01.01.2027.
 - **Auswahl [E]:** Im Fenster „Neue Veranstaltung“ lässt sich eine frühere wählen. Voreingestellt ist „Ohne Vorlage“, damit niemand versehentlich den falschen Lauf übernimmt. Der Übungslauf steht nicht zur Wahl.
 - **Was übernommen wird [E]:** Wettbewerbe mit Strecke, Startzeit und Wertung, die Altersklassen und der Ort. Meldungen, Startnummern und Zeiten bleiben bei der Vorlage. Das Fenster zählt die Wettbewerbe vorher auf.
 - **Vorschlag für den Tag [E]:** derselbe Wochentag um dasselbe Datum, mit der Bitte zu prüfen. Liegt die Vorlage mehrere Jahre zurück, ist es der nächste Termin, der noch kommt **[V]**. Bei einem Lauf, der sich nach Ostern oder Silvester richtet, passt der Vorschlag nicht.
-- **Name [E]:** Die Jahreszahl der Vorlage zählt weiter, aus „Herbstlauf 2026“ wird „Herbstlauf 2027“. Andere Zahlen, etwa „12. Herbstlauf“, bleiben **[V]**.
+- **Name [E]:** Die Jahreszahl der Vorlage zählt weiter, aus „Herbstlauf 2026“ wird „Herbstlauf 2027“. Beginnt der Name mit einer Nummer, zählt auch sie weiter, aus „12. Herbstlauf“ wird „13. Herbstlauf“ **[E]**. Ein Datum am Anfang, etwa „1. Mai-Lauf“, bleibt **[V]**.
 - **Eigene Eingaben bleiben [V]:** Wer Name, Tag oder Ort schon geändert hat, behält das auch nach der Wahl einer anderen Vorlage.
 - **Danach [V]:** Die Seite „Vorbereiten“ öffnet sich. Eine Meldung bittet, Strecken und Startzeiten zu prüfen, und bleibt stehen, bis sie jemand schließt.
 - **Fassung der Altersklassen [V]:** Die neue Veranstaltung bekommt dieselbe Fassung wie die Vorlage, auch wenn es inzwischen eine neuere gibt. Die neuere lässt sich auf der Seite wählen.

@@ -9,7 +9,13 @@ export interface NextEvent {
 }
 
 /**
- * Suggests the next time of a yearly event: the same weekday around the same date, and the year in the name counted on.
+ * The number of a yearly event at the beginning of its name, as in "12. Herbstlauf".
+ * Followed by a whole word for a month or Advent it is a date, as in "1. Mai-Lauf", and means the same every year.
+ */
+const numberOfEvent = /^\d+(?=\.\s+(?!(?:Januar|Februar|März|April|Mai|Juni|Juli|August|September|Oktober|November|Dezember|Advent)(?!\p{L})))/iu
+
+/**
+ * Suggests the next time of a yearly event: the same weekday around the same date, and the year and the number in the name counted on.
  * It is never in the past, also if the event took place several years ago.
  * @param event The earlier event.
  * @param now The time on this computer.
@@ -31,7 +37,10 @@ export function nextAfter(event: Pick<EventSummary, 'name' | 'day'>, now = new D
   // Only the year itself, not a part of a longer number.
   const yearInName = new RegExp(`(?<!\\d)${year}(?!\\d)`, 'g')
   return {
-    name: event.name.replace(yearInName, String(nextYear)),
+    name: event.name
+      .replace(yearInName, String(nextYear))
+      // By one, also after a break of several years: only events that took place count.
+      .replace(numberOfEvent, (number) => String(Number(number) + 1)),
     day: next.toISOString().slice(0, 10),
   }
 }
