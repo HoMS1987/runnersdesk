@@ -281,6 +281,18 @@ public abstract class RegistrationEndpointTests(PostgresServer? postgres) : Club
         await InDatabaseAsync(async (db, _) => (await db.Teams.AnyAsync(Token)).Should().BeFalse());
     }
 
+    // Every page with the registrations asks this. With EXISTS the database goes through the whole event again for each registration of all years.
+    [Fact]
+    public async Task RunnersWithSeveralEntries_AreFoundWithoutReadingTheEventForEveryEntry()
+    {
+        await InDatabaseAsync((db, _) =>
+        {
+            string query = Registrations.RunnersWithSeveralEntries(db, Guid.NewGuid()).ToQueryString();
+            query.Should().Contain(" IN (").And.NotContain("EXISTS");
+            return Task.CompletedTask;
+        });
+    }
+
     // Whoever never agreed to being remembered is only there because of the registration (A-34).
     [Theory]
     [InlineData(false, false, 0)]
