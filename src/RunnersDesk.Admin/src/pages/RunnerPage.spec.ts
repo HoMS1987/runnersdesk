@@ -190,6 +190,31 @@ describe('RunnerPage', () => {
     expect(warning.value).toContain('konnte nicht gespeichert werden')
   })
 
+  it('shows the stored choice again if saving failed, but keeps what somebody has typed', async () => {
+    const { page } = await open()
+    const failed = () => new Response(null, { status: 500 })
+    replies = [failed, failed, failed, failed]
+
+    await field(page, 'agreed').setValue(true)
+    await flushPromises()
+    await field(page, 'hide').setValue(true)
+    await flushPromises()
+    await type(page, 'gender', 'Male')
+    await type(page, 'town', 'Beispielstadt')
+
+    expect(page.get('[role="alert"]').text()).toContain('konnte nicht gespeichert werden')
+    expect(field(page, 'agreed').element.checked).toBe(false)
+    expect(field(page, 'hide').element.checked).toBe(false)
+    expect(field(page, 'gender').element.value).toBe('Female')
+    expect(field(page, 'town').element.value).toBe('Beispielstadt')
+
+    // The same click works once the server does.
+    await field(page, 'agreed').setValue(true)
+    await flushPromises()
+    expect(stored!.agreedOn).toBe('2027-01-01')
+    expect(field(page, 'agreed').element.checked).toBe(true)
+  })
+
   it('warns what gets lost and deletes the person', async () => {
     stored!.participations = [race({ id: 'p2', eventName: 'Sommerlauf', day: '2999-06-01', timeMs: null }), race({ id: 'p4', eventName: 'Sommerlauf', day: '2999-06-01', timeMs: null }), race({})]
     const { page, router } = await open()
