@@ -44,6 +44,9 @@ public enum Right
 
     /// <summary>Change name, logo and colour of the club.</summary>
     ManageClub,
+
+    /// <summary>Design certificates. Choosing one for printing needs <see cref="SeeRegistrations"/> only.</summary>
+    ManageCertificates,
 }
 
 /// <summary>The tasks a person can have in the club, each a list of rights. The only place that connects the two.</summary>

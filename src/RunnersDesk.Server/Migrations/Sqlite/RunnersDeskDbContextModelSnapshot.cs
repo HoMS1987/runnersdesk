@@ -18,6 +18,86 @@ namespace RunnersDesk.Server.Migrations.Sqlite
 #pragma warning disable 612, 618
             modelBuilder.HasAnnotation("ProductVersion", "10.0.16");
 
+            modelBuilder.Entity("RunnersDesk.Server.Data.CertificateBackground", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("ClubId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("DesignId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<byte[]>("File")
+                        .IsRequired()
+                        .HasColumnType("BLOB");
+
+                    b.Property<bool>("IsPdf")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ClubId", "DesignId")
+                        .IsUnique();
+
+                    b.ToTable("CertificateBackgrounds");
+                });
+
+            modelBuilder.Entity("RunnersDesk.Server.Data.CertificateChoice", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("ClubId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("DesignId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("EventId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("RaceId")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ClubId", "DesignId");
+
+                    b.HasIndex("ClubId", "RaceId")
+                        .IsUnique();
+
+                    b.HasIndex("ClubId", "EventId", "RaceId");
+
+                    b.ToTable("CertificateChoices");
+                });
+
+            modelBuilder.Entity("RunnersDesk.Server.Data.CertificateDesign", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("ClubId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Template")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("CertificateDesigns");
+                });
+
             modelBuilder.Entity("RunnersDesk.Server.Data.Club", b =>
                 {
                     b.Property<Guid>("Id")
@@ -724,6 +804,54 @@ namespace RunnersDesk.Server.Migrations.Sqlite
                         .IsUnique();
 
                     b.ToTable("TimingEvents", (string)null);
+                });
+
+            modelBuilder.Entity("RunnersDesk.Server.Data.CertificateBackground", b =>
+                {
+                    b.HasOne("RunnersDesk.Server.Data.Club", null)
+                        .WithMany()
+                        .HasForeignKey("ClubId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("RunnersDesk.Server.Data.CertificateDesign", null)
+                        .WithMany()
+                        .HasForeignKey("ClubId", "DesignId")
+                        .HasPrincipalKey("ClubId", "Id")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("RunnersDesk.Server.Data.CertificateChoice", b =>
+                {
+                    b.HasOne("RunnersDesk.Server.Data.Club", null)
+                        .WithMany()
+                        .HasForeignKey("ClubId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("RunnersDesk.Server.Data.CertificateDesign", null)
+                        .WithMany()
+                        .HasForeignKey("ClubId", "DesignId")
+                        .HasPrincipalKey("ClubId", "Id")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("RunnersDesk.Server.Events.Race", null)
+                        .WithMany()
+                        .HasForeignKey("ClubId", "EventId", "RaceId")
+                        .HasPrincipalKey("ClubId", "EventId", "Id")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("RunnersDesk.Server.Data.CertificateDesign", b =>
+                {
+                    b.HasOne("RunnersDesk.Server.Data.Club", null)
+                        .WithMany()
+                        .HasForeignKey("ClubId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("RunnersDesk.Server.Data.ClubLogo", b =>

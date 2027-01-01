@@ -15,10 +15,10 @@ public sealed class CertificatePdfTests
     private static readonly DocumentColor Green = DocumentColor.Parse("#0B5D4E");
 
     private static readonly CertificateValues Anna = new(
-        "12. Beispiellauf", "10 km", new DateOnly(2026, 10, 3), "Małgorzata Żółtowska", 17, "KS Wzór", 2, "W65", 2_922_000);
+        "12. Beispiellauf", "10 km", new DateOnly(2026, 10, 3), "Małgorzata Żółtowska", 17, "KS Wzór", 2, "W65", 2_922_000, PlaceAmong: CertificatePlace.AgeClass);
 
     private static CertificateTemplate Suggest(bool withPlace, bool withSignatures = false) =>
-        CertificateTemplate.Suggest(withPlace ? CertificatePlace.AgeClass : null, withSignatures, Green, German);
+        CertificateTemplate.Suggest(withPlace, withSignatures, Green, German);
 
     private static string Text(CertificateTemplate template, CertificateValues values, CultureInfo? culture = null) =>
         PdfText.Pages(CertificatePdf.Create(template, null, [values], culture ?? German)).Should().ContainSingle().Subject;
@@ -34,9 +34,7 @@ public sealed class CertificatePdfTests
     [InlineData(CertificatePlace.AgeClass, "Altersklasse W65")]
     public void Create_WithPlace_SaysWhatItIsAmong(CertificatePlace place, string expected)
     {
-        CertificateTemplate template = CertificateTemplate.Suggest(place, withSignatures: false, Green, German);
-
-        string text = Text(template, Anna with { Gender = Gender.Female });
+        string text = Text(Suggest(withPlace: true), Anna with { Gender = Gender.Female, PlaceAmong = place });
 
         text.Split('\n', StringSplitOptions.RemoveEmptyEntries).Should().ContainInConsecutiveOrder("2. Platz", expected, "10 km in 48:42")
             .And.HaveCount(8);
@@ -73,7 +71,7 @@ public sealed class CertificatePdfTests
 
     [Fact]
     public void Create_English_WritesPlaceAndDateInEnglish() =>
-        Text(CertificateTemplate.Suggest(CertificatePlace.AgeClass, false, Green, English), Anna, English).Should().Contain("Place 2\n").And.Contain("3 October 2026").And.Contain("Age class W65");
+        Text(CertificateTemplate.Suggest(withPlace: true, withSignatures: false, Green, English), Anna, English).Should().Contain("Place 2\n").And.Contain("3 October 2026").And.Contain("Age class W65");
 
     [Fact]
     public void Create_TimeInTenths_HasTheCommaOfTheLanguage() =>
@@ -175,6 +173,26 @@ public sealed class CertificatePdfTests
     }
 
     [Fact]
+    public void Resize_KeepsEverythingInItsPlaceOnThePage()
+    {
+        CertificateTemplate template = new([new("{name}", 20, 100, 170, 34)]) { Logo = new LogoArea(75, 20, 60, 30) };
+
+        CertificateTemplate small = template.Resize(105, 148.5);
+
+        small.Fields.Should().Equal(template.Fields[0] with { Left = 10, Top = 50, Width = 85, Size = 17 });
+        (small.PageWidth, small.PageHeight, small.Logo).Should().Be((105, 148.5, new LogoArea(37.5, 10, 30, 15)));
+        // On its side, the height limits the letters.
+        template.Resize(420, 148.5).Fields[0].Should().Be(template.Fields[0] with { Left = 40, Top = 50, Width = 340, Size = 17 });
+    }
+
+    [Theory]
+    [InlineData("{place} Platz", true)]
+    [InlineData("in der {ranking}", true)]
+    [InlineData("Platz für {name}", false)]
+    public void NamesPlace_DependsOnThePlaceholders(string text, bool expected) =>
+        new CertificateTemplate([new("{event}", 1, 1, 9, 9), new(text, 1, 1, 9, 9)]).NamesPlace.Should().Be(expected);
+
+    [Fact]
     public void Create_UnknownPlaceholder_IsNamed() =>
         FluentActions.Invoking(() => CertificatePdf.Create(new([new("{nmae}", 10, 10, 100, 12)]), null, [Anna], German))
             .Should().Throw<ArgumentException>().WithMessage("*nmae*");
@@ -195,6 +213,7 @@ public sealed class CertificatePdfTests
         CertificateTemplate back = JsonSerializer.Deserialize<CertificateTemplate>(JsonSerializer.Serialize(template))!;
 
         back.Fields.Should().Equal(template.Fields);
+        back.Logo.Should().Be(template.Logo).And.NotBeNull();
         (back.PageWidth, back.PageHeight).Should().Be((148, 105));
     }
 

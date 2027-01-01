@@ -40,6 +40,15 @@ public class RunnersDeskDbContext : DbContext
     /// <summary>The logos of the clubs.</summary>
     public DbSet<ClubLogo> ClubLogos => Set<ClubLogo>();
 
+    /// <summary>The certificates the club has designed itself. Use <see cref="CertificateDesigns"/>.</summary>
+    public DbSet<CertificateDesign> CertificateDesigns => Set<CertificateDesign>();
+
+    /// <summary>Their backgrounds.</summary>
+    public DbSet<CertificateBackground> CertificateBackgrounds => Set<CertificateBackground>();
+
+    /// <summary>Which race uses which of them.</summary>
+    public DbSet<CertificateChoice> CertificateChoices => Set<CertificateChoice>();
+
     /// <summary>The people who can sign in.</summary>
     public DbSet<User> Users => Set<User>();
 
@@ -209,6 +218,38 @@ public class RunnersDeskDbContext : DbContext
     {
         // At most one for each club.
         modelBuilder.Entity<ClubLogo>(e => e.HasIndex(x => x.ClubId).IsUnique());
+
+        modelBuilder.Entity<CertificateDesign>(e =>
+        {
+            e.Property(x => x.Name).HasMaxLength(CertificateDesign.NameMaxLength);
+            e.Property(x => x.Template).HasConversion<CertificateTemplateJson>();
+        });
+
+        // The choice goes along with the race as well as with the design.
+        modelBuilder.Entity<CertificateChoice>(e =>
+        {
+            e.HasIndex(x => new { x.ClubId, x.RaceId }).IsUnique();
+            e.HasOne<Race>()
+                .WithMany()
+                .HasForeignKey(x => new { x.ClubId, x.EventId, x.RaceId })
+                .HasPrincipalKey(x => new { x.ClubId, x.EventId, x.Id })
+                .OnDelete(DeleteBehavior.Cascade);
+            e.HasOne<CertificateDesign>()
+                .WithMany()
+                .HasForeignKey(x => new { x.ClubId, x.DesignId })
+                .HasPrincipalKey(x => new { x.ClubId, x.Id })
+                .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<CertificateBackground>(e =>
+        {
+            e.HasIndex(x => new { x.ClubId, x.DesignId }).IsUnique();
+            e.HasOne<CertificateDesign>()
+                .WithMany()
+                .HasForeignKey(x => new { x.ClubId, x.DesignId })
+                .HasPrincipalKey(x => new { x.ClubId, x.Id })
+                .OnDelete(DeleteBehavior.Cascade);
+        });
 
         modelBuilder.Entity<Team>(e => e.Property(x => x.Name).HasMaxLength(Team.NameMaxLength));
 

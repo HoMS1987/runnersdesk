@@ -42,7 +42,7 @@ public sealed class PdfDocumentsTests : IDisposable
         // The first PDF of a program loads the fonts, which takes longer than all others.
         create();
         using ManualResetEventSlim inside = new(), leave = new();
-        Task other = Task.Factory.StartNew(() => DocumentFonts.Create(() =>
+        Task other = Task.Factory.StartNew(() => DocumentFonts.Create<byte[]>(() =>
         {
             inside.Set();
             leave.Wait(TestContext.Current.CancellationToken);

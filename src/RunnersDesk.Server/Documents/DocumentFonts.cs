@@ -39,8 +39,9 @@ internal sealed class DocumentFonts : IFontResolver
     /// Experimental: does not wait for others. A test with 2,640 PDFs from 16 to 20 threads found no difference, but the library
     /// promises nothing, and a rare error could put wrong letters on a certificate.
     /// </param>
-    /// <returns>The file.</returns>
-    internal static byte[] Create(Func<byte[]> create, bool parallel)
+    /// <typeparam name="T">The file, or what was found out about one.</typeparam>
+    /// <returns>What <paramref name="create"/> returns.</returns>
+    internal static T Create<T>(Func<T> create, bool parallel)
     {
         if (parallel) return create();
         lock (OneAtATime)
@@ -63,7 +64,14 @@ internal sealed class DocumentFonts : IFontResolver
     }
 
     /// <inheritdoc />
-    public byte[]? GetFont(string faceName)
+    public byte[]? GetFont(string faceName) => Read(faceName);
+
+    /// <summary>The file of a font for certificates.</summary>
+    /// <param name="font">The font.</param>
+    /// <param name="isBold">With bold letters.</param>
+    internal static byte[] Read(CertificateFont font, bool isBold) => Read($"Noto{font}-{(isBold ? "Bold" : "Regular")}")!;
+
+    private static byte[]? Read(string faceName)
     {
         using Stream? font = Assembly.GetExecutingAssembly().GetManifestResourceStream($"fonts/{faceName}.ttf");
         if (font is null) return null;

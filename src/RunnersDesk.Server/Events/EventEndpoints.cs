@@ -58,6 +58,7 @@ internal static class EventEndpoints
             services.GetRequiredService<Visitor>().Session?.DataKey ?? throw new InvalidOperationException("Nobody is signed in, so the data of the club cannot be opened.")));
         builder.Services.AddScoped<RunnerStore>();
         builder.Services.AddScoped<ClubDesigns>();
+        builder.Services.AddScoped<CertificateDesigns>();
         builder.Services.AddScoped<EntryStore>();
         builder.Services.AddScoped<RaceEventStore>();
         builder.Services.AddScoped<TeamStore>();

@@ -36,8 +36,12 @@
   <data name="PlaceFormat" xml:space="preserve"><value>{0}.</value></data>
   <data name="CertificateHeading" xml:space="preserve"><value>URKUNDE</value></data>
   <data name="CertificatePlace" xml:space="preserve"><value>{place} Platz</value></data>
-  <data name="CertificateAgeClass" xml:space="preserve"><value>Altersklasse {ageClass}</value></data>
+  <data name="CertificateAgeClass" xml:space="preserve"><value>Altersklasse {0}</value></data>
   <data name="CertificateRaceTime" xml:space="preserve"><value>{race} in {time}</value></data>
+  <!-- What the example in the designer shows. All of it is invented. -->
+  <data name="SampleEvent" xml:space="preserve"><value>Herbstlauf 2027</value></data>
+  <data name="SampleLongEvent" xml:space="preserve"><value>25. Herbstlauf der Lauffreundinnen und Lauffreunde rund um Beispielstadt 2027</value></data>
+  <data name="SampleLongClub" xml:space="preserve"><value>Lauf- und Wanderfreunde Beispielstadt an der Musterau</value></data>
   <data name="CertificateTookPart" xml:space="preserve"><value>hat erfolgreich teilgenommen</value></data>
   <data name="SignatureChair" xml:space="preserve"><value>Vorsitz</value></data>
   <data name="SignatureRaceDirector" xml:space="preserve"><value>Laufleitung</value></data>

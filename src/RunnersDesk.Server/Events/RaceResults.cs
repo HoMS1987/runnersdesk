@@ -226,7 +226,8 @@ internal sealed class RaceResults
                 o.Entry.AgeClass,
                 o.TimeMs,
                 Tenths,
-                o.Entry.Gender))];
+                o.Entry.Gender,
+                place))];
     }
 
     /// <summary>Everybody who is registered for the race, for a start list (A-16).</summary>

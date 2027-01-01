@@ -18,6 +18,7 @@ public static partial class CertificatePlaceholders
         ["place"] = (values, culture) => values.Place is int place ? DocumentTexts.Place(place, culture) : null,
         ["ageClass"] = (values, _) => values.AgeClass,
         ["gender"] = (values, culture) => values.Gender is { } gender ? DocumentTexts.Get($"Gender{gender}", culture) : null,
+        ["ranking"] = (values, culture) => RankingOf(values, culture),
         ["time"] = (values, culture) => values.TimeMs is long time ? DocumentTexts.Time(time, values.Tenths, culture) : null,
     };
 
@@ -27,6 +28,21 @@ public static partial class CertificatePlaceholders
     /// <summary>The placeholders in a text that do not exist, for example after a typing mistake.</summary>
     public static IReadOnlyList<string> Unknown(string text) =>
         [.. Pattern().Matches(text).Select(match => match.Groups[1].Value).Where(name => !Known.ContainsKey(name))];
+
+    /// <summary>Every placeholder with its value, for a page that shows a certificate while it is designed.</summary>
+    /// <param name="values">The values.</param>
+    /// <param name="culture">The language of the certificate.</param>
+    internal static Dictionary<string, string?> ValuesOf(CertificateValues values, CultureInfo culture) =>
+        Known.ToDictionary(one => one.Key, one => one.Value(values, culture));
+
+    /// <summary>What the place is among. Without it, the winner of an age class could be taken for the winner of the race.</summary>
+    private static string? RankingOf(CertificateValues values, CultureInfo culture) => values.PlaceAmong switch
+    {
+        CertificatePlace.Overall => DocumentTexts.Get("ListOverall", culture),
+        CertificatePlace.Gender when values.Gender is { } gender => DocumentTexts.Get($"Gender{gender}", culture),
+        CertificatePlace.AgeClass when values.AgeClass is { } ageClass => DocumentTexts.Get("CertificateAgeClass", culture, ageClass),
+        _ => null,
+    };
 
     /// <summary>Fills in the values.</summary>
     /// <param name="text">The text of a field.</param>

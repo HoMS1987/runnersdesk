@@ -11,7 +11,7 @@ public sealed class DocumentFontsTests
     {
         int inside = 0, most = 0;
 
-        Parallel.For(0, 8, new ParallelOptions { MaxDegreeOfParallelism = 8 }, _ => DocumentFonts.Create(() =>
+        Parallel.For(0, 8, new ParallelOptions { MaxDegreeOfParallelism = 8 }, _ => DocumentFonts.Create<byte[]>(() =>
         {
             int now = Interlocked.Increment(ref inside);
             // Long enough for another thread to come in if nothing holds it back.

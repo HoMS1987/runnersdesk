@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Text.Json.Serialization;
 using RunnersDesk.Server.Scoring;
 
 namespace RunnersDesk.Server.Documents;
@@ -80,12 +81,17 @@ public sealed record CertificateTemplate(
     /// <summary>Where the logo of the club stands; null to leave it out, as with every field (A-124).</summary>
     public LogoArea? Logo { get; init; }
 
+    /// <summary>Whether a field names a place or says what the place is among.</summary>
+    [JsonIgnore]
+    public bool NamesPlace => Fields.Any(one =>
+        one.Text.Contains("{place}", StringComparison.Ordinal) || one.Text.Contains("{ranking}", StringComparison.Ordinal));
+
     /// <summary>A template to start with, for A4 upright without a background.</summary>
-    /// <param name="place">Which place it names, together with the time; null for a certificate for having taken part (A-124).</param>
+    /// <param name="withPlace">Names place and time; otherwise it is a certificate for having taken part (A-124).</param>
     /// <param name="withSignatures">With two lines to sign on.</param>
     /// <param name="color">Main colour of the club for heading and name.</param>
     /// <param name="culture">The language of the texts. The club can change them afterwards.</param>
-    public static CertificateTemplate Suggest(CertificatePlace? place, bool withSignatures, DocumentColor color, CultureInfo culture)
+    public static CertificateTemplate Suggest(bool withPlace, bool withSignatures, DocumentColor color, CultureInfo culture)
     {
         ArgumentNullException.ThrowIfNull(culture);
         const double left = 25, width = 160;
@@ -98,18 +104,10 @@ public sealed record CertificateTemplate(
             new("{name}", left, 128, width, 34, CertificateFont.Serif, Bold: true, main),
             new("{club}", left, 146, width, 14),
         ];
-        if (place is { } named)
+        if (withPlace)
         {
-            // Without this line, the winner of an age class could be taken for the winner of the race.
-            string ranking = named switch
-            {
-                CertificatePlace.Overall => DocumentTexts.Get("ListOverall", culture),
-                CertificatePlace.Gender => "{gender}",
-                CertificatePlace.AgeClass => DocumentTexts.Get("CertificateAgeClass", culture),
-                _ => throw new ArgumentOutOfRangeException(nameof(place), place, "Unknown place."),
-            };
             fields.Add(new CertificateField(DocumentTexts.Get("CertificatePlace", culture), left, 166, width, 30, CertificateFont.Serif, Bold: true));
-            fields.Add(new CertificateField(ranking, left, 183, width, 15));
+            fields.Add(new CertificateField("{ranking}", left, 183, width, 15));
             fields.Add(new CertificateField(DocumentTexts.Get("CertificateRaceTime", culture), left, 197, width, 18, Bold: true));
         }
         else
@@ -125,6 +123,37 @@ public sealed record CertificateTemplate(
         }
         return new CertificateTemplate(fields) { Logo = new LogoArea(75, 20, 60, 32) };
     }
+
+    /// <summary>The same template for a page of another size. Every field keeps its place in relation to the page.</summary>
+    /// <param name="width">Width of the new page in millimetres.</param>
+    /// <param name="height">Its height in millimetres.</param>
+    public CertificateTemplate Resize(double width, double height)
+    {
+        double across = width / PageWidth, down = height / PageHeight;
+        // Letters must neither get too wide for the page nor too high.
+        double letters = Math.Min(across, down);
+        return this with
+        {
+            PageWidth = width,
+            PageHeight = height,
+            Fields =
+            [
+                .. Fields.Select(field => field with
+                {
+                    Left = Round(field.Left * across),
+                    Top = Round(field.Top * down),
+                    Width = Round(field.Width * across),
+                    Size = Round(field.Size * letters),
+                }),
+            ],
+            Logo = Logo is null
+                ? null
+                : new LogoArea(Round(Logo.Left * across), Round(Logo.Top * down), Round(Logo.Width * across), Round(Logo.Height * down)),
+        };
+
+        // Nobody wants to read 17.619047619 in a field.
+        static double Round(double value) => Math.Round(value, 1);
+    }
 }
 
 /// <summary>What the placeholders of one certificate stand for. A missing value removes the fields that use it.</summary>
@@ -139,10 +168,11 @@ public sealed record CertificateTemplate(
 /// <param name="TimeMs">Running time, already rounded by <see cref="Scoring.RoundingRule"/>.</param>
 /// <param name="Tenths">Whether the time shows tenths of a second.</param>
 /// <param name="Gender">Gender, for the place within it.</param>
+/// <param name="PlaceAmong">Which place <paramref name="Place"/> is; null if the certificate names none.</param>
 public sealed record CertificateValues(
     string? Event = null, string? Race = null, DateOnly? Day = null, string? Name = null, int? Number = null, string? Club = null,
     int? Place = null, string? AgeClass = null, long? TimeMs = null, bool Tenths = false,
-    Gender? Gender = null)
+    Gender? Gender = null, CertificatePlace? PlaceAmong = null)
 {
     /// <summary>Only the type: a record would otherwise write names, for example into a log or an error message.</summary>
     public override string ToString() => nameof(CertificateValues);

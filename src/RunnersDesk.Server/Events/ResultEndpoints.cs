@@ -96,7 +96,7 @@ internal static class ResultEndpoints
             return Results.File(results.IsPractice ? documents.MarkAsPractice(pdf, culture) : pdf, "application/pdf");
         }).AllowSignedIn(Right.SeeRegistrations);
 
-        // Without "place", it is a certificate for having taken part.
+        // Without "place", it is a certificate for having taken part. A design of the club decides itself about signatures and logo.
         app.MapGet(Prefix + "/certificates.pdf", async (
             Guid id,
             Guid raceId,
@@ -104,9 +104,11 @@ internal static class ResultEndpoints
             CertificateRecipients recipients,
             bool signatures,
             bool? logo,
+            Guid? design,
             string language,
             ResultStore store,
             ClubDesigns designs,
+            CertificateDesigns certificateDesigns,
             PdfDocuments documents,
             CancellationToken ct) =>
         {
@@ -119,8 +121,16 @@ internal static class ResultEndpoints
             IReadOnlyList<CertificateValues> people = results.ToCertificates(shown, recipients);
             if (people.Count == 0) return Results.Conflict(new { Reason = "Nobody" });
             ClubDesign club = await designs.ForDocumentsAsync(ct).ConfigureAwait(false);
-            CertificateTemplate template = CertificateTemplate.Suggest(shown, signatures, club.MainColor, culture);
-            byte[] pdf = documents.Certificates(template, background: null, people, culture, logo == false ? null : club.Logo);
+            CertificateTemplate template = CertificateTemplate.Suggest(shown is not null, signatures, club.MainColor, culture);
+            byte[]? background = null, picture = logo == false ? null : club.Logo;
+            if (design is { } chosen)
+            {
+                if (await certificateDesigns.FindTemplateAsync(chosen, ct).ConfigureAwait(false) is not { } own) return Results.NotFound();
+                template = own;
+                background = (await certificateDesigns.FindBackgroundAsync(chosen, ct).ConfigureAwait(false))?.File;
+                picture = club.Logo;
+            }
+            byte[] pdf = documents.Certificates(template, background, people, culture, picture);
             return Results.File(results.IsPractice ? documents.MarkAsPractice(pdf, culture) : pdf, "application/pdf");
         }).AllowSignedIn(Right.SeeRegistrations);
     }

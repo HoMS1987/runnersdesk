@@ -167,6 +167,7 @@ internal static class ServerApplication
         app.MapRunners();
         app.MapTeams();
         app.MapDesign();
+        app.MapCertificateDesigns();
         app.MapTiming();
         app.MapAndroidApp(version);
         app.MapBackups(settings);
