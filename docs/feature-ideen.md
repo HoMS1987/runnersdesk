@@ -15,7 +15,7 @@ das nicht, und ob Vereine dafür Bedarf haben, ist ungeprüft.
 - Urkunden, Online-Anmeldung mit Bezahlung, Helferplanung und Chip-Zeitmessung decken andere Lösungen schon gut ab
   (Abschnitt C).
 - Für später notiert sind die Ankündigung von Läufern vor dem Ziel, Streckenposten, die Planung mit KI über MCP, direkt
-  angebundene Zeitmesssysteme, die Nachmeldung am eigenen Handy, der Hotspot per Knopf, das Protokoll in der Oberfläche, die Neuerungen nach einem Update mit Hinweis auf Spenden und eine geparkte Idee für Volleyballturniere (Abschnitte D bis L).
+  angebundene Zeitmesssysteme, die Nachmeldung am eigenen Handy, der Hotspot per Knopf, das Protokoll in der Oberfläche, die Neuerungen nach einem Update mit Hinweis auf Spenden, ein Generator für Testdaten und eine geparkte Idee für Volleyballturniere (Abschnitte D bis M).
 - Offen sind die Fragen an Vereine und Serien am Ende des Dokuments.
 
 ## Leitgedanke
@@ -235,6 +235,24 @@ So machen es andere freie Programme (nachgelesen am 01.01.2027):
 | [Arduino IDE](https://github.com/arduino/arduino-ide/pull/2581) | ein Fenster beim ersten Start jeder neuen Version, dazu ein Link im Fenster für das Update | Das kommt der Idee am nächsten. Ein Nutzer beschwerte sich darüber. |
 | [Datovka](https://gitlab.nic.cz/datovka/mobile-datovka/-/merge_requests/379) (App) | nach dem Update ein Fenster mit den Neuerungen und einem Link zum Spenden | Beides passt in ein Fenster. |
 | [LibreOffice](https://itsfoss.com/news/libreoffice-donation-banner/) | geplant war im März 2026 ein Banner auf der Startseite, nach jedem Update oder einmal im Monat | Einmal im Monat wäre für uns zu oft. |
+
+### M. Spätere Idee: Generator für Testdaten
+
+Gedanke des Eigentümers vom 01.01.2027, noch nicht beschlossen: Zum Testen, zum Beispiel der Geschwindigkeit, legt RunnersDesk auch mehr Teilnehmende und mehr Wettbewerbe an als die 40 Läufer in zwei Wettbewerben des Übungslaufs. Dafür wäre ein Generator gut, den auch der Demo-Modus nutzt.
+
+Vorschläge dazu:
+
+- **Ein Generator für alles:** Übungslauf, Demo-Modus und Geschwindigkeitstests bekommen ihre erfundenen Läufer aus derselben Quelle.
+- **Einstellbar:** Anzahl der Teilnehmenden und der Wettbewerbe, dazu der Anteil schwieriger Fälle, etwa fehlende oder gleiche Zeiten, fehlende Jahrgänge und lange Namen.
+- **Wiederholbar:** Dieselbe Startzahl ergibt dieselben Daten. Nur so lassen sich zwei Messungen vergleichen und Fehler nachstellen.
+- **Eindeutig erfunden:** Die Namen sind aus Vornamen und Wörtern wie „Muster“ oder „Beispiel“ zusammengesetzt, nie aus echten Listen.
+- **Auch als Datei:** Der Generator schreibt Meldungen und Zeiten als CSV oder Excel. So lässt sich auch das Einlesen großer Dateien testen.
+- **Für Vereine einfach halten:** Der Übungslauf bleibt bei 40 Läufern ohne weitere Fragen. Die Größe wählt nur, wer testet oder den Server betreibt.
+
+Offen:
+
+- Wo startet man ihn: als Befehl des Servers, in der Konfiguration des Demo-Modus oder als Auswahl beim Anlegen des Übungslaufs?
+- Welche Größe ist die Obergrenze? Gedacht ist RunnersDesk für Läufe mit 50 bis 500 Teilnehmenden, ein Test darf deutlich darüber liegen.
 
 ## Mögliche Positionierung
 
