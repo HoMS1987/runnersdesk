@@ -9,6 +9,7 @@ RunnersDesk is free software. Different parts of the repository are under differ
 | Documents and texts: all Markdown files (`*.md`) except the licence files, the drawings `docs/bilder/*.svg`, and the pages `website/*.html` | Creative Commons Attribution-ShareAlike 4.0 International ([LICENSES/CC-BY-SA-4.0.txt](LICENSES/CC-BY-SA-4.0.txt)) |
 | The name "RunnersDesk", the logo and the icons: `assets/brand/`, every `favicon.*`, `website/social-preview.png`, `src/RunnersDesk.Timing/public/*.png`, and in `src/RunnersDesk.Timing/android/app/src/main/res/` every `ic_launcher*` and `splash.png` | Not licensed, see "Name and logo" |
 | Dependencies, and the texts of their licences in `build/web/license-texts/` | Their own licences |
+| The GitHub symbol: `website/github.svg` | MIT, from [Octicons](https://github.com/primer/octicons), Copyright (c) 2026 GitHub Inc. The logo is a trademark of GitHub, Inc. |
 | The lists of common passwords: `src/RunnersDesk.Admin/src/common-passwords.txt` and `src/RunnersDesk.Server/SignIn/common-passwords.txt.gz` | MIT, from [SecLists](https://github.com/danielmiessler/SecLists), Copyright (c) 2018 Daniel Miessler |
 
 SPDX identifiers: `AGPL-3.0-or-later WITH LicenseRef-RunnersDesk-app-store-permission` for the code,
