@@ -130,6 +130,10 @@
     },
     "https": {
       "title": "The secure connection is missing here"
+    },
+    "openCases": {
+      "title": "Settle open cases",
+      "help": "This lists what only you can know: why somebody has no time, and who was first when the times are exactly the same. Every decision is stored at once and can be changed here until the event is closed."
     }
   },
   "overview": {
@@ -282,12 +286,12 @@
       },
       "results": {
         "title": "Results",
-        "hint": "Everybody in races with scoring has a time.",
+        "hint": "Everybody in races with scoring has a time or a decision.",
         "action": "To the registrations"
       },
-      "times": {
-        "title": "Missing times",
-        "action": "Import times"
+      "cases": {
+        "title": "Settle open cases",
+        "action": "Settle open cases"
       }
     },
     "open": "Still open",
@@ -303,7 +307,9 @@
     "ageClass": {
       "title": "{count} registration without an age class | {count} registrations without an age class",
       "hint": "Usually the year of birth or the gender is missing."
-    }
+    },
+    "otherCases": "Something is still to be settled for {count} person with a time. | Something is still to be settled for {count} people with a time.",
+    "decisions": "Change decisions"
   },
   "registrations": {
     "count": "{count} registration: {races} | {count} registrations: {races}",
@@ -1049,5 +1055,48 @@
     "otherwise": "If that does not work, please ask the person who looks after the server. RunnersDesk needs an address there that starts with https://.",
     "address": "Please open RunnersDesk with the address that starts with https://. If you do not know it, ask the person who looks after the server.",
     "hidden": "Your browser uses https://, but RunnersDesk does not learn about it. Only the person who looks after the server can solve that: there is a reverse proxy in front of RunnersDesk. It has to send X-Forwarded-Proto, and RunnersDesk needs the setting ASPNETCORE_FORWARDEDHEADERS_ENABLED=true."
+  },
+  "openCases": {
+    "storedAtOnce": "Every decision is stored at once and can be changed here.",
+    "later": "Settle later",
+    "goOn": "On to the overview",
+    "loadFailed": "The open cases could not be loaded.",
+    "left": "{count} case still open. | {count} cases still open.",
+    "allDone": "Nothing is open.",
+    "sameTime": "Same time",
+    "sameTimeHint": "These runners have exactly the same time. Who was first?",
+    "whoWasFirst": "{race}, {time}: who was first?",
+    "whichOrder": "{race}, {time}: in which order did they finish?",
+    "orderHint": "The same number means a shared place. It is stored once everybody has a number.",
+    "runner": "{name} (no. {number})",
+    "shared": "Shared place",
+    "stillOpen": "Still open",
+    "name": "Name",
+    "withoutTime": "Without a time or not scored",
+    "why": "Why here",
+    "decision": "Decision",
+    "decisionFor": "Decision for {name}",
+    "noTime": "No time stored",
+    "startedAnyway": "Counts as not started but has the time {time}",
+    "timeDoesNotCount": "The time {time} does not count",
+    "timeCounts": "Time {time} counts",
+    "statuses": {
+      "DidNotStart": "Did not start",
+      "DidNotFinish": "Gave up",
+      "Disqualified": "Disqualified"
+    },
+    "reason": "Reason (optional)",
+    "reasonFor": "Reason (optional) for {name}",
+    "enterTime": "Enter a time",
+    "enterTimeFor": "Enter a time for {name}",
+    "timeOf": "Time for {name}",
+    "time": "Running time",
+    "timeHint": "For example 48:42 or 1:02:04",
+    "timeInvalid": "Write the running time with minutes and seconds, for example 48:42 or 1:02:04.",
+    "timeStored": "The time for {name} is stored.",
+    "hasTime": "A time has been stored in the meantime, for example from a file. It stays. Reload the page to see it.",
+    "closed": "The event has been closed in the meantime, so nothing has changed.",
+    "changedMeanwhile": "Something has changed in the meantime. This is the new state, please decide again.",
+    "saveFailed": "This was not stored. Please try again."
   }
 }

@@ -34,6 +34,8 @@ const person = (id: string, raceId: string, lastName: string, number: number | n
   town: null,
   ageClass: null,
   hasTime: false,
+  status: 'Regular',
+  sameTime: false,
   deletesPerson: true,
   version: 1,
 })

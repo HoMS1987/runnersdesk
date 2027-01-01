@@ -5,7 +5,7 @@ Stand: 31.12.2026, im Bau. **[E]** = vom Eigentümer entschieden, **[V]** = Vors
 ## Auf einen Blick
 
 - Beim ersten Testlauf bleibt die Zeitnahme wie gewohnt. Die Software übernimmt Meldungen, Auswertung, Ergebnisliste und Urkunden.
-- Elf Seiten führen von der neuen Veranstaltung bis zum Abschluss. Gebaut sind die ersten acht, von „Veranstaltungen“ bis „Zeiten einlesen“ (Abschnitt „Stand der Seiten“).
+- Elf Seiten führen von der neuen Veranstaltung bis zum Abschluss. Gebaut sind die ersten neun, von „Veranstaltungen“ bis „Offene Fälle klären“ (Abschnitt „Stand der Seiten“).
 - Meldungen lassen sich aus einer Datei einlesen oder einzeln eintippen **[E]**.
 - Vor jedem Einlesen zeigt eine Vorschau, was passiert. Gespeichert wird erst mit „Übernehmen“ **[E]**.
 - Eine abgeschlossene Veranstaltung ändert sich nicht mehr. Die Vereinsverwaltung kann sie nach einer Rückfrage wieder öffnen **[E]**.
@@ -24,7 +24,7 @@ Stand: 31.12.2026, im Bau. **[E]** = vom Eigentümer entschieden, **[V]** = Vors
 | Startnummern vergeben | fehlende Nummern je Wettbewerb | gebaut |
 | Übersicht | nächster Schritt und was noch offen ist | gebaut |
 | Zeiten einlesen | Datei mit Startnummern und Zeiten | gebaut |
-| Offene Fälle klären | fehlende, doppelte und gleiche Zeiten | Skizze |
+| Offene Fälle klären | fehlende und gleiche Zeiten, Disqualifikation | gebaut |
 | Ergebnisse | Listen und Urkunden als PDF | Skizze |
 | Abschluss | abschließen und wieder öffnen | Skizze |
 
@@ -136,10 +136,23 @@ Beim Bauen festgelegt, **[V]**, wo nichts anderes steht:
 - **Vorschau und Speichern** nutzen dieselbe Logik.
 - **Rückgängig machen [E]:** Die Übersicht der Veranstaltung bietet es für die zuletzt eingelesene Datei mit Zeiten an, danach für die davor. Neue Zeiten werden entfernt, ersetzte bekommen ihren früheren Wert zurück **[V]**. Hat jemand eine Zeit danach geändert, bleibt sie **[V]**. Nach dem Abschluss geht es nicht mehr. Sind alle Zeiten wieder weg, lässt sich auch das Einlesen der Meldungen rückgängig machen. Dateien, die vor dieser Änderung eingelesen wurden, kennt RunnersDesk nicht.
 
+#
+
+## Offene Fälle klären
+
+Beim Bauen festgelegt, alles **[V]**:
+
+- **Was die Seite zeigt:** Personen ohne Zeit in Wettbewerben mit Wertung, alle mit genau gleicher Zeit und alle, zu denen der Verein schon etwas entschieden hat. „Nicht gestartet“ trotz vorhandener Zeit ist ein Widerspruch und zählt als offen.
+- **Speichern:** Jede Entscheidung wird sofort gespeichert. Entschiedenes bleibt an seinem Platz stehen und lässt sich ändern, bis die Veranstaltung abgeschlossen ist.
+- **Entscheidungen ohne Zeit:** „Nicht gestartet“, „Aufgegeben“ und „Disqualifiziert“. Alternativ lässt sich eine Laufzeit eintippen, zum Beispiel von einem Zettel. Eine vorhandene Zeit ersetzt das nie.
+- **Eine Person mit Zeit disqualifizieren:** Das geht auf dieser Seite noch nicht, denn sie zeigt nur offene Fälle. Der passende Platz ist die Ergebnisseite **[O]**.
+- **Grund einer Disqualifikation [E]:** Ein freiwilliges Feld, höchstens 500 Zeichen, verschlüsselt gespeichert. Bisher zeigt ihn nur diese Seite. Wählt jemand eine andere Entscheidung, wird der Grund gelöscht.
+- **Gleiche Zeit bei dreien oder mehr:** Jede Person bekommt eine Zahl, gleiche Zahlen bedeuten einen gemeinsamen Platz. Gespeichert wird, sobald alle eine Zahl haben.
+- **Neue Zeit nach der Entscheidung:** Ändert sich eine der gleichen Zeiten, ist die Entscheidung für diese Person vergessen. Sonst könnten sich zwei einen Platz teilen, obwohl eine schneller war.
+- **Wer was darf:** Nur die Auswertung und die Vereinsverwaltung.
+
 ## Beim Weiterbauen beachten
 
 Das sind Hinweise aus der unabhängigen Prüfung der Skizzen (eine KI ohne Vorwissen):
 
-- Den Status einer Meldung kann der Server heute noch nach dem Abschluss ändern. Das muss die Seite „Offene Fälle klären“ mitbringen.
-- „Nicht gestartet“ trotz vorhandener Zeit ist ein Widerspruch und gehört zu den offenen Fällen.
 - Namen von Minderjährigen ausblenden (A-69) hat noch keinen Schalter.

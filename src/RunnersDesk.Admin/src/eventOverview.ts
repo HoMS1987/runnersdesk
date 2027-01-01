@@ -1,6 +1,6 @@
 /** Works out where an event stands: which step comes next and what is still open. */
 import { scoredRaces, type EventView } from './events'
-import { lacksTime, needsNumber, type Registration } from './registrations'
+import { isOpenCase, needsNumber, type Registration } from './registrations'
 import type { Right } from './session'
 
 /** The way through an event, in this order. */
@@ -10,7 +10,7 @@ export type Stage = (typeof stages)[number]
 /** What to do next. */
 export interface NextStep {
   /** Its texts are below `eventOverview.next` in the translations. */
-  key: 'races' | 'registrations' | 'numbers' | 'raceDay' | 'times' | 'results'
+  key: 'races' | 'registrations' | 'numbers' | 'raceDay' | 'cases' | 'results'
   stage: Stage
   /** What somebody must be allowed to do for it. */
   right: Right
@@ -31,8 +31,8 @@ export function nextStep(event: EventView, registrations: readonly Registration[
   }
   // Once there are times, the race is over. Whoever has no number yet is then among those without a time.
   if (registrations.some((r) => r.hasTime)) {
-    return registrations.some(lacksTime(event.races))
-      ? { key: 'times', stage: 'raceDay', right: 'ManageTimes', page: 'times/file' }
+    return registrations.some(isOpenCase(event.races))
+      ? { key: 'cases', stage: 'raceDay', right: 'ManageTimes', page: 'times/open' }
       : { key: 'results', stage: 'results', right: 'SeeRegistrations', page: 'registrations' }
   }
   // A race without scoring can do without numbers, so it must not hold up everything else.

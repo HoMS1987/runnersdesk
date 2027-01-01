@@ -14,7 +14,7 @@ enableAutoUnmount(afterEach)
 const race = (id: string, name: string) => ({ id, name, distanceMeters: null, plannedStart: null, withoutScoring: false, entries: 0 })
 const autumn: EventView = { id: 'e1', name: 'Herbstlauf', day: '2027-10-09', location: null, state: 'Planned', ageClasses: 'DLV', ageClassChoices: ['DLV'], races: [race('r1', '10 km'), race('r2', '5 km')] }
 const anna: Registration = {
-  id: 'a', raceId: 'r1', number: 48, firstName: 'Anna', lastName: 'Muster', gender: 'Female', birthYear: 1987, birthDate: '1987-10-03', club: 'SV Musterdorf', town: 'Musterdorf', ageClass: 'W40', hasTime: false, deletesPerson: true, version: 1,
+  id: 'a', raceId: 'r1', number: 48, firstName: 'Anna', lastName: 'Muster', gender: 'Female', birthYear: 1987, birthDate: '1987-10-03', club: 'SV Musterdorf', town: 'Musterdorf', ageClass: 'W40', hasTime: false, status: 'Regular', sameTime: false, deletesPerson: true, version: 1,
 }
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status })
 

@@ -1084,9 +1084,12 @@ describe('App, signing in', () => {
   // The overview only leads there while times are missing. A wrong start is often noticed once everybody has one.
   it('leads to the times at any point, but only those who may take them over', async () => {
     stubServer()
-    const { app } = await open('/events/e1/times/file')
+    const { app, router } = await open('/events/e1/times/file')
     const link = () => app.findAll('header ~ nav a').find((one) => one.text() === 'Zeiten')
     expect(link()?.attributes('href')).toBe('/events/e1/times/file')
+    expect(app.findAll('nav [aria-current="page"]').map((one) => one.text())).toEqual(['Zeiten'])
+    await router.push('/events/e1/times/open')
+    await flushPromises()
     expect(app.findAll('nav [aria-current="page"]').map((one) => one.text())).toEqual(['Zeiten'])
     app.unmount()
 

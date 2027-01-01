@@ -207,7 +207,7 @@ internal sealed class TimeImport(RunnersDeskDbContext db, ClubCipher cipher)
             {
                 TimeOutcome outcome = isTaken || stored == timeMs ? TimeOutcome.Present : stored is null ? TimeOutcome.Added : TimeOutcome.Replaced;
                 done.Add(new AssignedTime(row, entry, timeMs, stored, outcome, []));
-                entry.TimeMs = timeMs;
+                entry.SetTime(timeMs);
                 isTaken = true;
             }
         }

@@ -130,6 +130,10 @@
     },
     "https": {
       "title": "Hier fehlt die sichere Verbindung"
+    },
+    "openCases": {
+      "title": "Offene Fälle klären",
+      "help": "Hier steht, was nur ihr wissen könnt: warum jemand keine Zeit hat und wer bei genau gleicher Zeit zuerst im Ziel war. Jede Entscheidung wird sofort gespeichert und lässt sich hier wieder ändern, bis die Veranstaltung abgeschlossen ist."
     }
   },
   "overview": {
@@ -282,12 +286,12 @@
       },
       "results": {
         "title": "Auswertung",
-        "hint": "Alle in der Wertung haben eine Zeit.",
+        "hint": "Alle in der Wertung haben eine Zeit oder eine Entscheidung.",
         "action": "Zur Meldeliste"
       },
-      "times": {
-        "title": "Fehlende Zeiten",
-        "action": "Zeiten einlesen"
+      "cases": {
+        "title": "Offene Fälle klären",
+        "action": "Offene Fälle klären"
       }
     },
     "open": "Noch offen",
@@ -303,7 +307,9 @@
     "ageClass": {
       "title": "{count} Meldung ohne Altersklasse | {count} Meldungen ohne Altersklasse",
       "hint": "Meist fehlt der Jahrgang oder das Geschlecht."
-    }
+    },
+    "otherCases": "Bei {count} Person mit Zeit ist noch etwas zu klären. | Bei {count} Personen mit Zeit ist noch etwas zu klären.",
+    "decisions": "Entscheidungen ändern"
   },
   "registrations": {
     "count": "{count} Meldung: {races} | {count} Meldungen: {races}",
@@ -1049,5 +1055,48 @@
     "otherwise": "Klappt das nicht, frag bitte die Person, die den Server betreut. RunnersDesk braucht dort eine Adresse, die mit https:// beginnt.",
     "address": "Öffne RunnersDesk bitte über die Adresse, die mit https:// beginnt. Kennst du sie nicht, frag die Person, die den Server betreut.",
     "hidden": "Dein Browser benutzt https://, aber RunnersDesk erfährt davon nichts. Das kann nur die Person beheben, die den Server betreut: Vor RunnersDesk läuft ein Reverse Proxy. Er muss X-Forwarded-Proto mitsenden, und RunnersDesk braucht die Einstellung ASPNETCORE_FORWARDEDHEADERS_ENABLED=true."
+  },
+  "openCases": {
+    "storedAtOnce": "Jede Entscheidung wird sofort gespeichert und lässt sich hier wieder ändern.",
+    "later": "Später klären",
+    "goOn": "Weiter zur Übersicht",
+    "loadFailed": "Die offenen Fälle konnten nicht geladen werden.",
+    "left": "Noch {count} Fall offen. | Noch {count} Fälle offen.",
+    "allDone": "Es ist nichts offen.",
+    "sameTime": "Gleiche Zeit",
+    "sameTimeHint": "Diese Läuferinnen und Läufer haben genau dieselbe Zeit. Wer war zuerst im Ziel?",
+    "whoWasFirst": "{race}, {time}: Wer war zuerst im Ziel?",
+    "whichOrder": "{race}, {time}: In welcher Reihenfolge kamen sie ins Ziel?",
+    "orderHint": "Die gleiche Zahl bedeutet einen gemeinsamen Platz. Gespeichert wird, sobald alle eine Zahl haben.",
+    "runner": "{name} (Nr. {number})",
+    "shared": "Gemeinsamer Platz",
+    "stillOpen": "Noch offen",
+    "name": "Name",
+    "withoutTime": "Ohne Zeit oder nicht gewertet",
+    "why": "Warum hier",
+    "decision": "Entscheidung",
+    "decisionFor": "Entscheidung für {name}",
+    "noTime": "Keine Zeit gespeichert",
+    "startedAnyway": "Gilt als nicht gestartet, hat aber die Zeit {time}",
+    "timeDoesNotCount": "Die Zeit {time} zählt nicht",
+    "timeCounts": "Zeit {time} zählt",
+    "statuses": {
+      "DidNotStart": "Nicht gestartet",
+      "DidNotFinish": "Aufgegeben",
+      "Disqualified": "Disqualifiziert"
+    },
+    "reason": "Grund (freiwillig)",
+    "reasonFor": "Grund (freiwillig) für {name}",
+    "enterTime": "Zeit eintragen",
+    "enterTimeFor": "Zeit eintragen für {name}",
+    "timeOf": "Zeit für {name}",
+    "time": "Laufzeit",
+    "timeHint": "Zum Beispiel 48:42 oder 1:02:04",
+    "timeInvalid": "Schreib die Laufzeit mit Minuten und Sekunden, zum Beispiel 48:42 oder 1:02:04.",
+    "timeStored": "Die Zeit für {name} ist gespeichert.",
+    "hasTime": "Inzwischen ist eine Zeit gespeichert, zum Beispiel aus einer Datei. Sie bleibt. Lade die Seite neu, um den neuen Stand zu sehen.",
+    "closed": "Die Veranstaltung wurde inzwischen abgeschlossen. Deshalb hat sich nichts geändert.",
+    "changedMeanwhile": "Inzwischen hat sich etwas geändert. Hier steht jetzt der neue Stand, bitte entscheide noch einmal.",
+    "saveFailed": "Das wurde nicht gespeichert. Bitte versuche es noch einmal."
   }
 }

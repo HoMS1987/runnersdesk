@@ -209,6 +209,41 @@ public sealed partial class TimingBrowserTests
         await Expect(page.Locator("tbody tr")).ToHaveCountAsync(2);
     }
 
+    // One has a time from the file. The other one gets the same time by hand, and a third one did not start.
+    [Fact]
+    public async Task OpenCases_AreDecidedOneByOneAndStayDecided()
+    {
+        (RunningServer server, string _) = await StartServerAsync();
+        IPage page = await OpenLaptopAsync(server);
+        string open = await AddEventAsync(page, server);
+        await AddPersonAsync(page, server, open + "/registrations", "Kim", "Probe");
+        await AddPersonAsync(page, server, open + "/registrations", "Robin", "Test");
+        await page.GotoAsync(new Uri(server.BaseAddress, open + "/times/file").ToString());
+        await page.Locator("input[type=file]").SetInputFilesAsync(TimesFile());
+        await page.GetByLabel("Uhrzeiten, z. B. 10:48:42").CheckAsync();
+        await page.GetByLabel("Tatsächlicher Start Halbmarathon").FillAsync("10:02:00");
+        await page.GetByLabel("Tatsächlicher Start Halbmarathon").BlurAsync();
+        await page.GetByRole(AriaRole.Button, new() { Name = "1 Zeit übernehmen" }).ClickAsync();
+
+        await page.GetByRole(AriaRole.Link, new() { Name = "Offene Fälle klären" }).ClickAsync();
+        ILocator left = page.GetByRole(AriaRole.Main).GetByRole(AriaRole.Status);
+        await Expect(left).ToHaveTextAsync("Noch 2 Fälle offen.");
+        await page.GetByLabel("Entscheidung für Robin Test").SelectOptionAsync("Nicht gestartet");
+        await Expect(left).ToHaveTextAsync("Noch 1 Fall offen.");
+        await page.GetByRole(AriaRole.Button, new() { Name = "Zeit eintragen für Kim Probe" }).ClickAsync();
+        await page.GetByLabel("Laufzeit").FillAsync("1:44:05");
+        await page.Keyboard.PressAsync("Enter");
+        ILocator first = page.GetByLabel("Halbmarathon, 1:44:05: Wer war zuerst im Ziel?");
+        await first.SelectOptionAsync("Gemeinsamer Platz");
+        await Expect(left).ToHaveTextAsync("Es ist nichts offen.");
+
+        await page.ReloadAsync();
+        await Expect(first).ToHaveValueAsync("shared");
+        await Expect(page.GetByLabel("Entscheidung für Robin Test")).ToHaveValueAsync("DidNotStart");
+        await page.GetByRole(AriaRole.Link, new() { Name = "Weiter zur Übersicht" }).ClickAsync();
+        await Expect(page.GetByRole(AriaRole.Heading, new() { Name = "Als Nächstes: Auswertung" })).ToBeVisibleAsync();
+    }
+
     // Anna has the number 48. A wrong start is put right by reading the same file again.
     [Fact]
     public async Task TimeFile_WithTimesOfDay_IsCheckedTakenOverAndReplaced()
