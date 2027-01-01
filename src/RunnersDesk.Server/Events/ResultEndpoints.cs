@@ -59,7 +59,6 @@ internal static class ResultEndpoints
 {
     private const string Prefix = "/api/events/{id:guid}/races/{raceId:guid}";
 
-
     /// <summary>Maps the endpoints.</summary>
     /// <param name="app">The application.</param>
     public static void MapResults(this WebApplication app)
@@ -138,7 +137,7 @@ internal static class ResultEndpoints
     /// <summary>The columns of a list in the order of the page.</summary>
     /// <param name="hidden">What the club leaves out.</param>
     /// <param name="names">How much of the names to show. Without them the start number is all that tells people apart, so it stays.</param>
-    private static ResultListColumn[] ColumnsWithout(OptionalColumns hidden, NameDisplay names)
+    internal static ResultListColumn[] ColumnsWithout(OptionalColumns hidden, NameDisplay names)
     {
         if (names == NameDisplay.None) hidden &= ~OptionalColumns.Number;
         // Both lists use the same names.

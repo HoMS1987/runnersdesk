@@ -190,7 +190,8 @@ internal sealed class RaceResults
             o.TimeMs,
             // Without a runner the person was deleted.
             HideName: o.Runner is null || o.Runner.HideName || (choice.HideMinors && MayBeMinor(o)),
-            o.Town);
+            o.Town,
+            o.GenderNeedsDecision ? null : o.GenderPlace);
     }
 
     /// <summary>
@@ -272,6 +273,33 @@ internal sealed class RaceResults
                 // Without a runner the person was deleted.
                 HideName: o.Runner is null || (isPublic && wantsNoName));
         }
+    }
+
+    /// <summary>Everybody who is registered for the race, by name, for an Excel file (A-08). It is for the club, so it has all names.</summary>
+    /// <param name="culture">The language whose alphabet counts.</param>
+    public IReadOnlyList<RegistrationRow> ToRegistrations(CultureInfo culture)
+    {
+        StringComparer alphabet = StringComparer.Create(culture, ignoreCase: true);
+        return [.. Outcomes
+            .Select(RowOf)
+            // Whose data were deleted stands at the end.
+            .OrderBy(row => row.LastName is null)
+            .ThenBy(row => row.LastName, alphabet)
+            .ThenBy(row => row.FirstName, alphabet)
+            .ThenBy(row => row.Number ?? int.MaxValue)];
+
+        RegistrationRow RowOf(RaceOutcome o) => o.Runner is null
+            ? new RegistrationRow(o.Entry.Number, null, null, null, null, null, null, _race.Name, o.Entry.AgeClass)
+            : new RegistrationRow(
+                o.Entry.Number,
+                o.Runner.LastName,
+                o.Runner.FirstName,
+                o.Entry.Gender,
+                o.Entry.BirthYear,
+                o.Team,
+                o.Town,
+                _race.Name,
+                o.Entry.AgeClass);
     }
 
     /// <summary>The entries of those who may get a certificate.</summary>

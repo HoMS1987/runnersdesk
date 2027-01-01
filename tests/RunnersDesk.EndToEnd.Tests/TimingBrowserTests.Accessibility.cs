@@ -36,6 +36,11 @@ public sealed partial class TimingBrowserTests
             barriers.AddRange(await FindBarriersAsync(page, path));
         }
 
+        await page.GotoAsync(new Uri(server.BaseAddress, "runners").ToString());
+        await page.GetByRole(AriaRole.Button, new() { Name = "Läufer (Excel)" }).ClickAsync();
+        await Expect(page.GetByLabel("Wer soll in die Datei?")).ToBeFocusedAsync();
+        barriers.AddRange(await FindBarriersAsync(page, "runners for Excel"));
+
         await page.GotoAsync(new Uri(server.BaseAddress, "runners/tidy").ToString());
         await page.GetByRole(AriaRole.Button, new() { Name = "Daten von 2 Läufern löschen" }).ClickAsync();
         await Expect(page.GetByRole(AriaRole.Dialog)).ToBeVisibleAsync();
@@ -245,6 +250,9 @@ public sealed partial class TimingBrowserTests
         await page.GetByRole(AriaRole.Button, new() { Name = "Ergebnisliste (PDF)" }).ClickAsync();
         await page.GetByLabel("Namen von Kindern und Jugendlichen ausblenden").CheckAsync();
         barriers.AddRange(await FindBarriersAsync(page, "result list"));
+        await page.Keyboard.PressAsync("Escape");
+        await page.GetByRole(AriaRole.Button, new() { Name = "Ergebnisliste (Excel)" }).ClickAsync();
+        barriers.AddRange(await FindBarriersAsync(page, "results for Excel"));
         await page.Keyboard.PressAsync("Escape");
         await page.GetByRole(AriaRole.Button, new() { Name = "Urkunden (PDF)" }).ClickAsync();
         barriers.AddRange(await FindBarriersAsync(page, "certificates"));

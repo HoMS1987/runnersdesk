@@ -3,8 +3,8 @@
 import { computed, reactive, useTemplateRef } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useEvent } from './events'
-import PdfDialog from './PdfDialog.vue'
-import { isWithoutTime, listKinds, nameDisplays, optionalColumns, type OptionalColumn, type Result } from './results'
+import FileDialog from './FileDialog.vue'
+import { isWithoutTime, listKinds, loadHiddenColumns, nameDisplays, optionalColumns, type OptionalColumn, type Result } from './results'
 import { send } from './session'
 
 const props = defineProps<{
@@ -73,16 +73,10 @@ const unknownAge = computed(() =>
 
 /** Opens the dialog with the columns of the last list. Somebody else may have created that. */
 async function open(): Promise<void> {
-  try {
-    const response = await fetch('/api/club/list-columns')
-    if (!response.ok) throw new Error(`HTTP ${response.status}`)
-    const answer = (await response.json()) as { hidden: string[] }
-    choice.columns = optionalColumns.filter((column) => !answer.hidden.includes(column))
-    remembered = hidden.value.join()
-  } catch {
-    // A list with the columns from before is better than none.
-    remembered = null
-  }
+  const last = await loadHiddenColumns()
+  // If the server cannot say, a list with the columns from before is better than none.
+  if (last) choice.columns = optionalColumns.filter((column) => !last.includes(column))
+  remembered = last && last.join()
   dialog.value?.open()
 }
 
@@ -95,7 +89,7 @@ defineExpose({ open })
 </script>
 
 <template>
-  <PdfDialog ref="dialog" :title="title" :file="`${event?.name}, ${title}`" :address="address" :hint="hint" @created="remember">
+  <FileDialog ref="dialog" :title="title" :file="`${event?.name}, ${title}`" :address="address" :hint="hint" @created="remember">
     <label for="list-kind">{{ t('results.kind') }}</label>
     <select id="list-kind" v-model="choice.kind">
       <option v-for="kind in listKinds" :key="kind" :value="kind">{{ t(`results.kinds.${kind}`) }}</option>
@@ -127,7 +121,7 @@ defineExpose({ open })
       </div>
     </div>
     <p class="hint">{{ t('results.remembered') }}</p>
-  </PdfDialog>
+  </FileDialog>
 </template>
 
 <style scoped>

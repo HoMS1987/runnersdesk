@@ -125,6 +125,16 @@ internal static class RunnerEndpoints
             return Results.File(documents.RunnerData(data, club, culture), "application/pdf");
         }).AllowSignedIn(Right.ExportRunners);
 
+        app.MapGet(Prefix + "/list.xlsx", async (bool agreedOnly, string language, RunnerFile file, CancellationToken ct) =>
+        {
+            CultureInfo? culture = ResultEndpoints.CultureOf(language);
+            if (culture is null) return Results.BadRequest();
+            IReadOnlyList<RunnerRow> people = await file.ExportAsync(agreedOnly, culture, ct).ConfigureAwait(false);
+            if (people.Count == 0) return ExcelEndpoints.Nobody();
+            ExcelSheet sheet = RunnerSheet.Create(DocumentTexts.Get("SheetRunners", culture), people, culture);
+            return await ExcelEndpoints.FileAsync([sheet], culture, ct).ConfigureAwait(false);
+        }).AllowSignedIn(Right.ExportRunners);
+
         app.MapPost(Prefix + "/tidy", async (TidyRequest request, RunnerTidying tidying, CancellationToken ct) =>
         {
             if (request is not { Delete: { } delete, Keep: { } keep }) return Results.BadRequest();

@@ -1,3 +1,4 @@
+using System.Globalization;
 using Microsoft.EntityFrameworkCore;
 using RunnersDesk.Server.Data;
 using RunnersDesk.Server.Documents;
@@ -281,6 +282,26 @@ internal sealed class RunnerFile(
         List<RunnerDataRace> withReasons = [.. races.Select(r => new RunnerDataRace(
             r.Event, r.Day, r.Race, r.Tenths, r.Outcome, entries.ReasonOf(r.Outcome.Entry)))];
         return new RunnerData(found.Details, team, withReasons, time.GetLocalNow().DateTime);
+    }
+
+    /// <summary>Everybody with all details, by name, for an Excel file (A-08). Nobody from the practice event is among them.</summary>
+    /// <param name="agreedOnly">Whether to leave out those who did not agree to being remembered (A-34).</param>
+    /// <param name="culture">The language whose alphabet counts.</param>
+    /// <param name="cancellationToken">Stops the work.</param>
+    public async Task<IReadOnlyList<RunnerRow>> ExportAsync(bool agreedOnly, CultureInfo culture, CancellationToken cancellationToken)
+    {
+        IReadOnlyList<StoredRunner> found = agreedOnly
+            ? await runners.AgreedAsync(cancellationToken).ConfigureAwait(false)
+            : await runners.ListAsync(cancellationToken).ConfigureAwait(false);
+        Dictionary<Guid, string> clubs = await db.Teams.AsNoTracking()
+            .ToDictionaryAsync(t => t.Id, t => t.Name, cancellationToken).ConfigureAwait(false);
+        StringComparer alphabet = StringComparer.Create(culture, ignoreCase: true);
+        return [.. found
+            .Select(runner => runner.Details)
+            .OrderBy(details => details.LastName, alphabet)
+            .ThenBy(details => details.FirstName, alphabet)
+            .ThenBy(details => details.BirthYear)
+            .Select(details => new RunnerRow(details, details.TeamId is { } team ? clubs.GetValueOrDefault(team) : null))];
     }
 
     /// <summary>Adds a person without a registration.</summary>

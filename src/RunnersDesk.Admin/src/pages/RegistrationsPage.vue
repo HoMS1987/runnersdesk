@@ -11,6 +11,7 @@ import RegistrationDialog from '../RegistrationDialog.vue'
 import { byName, lacksAgeClass, listName, needsNumber, plain, useRegistrations, type Registration } from '../registrations'
 import SearchField from '../SearchField.vue'
 import { useSession } from '../session'
+import RegistrationExcelDialog from '../RegistrationExcelDialog.vue'
 import StartListDialog from '../StartListDialog.vue'
 import StatusMessage from '../StatusMessage.vue'
 
@@ -88,6 +89,7 @@ const counts = computed(() => {
 
 const dialog = useTemplateRef('dialog')
 const startListDialog = useTemplateRef('startListDialog')
+const excelDialog = useTemplateRef('excelDialog')
 const addLink = useTemplateRef<ComponentPublicInstance>('addLink')
 const message = ref('')
 /** The name for the label of the button, which a screen reader reads out without the rest of the row. */
@@ -112,8 +114,11 @@ async function changed(text: string, removed: boolean): Promise<void> {
       </p>
     </div>
     <div v-if="races.length" class="buttons">
-      <button v-if="registrations?.length" type="button" class="pdf" aria-haspopup="dialog" @click="startListDialog?.open(raceId)">
+      <button v-if="registrations?.length" type="button" class="file" aria-haspopup="dialog" @click="startListDialog?.open(raceId)">
         <AppIcon name="download" :size="18" />{{ t('startList.open') }}
+      </button>
+      <button v-if="registrations?.length" type="button" class="file" aria-haspopup="dialog" @click="excelDialog?.open(raceId)">
+        <AppIcon name="download" :size="18" />{{ t('registrations.excel') }}
       </button>
       <template v-if="editable">
         <!-- The file is the way to begin; after that most people are added one by one. -->
@@ -231,6 +236,7 @@ async function changed(text: string, removed: boolean): Promise<void> {
     />
   </template>
   <StartListDialog ref="startListDialog" :registrations="registrations ?? []" />
+  <RegistrationExcelDialog ref="excelDialog" />
   <StatusMessage v-model="message" />
 </template>
 
@@ -242,7 +248,7 @@ async function changed(text: string, removed: boolean): Promise<void> {
   gap: 0.75rem;
   margin-bottom: 1rem;
 }
-.pdf {
+.file {
   display: inline-flex;
   align-items: center;
   gap: 0.375rem;

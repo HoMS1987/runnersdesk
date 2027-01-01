@@ -3,7 +3,7 @@
 import { computed, reactive, useTemplateRef } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useEvent } from './events'
-import PdfDialog from './PdfDialog.vue'
+import FileDialog from './FileDialog.vue'
 import type { Registration } from './registrations'
 
 const { registrations } = defineProps<{
@@ -64,7 +64,7 @@ defineExpose({ open })
 </script>
 
 <template>
-  <PdfDialog ref="dialog" :title="t('startList.title')" :file="file" :address="address" :hint="hint">
+  <FileDialog ref="dialog" :title="t('startList.title')" :file="file" :address="address" :hint="hint" nobody="registrations.nobodyInRace">
     <label for="start-race">{{ t('registrations.race') }}</label>
     <select id="start-race" v-model="choice.raceId">
       <option value="">{{ t('startList.allRaces') }}</option>
@@ -87,7 +87,7 @@ defineExpose({ open })
       </p>
     </template>
     <p v-else class="hint">{{ t('startList.handoutHint') }}</p>
-  </PdfDialog>
+  </FileDialog>
 </template>
 
 <style scoped>

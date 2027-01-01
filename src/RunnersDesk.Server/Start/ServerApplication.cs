@@ -162,6 +162,7 @@ internal static class ServerApplication
         app.MapTimes();
         app.MapOpenCases();
         app.MapStartLists();
+        app.MapEventExcel();
         app.MapPractice();
         app.MapResults();
         app.MapRunners();

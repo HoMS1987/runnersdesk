@@ -24,6 +24,8 @@
     <PackageReference Include="Serilog.Extensions.Logging" />
     <PackageReference Include="Serilog.Sinks.Console" />
     <PackageReference Include="Serilog.Sinks.File" />
+    <!-- Lists as Excel files (ADR 0052) -->
+    <PackageReference Include="SpreadCheetah" />
     <PackageReference Include="Tomlyn.Extensions.Configuration" />
   </ItemGroup>
 
