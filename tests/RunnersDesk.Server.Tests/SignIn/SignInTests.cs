@@ -592,6 +592,6 @@ public sealed class PostgresSignInTests(PostgresServer postgres) : SignInTests
     protected override async Task<ServerFactory> CreateServerAsync() => new(settings: new Dictionary<string, string>
     {
         [DatabaseSetup.TypeKey] = DatabaseSetup.Postgres,
-        [DatabaseSetup.ConnectionKey] = await postgres.CreateDatabaseAsync(),
+        [DatabaseSetup.ConnectionKey] = await postgres.CreatePreparedDatabaseAsync(),
     });
 }

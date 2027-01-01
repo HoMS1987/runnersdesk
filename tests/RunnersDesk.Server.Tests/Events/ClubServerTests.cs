@@ -31,7 +31,7 @@ public abstract class ClubServerTests(PostgresServer? postgres) : IAsyncLifetime
         Server = postgres is null ? new ServerFactory() : new ServerFactory(settings: new Dictionary<string, string>
         {
             [DatabaseSetup.TypeKey] = DatabaseSetup.Postgres,
-            [DatabaseSetup.ConnectionKey] = await postgres.CreateDatabaseAsync(),
+            [DatabaseSetup.ConnectionKey] = await postgres.CreatePreparedDatabaseAsync(),
         });
         Alex = await Server.CreateClient().SetUpClubAsync();
     }

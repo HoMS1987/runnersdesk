@@ -37,6 +37,12 @@ internal static class ServerApplication
         }
     }
 
+    /// <summary>What the pages and the phones learn about the server.</summary>
+    /// <param name="Product">Name of the program, by which a second start recognises it.</param>
+    /// <param name="Version">Version of the server.</param>
+    /// <param name="SettingsError">What is wrong with the settings file; null if nothing is, or if a stranger asks.</param>
+    internal sealed record StatusAnswer(string Product, string Version, string? SettingsError);
+
     private static async Task<WebApplication> BuildAsync(string[] args, DataDirectoryLock? data, NetworkAccess? network)
     {
         WebApplicationBuilder builder = WebApplication.CreateBuilder(ServerHost.CreateOptions(args));
@@ -138,7 +144,7 @@ internal static class ServerApplication
         // Used by the admin page to show the version and a settings error, and by the phones for the version in "Über RunnersDesk".
         // The error quotes the settings file, so strangers do not get it.
         app.MapGet("/api/status", (Visitor visitor) =>
-            new { Product, Version = version, SettingsError = visitor.IsKnown ? settings.LastError : null })
+            new StatusAnswer(Product, version, visitor.IsKnown ? settings.LastError : null))
             .RequireCors(TimingEndpoints.AppCorsPolicy).AllowEveryone();
 
         app.UseNoNewsWhileStopping();

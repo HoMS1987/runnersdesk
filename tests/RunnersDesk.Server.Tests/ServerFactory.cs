@@ -3,15 +3,17 @@ using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using RunnersDesk.Server.Backup;
+using RunnersDesk.Server.Data;
 using RunnersDesk.Server.Encryption;
 using RunnersDesk.Server.Start;
+using RunnersDesk.Server.Tests.Data;
 using RunnersDesk.Server.Tests.SignIn;
 
 namespace RunnersDesk.Server.Tests;
 
 /// <summary>
-/// Starts the server in memory. Without an argument it uses its own temporary data directory and deletes it on
-/// dispose; a directory passed in stays untouched, so a second factory can reopen it.
+/// Starts the server in memory. Without an argument it uses its own temporary data directory with a prepared database and
+/// deletes it on dispose; a directory passed in stays untouched, so a second factory can reopen it or begin with nothing.
 /// </summary>
 /// <param name="dataDirectory">An existing data directory to reopen; null for a new one.</param>
 /// <param name="settings">Settings beyond the data directory, for example another database.</param>
@@ -26,10 +28,22 @@ public sealed class ServerFactory(
     private bool _keepsData;
 
     /// <summary>The data directory the server under test uses.</summary>
-    public string DataDirectory { get; } = dataDirectory ?? Directory.CreateTempSubdirectory("runnersdesk-tests-").FullName;
+    public string DataDirectory { get; } = dataDirectory ?? CreateDataDirectory(settings);
 
     /// <summary>The settings passed in, so that a test can start a second server on the same database.</summary>
     public IReadOnlyDictionary<string, string> Settings { get; } = settings ?? new Dictionary<string, string>();
+
+    /// <summary>A new data directory with a database that needs no migration any more, unless the settings name a database themselves.</summary>
+    private static string CreateDataDirectory(IReadOnlyDictionary<string, string>? settings)
+    {
+        string directory = Directory.CreateTempSubdirectory("runnersdesk-tests-").FullName;
+        if (settings?.ContainsKey(DatabaseSetup.TypeKey) != true)
+        {
+            PreparedDatabase.CopyTo(directory);
+        }
+
+        return directory;
+    }
 
     /// <summary>Reads what the running server has logged so far; empty while there is no file.</summary>
     public string ReadLog()
