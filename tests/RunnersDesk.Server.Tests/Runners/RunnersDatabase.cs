@@ -33,9 +33,8 @@ internal sealed class RunnersDatabase : IDisposable
     /// <summary>Creates the database with the migrations, as an installation has it.</summary>
     public static async Task<RunnersDatabase> CreateAsync(string type, PostgresServer server)
     {
-        RunnersDatabase created = new(await TestDatabase.CreateAsync(type, server), type == DatabaseSetup.Postgres);
+        RunnersDatabase created = new(await TestDatabase.CreatePreparedAsync(type, server), type == DatabaseSetup.Postgres);
         await using RunnersDeskDbContext db = created.Context(null);
-        await db.Database.MigrateAsync(TestContext.Current.CancellationToken);
         db.Clubs.AddRange(new Club { Id = created.North, Name = "Nord" }, new Club { Id = created.South, Name = "Süd" });
         await db.SaveChangesAsync(TestContext.Current.CancellationToken);
         return created;

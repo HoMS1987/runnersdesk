@@ -28,6 +28,21 @@ public sealed class TestDatabase : IDisposable
         return new TestDatabase(connection, null);
     }
 
+    /// <summary>Creates a database that already has all migrations; skips the test like <see cref="CreateAsync"/>.</summary>
+    /// <param name="type">One of the values of <see cref="DatabaseSetup.TypeKey"/>.</param>
+    /// <param name="server">The PostgreSQL server of the test run.</param>
+    public static async Task<TestDatabase> CreatePreparedAsync(string type, PostgresServer server)
+    {
+        if (type == DatabaseSetup.Postgres)
+        {
+            return new TestDatabase(null, await server.CreatePreparedDatabaseAsync());
+        }
+
+        TestDatabase created = await CreateAsync(type, server);
+        PreparedDatabase.CopyTo(created._sqlite!);
+        return created;
+    }
+
     /// <summary>Options for a context of the given type on this database.</summary>
     public DbContextOptions<TContext> Options<TContext>()
         where TContext : DbContext

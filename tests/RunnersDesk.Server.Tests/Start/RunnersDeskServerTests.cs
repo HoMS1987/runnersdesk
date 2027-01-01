@@ -22,7 +22,19 @@ public sealed class RunnersDeskServerTests : IDisposable
     public void Dispose()
     {
         _client.Dispose();
-        Directory.Delete(_directory, recursive: true);
+        // Disposing of a server does not wait for its work in the background, which can have the database open for a moment.
+        DateTime deadline = DateTime.UtcNow + TimeSpan.FromSeconds(5);
+        while (Directory.Exists(_directory))
+        {
+            try
+            {
+                Directory.Delete(_directory, recursive: true);
+            }
+            catch (IOException) when (DateTime.UtcNow < deadline)
+            {
+                Thread.Sleep(20);
+            }
+        }
     }
 
     [Fact]

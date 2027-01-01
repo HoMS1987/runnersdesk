@@ -1,5 +1,4 @@
 using Microsoft.AspNetCore.Hosting;
-using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.DependencyInjection;
 using RunnersDesk.Server.Data;
 
@@ -23,12 +22,13 @@ public sealed class DatabaseSettingsTests
     [InlineData("postgresql", "", "*database:connection*missing*")]
     public void Start_WithUnusableSetting_FailsAndNamesIt(string type, string connection, string message)
     {
-        using ServerFactory factory = new();
-        using WebApplicationFactory<Program> configured = factory.WithWebHostBuilder(b => b
-            .UseSetting(DatabaseSetup.TypeKey, type)
-            .UseSetting(DatabaseSetup.ConnectionKey, connection));
+        using ServerFactory factory = new(settings: new Dictionary<string, string>
+        {
+            [DatabaseSetup.TypeKey] = type,
+            [DatabaseSetup.ConnectionKey] = connection,
+        });
 
-        Func<TimeProvider> start = () => configured.Services.GetRequiredService<TimeProvider>();
+        Func<TimeProvider> start = () => factory.Services.GetRequiredService<TimeProvider>();
 
         start.Should().Throw<InvalidOperationException>().WithMessage(message);
         File.Exists(Path.Combine(factory.DataDirectory, "runnersdesk.db")).Should().BeFalse();

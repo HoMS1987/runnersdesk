@@ -4,6 +4,8 @@
     <RootNamespace>RunnersDesk.Server</RootNamespace>
     <NeutralLanguage>en</NeutralLanguage>
     <SatelliteResourceLanguages>de</SatelliteResourceLanguages>
+    <!-- Prepares the endpoints while building. Otherwise every start does it again, which takes longer than anything else in most tests. -->
+    <EnableRequestDelegateGenerator>true</EnableRequestDelegateGenerator>
   </PropertyGroup>
 
   <ItemGroup>

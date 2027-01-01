@@ -27,7 +27,7 @@ env:
 
 jobs:
   reuse:
-    # Finds an earlier successful run that checked exactly the same files, so build, android and package do not run
+    # Finds an earlier successful run that checked exactly the same files, so build, browser, android and package do not run
     # twice for one state: the pull request to dev, the push to dev and the fast-forward of main usually share it
     # (ADR 0034). The fingerprint covers every file except docs/ and website/, which CI ignores anyway.
     runs-on: ubuntu-latest
@@ -130,18 +130,9 @@ jobs:
       - name: Build
         run: dotnet build RunnersDesk.slnx --configuration Release
 
-      - name: Test interfaces and install browser for browser tests
-        # The browser is mostly waiting for downloads, so the interface tests run meanwhile.
-        run: |
-          pwsh tests/RunnersDesk.EndToEnd.Tests/bin/Release/net10.0/playwright.ps1 install --with-deps --only-shell chromium \
-            > "$RUNNER_TEMP/browser.log" 2>&1 &
-          browser=$!
-          npm test --prefix src/RunnersDesk.Admin
-          npm test --prefix src/RunnersDesk.Timing
-          wait "$browser" || { cat "$RUNNER_TEMP/browser.log"; echo "::error::The browser could not be installed."; exit 1; }
-
-      - name: Test
-        run: dotnet test --solution RunnersDesk.slnx --configuration Release --no-build
+      - name: Test the server
+        # The browser tests have a job of their own. A new test project has to be added to one of the two.
+        run: dotnet test --project tests/RunnersDesk.Server.Tests --configuration Release --no-build
 
       - name: Check licences of .NET packages
         run: |
@@ -157,6 +148,47 @@ jobs:
             npx --yes license-checker-rseidelsohn@5.0.1 --start "$app" --excludePrivatePackages --production --onlyAllow "$ALLOWED_NPM_LICENSES"
             npx --yes license-checker-rseidelsohn@5.0.1 --start "$app" --excludePrivatePackages --development --onlyAllow "$ALLOWED_NPM_BUILD_LICENSES"
           done
+
+  browser:
+    # The tests of the interfaces, and of the whole program in a real browser. Beside the tests of the server they would share its four
+    # processors, and both would take much longer.
+    needs: reuse
+    if: needs.reuse.outputs.run-id == ''
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: src/*/package-lock.json
+
+      - name: Install interface dependencies
+        run: |
+          npm ci --prefix src/RunnersDesk.Admin
+          npm ci --prefix src/RunnersDesk.Timing
+
+      - name: Build
+        # Builds the server and both interfaces as well, because the tests start them.
+        run: dotnet build tests/RunnersDesk.EndToEnd.Tests --configuration Release
+
+      - name: Test interfaces and install browser for browser tests
+        # The browser is mostly waiting for downloads, so the interface tests run meanwhile.
+        run: |
+          pwsh tests/RunnersDesk.EndToEnd.Tests/bin/Release/net10.0/playwright.ps1 install --with-deps --only-shell chromium \
+            > "$RUNNER_TEMP/browser.log" 2>&1 &
+          browser=$!
+          npm test --prefix src/RunnersDesk.Admin
+          npm test --prefix src/RunnersDesk.Timing
+          wait "$browser" || { cat "$RUNNER_TEMP/browser.log"; echo "::error::The browser could not be installed."; exit 1; }
+
+      - name: Test the program in a browser
+        run: dotnet test --project tests/RunnersDesk.EndToEnd.Tests --configuration Release --no-build
 
   android:
     # APK of the timing app (ADR 0018), not signed yet. npm and Gradle packages run their own code here, also in a pull
@@ -438,12 +470,13 @@ jobs:
           retention-days: 14
 
   verified:
-    # Marks the fingerprint as checked once build, android, sign, package and, if it was needed, installer all passed; later
+    # Marks the fingerprint as checked once build, browser, android, sign, package and, if it was needed, installer all passed; later
     # runs with the same files reuse this run (see the reuse job). Without a condition of its own GitHub would skip this job
     # whenever the installer was not needed.
-    needs: [reuse, build, sign, package, installer]
+    needs: [reuse, build, browser, sign, package, installer]
     if: >-
-      !cancelled() && needs.build.result == 'success' && needs.sign.result == 'success' && needs.package.result == 'success'
+      !cancelled() && needs.build.result == 'success' && needs.browser.result == 'success'
+      && needs.sign.result == 'success' && needs.package.result == 'success'
       && (needs.installer.result == 'success' || needs.installer.result == 'skipped')
     runs-on: ubuntu-latest
     steps:
