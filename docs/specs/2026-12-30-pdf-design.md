@@ -10,6 +10,7 @@ Stand: 30.12.2026. **[E]** = vom Eigentümer entschieden, **[V]** = Vorschlag, *
 - Fehlt für ein Feld ein Wert, entfällt das ganze Feld; auf keiner Urkunde steht ein leerer „Platz“.
 - Namen erscheinen voll, gekürzt oder gar nicht. Ohne Namen fehlen auch Jahrgang und Verein, weil beides zusammen jemanden verraten kann **[V]**.
 - Umlaute und polnische Zeichen stimmen, die Schriften liegen dem Programm bei.
+- Seit dem 01.01.2027 gibt es auch Startlisten, zum Aushängen oder zum Abhaken bei der Ausgabe (Abschnitt „Startliste“).
 - Offen sind die Seite im Programm, das Platzieren der Felder mit der Maus und das Speichern der Vorlagen.
 
 ## Ziel
@@ -20,7 +21,7 @@ Die Vereine sollen früh echte Beispiele sehen, und die Erzeugung soll fertig se
 
 - Keine Seite und keine Adresse im Programm, keine neuen Tabellen. Das kommt mit den Veranstaltungen.
 - Keine Berechnung: Plätze, Altersklassen und gerundete Zeiten kommen fertig herein ([ADR 0037](../adrs/0037-zeiten-runden-und-plaetze.md)).
-- Keine Start- und Teilnehmerlisten (A-16) und keine Kassenübersicht (A-32). Sie können dieselbe Vorlage später nutzen.
+- Keine Kassenübersicht (A-32). Sie kann dieselbe Vorlage später nutzen.
 - Keine eigene Hausschrift (A-108). Was dafür später gilt, steht unter „Schriften“.
 
 ## Ergebnisliste
@@ -31,6 +32,17 @@ Die Vereine sollen früh echte Beispiele sehen, und die Erzeugung soll fertig se
 - **Ohne Wertung** stehen am Ende: aufgegeben, nicht angetreten, disqualifiziert (A-57).
 - **Namen** (A-63, A-69): voll („Anna Muster“), gekürzt („Anna M.“) **[V]** oder nur Startnummer. Einzelne Personen lassen sich ausblenden, etwa Kinder und Jugendliche. Bei ihnen bleiben Platz und Zeit stehen.
 - **Farbe** (A-67): Die Vereinsfarbe färbt Überschriften und Tabellenkopf. Ist sie zu hell für Text auf Weiß, nimmt das Programm Dunkelgrau. Die Schrift auf der Vereinsfarbe ist weiß oder dunkel, je nachdem, was besser lesbar ist.
+
+## Startliste
+
+Dazugekommen am 01.01.2027 (A-16). Kopf, Fuß, Farbe und Schrift sind dieselben wie bei der Ergebnisliste. Alles hier ist **[V]**.
+
+- **Zwei Zwecke:** Die Liste zum Aushängen kann Nachnamen kürzen und Kinder und Jugendliche ausblenden. Die Liste für die Ausgabe der Startnummern hat hinter jedem Namen ein Kästchen zum Abhaken und zeigt immer alle Namen voll, denn die Helfer müssen jeden finden.
+- **Wettbewerbe:** einer oder alle. Jeder beginnt auf einer neuen Seite, damit sich die Blätter auf mehrere Tische oder Aushänge verteilen lassen. Im Kopf steht die geplante Startzeit.
+- **Reihenfolge:** nach Nachname („Muster, Anna“) oder nach Startnummer („Anna Muster“). Gekürzte Namen sortiert das Programm nach dem Anfangsbuchstaben und dann nach dem Vornamen, weil niemand den ganzen Nachnamen sieht.
+- **Spalten:** Startnummer, Name, Jahrgang, Verein oder Ort, Altersklasse. Hat in einem Wettbewerb niemand eine Altersklasse, entfällt die Spalte.
+- **Ausgeblendete Personen** stehen im Aushang am Ende, nur mit Startnummer und Altersklasse. An ihrem Platz in der alphabetischen Reihenfolge ließe sich der Name sonst eingrenzen.
+- **Fehlende Startnummern:** Das Programm sagt vor dem Erstellen, wie viele noch fehlen.
 
 ## Urkunde
 

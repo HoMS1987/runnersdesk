@@ -57,7 +57,7 @@ internal static class ResultEndpoints
     private const string Prefix = "/api/events/{id:guid}/races/{raceId:guid}";
 
     /// <summary>The colour of the product, until a club can choose its own (A-67).</summary>
-    private static readonly DocumentColor MainColor = new(0x14, 0x20, 0x6B);
+    internal static readonly DocumentColor MainColor = new(0x14, 0x20, 0x6B);
 
     /// <summary>Every column, in the order of the page.</summary>
     private static readonly ResultListColumn[] Columns = Enum.GetValues<ResultListColumn>();

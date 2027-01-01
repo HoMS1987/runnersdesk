@@ -635,6 +635,28 @@
       }
     }
   },
+  "startList": {
+    "open": "Start list (PDF)",
+    "title": "Start list",
+    "allRaces": "All races",
+    "use": "What is the list for?",
+    "uses": {
+      "Notice": "To hang up",
+      "Handout": "For handing out"
+    },
+    "order": "Sorted by",
+    "orders": {
+      "Name": "Last name",
+      "Number": "Start number"
+    },
+    "shortNames": "Shorten last names: Anna M.",
+    "handoutHint": "To tick off who has received the start number. The list shows all names, so it is not meant to be hung up.",
+    "numberless": "{count} person has no start number yet. | {count} people have no start number yet.",
+    "files": {
+      "Notice": "Start list",
+      "Handout": "Start list for handing out"
+    }
+  },
   "times": {
     "nothingStored": "Nothing is stored yet.",
     "fileTitle": "File with the times",

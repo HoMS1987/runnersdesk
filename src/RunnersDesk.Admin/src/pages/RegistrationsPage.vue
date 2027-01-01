@@ -3,6 +3,7 @@
 import { computed, ref, useTemplateRef, type ComponentPublicInstance } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
+import AppIcon from '../AppIcon.vue'
 import DataTable from '../DataTable.vue'
 import { useEditable, useEvent } from '../events'
 import LastImport from '../LastImport.vue'
@@ -10,6 +11,7 @@ import RegistrationDialog from '../RegistrationDialog.vue'
 import { byName, lacksAgeClass, listName, needsNumber, plain, useRegistrations, type Registration } from '../registrations'
 import SearchField from '../SearchField.vue'
 import { useSession } from '../session'
+import StartListDialog from '../StartListDialog.vue'
 import StatusMessage from '../StatusMessage.vue'
 
 const { t, n, locale } = useI18n()
@@ -85,6 +87,7 @@ const counts = computed(() => {
 })
 
 const dialog = useTemplateRef('dialog')
+const startListDialog = useTemplateRef('startListDialog')
 const addLink = useTemplateRef<ComponentPublicInstance>('addLink')
 const message = ref('')
 /** The name for the label of the button, which a screen reader reads out without the rest of the row. */
@@ -108,23 +111,28 @@ async function changed(text: string, removed: boolean): Promise<void> {
         {{ t('registrations.count', { races: counts, count: n(registrations.length) }, registrations.length) }}
       </p>
     </div>
-    <div v-if="editable && races.length" class="buttons">
-      <!-- The file is the way to begin; after that most people are added one by one. -->
-      <RouterLink :to="`/events/${event!.id}/registrations/file`" class="button" :class="{ primary: registrations?.length === 0 }">
-        {{ t('import.open') }}
-      </RouterLink>
-      <RouterLink
-        ref="addLink"
-        :to="`/events/${event!.id}/registrations/new`"
-        class="button"
-        :class="{ primary: registrations?.length && !withoutNumber }"
-      >
-        {{ t('pages.newRegistration.title') }}
-      </RouterLink>
-      <!-- The next step, as long as somebody needs it. -->
-      <RouterLink v-if="withoutNumber" :to="`/events/${event!.id}/registrations/numbers`" class="button primary">
-        {{ t('pages.startNumbers.title') }}
-      </RouterLink>
+    <div v-if="races.length" class="buttons">
+      <button v-if="registrations?.length" type="button" class="pdf" aria-haspopup="dialog" @click="startListDialog?.open(raceId)">
+        <AppIcon name="download" :size="18" />{{ t('startList.open') }}
+      </button>
+      <template v-if="editable">
+        <!-- The file is the way to begin; after that most people are added one by one. -->
+        <RouterLink :to="`/events/${event!.id}/registrations/file`" class="button" :class="{ primary: registrations?.length === 0 }">
+          {{ t('import.open') }}
+        </RouterLink>
+        <RouterLink
+          ref="addLink"
+          :to="`/events/${event!.id}/registrations/new`"
+          class="button"
+          :class="{ primary: registrations?.length && !withoutNumber }"
+        >
+          {{ t('pages.newRegistration.title') }}
+        </RouterLink>
+        <!-- The next step, as long as somebody needs it. -->
+        <RouterLink v-if="withoutNumber" :to="`/events/${event!.id}/registrations/numbers`" class="button primary">
+          {{ t('pages.startNumbers.title') }}
+        </RouterLink>
+      </template>
     </div>
   </div>
   <template v-if="missing">
@@ -222,6 +230,7 @@ async function changed(text: string, removed: boolean): Promise<void> {
       @outdated="reload"
     />
   </template>
+  <StartListDialog ref="startListDialog" :registrations="registrations ?? []" />
   <StatusMessage v-model="message" />
 </template>
 
@@ -232,6 +241,11 @@ async function changed(text: string, removed: boolean): Promise<void> {
   flex-wrap: wrap;
   gap: 0.75rem;
   margin-bottom: 1rem;
+}
+.pdf {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
 }
 .filter {
   display: flex;

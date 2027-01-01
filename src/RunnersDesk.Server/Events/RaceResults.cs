@@ -1,3 +1,4 @@
+using System.Globalization;
 using RunnersDesk.Server.Documents;
 using RunnersDesk.Server.Runners;
 using RunnersDesk.Server.Scoring;
@@ -42,6 +43,13 @@ internal sealed record RaceOutcome(
 internal sealed record ResultListChoice(
     ResultListKind Kind, IReadOnlyList<ResultListColumn> Columns, NameDisplay Names = NameDisplay.Full, bool TownWithoutClub = true,
     bool HideMinors = false);
+
+/// <summary>What a club chooses for a start list.</summary>
+/// <param name="Use">What the list is for.</param>
+/// <param name="Order">How it is sorted.</param>
+/// <param name="HideMinors">Whether children and teenagers appear without name, year and club (A-69). Only for <see cref="StartListUse.Notice"/>.</param>
+/// <param name="ShortNames">Whether the list shows only the first letter of last names.</param>
+internal sealed record StartListChoice(StartListUse Use, StartListOrder Order, bool HideMinors = false, bool ShortNames = false);
 
 /// <summary>Who gets a certificate (A-65).</summary>
 internal enum CertificateRecipients
@@ -216,6 +224,50 @@ internal sealed class RaceResults
                 o.TimeMs,
                 Tenths,
                 o.Entry.Gender))];
+    }
+
+    /// <summary>Everybody who is registered for the race, for a start list (A-16).</summary>
+    /// <param name="choice">What the club wants to see.</param>
+    /// <param name="culture">The language whose alphabet counts.</param>
+    public StartListRace ToStartList(StartListChoice choice, CultureInfo culture)
+    {
+        ArgumentNullException.ThrowIfNull(choice);
+        ArgumentNullException.ThrowIfNull(culture);
+        IEnumerable<StartListRow> rows = Outcomes.Select(StartRow);
+        // Whoever has no number yet stands at the end.
+        IOrderedEnumerable<StartListRow> sorted = choice.Order == StartListOrder.Number
+            ? rows.OrderBy(row => row.Number ?? int.MaxValue)
+            // Between the others, somebody without a name could be guessed from the alphabet.
+            : rows.OrderBy(row => row.HideName).ThenBy(row => row.HideName ? row.Number ?? int.MaxValue : 0);
+        StringComparer alphabet = StringComparer.Create(culture, ignoreCase: true);
+        List<StartListRow> ordered = [.. sorted
+            .ThenBy(row => row.HideName ? "" : SortedName(row), alphabet)
+            .ThenBy(row => row.HideName ? "" : row.FirstName ?? "", alphabet)
+            .ThenBy(row => row.Number ?? int.MaxValue)];
+        return new StartListRace(_race.Name, _race.PlannedStart, ordered);
+
+        // Among ten times "M." people look for the first name. Sorted by a last name nobody sees, those would be in no order at all.
+        string SortedName(StartListRow row)
+        {
+            string lastName = row.LastName?.Trim() ?? "";
+            return choice.ShortNames ? StringInfo.GetNextTextElement(lastName) : lastName;
+        }
+
+        StartListRow StartRow(RaceOutcome o)
+        {
+            // The desk has to find everybody. Only what hangs on the wall leaves names out.
+            bool isPublic = choice.Use == StartListUse.Notice;
+            bool wantsNoName = o.Runner?.HideName == true || (choice.HideMinors && MayBeMinor(o));
+            return new StartListRow(
+                o.Entry.Number,
+                o.Runner?.FirstName,
+                o.Runner?.LastName,
+                o.Entry.BirthYear,
+                o.Team ?? o.Town,
+                o.Entry.AgeClass,
+                // Without a runner the person was deleted.
+                HideName: o.Runner is null || (isPublic && wantsNoName));
+        }
     }
 
     /// <summary>The entries of those who may get a certificate.</summary>
