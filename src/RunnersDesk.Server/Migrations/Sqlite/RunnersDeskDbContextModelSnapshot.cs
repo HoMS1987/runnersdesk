@@ -176,6 +176,26 @@ namespace RunnersDesk.Server.Migrations.Sqlite
                     b.ToTable("Installations");
                 });
 
+            modelBuilder.Entity("RunnersDesk.Server.Data.OwnAgeClasses", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("ClubId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Standard")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ClubId");
+
+                    b.ToTable("OwnAgeClasses");
+                });
+
             modelBuilder.Entity("RunnersDesk.Server.Events.Race", b =>
                 {
                     b.Property<Guid>("Id")
@@ -855,6 +875,15 @@ namespace RunnersDesk.Server.Migrations.Sqlite
                 });
 
             modelBuilder.Entity("RunnersDesk.Server.Data.ClubLogo", b =>
+                {
+                    b.HasOne("RunnersDesk.Server.Data.Club", null)
+                        .WithMany()
+                        .HasForeignKey("ClubId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("RunnersDesk.Server.Data.OwnAgeClasses", b =>
                 {
                     b.HasOne("RunnersDesk.Server.Data.Club", null)
                         .WithMany()

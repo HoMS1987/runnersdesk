@@ -10,7 +10,7 @@ import TimeFilePage from './TimeFilePage.vue'
 enableAutoUnmount(afterEach)
 
 // Test data only; no real club or runner data.
-const race = (id: string, name: string): Race => ({ id, name, distanceMeters: null, plannedStart: '09:00:00', withoutScoring: false, entries: 0, certificateDesignId: null })
+const race = (id: string, name: string): Race => ({ id, name, distanceMeters: null, plannedStart: '09:00:00', withoutScoring: false, entries: 0, ageClasses: null, certificateDesignId: null })
 const looked: TimeFileView = {
   sheets: [''],
   sheet: 0,
@@ -86,7 +86,7 @@ const last = () => sent.at(-1)!
 describe('TimeFilePage', () => {
   beforeEach(() => {
     stored = {
-      id: 'e1', name: 'Herbstlauf', day: '2027-10-09', location: null, state: 'Planned', ageClasses: 'DLV', ageClassChoices: ['DLV'], closedAt: null, isPractice: false,
+      id: 'e1', name: 'Herbstlauf', day: '2027-10-09', location: null, state: 'Planned', ageClasses: { key: 'DLV', name: 'DLV', source: 'Delivered' }, ageClassChoices: [{ key: 'DLV', name: 'DLV', source: 'Delivered' }], closedAt: null, isPractice: false,
       races: [race('r1', '10 km'), race('r2', '5 km')],
     }
     sent = []

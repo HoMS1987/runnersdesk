@@ -74,6 +74,25 @@ public sealed partial class TimingBrowserTests
         barriers.AddRange(await FindBarriersAsync(page, "a new certificate"));
         await page.Keyboard.PressAsync("Escape");
 
+        await page.GotoAsync(new Uri(server.BaseAddress, "settings/age-classes").ToString());
+        await page.GetByRole(AriaRole.Button, new() { Name = "Eigene Altersklassen" }).ClickAsync();
+        await page.GetByLabel("Name", new() { Exact = true }).FillAsync("Unsere Klassen");
+        barriers.AddRange(await FindBarriersAsync(page, "new age classes"));
+        await page.GetByRole(AriaRole.Button, new() { Name = "Anlegen" }).ClickAsync();
+        // With a mistake, because then everything is there.
+        await page.GetByLabel("Ab Alter: W30").FillAsync("35");
+        await page.GetByRole(AriaRole.Button, new() { Name = "Speichern" }).ClickAsync();
+        await Expect(page.GetByRole(AriaRole.Alert)).ToContainTextAsync("In diesem Alter beginnt schon eine andere Klasse.");
+        barriers.AddRange(await FindBarriersAsync(page, "editing age classes"));
+        await page.GetByRole(AriaRole.Button, new() { Name = "Klasse hinzufügen" }).ClickAsync();
+        await page.GetByLabel("Ab welchem Alter?").FillAsync("25");
+        barriers.AddRange(await FindBarriersAsync(page, "adding an age class"));
+        await page.Keyboard.PressAsync("Escape");
+        await page.GetByRole(AriaRole.Link, new() { Name = "Zurück zu den Altersklassen" }).ClickAsync();
+        await page.GetByRole(AriaRole.Button, new() { Name = "Änderungen verwerfen" }).ClickAsync();
+        await Expect(page.Locator("#own-classes")).ToBeVisibleAsync();
+        barriers.AddRange(await FindBarriersAsync(page, "age classes"));
+
         await AddRunnersWithClubsAsync(page, server);
         await page.GotoAsync(new Uri(server.BaseAddress, "runners/clubs").ToString());
         await Expect(page.Locator(".suggestion")).ToHaveCountAsync(2);

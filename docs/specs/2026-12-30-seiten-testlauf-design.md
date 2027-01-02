@@ -1,6 +1,6 @@
 # Seiten für den ersten Testlauf
 
-Stand: 01.01.2027, alle Seiten für den Testlauf gebaut, dazu die Läuferdatei, der Übungsmodus, das Zusammenführen von Vereinen, die Gestaltung mit Logo und Farbe, eigene Urkunden und die Ausgabe als Excel-Datei. **[E]** = vom Eigentümer entschieden, **[V]** = Vorschlag, **[O]** = offen. Der Eigentümer hat die Skizzen der Seiten am 30.12.2026 angenommen; Reihenfolge und Aufteilung können sich beim Bauen noch ändern.
+Stand: 02.01.2027, alle Seiten für den Testlauf gebaut, dazu die Läuferdatei, der Übungsmodus, das Zusammenführen von Vereinen, die Gestaltung mit Logo und Farbe, eigene Urkunden, die Ausgabe als Excel-Datei und eigene Altersklassen. **[E]** = vom Eigentümer entschieden, **[V]** = Vorschlag, **[O]** = offen. Der Eigentümer hat die Skizzen der Seiten am 30.12.2026 angenommen; Reihenfolge und Aufteilung können sich beim Bauen noch ändern.
 
 ## Auf einen Blick
 
@@ -76,9 +76,9 @@ Skizzen angenommen am 01.01.2027.
 - **Name [E]:** Die Jahreszahl der Vorlage zählt weiter, aus „Herbstlauf 2026“ wird „Herbstlauf 2027“. Beginnt der Name mit einer Nummer, zählt auch sie weiter, aus „12. Herbstlauf“ wird „13. Herbstlauf“ **[E]**. Ein Datum am Anfang, etwa „1. Mai-Lauf“, bleibt **[V]**.
 - **Eigene Eingaben bleiben [V]:** Wer Name, Tag oder Ort schon geändert hat, behält das auch nach der Wahl einer anderen Vorlage.
 - **Danach [V]:** Die Seite „Vorbereiten“ öffnet sich. Eine Meldung bittet, Strecken und Startzeiten zu prüfen, und bleibt stehen, bis sie jemand schließt.
-- **Fassung der Altersklassen [V]:** Die neue Veranstaltung bekommt dieselbe Fassung wie die Vorlage, auch wenn es inzwischen eine neuere gibt. Die neuere lässt sich auf der Seite wählen.
+- **Fassung der Altersklassen [V]:** Die neue Veranstaltung bekommt dieselbe Fassung wie die Vorlage, auch wenn es inzwischen eine neuere gibt. Die neuere lässt sich auf der Seite wählen. Eigene Altersklassen des Vereins kommen dagegen in ihrem heutigen Stand.
 
-Noch nicht auf der Seite, obwohl die Datenbank es kennt oder eine Anforderung es verlangt: Zielschluss (A-12), Läufe auf der Bahn und andere Rundung (A-110) und eigene Altersklassen für einen Wettbewerb (A-25).
+Noch nicht auf der Seite, obwohl die Datenbank es kennt oder eine Anforderung es verlangt: Zielschluss (A-12), Läufe auf der Bahn und andere Rundung (A-110).
 
 ## Meldeliste und Meldung eintippen
 
@@ -305,3 +305,20 @@ Skizzen 23 bis 25 angenommen am 01.01.2027 **[E]**. Der Bereich „Urkunden“ s
 - **Drucken [E]:** Nennt eine Vorlage keinen Platz, entfällt die Frage danach. Linien für Unterschriften und Logo gehören zur Vorlage, deshalb gibt es diese Häkchen nur bei der mitgelieferten Urkunde.
 
 Noch nicht dabei: eigene Schrift (A-108), Felder mit mehreren Zeilen, Bilder auf der Urkunde außer Hintergrund und Logo.
+
+## Eigene Altersklassen (A-23, A-25)
+
+Skizzen 29 bis 32 angenommen am 02.01.2027 **[E]**. Der Bereich „Altersklassen“ steht in den Einstellungen zwischen „Verein“ und „Urkunden“. Die Grundlage steht in [ADR 0015](../adrs/0015-konfigurierbare-altersklassen.md).
+
+- **Wer was darf [E]:** Nur die Vereinsverwaltung legt an, ändert und löscht, mit einem eigenen Recht. Auswählen darf, wer „Vorbereiten“ ändern darf.
+- **Anfangen [E]:** mit einer Kopie, mit „Walking: bis 64 und ab 65“ oder mit einer einzigen Klasse für jedes Alter. Ganz leer geht es nicht, weil mindestens eine Klasse nötig ist **[V]**.
+- **Klassen [E]:** Eingetragen wird nur, ab welchem Alter eine Klasse gilt. Die Seite zeigt daneben, bis wohin sie reicht. Die Namen für Frauen, Männer und nicht-binäre Personen stehen in eigenen Spalten. Bleibt einer leer, gibt es diese Klasse nicht.
+- **Gemeinsame Wertung [E]:** Ohne das Häkchen „getrennt werten“ hat jede Klasse nur einen Namen.
+- **Klasse hinzufügen [E]:** Das Fenster schlägt Namen im Stil der vorhandenen vor und sagt, was mit der Klasse davor passiert. Beginnt eine neue Klasse mitten in der U14, heißt der ältere Teil weiter U14 und der jüngere zum Beispiel U12. Ein Alter oder ein Name, den es schon gibt, wird abgelehnt.
+- **Speichern [E]:** erst mit dem Knopf, anders als auf den meisten Seiten. Eine halb fertige Änderung würde sonst schon Meldungen ändern. Vorher nennt ein Fenster die betroffenen Veranstaltungen mit der Zahl der Meldungen. Wer die Seite ohne Speichern verlässt, wird gefragt **[V]**.
+- **Löschen [E]:** Danach lassen sie sich nicht mehr auswählen. Veranstaltungen, die sie verwenden, behalten sie. In der Auswahl steht dann „(Stand dieser Veranstaltung)“ **[V]**.
+- **Ein Wettbewerb mit eigenen Klassen [E]:** Das steht im Fenster des Wettbewerbs. Ohne Wertung entfällt die Auswahl.
+- **Ausprobieren:** Ein Jahrgang zeigt, in welcher Klasse jemand in diesem Jahr läuft. Zählt das Alter am Tag des Laufs, nennt die Seite beide möglichen Klassen.
+- **Grenzen [V]:** 20 Zeichen je Name und ein Alter bis 120. In den PDFs wächst die Spalte „AK“ mit dem längsten Wort.
+
+Noch nicht dabei: Höchststrecken je Klasse, andere Altersgrenzen je Geschlecht.

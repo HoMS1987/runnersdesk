@@ -20,7 +20,7 @@ const race = (id: string, name: string, withoutScoring = false): Race => ({
   plannedStart: null,
   withoutScoring,
   entries: 0,
-  certificateDesignId: null,
+  ageClasses: null, certificateDesignId: null,
 })
 const person = (over: Partial<Registration>): Registration => ({
   id: 'a',
@@ -113,8 +113,8 @@ describe('EventOverviewPage', () => {
       day: '2027-10-09',
       location: 'Musterdorf',
       state: 'Planned',
-      ageClasses: 'DLV',
-      ageClassChoices: ['DLV'],
+      ageClasses: { key: 'DLV', name: 'DLV', source: 'Delivered' },
+      ageClassChoices: [{ key: 'DLV', name: 'DLV', source: 'Delivered' }],
       closedAt: null, isPractice: false,
       races: [race('r1', '10 km'), race('r2', 'Bambinilauf', true)],
     }

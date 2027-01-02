@@ -178,6 +178,14 @@
     "certificateDesign": {
       "title": "Urkunde gestalten",
       "help": "Ziehe die Felder an ihren Platz oder bewege sie mit den Pfeiltasten. Was in eckigen Klammern steht, füllt RunnersDesk für jede Person aus. Es gibt keinen Knopf zum Speichern: Jede Änderung gilt sofort, und „Rückgängig“ nimmt sie zurück. Erstelle am Ende eine Probe als PDF und drucke sie einmal aus."
+    },
+    "ageClasses": {
+      "title": "Altersklassen",
+      "help": "Hier legt ihr eigene Altersklassen an, am einfachsten als Kopie der mitgelieferten. Auf der Seite „Vorbereiten“ wählt ihr, welche für eine Veranstaltung oder einen einzelnen Wettbewerb gelten."
+    },
+    "ageClass": {
+      "title": "Altersklassen bearbeiten",
+      "help": "Jede Zeile ist eine Klasse. Sie gilt ab dem eingetragenen Alter, bis die nächste beginnt. Lücken gibt es deshalb nicht. Die Namen stehen so in Listen und auf Urkunden. Gespeichert wird erst mit „Speichern“."
     }
   },
   "overview": {
@@ -293,7 +301,8 @@
       "Closed": "Die Veranstaltung wurde inzwischen abgeschlossen. Diese Änderung ist nicht gespeichert.",
       "NameTaken": "Einen Wettbewerb mit diesem Namen gibt es hier schon. Bitte wähle einen anderen.",
       "HasEntries": "Inzwischen gibt es Meldungen für diesen Wettbewerb. Deshalb lässt er sich nicht entfernen.",
-      "ChangedMeanwhile": "Dieser Wettbewerb wurde inzwischen an einem anderen Computer geändert. Schließe das Fenster und öffne ihn noch einmal, dann siehst du den neuen Stand."
+      "ChangedMeanwhile": "Dieser Wettbewerb wurde inzwischen an einem anderen Computer geändert. Schließe das Fenster und öffne ihn noch einmal, dann siehst du den neuen Stand.",
+      "AgeClassesGone": "Diese Altersklassen wurden inzwischen gelöscht. Bitte wähle andere."
     },
     "delete": {
       "open": "Veranstaltung löschen",
@@ -310,7 +319,10 @@
     },
     "next": "Weiter: Meldeliste",
     "distanceHint": "Zum Beispiel 10000 oder 10 km.",
-    "distanceUnit": "Meinst du {number} km oder {number} m? Schreib die Einheit dazu."
+    "distanceUnit": "Meinst du {number} km oder {number} m? Schreib die Einheit dazu.",
+    "ownClasses": "Altersklassen: {name}",
+    "classesOfEvent": "Wie die Veranstaltung ({name})",
+    "classesHint": "Ändere das nur, wenn dieser Wettbewerb andere Klassen braucht, zum Beispiel beim Walking."
   },
   "eventOverview": {
     "dayAndPlace": "{day} in {location}",
@@ -795,7 +807,8 @@
     "runners": "Läufer",
     "practice": "Übungsmodus",
     "club": "Verein",
-    "certificates": "Urkunden"
+    "certificates": "Urkunden",
+    "ageClasses": "Altersklassen"
   },
   "backups": {
     "lead": "Beim Start und danach jede Stunde wird von selbst gesichert, wenn sich etwas geändert hat.",
@@ -1776,5 +1789,107 @@
     "create": "Excel-Datei erstellen",
     "creating": "Excel-Datei wird erstellt …",
     "failed": "Die Excel-Datei konnte nicht erstellt werden. Bitte versuche es noch einmal."
+  },
+  "ageClasses": {
+    "lead": "Hier legt ihr eigene Altersklassen an. Unter „Vorbereiten“ wählt ihr sie für eine Veranstaltung aus.",
+    "new": "Eigene Altersklassen",
+    "newTitle": "Eigene Altersklassen anlegen",
+    "nameHint": "Zum Beispiel „Unsere Klassen“ oder „Walking“.",
+    "nameMissing": "Bitte einen Namen eintragen.",
+    "nameTaken": "Altersklassen mit diesem Namen gibt es schon. Bitte wähle einen anderen.",
+    "startWith": "Womit anfangen?",
+    "startHint": "Danach kannst du alles ändern.",
+    "starts": {
+      "small": "Klein anfangen",
+      "walking": "Walking: bis 64 und ab 65",
+      "genders": "Eine Klasse für jedes Alter",
+      "until64": "bis 64",
+      "from65": "ab 65"
+    },
+    "sources": {
+      "Own": "Eigene",
+      "Delivered": "Mitgeliefert"
+    },
+    "deliveredHint": "Diese lassen sich nicht ändern, aber kopieren.",
+    "kept": "{name} (Stand dieser Veranstaltung)",
+    "about": "{count} Klasse, ab {first} Jahren. | {count} Klassen ab {first} Jahren, die letzte ist {last}.",
+    "aboutEventDate": "Es zählt das Alter am Tag des Laufs.",
+    "usedBy": "Verwendet von: {events}",
+    "usedByRaces": "{event} ({races})",
+    "edit": "Bearbeiten",
+    "editOne": "Bearbeiten: {name}",
+    "copyOf": "Kopie von {name}",
+    "deleteEffect": "Danach kann niemand mehr diese Altersklassen auswählen.",
+    "deleteKeeps": "Diese Veranstaltungen behalten sie trotzdem: {events}.",
+    "loadFailed": "Die Altersklassen konnten nicht geladen werden.",
+    "saveFailed": "Das konnte nicht gespeichert werden. Bitte versuche es noch einmal.",
+    "missing": "Diese Altersklassen gibt es nicht mehr.",
+    "back": "Zurück zu den Altersklassen",
+    "titleOf": "Altersklassen „{name}“",
+    "reference": "Welches Alter zählt?",
+    "references": {
+      "CalendarYear": "Alter im Jahr des Laufs (wie beim DLV)",
+      "EventDate": "Alter am Tag des Laufs"
+    },
+    "apart": "Frauen, Männer und nicht-binäre Personen getrennt werten",
+    "apartHint": "Ohne Haken gibt es je Altersklasse eine gemeinsame Wertung.",
+    "classes": "Klassen",
+    "noClasses": "Noch keine Klasse. Füge mindestens eine hinzu.",
+    "from": "Ab Alter",
+    "fromOf": "Ab Alter: {name}",
+    "ages": "Gilt für",
+    "female": "Frauen",
+    "male": "Männer",
+    "nonBinary": "Nicht-binär",
+    "everybody": "Name",
+    "nameOf": "{who}, Klasse ab {from}",
+    "unnamed": "Klasse ab {from}",
+    "removeOne": "Entfernen: {name}",
+    "removed": "{name} ist entfernt.",
+    "emptyName": "Bleibt ein Name leer, gibt es diese Klasse nicht.",
+    "younger": "Wer jünger als {age} ist, bekommt keine Altersklasse.",
+    "unsaved": "Noch nicht gespeichert",
+    "problemOf": "{name}: {problem}",
+    "problems": {
+      "age": "Bitte ein Alter von 0 bis {highest} eintragen.",
+      "ageTwice": "In diesem Alter beginnt schon eine andere Klasse.",
+      "noName": "Bitte mindestens einen Namen eintragen.",
+      "nameTwice": "Jeder Name darf nur einmal vorkommen."
+    },
+    "spans": {
+      "from": "ab {from}",
+      "only": "{from}",
+      "between": "{from} bis {last}"
+    },
+    "try": {
+      "label": "Ausprobieren: Jahrgang",
+      "result": "Läuft {year} in: {names}",
+      "both": "Vor dem Geburtstag: {before}. Danach: {after}.",
+      "none": "keine Altersklasse"
+    },
+    "add": {
+      "title": "Klasse hinzufügen",
+      "age": "Ab welchem Alter?",
+      "names": "Wie soll sie heißen?",
+      "namesHint": "Das sind Vorschläge, du kannst sie ändern. So stehen sie in Listen und auf Urkunden.",
+      "ageTaken": "In diesem Alter beginnt schon eine Klasse.",
+      "nameTaken": "Den Namen {name} gibt es schon.",
+      "applies": "Gilt für das Alter: {ages}",
+      "shorter": "Die Klasse davor ({names}) gilt dann für {ages}.",
+      "renamed": "Die Klasse davor ({names}) gilt dann für {ages} und heißt {now}.",
+      "done": "{name} ist hinzugefügt."
+    },
+    "confirm": {
+      "title": "Altersklassen ändern?",
+      "lead": "Diese Veranstaltungen verwenden sie. Alle Gemeldeten dort bekommen ihre Altersklasse neu:",
+      "entries": "{count} Meldung | {count} Meldungen",
+      "closed": "Abgeschlossene Veranstaltungen bleiben, wie sie sind."
+    },
+    "leave": {
+      "title": "Ohne Speichern verlassen?",
+      "text": "Deine Änderungen an den Altersklassen sind noch nicht gespeichert.",
+      "stay": "Weiter bearbeiten",
+      "discard": "Änderungen verwerfen"
+    }
   }
 }

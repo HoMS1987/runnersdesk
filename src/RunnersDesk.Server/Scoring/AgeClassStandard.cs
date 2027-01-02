@@ -38,8 +38,9 @@ public sealed class AgeClassStandard
     /// <param name="name">Name for the selection, with the version, for example "DLV (DLO 25.07.2026)".</param>
     /// <param name="reference">Which age counts.</param>
     /// <param name="classes">The classes in the order lists show them.</param>
+    /// <param name="origin">The own age classes of a club this is a copy of; null for delivered ones.</param>
     /// <exception cref="ArgumentException">The classes contradict each other; the message names the first problem.</exception>
-    public AgeClassStandard(string name, AgeReference reference, IReadOnlyList<AgeClass> classes)
+    public AgeClassStandard(string name, AgeReference reference, IReadOnlyList<AgeClass> classes, Guid? origin = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(name);
         ArgumentNullException.ThrowIfNull(classes);
@@ -52,6 +53,7 @@ public sealed class AgeClassStandard
         Reference = reference;
         // A copy, so the caller's list cannot change the standard afterwards.
         Classes = [.. classes];
+        Origin = origin;
     }
 
     /// <summary>Name for the selection.</summary>
@@ -62,6 +64,17 @@ public sealed class AgeClassStandard
 
     /// <summary>The classes in the order lists show them.</summary>
     public IReadOnlyList<AgeClass> Classes { get; }
+
+    /// <summary>
+    /// The own age classes of a club this is a copy of; null for delivered ones. Part of the stored text instead of a column, because
+    /// another foreign key would force SQLite to build the tables of events and races anew.
+    /// </summary>
+    public Guid? Origin { get; }
+
+    /// <summary>Whether another standard has the same origin, name, rule and classes.</summary>
+    /// <param name="other">The other one.</param>
+    public bool IsSameAs(AgeClassStandard other) =>
+        Origin == other.Origin && Name == other.Name && Reference == other.Reference && Classes.SequenceEqual(other.Classes);
 
     /// <summary>Finds the class of a runner.</summary>
     /// <param name="gender">Gender category of the runner.</param>
@@ -102,7 +115,9 @@ public sealed class AgeClassStandard
             ? new AgeClassResult(AgeClassOutcome.Assigned, match)
             : new AgeClassResult(AgeClassOutcome.NoMatchingClass);
 
-    private static string? FindProblem(IReadOnlyList<AgeClass> classes)
+    /// <summary>The first contradiction between classes, for the log; null if there is none.</summary>
+    /// <param name="classes">The classes.</param>
+    internal static string? FindProblem(IReadOnlyList<AgeClass> classes)
     {
         if (classes.Count == 0)
         {

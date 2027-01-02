@@ -58,7 +58,7 @@ public static class StartListPdf
             new("ColumnName", 0, Share: 1),
             new("ColumnYear", 1.2, IsRight: true),
             new("ColumnClubOrTown", 0, Share: 1.15),
-            withAgeClass ? new("ColumnAgeClass", 1.6) : null,
+            withAgeClass ? AgeClassColumn(race.Rows.Select(row => row.AgeClass)) : null,
             handout ? new("ColumnHandedOut", 2) : null,
         ];
         TableColumn[] columns = [.. all.OfType<TableColumn>()];

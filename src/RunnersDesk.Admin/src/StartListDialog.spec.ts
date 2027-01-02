@@ -9,8 +9,8 @@ import StartListDialog from './StartListDialog.vue'
 enableAutoUnmount(afterEach)
 
 // Test data only; no real club or runner data.
-const race = (id: string, name: string) => ({ id, name, distanceMeters: null, plannedStart: null, withoutScoring: false, entries: 0, certificateDesignId: null })
-const autumn = { id: 'e1', name: 'Herbstlauf', day: '2027-10-09', location: null, state: 'Planned', ageClasses: 'DLV', ageClassChoices: ['DLV'], closedAt: null, isPractice: false, races: [race('r1', '10 km'), race('r2', '5 km')] }
+const race = (id: string, name: string) => ({ id, name, distanceMeters: null, plannedStart: null, withoutScoring: false, entries: 0, ageClasses: null, certificateDesignId: null })
+const autumn = { id: 'e1', name: 'Herbstlauf', day: '2027-10-09', location: null, state: 'Planned', ageClasses: { key: 'DLV', name: 'DLV', source: 'Delivered' }, ageClassChoices: [{ key: 'DLV', name: 'DLV', source: 'Delivered' }], closedAt: null, isPractice: false, races: [race('r1', '10 km'), race('r2', '5 km')] }
 const person = (raceId: string, number: number | null, birthYear: number | null, lastName: string | null = 'Muster') =>
   ({ raceId, number, birthYear, lastName }) as Registration
 const people = [person('r1', null, 1987), person('r1', 2, 1990), person('r2', null, null), person('r2', null, null), person('r2', 5, null, null)]

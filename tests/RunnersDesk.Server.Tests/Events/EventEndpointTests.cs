@@ -26,9 +26,14 @@ public abstract class EventEndpointTests(PostgresServer? postgres) : ClubServerT
 
     private sealed record Summary(Guid Id, string Name, string Day, string? Location, string State, int Runners, bool HasTimes);
 
-    private sealed record RaceAnswer(Guid Id, string Name, int? DistanceMeters, string? PlannedStart, bool WithoutScoring, int Entries);
+    private sealed record RaceAnswer(Guid Id, string Name, int? DistanceMeters, string? PlannedStart, bool WithoutScoring, int Entries, Choice? AgeClasses = null);
 
-    private sealed record EventAnswer(Guid Id, string Name, string Day, string? Location, string State, string AgeClasses, List<string> AgeClassChoices, List<RaceAnswer> Races);
+    private sealed record Choice(string Key, string Name, string Source);
+
+    private sealed record EventAnswer(Guid Id, string Name, string Day, string? Location, string State, Choice AgeClasses, List<Choice> AgeClassChoices, List<RaceAnswer> Races);
+
+    /// <summary>The choices a new club has. The first one is what a new event gets.</summary>
+    private static readonly List<Choice> Delivered = [.. DeliveredAgeClasses.All.Select(s => new Choice(s.Name, s.Name, "Delivered"))];
 
     [Fact]
     public async Task Event_New_HasTheDefaultClassesAndNoRace()
@@ -36,8 +41,7 @@ public abstract class EventEndpointTests(PostgresServer? postgres) : ClubServerT
         Guid id = await CreateAsync("  Herbstlauf 2027 ", "2027-10-09", " Musterdorf ");
 
         EventAnswer created = await GetAsync(id);
-        created.Should().BeEquivalentTo(new EventAnswer(id, "Herbstlauf 2027", "2027-10-09", "Musterdorf", "Planned", DlvAgeClasses.Standard.Name,
-            [.. DeliveredAgeClasses.All.Select(s => s.Name)], []), o => o.WithStrictOrdering());
+        created.Should().BeEquivalentTo(new EventAnswer(id, "Herbstlauf 2027", "2027-10-09", "Musterdorf", "Planned", Delivered[0], Delivered, []), o => o.WithStrictOrdering());
     }
 
     // Everything is unlike the default, and another event has a race as well, so that a forgotten value or filter shows.
@@ -71,7 +75,7 @@ public abstract class EventEndpointTests(PostgresServer? postgres) : ClubServerT
         status.Should().Be(HttpStatusCode.OK);
         Guid id = JsonDocument.Parse(answer).RootElement.GetProperty("id").GetGuid();
         EventAnswer created = await GetAsync(id);
-        (created.Name, created.Day, created.Location, created.State, created.AgeClasses)
+        (created.Name, created.Day, created.Location, created.State, created.AgeClasses.Name)
             .Should().Be(("Herbstlauf 2027", "2027-10-09", "Beispielstadt", "Planned", TenYearAgeClasses.Standard.Name));
         created.Races.Select(r => (r.Name, r.DistanceMeters, r.PlannedStart, r.WithoutScoring, r.Entries))
             .Should().Equal(("10 km", 10_000, "10:00:00", false, 0), ("Bambinilauf", null, null, true, 0));
@@ -146,7 +150,7 @@ public abstract class EventEndpointTests(PostgresServer? postgres) : ClubServerT
         (await SendAsync("PATCH", $"/api/events/{id}", body)).Status.Should().Be(HttpStatusCode.NoContent);
 
         EventAnswer changed = await GetAsync(id);
-        (changed.Name, changed.Day, changed.Location, changed.AgeClasses).Should().Be((name, day, location, DlvAgeClasses.Standard.Name));
+        (changed.Name, changed.Day, changed.Location, changed.AgeClasses.Name).Should().Be((name, day, location, DlvAgeClasses.Standard.Name));
         EventAnswer kept = await GetAsync(other);
         (kept.Name, kept.Day, kept.Location).Should().Be(("Osterlauf", "2027-03-28", "Beispielsee"));
     }
@@ -154,7 +158,6 @@ public abstract class EventEndpointTests(PostgresServer? postgres) : ClubServerT
     [Theory]
     [InlineData("""{ "name": " " }""")]
     [InlineData("""{ "day": "0207-10-09" }""")]
-    [InlineData("""{ "ageClasses": "Mond" }""")]
     public async Task Event_ChangeWithoutSense_IsRefused(string body)
     {
         Guid id = await CreateAsync("Herbstlauf", "2027-10-09", null);
@@ -162,7 +165,7 @@ public abstract class EventEndpointTests(PostgresServer? postgres) : ClubServerT
         (await SendAsync("PATCH", $"/api/events/{id}", body)).Status.Should().Be(HttpStatusCode.BadRequest);
 
         EventAnswer kept = await GetAsync(id);
-        (kept.Name, kept.Day, kept.AgeClasses).Should().Be(("Herbstlauf", "2027-10-09", DlvAgeClasses.Standard.Name));
+        (kept.Name, kept.Day, kept.AgeClasses.Name).Should().Be(("Herbstlauf", "2027-10-09", DlvAgeClasses.Standard.Name));
     }
 
     // Born in 1982, somebody turns 44 in 2026 and 45 in 2027. In steps of ten years that is still the class from 40.
@@ -177,7 +180,7 @@ public abstract class EventEndpointTests(PostgresServer? postgres) : ClubServerT
         (await AgeClassesAsync()).Should().Equal("W45");
 
         (await SendAsync("PATCH", $"/api/events/{id}", $$"""{ "ageClasses": "{{TenYearAgeClasses.Standard.Name}}" }""")).Status.Should().Be(HttpStatusCode.NoContent);
-        (await GetAsync(id)).AgeClasses.Should().Be(TenYearAgeClasses.Standard.Name);
+        (await GetAsync(id)).AgeClasses.Name.Should().Be(TenYearAgeClasses.Standard.Name);
         (await AgeClassesAsync()).Should().Equal("W40");
     }
 
@@ -190,10 +193,11 @@ public abstract class EventEndpointTests(PostgresServer? postgres) : ClubServerT
         await InDatabaseAsync(async (db, _) => (await db.RaceEvents.SingleAsync(Token)).AgeClasses = old);
 
         EventAnswer found = await GetAsync(id);
-        found.AgeClassChoices.Should().Equal([old.Name, .. DeliveredAgeClasses.All.Select(s => s.Name)]);
-        (await SendAsync("PATCH", $"/api/events/{id}", """{ "ageClasses": "DLV (2019)" }""")).Status.Should().Be(HttpStatusCode.NoContent);
+        found.AgeClasses.Should().Be(new Choice("kept", old.Name, "Kept"));
+        found.AgeClassChoices.Should().Equal(Delivered);
+        (await SendAsync("PATCH", $"/api/events/{id}", """{ "ageClasses": "kept" }""")).Status.Should().Be(HttpStatusCode.NoContent);
 
-        (await GetAsync(id)).AgeClasses.Should().Be(old.Name);
+        (await GetAsync(id)).AgeClasses.Name.Should().Be(old.Name);
     }
 
     [Fact]

@@ -9,10 +9,10 @@ import PreparePage from './PreparePage.vue'
 enableAutoUnmount(afterEach)
 
 // Test data only; no real club or runner data.
-const long = { id: 'r1', name: '10 km', distanceMeters: 10_000, plannedStart: '10:00:00', withoutScoring: false, entries: 2, certificateDesignId: null }
-const small = { id: 'r2', name: 'Bambinilauf', distanceMeters: null, plannedStart: null, withoutScoring: true, entries: 0, certificateDesignId: null }
+const long = { id: 'r1', name: '10 km', distanceMeters: 10_000, plannedStart: '10:00:00', withoutScoring: false, entries: 2, ageClasses: null, certificateDesignId: null }
+const small = { id: 'r2', name: 'Bambinilauf', distanceMeters: null, plannedStart: null, withoutScoring: true, entries: 0, ageClasses: null, certificateDesignId: null }
 const autumn: EventView = {
-  id: 'e1', name: 'Herbstlauf', day: '2027-10-09', location: 'Musterdorf', state: 'Planned', ageClasses: 'DLV', ageClassChoices: ['DLV', 'WMA'], closedAt: null, isPractice: false, races: [long, small],
+  id: 'e1', name: 'Herbstlauf', day: '2027-10-09', location: 'Musterdorf', state: 'Planned', ageClasses: { key: 'DLV', name: 'DLV', source: 'Delivered' }, ageClassChoices: [{ key: 'DLV', name: 'DLV', source: 'Delivered' }, { key: 'WMA', name: 'WMA', source: 'Delivered' }], closedAt: null, isPractice: false, races: [long, small],
 }
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status })
 
@@ -73,8 +73,11 @@ describe('PreparePage', () => {
     loading = 200
     notice.value = warning.value = ''
     openId.value = 'e1'
-    reply = (_, body) => {
-      Object.assign(stored, body)
+    reply = (request, body) => {
+      if (request.startsWith('PATCH')) Object.assign(stored, body)
+      // Only the key comes in.
+      const chosen = stored.ageClassChoices.find((choice) => choice.key === (body?.ageClasses as unknown))
+      if (chosen) stored.ageClasses = chosen
       return new Response(null, { status: 204 })
     }
   })
@@ -102,6 +105,63 @@ describe('PreparePage', () => {
     expect(sent).toEqual([['PATCH /api/events/e1', body]])
     expect(page.get('[role="status"]').text()).toBe(message)
     expect(field(page, id).element.value).toBe(text.trim())
+  })
+
+  it('offers the age classes of the club first, and those only this event still has', async () => {
+    stored.ageClassChoices = [...autumn.ageClassChoices, { key: 'o1', name: 'Walking', source: 'Own' }]
+    stored.ageClasses = { key: 'kept', name: 'Alte Klassen', source: 'Kept' }
+    const page = await open()
+    const list = field(page, 'event-classes')
+    expect(list.element.value).toBe('kept')
+    expect(list.findAll('option').map((one) => one.text())).toEqual(['Alte Klassen (Stand dieser Veranstaltung)', 'Walking', 'DLV', 'WMA'])
+    expect(list.findAll('optgroup').map((one) => one.attributes('label'))).toEqual(['Eigene', 'Mitgeliefert'])
+  })
+
+  it('shows the real age classes again when the chosen ones have been deleted', async () => {
+    reply = () => {
+      stored.ageClassChoices = stored.ageClassChoices.filter((choice) => choice.key !== 'WMA')
+      return json({ reason: 'AgeClassesGone' }, 409)
+    }
+    const page = await open()
+    await type(page, 'event-classes', 'WMA')
+    expect(page.get('[role="alert"]').text()).toBe('Diese Altersklassen wurden inzwischen gelöscht. Bitte wähle andere.')
+    expect(field(page, 'event-classes').element.value).toBe('DLV')
+  })
+
+  it('gives a race age classes of its own and takes them back', async () => {
+    const own = { key: 'o1', name: 'Walking', source: 'Own' as const }
+    stored.ageClassChoices = [own, ...autumn.ageClassChoices]
+    stored.races = [{ ...long, ageClasses: own }, { ...small, ageClasses: own }]
+    const page = await open()
+    // Without scoring nobody gets one, so the table does not name them.
+    expect(page.findAll('tbody tr').map((row) => row.text().includes('Altersklassen: Walking'))).toEqual([true, false])
+    await change(page, 'Bambinilauf').trigger('click')
+    expect(page.find('#race-classes').exists()).toBe(false)
+    await change(page, '10 km').trigger('click')
+    expect(field(page, 'race-classes').element.value).toBe('o1')
+    expect(field(page, 'race-classes').get('option').text()).toBe('Wie die Veranstaltung (DLV)')
+    await field(page, 'race-classes').setValue('')
+    await submit(page)
+    await change(page, '10 km').trigger('click')
+    await field(page, 'race-classes').setValue('WMA')
+    await submit(page)
+    expect(sent.map(([, body]) => body)).toMatchObject([{ ageClasses: null, known: { ageClasses: 'o1' } }, { ageClasses: 'WMA', known: { ageClasses: 'o1' } }])
+  })
+
+  it('goes back to the age classes of the event when those of the race are gone', async () => {
+    reply = () => {
+      stored.ageClassChoices = stored.ageClassChoices.filter((choice) => choice.key !== 'WMA')
+      return json({ reason: 'AgeClassesGone' }, 409)
+    }
+    const page = await open()
+    await change(page, '10 km').trigger('click')
+    await field(page, 'race-classes').setValue('WMA')
+    await submit(page)
+    expect(page.get('dialog [role="alert"]').text()).toBe('Diese Altersklassen wurden inzwischen gelöscht. Bitte wähle andere.')
+    expect(field(page, 'race-classes').element.value).toBe('')
+    expect(field(page, 'race-classes').text()).not.toContain('WMA')
+    await submit(page)
+    expect(sent.at(-1)![1]).toMatchObject({ ageClasses: null })
   })
 
   it('leads on to the registrations once there is a race, if the person may see them', async () => {
@@ -155,7 +215,7 @@ describe('PreparePage', () => {
   it('leaves alone what somebody types into the next field while the first one is saved', async () => {
     let finish = () => {}
     reply = (_, body) => new Promise((resolve) => (finish = () => {
-      Object.assign(stored, body, { ageClasses: 'WMA' })
+      Object.assign(stored, body, { ageClasses: { key: 'WMA', name: 'WMA', source: 'Delivered' } })
       resolve(new Response(null, { status: 204 }))
     }))
     const page = await open()
@@ -252,7 +312,7 @@ describe('PreparePage', () => {
 
   it('adds a race', async () => {
     reply = (_, body) => {
-      stored.races.push({ ...small, ...(body as object), id: 'r3' })
+      stored.races.push({ ...small, ...(body as object), id: 'r3', ageClasses: null })
       return new Response(null, { status: 204 })
     }
     const page = await open()
@@ -264,7 +324,7 @@ describe('PreparePage', () => {
 
     await submit(page)
 
-    expect(sent).toEqual([['POST /api/events/e1/races', { name: '5 km', distanceMeters: 5000, plannedStart: '10:15:00', withoutScoring: false, known: null }]])
+    expect(sent).toEqual([['POST /api/events/e1/races', { name: '5 km', distanceMeters: 5000, plannedStart: '10:15:00', withoutScoring: false, ageClasses: null, known: null }]])
     expect(isOpen(page)).toBe(false)
     expect(page.findAll('tbody tr')).toHaveLength(3)
     expect(page.get('[role="status"]').text()).toBe('„5 km“ ist gespeichert.')
@@ -290,7 +350,8 @@ describe('PreparePage', () => {
           distanceMeters: null,
           plannedStart: null,
           withoutScoring: false,
-          known: { name: 'Bambinilauf', distanceMeters: null, plannedStart: null, withoutScoring: true },
+          ageClasses: null,
+          known: { name: 'Bambinilauf', distanceMeters: null, plannedStart: null, withoutScoring: true, ageClasses: null },
         },
       ],
     ])

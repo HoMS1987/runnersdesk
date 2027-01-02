@@ -14,6 +14,10 @@ const areas: readonly { key: string; pages: readonly [{ key: string; path: strin
     pages: [{ key: 'club', path: '/settings/club' }],
   },
   {
+    key: 'ageClasses',
+    pages: [{ key: 'ageClasses', path: '/settings/age-classes' }],
+  },
+  {
     key: 'certificates',
     pages: [{ key: 'certificates', path: '/settings/certificates' }],
   },
