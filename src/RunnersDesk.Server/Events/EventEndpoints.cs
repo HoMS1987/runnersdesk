@@ -22,7 +22,7 @@ public sealed record NewEventAnswer(Guid Id);
 /// <param name="Name">New name.</param>
 /// <param name="Day">New day.</param>
 /// <param name="Location">New place; empty for none.</param>
-/// <param name="AgeClasses">Name of the new age classes, one of <see cref="EventView.AgeClassChoices"/>.</param>
+/// <param name="AgeClasses">Key of the new age classes, one of <see cref="EventView.AgeClassChoices"/>.</param>
 public sealed record EventRequest(string? Name, DateOnly? Day, string? Location, string? AgeClasses);
 
 /// <summary>Body of POST /api/events/{id}/close.</summary>
@@ -34,8 +34,10 @@ public sealed record ClosingRequest(int OpenCases);
 /// <param name="DistanceMeters">Its length; null if it is not known.</param>
 /// <param name="PlannedStart">Planned start in local time; null if there is none.</param>
 /// <param name="WithoutScoring">Whether nobody gets a place.</param>
+/// <param name="AgeClasses">Key of its own age classes, one of <see cref="EventView.AgeClassChoices"/>; null for those of the event.</param>
 /// <param name="Known">The race as the page has shown it before the change; null for a new one.</param>
-public sealed record RaceRequest(string? Name, int? DistanceMeters, TimeOnly? PlannedStart, bool WithoutScoring, RaceDetails? Known);
+public sealed record RaceRequest(
+    string? Name, int? DistanceMeters, TimeOnly? PlannedStart, bool WithoutScoring, string? AgeClasses, RaceDetails? Known);
 
 /// <summary>Events and their races for the pages "Veranstaltungen" and "Vorbereiten".</summary>
 internal static class EventEndpoints
@@ -60,6 +62,7 @@ internal static class EventEndpoints
         builder.Services.AddScoped<ClubDesigns>();
         builder.Services.AddScoped<CertificateDesigns>();
         builder.Services.AddScoped<EntryStore>();
+        builder.Services.AddScoped<AgeClassStore>();
         builder.Services.AddScoped<RaceEventStore>();
         builder.Services.AddScoped<TeamStore>();
         builder.Services.AddScoped<EntryImport>();
@@ -101,7 +104,6 @@ internal static class EventEndpoints
 
         app.MapPatch(Prefix + "/{id:guid}", async (Guid id, EventRequest request, RaceEventStore events, CancellationToken ct) =>
         {
-            AgeClassStandard? classes = null;
             if ((request.Name is not null && Text(request.Name) is not { Length: > 0 })
                 || (request.Location is not null && Text(request.Location) is null)
                 || request.Day is { Year: < FirstYear or > LastYear })
@@ -109,15 +111,8 @@ internal static class EventEndpoints
                 return Results.BadRequest();
             }
 
-            if (request.AgeClasses is { } wanted)
-            {
-                if (await events.GetAsync(id, ct).ConfigureAwait(false) is not { } current) return Results.NotFound();
-                // The event keeps its own copy, also of a version that is not delivered any more.
-                classes = wanted == current.AgeClasses ? null : DeliveredAgeClasses.All.FirstOrDefault(s => s.Name == wanted);
-                if (classes is null && wanted != current.AgeClasses) return Results.BadRequest();
-            }
-
-            return Answer(await events.ChangeAsync(id, new(Text(request.Name), request.Day, Text(request.Location), classes), ct).ConfigureAwait(false));
+            EventChange change = new(Text(request.Name), request.Day, Text(request.Location), request.AgeClasses);
+            return Answer(await events.ChangeAsync(id, change, ct).ConfigureAwait(false));
         }).AllowSignedIn(Right.ManageEvents);
 
         app.MapDelete(Prefix + "/{id:guid}", async (Guid id, RaceEventStore events, CancellationToken ct) =>
@@ -154,5 +149,5 @@ internal static class EventEndpoints
     /// <summary>The race as it is stored; null if a value makes no sense.</summary>
     private static RaceDetails? Read(RaceRequest request) =>
         Text(request.Name) is { Length: > 0 } name && request.DistanceMeters is null or (> 0 and <= LongestDistance)
-            ? new(name, request.DistanceMeters, request.PlannedStart, request.WithoutScoring) : null;
+            ? new(name, request.DistanceMeters, request.PlannedStart, request.WithoutScoring, request.AgeClasses) : null;
 }
