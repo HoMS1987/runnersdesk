@@ -55,6 +55,13 @@ Dafür fehlt noch **[V]**:
 | Einlesen neben vorhandenen Vereinen | Heute muss der Server leer sein. Ist der Verein schon da, braucht es eine Regel, ob seine Daten ersetzt werden |
 | Jemand gibt einem neuen Verein den Platz frei | Heute genügt das Einrichtungspasswort des leeren Servers |
 
+**Was davon den Umzug betrifft**, geprüft am Code am 02.01.2027:
+
+- Dateiformat, Prüfung, Umbau älterer Dateien und Reihenfolge der Tabellen bleiben. Ältere Dateien bekommen die Vereins-ID über dieselbe Migration wie die Datenbank; in ihnen steht nur ein Verein, die Zuordnung ist also eindeutig.
+- Das Kopieren geht schon Verein für Verein. Es braucht einen Filter auf den einen Verein, und die beiden Tabellen mit nur einer Zeile (Kennung für die Handys, Verbindungscode) werden je Verein geführt.
+- Nach dem Einlesen werden heute alle abgemeldet und alle offenen Seiten benachrichtigt. Das darf dann nur den einen Verein treffen.
+- Mehrere Vereine gibt es nur mit PostgreSQL **[V]**. Mit SQLite ersetzt das Wiederherstellen die ganze Datei, also alle Vereine. So bleibt die Sicherung am Laptop, wie sie ist.
+
 Solange das fehlt, gibt ein Server mit mehr als einem Verein keine Datei heraus. So bekommt niemand aus Versehen die Daten eines anderen Vereins. Was mehrere Vereine sonst noch brauchen, steht im [Gesamtdesign](2026-12-18-gesamtdesign-design.md) (6.2.1).
 
 ## Sicherheit
