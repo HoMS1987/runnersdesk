@@ -194,12 +194,17 @@ public sealed class DataDirectoryLockTests : IDisposable
         string path = Path.Combine(_directory, "runnersdesk.port");
         File.WriteAllText(path, "5123");
         FileStream reader = new(path, FileMode.Open, FileAccess.Read, FileShare.Read);
-        return Task.Run(async () =>
-        {
-            await using (reader)
+        // A thread of its own: while many tests run at once, a shared one came so late that the file stayed open for longer than the lock waits.
+        return Task.Factory.StartNew(
+            () =>
             {
-                await Task.Delay(duration);
-            }
-        });
+                using (reader)
+                {
+                    Thread.Sleep(duration);
+                }
+            },
+            CancellationToken.None,
+            TaskCreationOptions.LongRunning,
+            TaskScheduler.Default);
     }
 }
