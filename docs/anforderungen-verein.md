@@ -6,7 +6,7 @@
 # RunnersDesk – Software für Laufveranstaltungen: Anforderungen
 
 Entwurf zur Abstimmung mit interessierten Vereinen
-Stand: 30.12.2026
+Stand: 02.01.2027
 
 ## Auf einen Blick
 
@@ -19,6 +19,8 @@ Stand: 30.12.2026
   bringt vor allem Cup und Jahresrangliste.
 - Das Dokument ist ein Entwurf: Eure Rückmeldungen und Antworten auf die Fragen in Abschnitt 11 fließen in die nächste
   Fassung ein.
+- Als Vorabversion gibt es schon den Weg von der Anmeldung über Zeiten aus einer Datei bis zu Ergebnisliste und Urkunde. Bei einem echten
+  Lauf war sie noch nicht im Einsatz.
 - Danach folgen zwei Testläufe, bei denen die bisherige Zeitnahme zur Sicherheit weiterläuft (Abschnitt 12).
 
 ## Worum es geht
@@ -34,8 +36,9 @@ Vereine beteiligt sind, sollen sich damit auswerten lassen.
 
 Dieses Dokument beschreibt, was die Software können soll. Es ist ein Entwurf: Ziel ist, gemeinsam
 herauszufinden, was im Vereinsalltag wirklich gebraucht wird, was fehlt und was überflüssig ist.
-Bisher gibt es einen ersten Prototyp für die Zeitnahme mit Handys, auch als App für Android, dazu die Sicherung der Daten und die Anmeldung. Die übrigen
-Funktionen werden erst programmiert, wenn die Anforderungen abgestimmt sind.
+Als Vorabversion gibt es schon: Anmeldung, Startnummern, Zeiten aus einer Datei, Ergebnislisten, Urkunden, Läuferdatei, Benutzer und Sicherung. Die Zeitnahme mit Handys
+wird noch erprobt, ihre Zeiten kommen noch nicht in die Ergebnisse. Was stark davon abhängt, wie ihr arbeitet, kommt nach den Gesprächen: der Ablauf am Ziel, Startgebühren,
+Warteliste, Stundenlauf und Cup.
 
 ## Wie dieses Dokument zu lesen ist
 
