@@ -726,6 +726,7 @@ public sealed class AccessTests : IDisposable
         }
 
         SqliteFiles.Checkpoint(database);
+        await WaitUntilClosedAsync(database);
         byte[] damaged = await File.ReadAllBytesAsync(database, Token);
         if (where.Contains(' ', StringComparison.Ordinal))
         {
@@ -753,6 +754,26 @@ public sealed class AccessTests : IDisposable
         }
 
         await File.WriteAllBytesAsync(database, damaged, Token);
+    }
+
+    /// <summary>Waits until no request uses the database any more.</summary>
+    /// <remarks>The server closes the connection of a request only after the answer has left. On a busy computer the test is faster, and Windows
+    /// then refuses to open the file.</remarks>
+    private static async Task WaitUntilClosedAsync(string database)
+    {
+        DateTime deadline = DateTime.UtcNow.AddSeconds(5);
+        while (true)
+        {
+            try
+            {
+                using FileStream alone = new(database, FileMode.Open, FileAccess.ReadWrite, FileShare.None);
+                return;
+            }
+            catch (IOException) when (DateTime.UtcNow < deadline)
+            {
+                await Task.Delay(20, Token);
+            }
+        }
     }
 
     /// <summary>A file of which the last half only arrives after <see cref="Release"/>.</summary>
