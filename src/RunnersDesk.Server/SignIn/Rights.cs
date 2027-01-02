@@ -47,6 +47,9 @@ public enum Right
 
     /// <summary>Design certificates. Choosing one for printing needs <see cref="SeeRegistrations"/> only.</summary>
     ManageCertificates,
+
+    /// <summary>Make, change and delete age classes of the club. Choosing them for an event needs <see cref="ManageEvents"/> only.</summary>
+    ManageAgeClasses,
 }
 
 /// <summary>The tasks a person can have in the club, each a list of rights. The only place that connects the two.</summary>

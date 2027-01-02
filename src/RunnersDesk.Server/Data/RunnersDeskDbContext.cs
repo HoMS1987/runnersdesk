@@ -40,6 +40,9 @@ public class RunnersDeskDbContext : DbContext
     /// <summary>The logos of the clubs.</summary>
     public DbSet<ClubLogo> ClubLogos => Set<ClubLogo>();
 
+    /// <summary>The age classes the club has made itself. Use <see cref="AgeClassStore"/>.</summary>
+    public DbSet<OwnAgeClasses> OwnAgeClasses => Set<OwnAgeClasses>();
+
     /// <summary>The certificates the club has designed itself. Use <see cref="CertificateDesigns"/>.</summary>
     public DbSet<CertificateDesign> CertificateDesigns => Set<CertificateDesign>();
 
@@ -283,6 +286,8 @@ public class RunnersDeskDbContext : DbContext
     /// <summary>Describes events, races and entries.</summary>
     private static void ConfigureEvents(ModelBuilder modelBuilder)
     {
+        modelBuilder.Entity<OwnAgeClasses>(e => e.Property(x => x.Standard).HasConversion<AgeClassStandardJson>());
+
         modelBuilder.Entity<RaceEvent>(e =>
         {
             e.Property(x => x.Name).HasMaxLength(RaceEvent.TextMaxLength);

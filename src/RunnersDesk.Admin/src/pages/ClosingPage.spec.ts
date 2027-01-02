@@ -13,7 +13,7 @@ import ClosingPage from './ClosingPage.vue'
 enableAutoUnmount(afterEach)
 
 // Test data only; no real club or runner data.
-const race = (id: string, name: string) => ({ id, name, distanceMeters: null, plannedStart: null, withoutScoring: false, entries: 0, certificateDesignId: null })
+const race = (id: string, name: string) => ({ id, name, distanceMeters: null, plannedStart: null, withoutScoring: false, entries: 0, ageClasses: null, certificateDesignId: null })
 const oneCase = (id: string, more: Partial<Case> = {}): Case => ({
   id,
   raceId: 'r1',
@@ -116,8 +116,8 @@ describe('ClosingPage', () => {
       day: '2027-10-09',
       location: null,
       state: 'Planned',
-      ageClasses: 'DLV',
-      ageClassChoices: ['DLV'],
+      ageClasses: { key: 'DLV', name: 'DLV', source: 'Delivered' },
+      ageClassChoices: [{ key: 'DLV', name: 'DLV', source: 'Delivered' }],
       races: [race('r1', '10 km'), race('r2', '5 km')],
       closedAt: null, isPractice: false,
     }

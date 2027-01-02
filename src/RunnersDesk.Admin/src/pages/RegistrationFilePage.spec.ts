@@ -11,8 +11,8 @@ import RegistrationFilePage from './RegistrationFilePage.vue'
 enableAutoUnmount(afterEach)
 
 // Test data only; no real club or runner data.
-const race = (id: string, name: string) => ({ id, name, distanceMeters: null, plannedStart: null, withoutScoring: false, entries: 0, certificateDesignId: null })
-const autumn: EventView = { id: 'e1', name: 'Herbstlauf', day: '2027-10-09', location: null, state: 'Planned', ageClasses: 'DLV', ageClassChoices: ['DLV'], closedAt: null, isPractice: false, races: [race('r1', '10 km'), race('r2', '5 km')] }
+const race = (id: string, name: string) => ({ id, name, distanceMeters: null, plannedStart: null, withoutScoring: false, entries: 0, ageClasses: null, certificateDesignId: null })
+const autumn: EventView = { id: 'e1', name: 'Herbstlauf', day: '2027-10-09', location: null, state: 'Planned', ageClasses: { key: 'DLV', name: 'DLV', source: 'Delivered' }, ageClassChoices: [{ key: 'DLV', name: 'DLV', source: 'Delivered' }], closedAt: null, isPractice: false, races: [race('r1', '10 km'), race('r2', '5 km')] }
 const column = (index: number, heading: string | null, field: Field | null, ...samples: string[]) => ({ index, heading, field, samples })
 /** Column 3 is empty in the file, so the server leaves it out. */
 const looked: FileView = {

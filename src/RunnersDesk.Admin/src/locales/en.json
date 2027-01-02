@@ -178,6 +178,14 @@
     "certificateDesign": {
       "title": "Design a certificate",
       "help": "Drag the fields to their place or move them with the arrow keys. RunnersDesk fills in what stands in square brackets for each person. There is no button for saving: every change counts at once, and “Undo” takes it back. At the end, create a sample as PDF and print it once."
+    },
+    "ageClasses": {
+      "title": "Age classes",
+      "help": "Create your own age classes here, most easily as a copy of the ones that come with RunnersDesk. On the page “Prepare” you choose which ones apply to an event or to a single race."
+    },
+    "ageClass": {
+      "title": "Edit age classes",
+      "help": "Each line is a class. It applies from the age you enter until the next one begins, so there are no gaps. Lists and certificates show the names exactly like this. Nothing is saved before you choose “Save”."
     }
   },
   "overview": {
@@ -293,7 +301,8 @@
       "Closed": "The event has been closed in the meantime. This change is not saved.",
       "NameTaken": "This event already has a race with that name. Please choose another one.",
       "HasEntries": "There are registrations for this race by now, so it cannot be removed.",
-      "ChangedMeanwhile": "This race has been changed at another computer in the meantime. Close this window and open the race again to see the new state."
+      "ChangedMeanwhile": "This race has been changed at another computer in the meantime. Close this window and open the race again to see the new state.",
+      "AgeClassesGone": "These age classes have been deleted in the meantime. Please choose others."
     },
     "delete": {
       "open": "Delete event",
@@ -310,7 +319,10 @@
     },
     "next": "Next: registrations",
     "distanceHint": "For example 10000 or 10 km.",
-    "distanceUnit": "Do you mean {number} km or {number} m? Please add the unit."
+    "distanceUnit": "Do you mean {number} km or {number} m? Please add the unit.",
+    "ownClasses": "Age classes: {name}",
+    "classesOfEvent": "Same as the event ({name})",
+    "classesHint": "Change this only if this race needs other classes, for example for walking."
   },
   "eventOverview": {
     "dayAndPlace": "{day} in {location}",
@@ -795,7 +807,8 @@
     "runners": "Runners",
     "practice": "Practice mode",
     "club": "Club",
-    "certificates": "Certificates"
+    "certificates": "Certificates",
+    "ageClasses": "Age classes"
   },
   "backups": {
     "lead": "At the start and then every hour a backup is made by itself if something has changed.",
@@ -1776,5 +1789,107 @@
     "create": "Create Excel file",
     "creating": "Creating the Excel file …",
     "failed": "The Excel file could not be created. Please try again."
+  },
+  "ageClasses": {
+    "lead": "Create your own age classes here. You choose them for an event under “Prepare”.",
+    "new": "Own age classes",
+    "newTitle": "Create your own age classes",
+    "nameHint": "For example “Our classes” or “Walking”.",
+    "nameMissing": "Please enter a name.",
+    "nameTaken": "There are age classes with that name already. Please choose another one.",
+    "startWith": "What to start with?",
+    "startHint": "You can change everything afterwards.",
+    "starts": {
+      "small": "Start small",
+      "walking": "Walking: up to 64 and from 65",
+      "genders": "One class for every age",
+      "until64": "up to 64",
+      "from65": "from 65"
+    },
+    "sources": {
+      "Own": "Your own",
+      "Delivered": "Included"
+    },
+    "deliveredHint": "These cannot be changed, but copied.",
+    "kept": "{name} (as saved with this event)",
+    "about": "{count} class, from age {first}. | {count} classes from age {first}, the last one is {last}.",
+    "aboutEventDate": "The age on the day of the race counts.",
+    "usedBy": "Used by: {events}",
+    "usedByRaces": "{event} ({races})",
+    "edit": "Edit",
+    "editOne": "Edit: {name}",
+    "copyOf": "Copy of {name}",
+    "deleteEffect": "After that, nobody can choose these age classes any more.",
+    "deleteKeeps": "These events keep them anyway: {events}.",
+    "loadFailed": "The age classes could not be loaded.",
+    "saveFailed": "This could not be saved. Please try again.",
+    "missing": "These age classes do not exist any more.",
+    "back": "Back to the age classes",
+    "titleOf": "Age classes “{name}”",
+    "reference": "Which age counts?",
+    "references": {
+      "CalendarYear": "Age reached in the year of the race (as in Germany)",
+      "EventDate": "Age on the day of the race"
+    },
+    "apart": "Score women, men and non-binary people separately",
+    "apartHint": "Without the tick, everybody in an age class is scored together.",
+    "classes": "Classes",
+    "noClasses": "No class yet. Add at least one.",
+    "from": "From age",
+    "fromOf": "From age: {name}",
+    "ages": "Applies to",
+    "female": "Women",
+    "male": "Men",
+    "nonBinary": "Non-binary",
+    "everybody": "Name",
+    "nameOf": "{who}, class from {from}",
+    "unnamed": "Class from {from}",
+    "removeOne": "Remove: {name}",
+    "removed": "{name} is removed.",
+    "emptyName": "If a name stays empty, there is no such class.",
+    "younger": "Anybody younger than {age} gets no age class.",
+    "unsaved": "Not saved yet",
+    "problemOf": "{name}: {problem}",
+    "problems": {
+      "age": "Please enter an age from 0 to {highest}.",
+      "ageTwice": "Another class begins at this age already.",
+      "noName": "Please enter at least one name.",
+      "nameTwice": "Every name can be used only once."
+    },
+    "spans": {
+      "from": "{from} and older",
+      "only": "{from}",
+      "between": "{from} to {last}"
+    },
+    "try": {
+      "label": "Try it: year of birth",
+      "result": "Runs in {year} in: {names}",
+      "both": "Before the birthday: {before}. After it: {after}.",
+      "none": "no age class"
+    },
+    "add": {
+      "title": "Add class",
+      "age": "From which age?",
+      "names": "What is it called?",
+      "namesHint": "These are suggestions, you can change them. Lists and certificates show them like this.",
+      "ageTaken": "A class begins at this age already.",
+      "nameTaken": "The name {name} exists already.",
+      "applies": "Applies to the age: {ages}",
+      "shorter": "The class before it ({names}) then applies to {ages}.",
+      "renamed": "The class before it ({names}) then applies to {ages} and is called {now}.",
+      "done": "{name} is added."
+    },
+    "confirm": {
+      "title": "Change the age classes?",
+      "lead": "These events use them. Everybody registered there gets a new age class:",
+      "entries": "{count} registration | {count} registrations",
+      "closed": "Closed events stay as they are."
+    },
+    "leave": {
+      "title": "Leave without saving?",
+      "text": "Your changes to the age classes are not saved yet.",
+      "stay": "Keep editing",
+      "discard": "Discard changes"
+    }
   }
 }

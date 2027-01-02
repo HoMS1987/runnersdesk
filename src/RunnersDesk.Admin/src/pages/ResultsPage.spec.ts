@@ -10,15 +10,15 @@ import ResultsPage from './ResultsPage.vue'
 enableAutoUnmount(afterEach)
 
 // Test data only; no real club or runner data.
-const race = (id: string, name: string, withoutScoring = false) => ({ id, name, distanceMeters: null, plannedStart: null, withoutScoring, entries: 0, certificateDesignId: null })
+const race = (id: string, name: string, withoutScoring = false) => ({ id, name, distanceMeters: null, plannedStart: null, withoutScoring, entries: 0, ageClasses: null, certificateDesignId: null })
 const autumn: EventView = {
   id: 'e1',
   name: 'Herbstlauf',
   day: '2027-10-09',
   location: null,
   state: 'Planned',
-  ageClasses: 'DLV',
-  ageClassChoices: ['DLV'],
+  ageClasses: { key: 'DLV', name: 'DLV', source: 'Delivered' },
+  ageClassChoices: [{ key: 'DLV', name: 'DLV', source: 'Delivered' }],
   closedAt: null, isPractice: false,
   races: [race('r0', 'Bambini', true), race('r1', '10 km'), race('r2', '5/2 km')],
 }

@@ -23,6 +23,9 @@ public enum EventProblem
 
     /// <summary>Something is no longer as the person has seen it: the open cases of an event to be closed, or a race.</summary>
     ChangedMeanwhile,
+
+    /// <summary>The chosen age classes do not exist (any more).</summary>
+    AgeClassesGone,
 }
 
 /// <summary>One event in the list.</summary>
@@ -44,9 +47,10 @@ public sealed record EventSummary(
 /// <param name="PlannedStart">Planned start in local time; null if there is none.</param>
 /// <param name="WithoutScoring">Whether nobody gets a place.</param>
 /// <param name="Entries">How many are registered for it.</param>
+/// <param name="AgeClasses">Its own age classes, for example for walking; null for those of the event.</param>
 /// <param name="CertificateDesignId">The design its last certificates were created with; null for the one of RunnersDesk.</param>
 public sealed record RaceView(
-    Guid Id, string Name, int? DistanceMeters, TimeOnly? PlannedStart, bool WithoutScoring, int Entries, Guid? CertificateDesignId);
+    Guid Id, string Name, int? DistanceMeters, TimeOnly? PlannedStart, bool WithoutScoring, int Entries, AgeClassChoice? AgeClasses, Guid? CertificateDesignId);
 
 /// <summary>An event with its races.</summary>
 /// <param name="Id">Identifies it.</param>
@@ -54,8 +58,8 @@ public sealed record RaceView(
 /// <param name="Day">Its day; the first one if it lasts longer.</param>
 /// <param name="Location">Where it takes place; null if nobody has said so.</param>
 /// <param name="State">How far it is.</param>
-/// <param name="AgeClasses">Name of its age classes.</param>
-/// <param name="AgeClassChoices">Names of the age classes it can have, its own included.</param>
+/// <param name="AgeClasses">Its age classes.</param>
+/// <param name="AgeClassChoices">The age classes it and its races can have. Those that only it still has are missing here.</param>
 /// <param name="Races">Its races in their order.</param>
 /// <param name="ClosedAt">When it was closed, in milliseconds since 1970 (UTC); null as long as it is not.</param>
 /// <param name="IsPractice">Whether it is the practice event with invented people.</param>
@@ -65,8 +69,8 @@ public sealed record EventView(
     DateOnly Day,
     string? Location,
     RaceEventState State,
-    string AgeClasses,
-    IReadOnlyList<string> AgeClassChoices,
+    AgeClassChoice AgeClasses,
+    IReadOnlyList<AgeClassChoice> AgeClassChoices,
     IReadOnlyList<RaceView> Races,
     long? ClosedAt,
     bool IsPractice);
@@ -75,20 +79,22 @@ public sealed record EventView(
 /// <param name="Name">New name.</param>
 /// <param name="Day">New day.</param>
 /// <param name="Location">New place; empty for none.</param>
-/// <param name="AgeClasses">New age classes; null also for those it has already.</param>
-internal sealed record EventChange(string? Name, DateOnly? Day, string? Location, AgeClassStandard? AgeClasses);
+/// <param name="AgeClasses">Key of the new age classes, see <see cref="AgeClassChoice"/>.</param>
+internal sealed record EventChange(string? Name, DateOnly? Day, string? Location, string? AgeClasses);
 
 /// <summary>What somebody enters about a race.</summary>
 /// <param name="Name">Its name.</param>
 /// <param name="DistanceMeters">Its length; null if it is not known.</param>
 /// <param name="PlannedStart">Planned start in local time; null if there is none.</param>
 /// <param name="WithoutScoring">Whether nobody gets a place.</param>
-public sealed record RaceDetails(string Name, int? DistanceMeters, TimeOnly? PlannedStart, bool WithoutScoring);
+/// <param name="AgeClasses">Key of its own age classes, see <see cref="AgeClassChoice"/>; null for those of the event.</param>
+public sealed record RaceDetails(string Name, int? DistanceMeters, TimeOnly? PlannedStart, bool WithoutScoring, string? AgeClasses = null);
 
 /// <summary>Creates and changes the events of the current club and their races (A-10, A-11).</summary>
 /// <param name="db">The database.</param>
 /// <param name="entries">The entries, whose age classes follow the event.</param>
-internal sealed class RaceEventStore(RunnersDeskDbContext db, EntryStore entries)
+/// <param name="ageClasses">The age classes that can be chosen.</param>
+internal sealed class RaceEventStore(RunnersDeskDbContext db, EntryStore entries, AgeClassStore ageClasses)
 {
     /// <summary>All events, the latest day first.</summary>
     /// <param name="cancellationToken">Stops the work.</param>
@@ -107,19 +113,37 @@ internal sealed class RaceEventStore(RunnersDeskDbContext db, EntryStore entries
     public async Task<EventView?> GetAsync(Guid id, CancellationToken cancellationToken)
     {
         if (await db.RaceEvents.AsNoTracking().SingleOrDefaultAsync(e => e.Id == id, cancellationToken).ConfigureAwait(false) is not { } found) return null;
-        List<RaceView> races = await db.Races.Where(r => r.EventId == id).OrderBy(r => r.Position).ThenBy(r => r.Id)
-            .Select(r => new RaceView(
-                r.Id,
-                r.Name,
-                r.DistanceMeters,
-                r.PlannedStart,
-                r.WithoutScoring,
-                db.Entries.Count(e => e.RaceId == r.Id),
-                db.CertificateChoices.Where(c => c.RaceId == r.Id).Select(c => (Guid?)c.DesignId).SingleOrDefault()))
+        IReadOnlyList<AgeClassStandard> available = await ageClasses.AvailableAsync(cancellationToken).ConfigureAwait(false);
+        var races = await db.Races.AsNoTracking()
+            .Where(r => r.EventId == id)
+            .OrderBy(r => r.Position)
+            .ThenBy(r => r.Id)
+            .Select(r => new
+            {
+                Race = r,
+                Entries = db.Entries.Count(e => e.RaceId == r.Id),
+                DesignId = db.CertificateChoices.Where(c => c.RaceId == r.Id).Select(c => (Guid?)c.DesignId).SingleOrDefault(),
+            })
             .ToListAsync(cancellationToken).ConfigureAwait(false);
-        // An event of last year, or one with it as its template, may have an older version of a standard, which is not delivered any more.
-        IReadOnlyList<string> choices = [.. DeliveredAgeClasses.All.Select(s => s.Name).Prepend(found.AgeClasses.Name).Distinct()];
-        return new EventView(id, found.Name, found.Day, found.Location, found.State, found.AgeClasses.Name, choices, races, found.ClosedAt, found.IsPractice);
+        return new EventView(
+            id,
+            found.Name,
+            found.Day,
+            found.Location,
+            found.State,
+            AgeClassStore.Describe(found.AgeClasses, available),
+            [.. available.Select(standard => AgeClassStore.Describe(standard, available))],
+            [.. races.Select(r => new RaceView(
+                r.Race.Id,
+                r.Race.Name,
+                r.Race.DistanceMeters,
+                r.Race.PlannedStart,
+                r.Race.WithoutScoring,
+                r.Entries,
+                r.Race.AgeClasses is { } own ? AgeClassStore.Describe(own, available) : null,
+                r.DesignId))],
+            found.ClosedAt,
+            found.IsPractice);
     }
 
     /// <summary>Creates an event, with the races and age classes of an earlier one or with the default age classes and without races.</summary>
@@ -139,13 +163,17 @@ internal sealed class RaceEventStore(RunnersDeskDbContext db, EntryStore entries
             if (template is null) return null;
         }
 
+        // What the club has improved since counts for the new event as well.
+        AgeClassStandard classes = template is null
+            ? DeliveredAgeClasses.All[0]
+            : await ageClasses.LatestAsync(template.AgeClasses, cancellationToken).ConfigureAwait(false);
         RaceEvent added = new()
         {
             Id = Guid.CreateVersion7(),
             Name = name,
             Day = day,
             Location = NullIfEmpty(location),
-            AgeClasses = template?.AgeClasses ?? DeliveredAgeClasses.All[0],
+            AgeClasses = classes,
         };
         db.RaceEvents.Add(added);
         if (template is not null) await CopyRacesAsync(template.Id, added.Id, cancellationToken).ConfigureAwait(false);
@@ -181,7 +209,7 @@ internal sealed class RaceEventStore(RunnersDeskDbContext db, EntryStore entries
                 PlannedStart = race.PlannedStart,
                 FinishCloses = race.FinishCloses,
                 WithoutScoring = race.WithoutScoring,
-                AgeClasses = race.AgeClasses,
+                AgeClasses = race.AgeClasses is { } own ? await ageClasses.LatestAsync(own, cancellationToken).ConfigureAwait(false) : null,
             });
             if (!designs.TryGetValue(race.Id, out Guid design)) continue;
             db.CertificateChoices.Add(new CertificateChoice
@@ -219,11 +247,18 @@ internal sealed class RaceEventStore(RunnersDeskDbContext db, EntryStore entries
     {
         if (await db.RaceEvents.SingleOrDefaultAsync(e => e.Id == id, cancellationToken).ConfigureAwait(false) is not { } found) return EventProblem.Unknown;
         if (found.State == RaceEventState.Closed) return EventProblem.Closed;
-        bool otherClasses = (change.Day is { } day && day != found.Day) || change.AgeClasses is not null;
+        AgeClassStandard classes = found.AgeClasses;
+        if (change.AgeClasses is { } key && key != AgeClassStore.KeptKey)
+        {
+            if (await ageClasses.FindAsync(key, cancellationToken).ConfigureAwait(false) is not { } chosen) return EventProblem.AgeClassesGone;
+            classes = chosen;
+        }
+
+        bool otherClasses = (change.Day is { } day && day != found.Day) || !classes.IsSameAs(found.AgeClasses);
         found.Name = change.Name ?? found.Name;
         found.Day = change.Day ?? found.Day;
         found.Location = change.Location is null ? found.Location : NullIfEmpty(change.Location);
-        found.AgeClasses = change.AgeClasses ?? found.AgeClasses;
+        found.AgeClasses = classes;
 
         // Together or not at all; otherwise an entry could keep the age class of the old day.
         IDbContextTransaction all = await db.Database.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
@@ -278,7 +313,7 @@ internal sealed class RaceEventStore(RunnersDeskDbContext db, EntryStore entries
                 Name = details.Name,
                 Position = last + 1,
             };
-            Fill(added, details);
+            if (!await FillAsync(added, details, cancellationToken).ConfigureAwait(false)) return EventProblem.AgeClassesGone;
             db.Races.Add(added);
             await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
             return null;
@@ -310,11 +345,26 @@ internal sealed class RaceEventStore(RunnersDeskDbContext db, EntryStore entries
             if (race is null) return EventProblem.Unknown;
             EventProblem? problem = await FindProblemAsync(eventId, raceId, details.Name, cancellationToken).ConfigureAwait(false);
             if (problem is not null) return problem;
-            RaceDetails stored = new(race.Name, race.DistanceMeters, race.PlannedStart, race.WithoutScoring);
-            if (known is not null && known != stored) return EventProblem.ChangedMeanwhile;
+            AgeClassStandard? before = race.AgeClasses;
+            if (known is not null)
+            {
+                IReadOnlyList<AgeClassStandard> available = await ageClasses.AvailableAsync(cancellationToken).ConfigureAwait(false);
+                string? key = before is null ? null : AgeClassStore.Describe(before, available).Key;
+                RaceDetails stored = new(race.Name, race.DistanceMeters, race.PlannedStart, race.WithoutScoring, key);
+                if (known != stored) return EventProblem.ChangedMeanwhile;
+            }
 
-            Fill(race, details);
-            await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+            if (!await FillAsync(race, details, cancellationToken).ConfigureAwait(false)) return EventProblem.AgeClassesGone;
+            bool otherClasses = race.AgeClasses is null ? before is not null : before is null || !race.AgeClasses.IsSameAs(before);
+            // Together or not at all; otherwise an entry could keep a class the race does not have any more.
+            IDbContextTransaction all = await db.Database.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
+            await using (all.ConfigureAwait(false))
+            {
+                await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+                if (otherClasses) await entries.RefreshAsync(eventId, cancellationToken).ConfigureAwait(false);
+                await all.CommitAsync(cancellationToken).ConfigureAwait(false);
+            }
+
             return null;
         }
         finally
@@ -342,8 +392,24 @@ internal sealed class RaceEventStore(RunnersDeskDbContext db, EntryStore entries
 
     private static string? NullIfEmpty(string? text) => string.IsNullOrEmpty(text) ? null : text;
 
-    private static void Fill(Race race, RaceDetails details) =>
-        (race.Name, race.DistanceMeters, race.PlannedStart, race.WithoutScoring) = (details.Name, details.DistanceMeters, details.PlannedStart, details.WithoutScoring);
+    /// <summary>Gives a race what somebody has entered.</summary>
+    /// <returns>False if the chosen age classes are gone; the race is unchanged then.</returns>
+    private async Task<bool> FillAsync(Race race, RaceDetails details, CancellationToken cancellationToken)
+    {
+        AgeClassStandard? classes = race.AgeClasses;
+        if (details.AgeClasses != AgeClassStore.KeptKey)
+        {
+            classes = details.AgeClasses is { } key ? await ageClasses.FindAsync(key, cancellationToken).ConfigureAwait(false) : null;
+            if (classes is null && details.AgeClasses is not null) return false;
+        }
+
+        race.Name = details.Name;
+        race.DistanceMeters = details.DistanceMeters;
+        race.PlannedStart = details.PlannedStart;
+        race.WithoutScoring = details.WithoutScoring;
+        race.AgeClasses = classes;
+        return true;
+    }
 
     /// <summary>Why a race cannot have this name in this event; null if it can.</summary>
     /// <param name="eventId">The event.</param>

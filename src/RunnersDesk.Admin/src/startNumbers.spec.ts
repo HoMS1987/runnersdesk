@@ -4,7 +4,7 @@ import type { Registration } from './registrations'
 import { fits, overlaps, planRace, suggestFirst, takenNumbers, waitingIn } from './startNumbers'
 
 // Test data only; no real club or runner data.
-const race = (id: string): Race => ({ id, name: id, distanceMeters: null, plannedStart: null, withoutScoring: false, entries: 0, certificateDesignId: null })
+const race = (id: string): Race => ({ id, name: id, distanceMeters: null, plannedStart: null, withoutScoring: false, entries: 0, ageClasses: null, certificateDesignId: null })
 const races = [race('A'), race('B'), race('C')]
 let ids = 0
 const person = (raceId: string, number: number | null, lastName: string | null = 'Muster', firstName: string | null = 'Anna'): Registration => ({

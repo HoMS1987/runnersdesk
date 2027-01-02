@@ -142,7 +142,7 @@ public static class ResultListPdf
         ResultListColumn.Year => new("ColumnYear", 1.2, IsRight: true),
         // The heading says so if the column can also hold a town.
         ResultListColumn.Club => new(list.TownWithoutClub ? "ColumnClubOrTown" : "ColumnClub", 0, Share: 1.15),
-        ResultListColumn.AgeClass => new("ColumnAgeClass", 1.6),
+        ResultListColumn.AgeClass => AgeClassColumn(list.Groups.SelectMany(group => group.Rows).Select(row => row.AgeClass)),
         ResultListColumn.AgeClassPlace => new("ColumnAgeClassPlace", 1.6, IsRight: true),
         ResultListColumn.Time => new("ColumnTime", 1.8, IsRight: true),
         _ => throw new ArgumentOutOfRangeException(nameof(column), column, "Unknown column."),
