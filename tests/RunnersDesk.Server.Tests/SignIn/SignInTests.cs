@@ -68,7 +68,7 @@ public abstract class SignInTests : IAsyncLifetime
     {
         using HttpClient laptop = _server.CreateClient();
         (await ViewAsync(laptop)).Should().BeEquivalentTo(new Answer(
-            "NewClub", null, null, [], [], false, false, 8, false, DatabaseSetup.IsSqlite(_server.Services.GetRequiredService<IConfiguration>())));
+            "NewClub", null, null, [], [], false, false, 8, false, CanRestore: true));
 
         await laptop.SetUpClubAsync();
 

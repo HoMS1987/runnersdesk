@@ -53,7 +53,7 @@ public sealed class ServerSignInTests : IDisposable
             (await SendAsync(client, endpoint)).Should().Be(HttpStatusCode.Forbidden, endpoint);
         }
 
-        (await ViewAsync(client)).Should().Be(new View("NewClub", true, false, CanRestore(server)));
+        (await ViewAsync(client)).Should().Be(new View("NewClub", true, false, true));
     }
 
     [Fact]
@@ -435,8 +435,6 @@ public sealed class ServerSignInTests : IDisposable
         await FailAsync(strangers.From("203.0.113.1"), 1);
         brake.Count.Should().Be(2);
     }
-
-    private static bool CanRestore(WebApplicationFactory<Program> server) => server.Services.GetService<Backups>() is not null;
 
     private (WebApplicationFactory<Program> Server, ServerFactory Factory) Start(params (string Key, string Value)[] settings) => Start("server", settings);
 

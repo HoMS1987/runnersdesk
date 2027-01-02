@@ -23,7 +23,7 @@ public enum PasswordProblem
     Unchanged,
 }
 
-/// <summary>Why somebody is asked for a new password after signing in. Nobody is kept out because of it.</summary>
+/// <summary>Why somebody is asked for a new password after signing in. Nobody is kept out because of it, unlike with <see cref="PasswordRules.MustBeReplaced"/>.</summary>
 public enum NewPasswordReason
 {
     /// <summary>The password does not meet the rules, which the club has changed since or which are stricter on this server.</summary>
@@ -88,6 +88,13 @@ internal static class PasswordRules
         Unmet(password.Normalize(NormalizationForm.FormC), requirements) is not null ? NewPasswordReason.Rules
             : age.TotalDays >= maximumAgeDays ? NewPasswordReason.Age
             : null;
+
+    /// <summary>Whether a password that has just opened the data key must be replaced before anything else.</summary>
+    /// <remarks>Only for the limit of the installation: a club that moves from a laptop to a server brings its short passwords along, and there
+    /// strangers can try them (ADR 0053). What the club itself wants is a request, see <see cref="ReasonForNewOne"/>.</remarks>
+    /// <param name="password">The password as typed.</param>
+    /// <param name="minimumLength">Fewest characters in this installation.</param>
+    public static bool MustBeReplaced(string password, int minimumLength) => LengthOf(password.Normalize(NormalizationForm.FormC)) < minimumLength;
 
     private static PasswordProblem? Unmet(string normalized, PasswordRequirements requirements) =>
         LengthOf(normalized) < requirements.MinimumLength ? PasswordProblem.TooShort

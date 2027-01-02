@@ -30,6 +30,9 @@ internal enum RestoreResult
 
     /// <summary>Whoever sent the backup may no longer restore it. Nothing was changed.</summary>
     NotAllowed,
+
+    /// <summary>There are data already, and they cannot be replaced with PostgreSQL. Nothing was changed.</summary>
+    NotEmpty,
 }
 
 /// <summary>Copying and checking SQLite files.</summary>
@@ -352,9 +355,18 @@ internal static class SqliteFiles
     /// <summary>The files SQLite keeps next to a database in use.</summary>
     public static IEnumerable<string> SideFiles(string database) => [database + "-wal", database + "-shm"];
 
-    // Without pooling, which would keep the file locked after its last use.
-    private static RunnersDeskDbContext OpenContext(string file, CurrentClub club) =>
-        new(new DbContextOptionsBuilder<RunnersDeskDbContext>().UseSqlite(ConnectionString(file, SqliteOpenMode.ReadWrite)).Options, club);
+    /// <summary>Opens a database file that exists.</summary>
+    /// <param name="file">The file.</param>
+    /// <param name="club">The current club.</param>
+    public static RunnersDeskDbContext OpenContext(string file, CurrentClub club) => OpenContext(file, club, SqliteOpenMode.ReadWrite);
+
+    /// <summary>Opens a database file that does not exist yet. The first use creates it, without tables.</summary>
+    /// <param name="file">The file.</param>
+    /// <param name="club">The current club.</param>
+    public static RunnersDeskDbContext CreateContext(string file, CurrentClub club) => OpenContext(file, club, SqliteOpenMode.ReadWriteCreate);
+
+    private static RunnersDeskDbContext OpenContext(string file, CurrentClub club, SqliteOpenMode mode) =>
+        new(new DbContextOptionsBuilder<RunnersDeskDbContext>().UseSqlite(ConnectionString(file, mode)).Options, club);
 
     private static SqliteConnection Open(string file, SqliteOpenMode mode)
     {
@@ -371,6 +383,7 @@ internal static class SqliteFiles
         }
     }
 
+    // Without pooling, which would keep the file locked after its last use.
     private static string ConnectionString(string file, SqliteOpenMode mode) =>
         new SqliteConnectionStringBuilder { DataSource = file, Mode = mode, Pooling = false }.ToString();
 }

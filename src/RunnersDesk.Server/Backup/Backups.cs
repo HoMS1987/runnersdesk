@@ -15,7 +15,7 @@ namespace RunnersDesk.Server.Backup;
 /// <param name="logger">Log of what happened.</param>
 internal sealed class Backups(
     string databaseFile, DatabaseGate gate, StartupDamage damage, TimeProvider time, IConfiguration configuration, ILogger<Backups> logger)
-    : IDisposable
+    : IRestoresBackups, IDisposable
 {
     /// <summary>Folder on the USB drive, so that the file is not lost among others.</summary>
     public const string DriveFolder = "RunnersDesk";
@@ -109,12 +109,8 @@ internal sealed class Backups(
         BackupLog.CopiedToDrive(logger, backup.Name);
     }
 
-    /// <summary>Replaces the database with a backup. The current state is backed up first.</summary>
-    /// <param name="source">The backup, compressed or not.</param>
-    /// <param name="isStillAllowed">Asked right before the database is replaced, while nobody else can use it. The file can take
-    /// a long time to arrive, and what was true at the start may have changed.</param>
-    /// <param name="onReplaced">Called right after the database was replaced, still while nobody else can use it.</param>
-    /// <param name="cancellationToken">Cancels it as long as nothing was changed.</param>
+    /// <inheritdoc />
+    /// <remarks>Replaces the database. The current state is backed up first.</remarks>
     public async Task<RestoreResult> RestoreAsync(
         Stream source, Func<Task<bool>> isStillAllowed, Action onReplaced, CancellationToken cancellationToken)
     {
@@ -126,7 +122,7 @@ internal sealed class Backups(
         try
         {
             // Without the lock: a file that arrives slowly must not stop the backups.
-            RestoreResult result = await StageAsync(source, staged, cancellationToken).ConfigureAwait(false);
+            RestoreResult result = await StageAsync(source, staged, CurrentInstallationAsync, cancellationToken).ConfigureAwait(false);
             if (result == RestoreResult.Done)
             {
                 result = await ReplaceAsync(staged, isStillAllowed, onReplaced, cancellationToken).ConfigureAwait(false);
@@ -298,8 +294,14 @@ internal sealed class Backups(
         File.WriteAllBytes(LastCopyFile, JsonSerializer.SerializeToUtf8Bytes(new LastCopy(time.GetUtcNow(), backup.CreatedAt)));
     }
 
-    // Everything that can go wrong with the file happens here, before the running database is touched.
-    private async Task<RestoreResult> StageAsync(Stream source, string staged, CancellationToken cancellationToken)
+    /// <summary>Unpacks and checks a backup and brings it to the current schema.</summary>
+    /// <remarks>Everything that can go wrong with the file happens here, before the running database is touched.</remarks>
+    /// <param name="source">The backup, compressed or not.</param>
+    /// <param name="staged">Where to put it.</param>
+    /// <param name="findCurrent">Asked for the identity of the running server, for a backup from before there was one.</param>
+    /// <param name="cancellationToken">Cancels the work.</param>
+    internal static async Task<RestoreResult> StageAsync(
+        Stream source, string staged, Func<CancellationToken, Task<Installation?>> findCurrent, CancellationToken cancellationToken)
     {
         DeleteWithSideFiles(staged);
         try
@@ -321,13 +323,7 @@ internal sealed class Backups(
             return RestoreResult.Invalid;
         }
 
-        Installation? current;
-        // Another restore may be exchanging the database right now.
-        using (await gate.EnterAsync(cancellationToken).ConfigureAwait(false))
-        {
-            current = await CurrentInstallationAsync(cancellationToken).ConfigureAwait(false);
-        }
-
+        Installation? current = await findCurrent(cancellationToken).ConfigureAwait(false);
         return await SqliteFiles.PrepareAsync(staged, current, cancellationToken).ConfigureAwait(false);
     }
 
@@ -352,6 +348,8 @@ internal sealed class Backups(
     /// <summary>Null if the running database cannot be read, which is a reason to restore and none to fail.</summary>
     private async Task<Installation?> CurrentInstallationAsync(CancellationToken cancellationToken)
     {
+        // Another restore may be exchanging the database right now.
+        using IDisposable inside = await gate.EnterAsync(cancellationToken).ConfigureAwait(false);
         DbContextOptions<RunnersDeskDbContext> options = new DbContextOptionsBuilder<RunnersDeskDbContext>().UseSqlite($"Data Source={databaseFile};Pooling=False").Options;
         RunnersDeskDbContext db = new(options, new CurrentClub());
         await using (db.ConfigureAwait(false))
@@ -525,7 +523,9 @@ internal sealed class Backups(
         return SHA256.HashData(file);
     }
 
-    private static void DeleteWithSideFiles(string database)
+    /// <summary>Deletes a database and the files SQLite keeps next to it.</summary>
+    /// <param name="database">The database; may be missing.</param>
+    internal static void DeleteWithSideFiles(string database)
     {
         foreach (string file in SqliteFiles.SideFiles(database).Append(database))
         {

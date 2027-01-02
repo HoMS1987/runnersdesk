@@ -53,6 +53,7 @@ public sealed class AccessTests : IDisposable
         ["DELETE /api/timing/devices/{deviceId:guid}"] = "SignedIn ManageDevices",
         ["GET /api/backups"] = "SignedIn SeeBackups, not if Damaged",
         ["POST /api/backups"] = "SignedIn ManageBackups",
+        ["GET /api/backups/export"] = "SignedIn ManageBackups",
         ["GET /api/backups/{name}"] = "SignedIn ManageBackups",
         ["POST /api/backups/copy"] = "SignedIn ManageBackups",
         ["POST /api/backups/restore"] = "SignedIn ManageBackups, not if Damaged",

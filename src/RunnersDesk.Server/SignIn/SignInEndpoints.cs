@@ -61,7 +61,8 @@ public sealed record SetupRequest(string? Club, string? User, string? Password, 
 /// <summary>Body of POST /api/session.</summary>
 /// <param name="User">Name; may be missing if the club has only one user.</param>
 /// <param name="Password">The password.</param>
-public sealed record SignInRequest(string? User, string? Password);
+/// <param name="NewPassword">The one to use from now on; only after the answer that the password must be replaced.</param>
+public sealed record SignInRequest(string? User, string? Password, string? NewPassword = null);
 
 /// <summary>Answer of POST /api/session if the person should choose a new password; without a reason there is no answer.</summary>
 /// <param name="NewPassword">Why. Said only at the sign-in, so it comes back with every one until the password is new.</param>
@@ -160,8 +161,8 @@ internal static class SignInEndpoints
         }).AllowEveryone();
 
         app.MapPost("/api/session", async (
-            SignInRequest request, HttpContext http, Visitor visitor, Accounts accounts, Sessions sessions, ServerMode mode, GuessBrake brake, TimeProvider time,
-            IHubContext<TimingHub> hub, ILogger<Sessions> logger, CancellationToken ct) =>
+            SignInRequest request, HttpContext http, Visitor visitor, Accounts accounts, ClubUsers users, Sessions sessions, ServerMode mode, GuessBrake brake,
+            TimeProvider time, IHubContext<TimingHub> hub, ILogger<Sessions> logger, CancellationToken ct) =>
         {
             if (!PasswordRules.CanExist(request.Password))
             {
@@ -173,8 +174,28 @@ internal static class SignInEndpoints
                 return GuessBrake.Refuse(http);
             }
 
-            if (await accounts.SignInAsync(request.User, request.Password!, ct).ConfigureAwait(false) is not { } found
-                || !await StartAsync(http, accounts, sessions, found.Club, found.User, found.Key, found.EnvelopeId).ConfigureAwait(false))
+            if (await accounts.SignInAsync(request.User, request.Password!, ct).ConfigureAwait(false) is not { } found)
+            {
+                SignInLog.Refused(logger, http.Connection.RemoteIpAddress);
+                return Results.Unauthorized();
+            }
+
+            if (PasswordRules.MustBeReplaced(request.Password!, mode.MinimumPasswordLength))
+            {
+                attempt.Succeeded();
+                if (string.IsNullOrEmpty(request.NewPassword))
+                {
+                    found.Key.Dispose();
+                    // Said only to somebody who knows the password, and nobody is signed in yet.
+                    return Results.Json(new { Reason = SecretProblem.NewPasswordNeeded }, statusCode: StatusCodes.Status403Forbidden);
+                }
+
+                return await UserEndpoints.FinishAsync(
+                    new(found.Club, found.User, found.Key, request.NewPassword, UsesRecoveryKey: false, () => users.HasEnvelopeAsync(found.EnvelopeId, ct)),
+                    http, accounts, users, sessions, mode, hub, logger, ct).ConfigureAwait(false);
+            }
+
+            if (!await StartAsync(http, accounts, sessions, found.Club, found.User, found.Key, found.EnvelopeId).ConfigureAwait(false))
             {
                 SignInLog.Refused(logger, http.Connection.RemoteIpAddress);
                 return Results.Unauthorized();
@@ -279,13 +300,11 @@ internal static class SignInEndpoints
                 mode.MayQuit(http), needsHttps, Logo: await FindLogoAsync(http, cancellationToken).ConfigureAwait(false));
         }
 
-        // With PostgreSQL there are no backups of our own.
-        bool hasBackups = http.RequestServices.GetService<Backups>() is not null;
         if (await accounts.AreDamagedAsync(cancellationToken).ConfigureAwait(false))
         {
             return new(
                 SignInState.Damaged, null, null, [], [], false, false, mode.MinimumPasswordLength, [], MayConnectDevices: false, exposed,
-                hasBackups && mode.IsAtLaptop(http), NeedsHttps: needsHttps);
+                mode.IsAtLaptop(http), NeedsHttps: needsHttps);
         }
 
         (Club Club, bool HasOneUser)? found = await accounts.FindClubAsync(cancellationToken).ConfigureAwait(false);
@@ -294,7 +313,7 @@ internal static class SignInEndpoints
             found is null ? SignInState.NewClub : visitor.IsKnown ? SignInState.Locked : SignInState.SignedOut,
             found?.Club.Name, null, [], [], false, found is { HasOneUser: false }, requirements.MinimumLength, requirements.Characters.ToList(),
             visitor.IsKnown && found?.Club.LockedMayConnect == true, exposed,
-            hasBackups && !await accounts.HasDataAsync(cancellationToken).ConfigureAwait(false), NeedsHttps: needsHttps,
+            !await accounts.HasDataAsync(cancellationToken).ConfigureAwait(false), NeedsHttps: needsHttps,
             AsksForSetupPassword: found is null && setupPassword.IsSet);
     }
 
