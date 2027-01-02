@@ -852,7 +852,19 @@
     "refused": {
       "Invalid": "Diese Datei ist keine Sicherung von RunnersDesk oder sie ist beschädigt. Nichts wurde geändert.",
       "Newer": "Diese Sicherung stammt von einer neueren Version. Bitte zuerst RunnersDesk aktualisieren. Nichts wurde geändert.",
-      "Busy": "Die Daten werden gerade benutzt, vielleicht von einem anderen Programm. Bitte noch einmal versuchen. Nichts wurde geändert."
+      "Busy": "Die Daten werden gerade benutzt, vielleicht von einem anderen Programm. Bitte noch einmal versuchen. Nichts wurde geändert.",
+      "NotEmpty": "Hier gibt es schon Daten. Eine Sicherung lässt sich nur in ein leeres RunnersDesk übernehmen. Nichts wurde geändert."
+    },
+    "takeAlong": {
+      "heading": "Alle Daten mitnehmen",
+      "content": "Du bekommst eine Datei mit allem, was in RunnersDesk steht: Läufer, Veranstaltungen, Zeiten, Ergebnisse, Einstellungen und Benutzer. Damit könnt ihr auf einem Laptop oder einem anderen Server weitermachen.",
+      "action": "Alle Daten herunterladen",
+      "busy": "Wird zusammengestellt …",
+      "failed": "Die Datei konnte nicht erstellt werden. Bitte versuche es noch einmal.",
+      "know": "Gut zu wissen",
+      "readable": "Namen und Kontaktdaten sind in der Datei verschlüsselt. Jahrgang, Verein und Zeiten sind lesbar. Bewahre sie deshalb sicher auf.",
+      "users": "Zum Anmelden gelten danach dieselben Benutzer und Passwörter wie heute.",
+      "later": "Was hier später noch dazukommt, steht nicht in der Datei."
     }
   },
   "retention": {
@@ -1071,7 +1083,13 @@
     "exposed": "Diese Verbindung ist nicht verschlüsselt. Wer im selben WLAN ist, könnte das Passwort mitlesen. Sicher ist es direkt an dem Computer, auf dem RunnersDesk läuft.",
     "phones": "Verbundene Handys nehmen auch ohne Anmeldung weiter Zeiten.",
     "forgot": "Passwort vergessen?",
-    "tooMany": "Das waren zu viele Versuche. Bitte warte eine Minute und versuche es dann noch einmal."
+    "tooMany": "Das waren zu viele Versuche. Bitte warte eine Minute und versuche es dann noch einmal.",
+    "replacing": {
+      "title": "Wähle ein längeres Passwort",
+      "reason": "Dein Passwort stimmt. Auf einem Laptop reicht ein kürzeres. Dieser Server kann aber aus dem Internet erreichbar sein, deshalb braucht es hier mindestens {minimum} Zeichen.",
+      "action": "Speichern und anmelden",
+      "back": "Zurück"
+    }
   },
   "setup": {
     "step": "Schritt {step} von 2",
@@ -1085,7 +1103,12 @@
     "restoreFailed": "Das Wiederherstellen ist fehlgeschlagen. Bitte noch einmal versuchen.",
     "failed": "Das hat nicht geklappt. Ist der Server erreichbar?",
     "setupPassword": "Einrichtungspasswort",
-    "setupPasswordHint": "Es steht in den Einstellungen des Servers. Du brauchst es nur dieses eine Mal, auch zum Wiederherstellen."
+    "setupPasswordHint": "Es steht in den Einstellungen des Servers. Du brauchst es nur dieses eine Mal, auch zum Wiederherstellen.",
+    "move": {
+      "title": "Ihr habt RunnersDesk schon auf einem Laptop?",
+      "text": "Dann nimm die Sicherung von dort mit. Alles ist danach auch hier, und ihr meldet euch mit euren bisherigen Passwörtern an."
+    },
+    "startAnew": "Oder neu anfangen"
   },
   "password": {
     "change": "Passwort ändern",

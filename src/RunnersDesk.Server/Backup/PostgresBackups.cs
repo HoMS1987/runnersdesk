@@ -112,6 +112,13 @@ internal sealed class PostgresBackups(string connection, string dataDirectory, D
             PostgresDbContext source = Open(club);
             await using (source.ConfigureAwait(false))
             {
+                // Whoever downloads this belongs to one club. Devices and times do not say yet whose they are, so leaving out the others is not
+                // possible. There is only one club per server for now (see Accounts); this keeps it safe once that changes.
+                if (await source.Clubs.CountAsync(cancellationToken).ConfigureAwait(false) > 1)
+                {
+                    throw new InvalidOperationException("The database holds several clubs. A file with all of them must not be given to one of them.");
+                }
+
                 await DatabaseCopy.CopyAsync(source, target, club, cancellationToken).ConfigureAwait(false);
             }
         }

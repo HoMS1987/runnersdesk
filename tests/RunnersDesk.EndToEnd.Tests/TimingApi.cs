@@ -91,11 +91,13 @@ public static class TimingApi
     }
 
     /// <summary>Sets up a club like the pages of the first start.</summary>
+    /// <param name="server">The running server, still without a club.</param>
+    /// <param name="password">Password of the only user.</param>
     /// <returns>A client that is signed in; the caller disposes it.</returns>
-    public static async Task<HttpClient> SetUpClubAsync(RunningServer server)
+    public static async Task<HttpClient> SetUpClubAsync(RunningServer server, string password = Password)
     {
         HttpClient client = new() { BaseAddress = server.BaseAddress };
-        await SendAsync(client.PostAsJsonAsync("api/setup", new { club = "SV Musterdorf", user = "Alex", password = Password }, TestContext.Current.CancellationToken))
+        await SendAsync(client.PostAsJsonAsync("api/setup", new { club = "SV Musterdorf", user = "Alex", password }, TestContext.Current.CancellationToken))
             .ConfigureAwait(false);
         using HttpResponseMessage shown = await client.PostAsync(new Uri("api/recovery-key", UriKind.Relative), null, TestContext.Current.CancellationToken).ConfigureAwait(false);
         using JsonDocument key = (await shown.Content.ReadFromJsonAsync<JsonDocument>(TestContext.Current.CancellationToken).ConfigureAwait(false))!;

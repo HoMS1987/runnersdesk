@@ -149,8 +149,11 @@ async function end(path: '/api/session' | '/api/known-browser'): Promise<void> {
 const unlockDialog = useTemplateRef('unlockDialog')
 /** Counts how often the form was opened and closed. Each time it is a new one, so that a typed password does not stay in it. */
 const unlockForm = ref(0)
+/** The password is too short for this server and has to be replaced first. */
+const isReplacing = ref(false)
 async function unlock(): Promise<void> {
   unlockForm.value++
+  isReplacing.value = false
   await nextTick()
   unlockDialog.value?.showModal()
 }
@@ -315,8 +318,10 @@ watch(
   </div>
 
   <dialog v-if="locked" ref="unlockDialog" aria-labelledby="unlock-title" @close="unlockForm++">
-    <h2 id="unlock-title">{{ t('frame.unlock') }}</h2>
-    <SignInForm :key="unlockForm" :action="t('frame.unlock')"><button type="button" @click="unlockDialog?.close()">{{ t('frame.cancel') }}</button></SignInForm>
+    <h2 id="unlock-title">{{ t(isReplacing ? 'signIn.replacing.title' : 'frame.unlock') }}</h2>
+    <SignInForm :key="unlockForm" v-model:replacing="isReplacing" :action="t('frame.unlock')">
+      <button type="button" @click="unlockDialog?.close()">{{ t('frame.cancel') }}</button>
+    </SignInForm>
   </dialog>
 
   <!-- A new one for each person, so that nobody gets what the one before has typed. -->

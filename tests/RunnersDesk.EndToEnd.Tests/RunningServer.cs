@@ -42,11 +42,12 @@ public sealed class RunningServer : IAsyncDisposable
     /// <summary>Starts the server on the given data directory.</summary>
     /// <param name="dataDirectory">Database, settings and logs live here; it stays untouched on disposal.</param>
     /// <param name="port">Port to listen on; null picks a free one.</param>
-    public static Task<RunningServer> StartAsync(string dataDirectory, int? port = null)
+    /// <param name="settings">Further settings, as an operator gives them.</param>
+    public static Task<RunningServer> StartAsync(string dataDirectory, int? port = null, IReadOnlyDictionary<string, string>? settings = null)
     {
         int actualPort = port ?? FreePort();
         string webRoot = BuildWebRoot();
-        ServerHost host = new(dataDirectory, webRoot, actualPort);
+        ServerHost host = new(dataDirectory, webRoot, actualPort, settings);
         // Unlike the in-memory test server, this call really binds the port.
         host.UseKestrel(actualPort);
         host.StartServer();
@@ -147,7 +148,8 @@ public sealed class RunningServer : IAsyncDisposable
     /// The server host. <c>TimingOverview</c> only serves as a public type of the server assembly, because the
     /// generated <c>Program</c> class is internal; the factory needs the assembly to find the entry point.
     /// </summary>
-    private sealed class ServerHost(string dataDirectory, string webRoot, int port) : WebApplicationFactory<TimingOverview>
+    private sealed class ServerHost(
+        string dataDirectory, string webRoot, int port, IReadOnlyDictionary<string, string>? settings) : WebApplicationFactory<TimingOverview>
     {
         /// <summary>Points the server at the data directory, port and web root of this test.</summary>
         protected override void ConfigureWebHost(IWebHostBuilder builder)
@@ -156,6 +158,11 @@ public sealed class RunningServer : IAsyncDisposable
             // Program reads this setting for UseUrls; it has to match the port Kestrel was given.
             builder.UseSetting("server:port", port.ToString(System.Globalization.CultureInfo.InvariantCulture));
             builder.UseWebRoot(webRoot);
+            foreach ((string key, string value) in settings ?? new Dictionary<string, string>())
+            {
+                builder.UseSetting(key, value);
+            }
+
             // In the web root only because that folder is temporary; the real one lies next to the program.
             string app = Path.Combine(webRoot, "RunnersDesk.apk");
             File.WriteAllText(app, AndroidApp);

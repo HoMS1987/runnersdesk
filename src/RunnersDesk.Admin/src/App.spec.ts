@@ -536,6 +536,105 @@ describe('App, signing in', () => {
     expect(app.get('main [role="alert"]').text()).toContain('dieser Computer ist noch offen')
   })
 
+  // After the move from a laptop, where shorter passwords are enough (ADR 0053).
+  it('asks for a longer password before it signs in, and sends both', async () => {
+    stubServer()
+    current = without('SignedOut', { asksForName: true, minimumPasswordLength: 15 })
+    statuses['POST /api/session'] = 403
+    replies['POST /api/session'] = { reason: 'NewPasswordNeeded' }
+    const { app } = await open()
+    await app.get('#user').setValue('Kim')
+    await app.get('#password').setValue('warmer tee')
+    await app.get('form').trigger('submit')
+    await flushPromises()
+
+    expect(app.get('h1').text()).toBe('Wähle ein längeres Passwort')
+    expect(app.find('[role="alert"]').exists()).toBe(false)
+    expect(app.get('#replacing-reason').text()).toContain('mindestens 15 Zeichen')
+    expect(app.find('#password').exists()).toBe(false)
+    expect(document.activeElement).toBe(app.get('#new-password').element)
+
+    statuses['POST /api/session'] = 422
+    replies['POST /api/session'] = { reason: 'TooShort' }
+    await app.get('#new-password').setValue('zu kurz')
+    await app.get('form').trigger('submit')
+    await flushPromises()
+    expect(app.get('[role="alert"]').text()).toContain('mindestens 15 Zeichen')
+    expect(app.get('h1').text()).toBe('Wähle ein längeres Passwort')
+
+    delete statuses['POST /api/session']
+    delete replies['POST /api/session']
+    effects['POST /api/session'] = () => (current = session())
+    await app.get('#new-password').setValue('vier Hasen laufen los')
+    await app.get('form').trigger('submit')
+    await flushPromises()
+
+    expect(sent.map(([, body]) => body)).toEqual([
+      { user: 'Kim', password: 'warmer tee' },
+      { user: 'Kim', password: 'warmer tee', newPassword: 'zu kurz' },
+      { user: 'Kim', password: 'warmer tee', newPassword: 'vier Hasen laufen los' },
+    ])
+    expect(app.get('main h1').text()).toBe('Übersicht')
+    localStorage.clear()
+  })
+
+  it.each([
+    ['back by hand', null],
+    // Somebody has changed the old password meanwhile.
+    ['password no longer right', 401],
+    ['password replaced in the same moment', 404],
+  ])('returns from the longer password to the sign-in (%s)', async (_, status) => {
+    stubServer()
+    current = without('SignedOut')
+    statuses['POST /api/session'] = 403
+    replies['POST /api/session'] = { reason: 'NewPasswordNeeded' }
+    const { app } = await open()
+    await app.get('#password').setValue('warmer tee')
+    await app.get('form').trigger('submit')
+    await flushPromises()
+    await app.get('#new-password').setValue('vier Hasen laufen los')
+
+    if (status) {
+      statuses['POST /api/session'] = status
+      await app.get('form').trigger('submit')
+    } else await app.findAll('button').find((b) => b.text() === 'Zurück')!.trigger('click')
+    await flushPromises()
+
+    expect(app.get('h1').text()).toBe('Anmelden')
+    expect(document.activeElement).toBe(app.get('#password').element)
+    expect(app.find('[role="alert"]').exists()).toBe(status !== null)
+    // What was typed there does not come back.
+    statuses['POST /api/session'] = 403
+    await app.get('form').trigger('submit')
+    await flushPromises()
+    expect((app.get('#new-password').element as HTMLInputElement).value).toBe('')
+  })
+
+  it('asks for a longer password in the dialog as well, and starts from the beginning the next time', async () => {
+    stubServer()
+    current = without('Locked')
+    statuses['POST /api/session'] = 403
+    replies['POST /api/session'] = { reason: 'NewPasswordNeeded' }
+    const { app } = await open()
+    const dialog = () => app.get('dialog[aria-labelledby="unlock-title"]')
+    await app.get('.locked button').trigger('click')
+    await flushPromises()
+    await dialog().get('#password').setValue('warmer tee')
+    await dialog().get('form').trigger('submit')
+    await flushPromises()
+    expect(dialog().get('h2').text()).toBe('Wähle ein längeres Passwort')
+    expect(dialog().find('#new-password').exists()).toBe(true)
+
+    // As with the Escape key.
+    ;(dialog().element as HTMLDialogElement).close()
+    await flushPromises()
+    await app.get('.locked button').trigger('click')
+    await flushPromises()
+
+    expect(dialog().get('h2').text()).toBe('Entsperren')
+    expect((dialog().get('#password').element as HTMLInputElement).value).toBe('')
+  })
+
   it('unlocks in a dialog, which forgets a typed password when it is closed', async () => {
     stubServer()
     current = without('Locked')

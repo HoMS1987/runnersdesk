@@ -852,7 +852,19 @@
     "refused": {
       "Invalid": "This file is no backup of RunnersDesk, or it is damaged. Nothing was changed.",
       "Newer": "This backup comes from a newer version. Please update RunnersDesk first. Nothing was changed.",
-      "Busy": "The data is in use, perhaps by another program. Please try again. Nothing was changed."
+      "Busy": "The data is in use, perhaps by another program. Please try again. Nothing was changed.",
+      "NotEmpty": "There is data here already. A backup can only be taken over into an empty RunnersDesk. Nothing was changed."
+    },
+    "takeAlong": {
+      "heading": "Take all data along",
+      "content": "You get a file with everything in RunnersDesk: runners, events, times, results, settings and users. With it you can go on with a laptop or another server.",
+      "action": "Download all data",
+      "busy": "Putting it together …",
+      "failed": "The file could not be created. Please try again.",
+      "know": "Good to know",
+      "readable": "Names and contact data are encrypted in the file. Year of birth, club and times are readable, so keep it in a safe place.",
+      "users": "The users and passwords of today apply there as well.",
+      "later": "What is added here later is not in the file."
     }
   },
   "retention": {
@@ -1071,7 +1083,13 @@
     "exposed": "This connection is not encrypted. Somebody in the same Wi-Fi could read the password. It is safe directly at the computer RunnersDesk runs on.",
     "phones": "Connected phones keep taking times without a sign-in.",
     "forgot": "Forgotten your password?",
-    "tooMany": "Those were too many attempts. Please wait a minute and try again."
+    "tooMany": "Those were too many attempts. Please wait a minute and try again.",
+    "replacing": {
+      "title": "Choose a longer password",
+      "reason": "Your password is right. On a laptop a shorter one is enough. But this server may be reachable from the internet, so it needs at least {minimum} characters here.",
+      "action": "Save and sign in",
+      "back": "Back"
+    }
   },
   "setup": {
     "step": "Step {step} of 2",
@@ -1085,7 +1103,12 @@
     "restoreFailed": "Restoring failed. Please try again.",
     "failed": "That did not work. Can the server be reached?",
     "setupPassword": "Setup password",
-    "setupPasswordHint": "It is in the settings of the server. You need it only this once, also for restoring."
+    "setupPasswordHint": "It is in the settings of the server. You need it only this once, also for restoring.",
+    "move": {
+      "title": "You already have RunnersDesk on a laptop?",
+      "text": "Then bring the backup from there. Everything is here as well afterwards, and you sign in with the passwords you have."
+    },
+    "startAnew": "Or start anew"
   },
   "password": {
     "change": "Change password",

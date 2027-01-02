@@ -5,11 +5,12 @@ Stand: 02.01.2027. **[E]** = vom Eigentümer entschieden, **[V]** = Vorschlag, *
 ## Auf einen Blick
 
 - Ein Verein kann mit allen Daten vom Laptop auf einen Server umziehen und zurück **[E]**.
-- Dafür dient dieselbe Datei wie für die Sicherung, es gibt also kein zweites Format **[V]**.
+- Dafür dient dieselbe Datei wie für die Sicherung, es gibt also kein zweites Format **[E]**.
 - Der erste Schritt geht nur in ein leeres RunnersDesk; vorhandene Daten zu ersetzen oder mehrere Vereine kommen später **[E]**.
 - Namen und Kontaktdaten bleiben unterwegs verschlüsselt, Benutzer und Passwörter ziehen mit um.
 - Wer auf dem Laptop ein Passwort unter 15 Zeichen hatte, wählt auf dem Server bei der ersten Anmeldung ein neues **[E]**.
-- Der Server-Teil ist gebaut. Die Seiten warten auf die Freigabe der Skizzen 33 bis 35 **[O]**.
+- Server und Seiten sind gebaut, die Seiten nach den Skizzen 33 bis 35 **[E]**.
+- Mit mehreren Vereinen auf einem Server geht es noch nicht. Das Format passt dafür, es fehlen aber einige Teile (Abschnitt „Mehrere Vereine auf einem Server“).
 
 ## Ablauf
 
@@ -41,6 +42,21 @@ Alles aus der Datenbank: Läufer, Vereine, Veranstaltungen, Meldungen, Zeiten, E
 | Der Reverse Proxy lässt nur kleine Dateien zu | Die Anfrage scheitert; das README nennt die nötige Einstellung |
 | Der Reverse Proxy oder der Browser wartet nicht lange genug | Die Seite zeigt einen Fehler, der Server kopiert aber zu Ende. Nach dem Neuladen erscheint die Anmeldung |
 
+## Mehrere Vereine auf einem Server
+
+Heute gibt es je Server genau einen Verein; das Einrichten eines zweiten wird abgelehnt. Die Datei bleibt auch später dieselbe: eine SQLite-Datei, in der dann nur der eigene Verein steht. IDs sind weltweit eindeutig und jeder Verein hat seinen eigenen Schlüssel, deshalb stören sich die Daten verschiedener Vereine nicht **[E]** ([ADR 0010](../adrs/0010-verein-als-mandant.md)).
+
+Dafür fehlt noch **[V]**:
+
+| Was | Warum |
+|---|---|
+| Geräte, Zeiten, Zugänge und Verbindungscode bekommen eine Vereins-ID | Sonst lässt sich nicht sagen, welche Zeiten in die Datei gehören |
+| Herunterladen nimmt nur den eigenen Verein mit | Heute nimmt es die ganze Datenbank |
+| Einlesen neben vorhandenen Vereinen | Heute muss der Server leer sein. Ist der Verein schon da, braucht es eine Regel, ob seine Daten ersetzt werden |
+| Jemand gibt einem neuen Verein den Platz frei | Heute genügt das Einrichtungspasswort des leeren Servers |
+
+Solange das fehlt, gibt ein Server mit mehr als einem Verein keine Datei heraus. So bekommt niemand aus Versehen die Daten eines anderen Vereins. Was mehrere Vereine sonst noch brauchen, steht im [Gesamtdesign](2026-12-18-gesamtdesign-design.md) (6.2.1).
+
 ## Sicherheit
 
 - Herunterladen darf nur, wer Sicherungen verwalten darf, also die Vereinsverwaltung.
@@ -55,11 +71,6 @@ Am 02.01.2027 auf dem Entwicklungsrechner, PostgreSQL in Docker: 200.000 Uhrabgl
 
 | Ansatz | Bewertung |
 |---|---|
-| **A. Dieselbe Datei wie die Sicherung** | **vorgeschlagen [V]**: ältere Dateien, Prüfung und Wiederherstellen am Laptop gibt es schon |
+| **A. Dieselbe Datei wie die Sicherung** | **gewählt [E]**, 02.01.2027: ältere Dateien, Prüfung und Wiederherstellen am Laptop gibt es schon |
 | B. Eigenes Archiv, zum Beispiel JSON in einem ZIP | ohne SQLite lesbar, braucht aber eigene Versionen und Umbauten bei jeder Änderung am Datenmodell |
 | C. Werkzeuge der Datenbanken | nur für Fachleute mit Zugang zum Server |
-
-## Offen
-
-1. Passt Ansatz A? Angekündigt war ein eigenes Archiv, das Ergebnis für den Verein ist dasselbe.
-2. Passen die Skizzen 33 bis 35?
