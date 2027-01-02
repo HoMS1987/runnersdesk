@@ -14,7 +14,7 @@
     <!-- The one version of every part of RunnersDesk: server, web pages and Android app (ADR 0023).
          Semantic Versioning with two-digit pre-releases; the Android app reads it from here. -->
     <VersionPrefix>0.1.0</VersionPrefix>
-    <VersionSuffix>alpha03</VersionSuffix>
+    <VersionSuffix>alpha04</VersionSuffix>
     <!-- Where the source code of this build is; the dialog "Über RunnersDesk" links to it. "{ref}" becomes the release tag
          or the commit. Whoever runs a modified version enters the address of their own source code here, because the
          AGPL (section 13) obliges them to offer it to everyone who uses it over a network. -->
