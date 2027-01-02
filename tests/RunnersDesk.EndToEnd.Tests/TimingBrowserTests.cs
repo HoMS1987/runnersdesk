@@ -48,11 +48,12 @@ public sealed partial class TimingBrowserTests(BrowserFixture browser) : IClassF
     }
 
     /// <summary>Starts a server on a fresh data directory.</summary>
-    private async Task<(RunningServer Server, string Directory)> StartServerAsync()
+    /// <param name="settings">Further settings, as an operator gives them.</param>
+    private async Task<(RunningServer Server, string Directory)> StartServerAsync(IReadOnlyDictionary<string, string>? settings = null)
     {
         string directory = Directory.CreateTempSubdirectory("runnersdesk-e2e-").FullName;
         _directories.Add(directory);
-        RunningServer server = await RunningServer.StartAsync(directory);
+        RunningServer server = await RunningServer.StartAsync(directory, settings: settings);
         _cleanup.Add(server);
         return (server, directory);
     }
@@ -191,6 +192,55 @@ public sealed partial class TimingBrowserTests(BrowserFixture browser) : IClassF
         await Expect(laptop.GetByLabel("Aufheben für")).ToHaveValueAsync("45");
         (await File.ReadAllTextAsync(Path.Combine(directory, "runnersdesk.toml"), TestContext.Current.CancellationToken))
             .Should().Contain("keep_days = 45");
+    }
+
+    // The way from a laptop to a server as a club goes it (ADR 0053): the file on the first page of the empty server, then a longer password,
+    // because 8 characters are only enough on a laptop. Measured on the way, because nobody gets to these pages in another way.
+    // With SQLite on both sides; the copy into PostgreSQL has its own tests (MoveTests).
+    [Fact]
+    public async Task Move_FromALaptopToAServer_AsksForALongerPasswordAndHasNoBarriers()
+    {
+        const string shortPassword = "warmer tee", setupPassword = "Zwölf grüne Äpfel";
+        (RunningServer old, string directory) = await StartServerAsync();
+        using HttpClient laptop = await TimingApi.SetUpClubAsync(old, shortPassword);
+        string file = Path.Combine(directory, "moving.db.gz");
+        string backup = await TimingApi.BackUpAsync(laptop);
+        await File.WriteAllBytesAsync(
+            file, await laptop.GetByteArrayAsync(new Uri($"api/backups/{backup}", UriKind.Relative), TestContext.Current.CancellationToken), TestContext.Current.CancellationToken);
+        (RunningServer server, string _) = await StartServerAsync(new Dictionary<string, string>
+        {
+            ["server:mode"] = "server",
+            ["server:setup_password"] = setupPassword,
+            ["FORWARDEDHEADERS_ENABLED"] = "true",
+        });
+        // Says what a reverse proxy with a certificate would say.
+        IBrowserContext context = await NewContextAsync(new() { ExtraHTTPHeaders = new Dictionary<string, string> { ["X-Forwarded-Proto"] = "https" } });
+        IPage page = await context.NewPageAsync();
+        await page.GotoAsync(server.BaseAddress.ToString());
+        await Expect(page.GetByText("Ihr habt RunnersDesk schon auf einem Laptop?")).ToBeVisibleAsync();
+        List<string> barriers = await FindBarriersAsync(page, "first page of a server");
+
+        await page.GetByLabel("Einrichtungspasswort").FillAsync(setupPassword);
+        await page.GetByLabel("Aus Sicherung …").SetInputFilesAsync(file);
+        await Expect(page.GetByText("ist wiederhergestellt.")).ToBeVisibleAsync();
+        await page.GetByLabel("Passwort").FillAsync(shortPassword);
+        await page.Keyboard.PressAsync("Enter");
+
+        await Expect(page.GetByRole(AriaRole.Heading, new() { Name = "Wähle ein längeres Passwort" })).ToBeVisibleAsync();
+        await Expect(page.GetByText("ist wiederhergestellt.")).ToBeHiddenAsync();
+        await Expect(page.GetByLabel("Neues Passwort")).ToBeFocusedAsync();
+        barriers.AddRange(await FindBarriersAsync(page, "longer password"));
+        await page.GetByLabel("Neues Passwort").FillAsync(TimingApi.Password);
+        await page.GetByRole(AriaRole.Button, new() { Name = "Speichern und anmelden" }).ClickAsync();
+        await Expect(page.Locator("header strong")).ToHaveTextAsync("SV Musterdorf");
+
+        // The page with the file for the way back exists only with PostgreSQL.
+        await page.RouteAsync("**/api/backups", route => route.FulfillAsync(new() { ContentType = "application/json", Body = """{"supported":false,"backups":[],"drives":[]}""" }));
+        await page.GotoAsync(new Uri(server.BaseAddress, "settings/backup").ToString());
+        await Expect(page.GetByRole(AriaRole.Button, new() { Name = "Alle Daten herunterladen" })).ToBeVisibleAsync();
+        barriers.AddRange(await FindBarriersAsync(page, "all data of a server"));
+
+        barriers.Should().BeEmpty();
     }
 
     /// <summary>The message that something has worked.</summary>

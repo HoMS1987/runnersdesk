@@ -138,6 +138,7 @@ describe('SetupPage', () => {
 
   it.each([
     [409, { reason: 'Invalid' }, 'keine Sicherung von RunnersDesk'],
+    [409, { reason: 'NotEmpty' }, 'Hier gibt es schon Daten.'],
     [500, {}, 'Das Wiederherstellen ist fehlgeschlagen'],
   ])('says why restoring did not work (%i)', async (status, body, text) => {
     answer(status, body)
@@ -167,6 +168,24 @@ describe('SetupPage', () => {
 
     expect(fetched.mock.calls[1][1].headers).toEqual({ 'X-Setup-Password': 'zw%C3%B6lf%20%C3%84pfel' })
     expect(page.get('[role="alert"]').text()).toContain('Das Einrichtungspasswort stimmt nicht.')
+  })
+
+  it.each([
+    // A server usually gets a club that is on a laptop already; a laptop usually starts with a new one.
+    [true, true, true],
+    [false, true, false],
+    [true, false, false],
+  ])('puts the backup first only on a server that can take one (setup password: %s, restoring: %s)', async (asksForSetupPassword, canRestore, first) => {
+    Object.assign(session.value!, { asksForSetupPassword, canRestore })
+
+    const page = await open(SetupPage)
+
+    expect(page.find('.move').exists()).toBe(first)
+    expect(page.text().includes('Oder neu anfangen')).toBe(first)
+    expect(page.findAll('input[type="file"]')).toHaveLength(canRestore ? 1 : 0)
+    if (!first) return
+    const fields = page.findAll('input').map((input) => input.attributes('id') ?? input.attributes('type'))
+    expect(fields).toEqual(['setup-password', 'file', 'club', 'user', 'new-password'])
   })
 
   it('asks for no setup password if the server has none', async () => {

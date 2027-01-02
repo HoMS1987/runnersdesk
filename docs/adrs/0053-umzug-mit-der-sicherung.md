@@ -4,7 +4,7 @@ Datum: 2027-01-02
 
 ## Status
 
-Proposed
+Accepted
 
 ## Kontext
 
@@ -31,7 +31,7 @@ Ein Verein soll vom Laptop auf einen Server umziehen können und zurück. Der La
 - Mit der Datei ziehen auch die Verbindungen der Geräte um. Der Server hat aber eine andere Adresse, deshalb scannen die Handys den QR-Code neu.
 - Während des Umzugs liegt die Datei unverpackt im Datenordner des Servers. Danach wird sie gelöscht, nach einem Absturz beim nächsten Start.
 - Ein vorgeschalteter Reverse Proxy muss große Anfragen durchlassen und lange genug warten (README).
-- Gibt es später mehrere Vereine auf einem Server, enthält die Datei nur den eigenen. Kopiert wird schon heute Verein für Verein. Geräte und Zeiten brauchen dafür zuerst eine Vereins-ID.
+- Das Format passt auch für mehrere Vereine auf einem Server: Die Datei enthält dann nur den eigenen. Gebaut ist das noch nicht. Was fehlt, steht im [Entwurf](../specs/2027-01-02-umzug-design.md). Bis dahin gibt ein Server mit mehreren Vereinen keine Datei heraus, damit niemand fremde Daten bekommt.
 - Das Zeichen U+0000 in einem Text geht beim Kopieren verloren, weil PostgreSQL es nicht speichern kann.
 
 Siehe auch: [Entwurf](../specs/2027-01-02-umzug-design.md), [ADR 0035](0035-ein-modell-zwei-migrationssaetze.md), [ADR 0043](0043-anmeldung-mit-cookies-und-rechten.md)

@@ -22,6 +22,9 @@ const busy = ref(false)
 /** Key of the text for what went wrong. */
 const problem = ref('')
 
+/** A server that asks for its password usually gets a club that already works on a laptop, so that way comes first there. */
+const startsWithBackup = computed(() => session.value?.asksForSetupPassword === true && session.value.canRestore)
+
 /** Puts the cursor into the first field. */
 const vFocus = { mounted: (input: HTMLElement, { value }: { value: boolean }) => value && input.focus() }
 
@@ -53,7 +56,7 @@ const problemText = computed(() => (problem.value ? t(problem.value, { minimum: 
 <template>
   <EntryCard :step="t('setup.step', { step: 1 })">
     <h1>{{ t('pages.setup.title') }}</h1>
-    <p class="muted lead">{{ t('setup.lead') }}</p>
+    <p v-if="!startsWithBackup" class="muted lead">{{ t('setup.lead') }}</p>
     <form class="stacked" @submit.prevent="setUp">
       <p v-if="session?.passwordIsExposed" class="note">{{ t('signIn.exposed') }}</p>
       <p v-if="problemText" role="alert">{{ problemText }}</p>
@@ -61,6 +64,16 @@ const problemText = computed(() => (problem.value ? t(problem.value, { minimum: 
         <label for="setup-password">{{ t('setup.setupPassword') }}</label>
         <input id="setup-password" v-model="setupPassword" v-focus="true" type="password" autocomplete="off" aria-describedby="setup-password-hint" required />
         <p id="setup-password-hint" class="hint">{{ t('setup.setupPasswordHint') }}</p>
+      </template>
+      <template v-if="startsWithBackup">
+        <section class="move" aria-labelledby="move-title">
+          <div>
+            <h2 id="move-title">{{ t('setup.move.title') }}</h2>
+            <p>{{ t('setup.move.text') }}</p>
+          </div>
+          <FileButton :disabled="busy || restoring" @change="restore">{{ t(restoring ? 'backups.restoring' : 'setup.move.action') }}</FileButton>
+        </section>
+        <h2>{{ t('setup.startAnew') }}</h2>
       </template>
       <label for="club">{{ t('setup.club') }}</label>
       <input id="club" v-model="club" v-focus="!session?.asksForSetupPassword" type="text" name="organization" autocomplete="organization" maxlength="200" required />
@@ -70,10 +83,34 @@ const problemText = computed(() => (problem.value ? t(problem.value, { minimum: 
       <NewPasswordField v-model="password" :names="[club, user]" />
       <div class="form-actions">
         <button type="submit" class="primary" :disabled="busy || restoring">{{ t(busy ? 'setup.busy' : 'setup.next') }}</button>
-        <FileButton v-if="session?.canRestore" class="quiet" :disabled="busy || restoring" @change="restore">
+        <FileButton v-if="session?.canRestore && !startsWithBackup" class="quiet" :disabled="busy || restoring" @change="restore">
           {{ t(restoring ? 'backups.restoring' : 'setup.restore') }}
         </FileButton>
       </div>
     </form>
   </EntryCard>
 </template>
+
+<style scoped>
+.move {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1rem;
+  margin: 1.25rem 0;
+  padding: 1rem;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+.move div {
+  flex: 1 1 17rem;
+}
+.move h2 {
+  margin: 0 0 0.25rem;
+  font-size: 1rem;
+}
+.move p {
+  margin: 0;
+  color: var(--muted);
+}
+</style>

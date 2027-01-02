@@ -265,6 +265,50 @@ describe('BackupsPage', () => {
     shown.mockRestore()
   })
 
+  it('hands out all data on a server whose operator makes the backups', async () => {
+    state.value = { supported: false, backups: [], drives: [] }
+    const created = vi.fn((_: Blob) => 'blob:x')
+    vi.stubGlobal('URL', Object.assign(URL, { createObjectURL: created, revokeObjectURL: () => {} }))
+    const saved = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {})
+    const page = await open()
+    expect(page.text()).toContain('Dort sichert sie der Betreiber.')
+    expect(page.text()).not.toContain('Jetzt sichern')
+    let answer = () => {}
+    const headers = { 'Content-Disposition': 'attachment; filename=runnersdesk-20261224-100000.db.gz; filename*=UTF-8\'\'runnersdesk-20261224-100000.db.gz' }
+    vi.mocked(fetch).mockImplementationOnce(() => new Promise((resolve) => (answer = () => resolve(new Response('data', { headers })))))
+
+    await click(page, 'Alle Daten herunterladen')
+
+    expect(vi.mocked(fetch).mock.lastCall![0]).toBe('/api/backups/export')
+    expect(page.get('button.primary').text()).toBe('Wird zusammengestellt …')
+    expect(page.get('button.primary').attributes('disabled')).toBeDefined()
+    answer()
+    await flushPromises()
+
+    expect((saved.mock.contexts[0] as HTMLAnchorElement).download).toBe('runnersdesk-20261224-100000.db.gz')
+    expect(await created.mock.calls[0]![0].text()).toBe('data')
+    expect(page.get('[role="status"]').text()).toContain('„runnersdesk-20261224-100000.db.gz“ ist erstellt')
+    expect(page.get('button.primary').attributes('disabled')).toBeUndefined()
+    saved.mockRestore()
+  })
+
+  it('says that the file with all data could not be made, until it works', async () => {
+    state.value = { supported: false, backups: [], drives: [] }
+    vi.stubGlobal('URL', Object.assign(URL, { createObjectURL: () => 'blob:x', revokeObjectURL: () => {} }))
+    const saved = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {})
+    const page = await open()
+    vi.mocked(fetch).mockResolvedValueOnce(new Response(null, { status: 500 }))
+
+    await click(page, 'Alle Daten herunterladen')
+    expect(page.get('[role="alert"]').text()).toContain('konnte nicht erstellt werden')
+    expect(saved).not.toHaveBeenCalled()
+
+    await click(page, 'Alle Daten herunterladen')
+    expect(page.find('[role="alert"]').exists()).toBe(false)
+    expect(saved).toHaveBeenCalledOnce()
+    saved.mockRestore()
+  })
+
   it('says that the last backup failed', async () => {
     state.value.failed = true
     expect((await open()).get('.rows').text()).toContain('Fehlgeschlagen. Vielleicht ist die Festplatte voll.')

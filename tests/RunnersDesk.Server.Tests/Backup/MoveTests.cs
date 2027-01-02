@@ -167,6 +167,25 @@ public sealed class MoveTests(PostgresServer postgres) : IAsyncLifetime
         LeftFiles(_server).Should().BeEmpty();
     }
 
+    // There is no way to a second club yet. Once there is one, this must not hand out the data of the others.
+    [Fact]
+    public async Task Export_SeveralClubs_IsRefusedAndLeavesNoFile()
+    {
+        using HttpClient server = _server.CreateClient().OverHttps();
+        await server.SetUpClubAsync();
+        using (IServiceScope scope = _server.Services.CreateScope())
+        {
+            RunnersDeskDbContext db = scope.ServiceProvider.GetRequiredService<RunnersDeskDbContext>();
+            db.Add(new Club { Id = Guid.CreateVersion7(), Name = "TSV Anderswo" });
+            await db.SaveChangesAsync(Token);
+        }
+
+        using HttpResponseMessage answer = await server.GetAsync(new Uri("/api/backups/export", UriKind.Relative), Token);
+
+        answer.StatusCode.Should().Be(HttpStatusCode.InternalServerError);
+        LeftFiles(_server).Should().BeEmpty();
+    }
+
     [Fact]
     public async Task Export_WithSqlite_DoesNotExist()
     {

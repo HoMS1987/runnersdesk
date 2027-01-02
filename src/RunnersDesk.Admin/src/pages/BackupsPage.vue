@@ -8,6 +8,7 @@ import { megabytes } from '../i18n'
 import { runMark } from '../mark'
 import { useSession } from '../session'
 import StatusMessage from '../StatusMessage.vue'
+import TakeAlong from '../TakeAlong.vue'
 
 const { t, n } = useI18n()
 const { overview, loadFailed, reload } = useBackups()
@@ -128,7 +129,10 @@ async function restore(): Promise<void> {
 
 <template>
   <h1>{{ t('pages.backups.title') }}</h1>
-  <p v-if="overview && !overview.supported">{{ t('backups.byOperator') }}</p>
+  <template v-if="overview && !overview.supported">
+    <p class="muted lead">{{ t('backups.byOperator') }}</p>
+    <TakeAlong />
+  </template>
   <p v-else-if="!overview && loadFailed" role="alert">{{ t('backups.loadFailed') }}</p>
   <template v-else-if="overview">
     <p class="muted lead">{{ t('backups.lead') }}</p>
