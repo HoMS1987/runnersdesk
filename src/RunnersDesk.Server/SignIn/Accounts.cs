@@ -47,14 +47,23 @@ internal sealed class Accounts(
     {
         try
         {
-            return await HasClubAsync(cancellationToken).ConfigureAwait(false)
-                || await db.Devices.AnyAsync(cancellationToken).ConfigureAwait(false)
-                || await db.Events.AnyAsync(cancellationToken).ConfigureAwait(false);
+            return await HasDataAsync(db, cancellationToken).ConfigureAwait(false);
         }
         catch (Exception e) when (IsDamage(e))
         {
             return true;
         }
+    }
+
+    /// <summary>Whether there is a club, a device or a time in a database.</summary>
+    /// <param name="db">The database, which can be read.</param>
+    /// <param name="cancellationToken">Cancels the request.</param>
+    public static async Task<bool> HasDataAsync(RunnersDeskDbContext db, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(db);
+        return await db.Clubs.AnyAsync(cancellationToken).ConfigureAwait(false)
+            || await db.Devices.AnyAsync(cancellationToken).ConfigureAwait(false)
+            || await db.Events.AnyAsync(cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>Whether nobody can sign in because the database is damaged.</summary>

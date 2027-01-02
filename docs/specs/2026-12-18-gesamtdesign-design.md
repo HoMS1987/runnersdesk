@@ -212,7 +212,9 @@ Zunächst gilt: ein Verein je Installation. Mehrere Vereine auf einem Server ble
 | Sicherung des Servers | alle Vereine | Betreiber | Ausfall des Servers |
 | Vereinsarchiv | ein Verein, unabhängig von der Datenbank | Vereinsverwaltung | eigene Sicherung, Umzug vom Laptop auf den Server und zurück |
 
-**Vereinsarchiv [V]:**
+**Erster Schritt [E]**, 02.01.2027: umziehen in ein leeres RunnersDesk, vom Laptop auf einen Server und zurück. Die Datei dafür ist die Sicherung selbst **[V]** ([Umzug](2027-01-02-umzug-design.md), [ADR 0053](../adrs/0053-umzug-mit-der-sicherung.md)).
+
+**Vereinsarchiv bei mehreren Vereinen, noch nicht gebaut [V]:**
 
 - Personendaten bleiben darin verschlüsselt. Benutzer und Hüllen gehören dazu, danach gelten also die Passwörter vom Tag des Archivs.
 - Das Wiederherstellen ersetzt nur die Daten dieses Vereins, in einem Schritt. Ein Archiv, das Daten eines anderen Vereins ändern würde, lehnt der Server ab.
@@ -499,7 +501,7 @@ Quellen: [tech-analyse.md](../tech-analyse.md), Abschnitt 3.3.
 
 - Eingebaute Funktion „Sicherung erstellen“ und „Wiederherstellen“ **[E]**.
 - Automatische Sicherung mit Erinnerung an die Kopie auf einen USB-Stick **[E]**, 23.12.2026 (A-118). Sie entsteht beim Start und stündlich bei Änderungen; aufgehoben wird 30 Tage lang und bis 500 MB, beides einstellbar **[E]**, 24.12.2026 ([Design](2026-12-24-sicherung-design.md), [ADR 0041](../adrs/0041-sicherung-als-gepruefte-kopie.md)).
-- Eine Sicherung ist zunächst eine geprüfte Kopie der SQLite-Datenbank **[E]**. Sie enthält die ganze Datenbank und passt deshalb nur, solange es einen Verein je Installation gibt. Ein Format, das von der Datenbank unabhängig ist (Archiv mit Daten und Vorlagen), kommt mit dem Umzug Laptop → Server und wird je Verein gebaut **[E]**, 24.12.2026 (6.2.1). Personendaten bleiben in beiden verschlüsselt.
+- Eine Sicherung ist zunächst eine geprüfte Kopie der SQLite-Datenbank **[E]**. Sie enthält die ganze Datenbank und passt deshalb nur, solange es einen Verein je Installation gibt. Mit derselben Datei zieht ein Verein auf einen Server mit PostgreSQL um und zurück **[V]**, 02.01.2027; ein eigenes Archiv, wie am 24.12.2026 vorgesehen, entfällt damit (6.2.1). Personendaten bleiben darin verschlüsselt.
 - Nach dem Wiederherstellen senden die Handys alle Zeiten noch einmal, damit keine fehlt.
 - Nach dem Wiederherstellen werden bekannte Löschungen erneut angewendet **[V]**.
 - Ordnerkopie der portablen Version nur bei beendetem Programm sicher; die Oberfläche weist darauf

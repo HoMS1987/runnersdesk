@@ -81,6 +81,7 @@ public static class DatabaseSetup
         await using FileStream? alone = db.Database.IsSqlite()
             ? await WaitForOtherProgramAsync(db.Database.GetDbConnection().DataSource).ConfigureAwait(false) : null;
         app.Services.GetService<Backups>()?.CleanUp();
+        app.Services.GetService<PostgresBackups>()?.CleanUp();
         List<string> applied = (await db.Database.GetAppliedMigrationsAsync().ConfigureAwait(false)).ToList();
         // EF Core ignores migrations it does not know, so an older program would start and could write wrong data.
         if (applied.Except(db.Database.GetMigrations()).LastOrDefault() is { } unknown)

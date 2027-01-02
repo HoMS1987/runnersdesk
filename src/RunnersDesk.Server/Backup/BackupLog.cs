@@ -39,6 +39,10 @@ internal static partial class BackupLog
     [LoggerMessage(Level = LogLevel.Warning, Message = "Could not copy a backup to the USB drive")]
     public static partial void CopyFailed(ILogger logger, Exception exception);
 
+    /// <summary>A backup of a PostgreSQL database was made for somebody who downloads it.</summary>
+    [LoggerMessage(Level = LogLevel.Information, Message = "Made the backup {File} for downloading ({Size} bytes)")]
+    public static partial void Exported(ILogger logger, string file, long size);
+
     /// <summary>The database was replaced.</summary>
     [LoggerMessage(Level = LogLevel.Warning, Message = "Restored the database from a backup, phones will send their times again")]
     public static partial void Restored(ILogger logger);

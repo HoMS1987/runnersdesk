@@ -60,7 +60,7 @@ internal static class BackupEndpoints
 
     private const string Prefix = "/api/backups";
 
-    /// <summary>Registers the services. With PostgreSQL there are no <see cref="Backups"/>.</summary>
+    /// <summary>Registers the services. With PostgreSQL there are <see cref="PostgresBackups"/> instead of <see cref="Backups"/>.</summary>
     /// <param name="builder">The application builder with all settings loaded.</param>
     /// <param name="dataDirectory">Folder of the database.</param>
     public static void AddBackups(this WebApplicationBuilder builder, string dataDirectory)
@@ -71,7 +71,14 @@ internal static class BackupEndpoints
         {
             builder.Services.AddSingleton(services =>
                 ActivatorUtilities.CreateInstance<Backups>(services, DatabaseSetup.SqliteFile(dataDirectory)));
+            builder.Services.AddSingleton<IRestoresBackups>(services => services.GetRequiredService<Backups>());
             builder.Services.AddHostedService<BackupSchedule>();
+        }
+        else
+        {
+            string connection = builder.Configuration[DatabaseSetup.ConnectionKey] ?? "";
+            builder.Services.AddSingleton(services => ActivatorUtilities.CreateInstance<PostgresBackups>(services, connection, dataDirectory));
+            builder.Services.AddSingleton<IRestoresBackups>(services => services.GetRequiredService<PostgresBackups>());
         }
     }
 
@@ -166,6 +173,26 @@ internal static class BackupEndpoints
         app.MapPost(Prefix, (HttpContext http, ILogger<Backups> logger, CancellationToken ct) =>
             RunAsync(http, logger, BackupLog.Failed, b => b.CreateAsync(onlyIfChanged: false, ct))).AllowSignedIn(Right.ManageBackups);
 
+        // With SQLite the backups in the list are for that.
+        app.MapGet(Prefix + "/export", async (HttpContext http, ILogger<PostgresBackups> logger, CancellationToken ct) =>
+        {
+            if (http.RequestServices.GetService<PostgresBackups>() is not { } postgres)
+            {
+                return Results.NotFound();
+            }
+
+            try
+            {
+                (string name, Stream content) = await postgres.CreateAsync(ct).ConfigureAwait(false);
+                return Results.File(content, "application/gzip", name);
+            }
+            catch (Exception e) when (e is not OperationCanceledException)
+            {
+                BackupLog.Failed(logger, e);
+                return Results.StatusCode(StatusCodes.Status500InternalServerError);
+            }
+        }).AllowSignedIn(Right.ManageBackups);
+
         app.MapGet(Prefix + "/{name}", (string name, HttpContext http) =>
             http.RequestServices.GetService<Backups>()?.Open(name) is { } file
                 ? Results.File(file, "application/gzip", name)
@@ -194,14 +221,9 @@ internal static class BackupEndpoints
 
         // PUT, so that a page from elsewhere cannot send it without the browser asking the server first.
         app.MapPut(Prefix + "/restore", async (
-            HttpContext http, Visitor visitor, SetupPassword setupPassword, GuessBrake brake, Sessions sessions, IHubContext<TimingHub> hub,
-            ILogger<Backups> logger, CancellationToken ct) =>
+            HttpContext http, Visitor visitor, SetupPassword setupPassword, GuessBrake brake, IRestoresBackups backups, Sessions sessions,
+            IHubContext<TimingHub> hub, ILogger<Backups> logger, CancellationToken ct) =>
         {
-            if (http.RequestServices.GetService<Backups>() is not { } backups)
-            {
-                return Results.NotFound();
-            }
-
             // Restoring on an empty server takes it over just like setting it up. At a laptop with damaged data there is something, so nobody asks there.
             if (visitor.Session is null && await Access.HasNoDataAsync(http).ConfigureAwait(false)
                 && setupPassword.Refusal(Uri.UnescapeDataString(http.Request.Headers[SetupPassword.Header].ToString()), brake, http, visitor) is { } refusal)
@@ -213,7 +235,7 @@ internal static class BackupEndpoints
         })
             // A backup can be larger than the 30 MB a request may have otherwise.
             .WithMetadata(new DisableRequestSizeLimitAttribute())
-            // A new laptop starts with the backup of the old one.
+            // A new laptop starts with the backup of the old one, and a server with the one of the laptop.
             .AllowSignedIn(Right.ManageBackups, Exemption.NoData | Exemption.Damaged);
     }
 
@@ -305,7 +327,7 @@ internal static class BackupEndpoints
     }
 
     private static async Task<IResult> RestoreAsync(
-        Backups backups, Stream file, HttpContext http, Sessions sessions, IHubContext<TimingHub> hub, ILogger logger,
+        IRestoresBackups backups, Stream file, HttpContext http, Sessions sessions, IHubContext<TimingHub> hub, ILogger logger,
         CancellationToken cancellationToken)
     {
         RestoreResult result;

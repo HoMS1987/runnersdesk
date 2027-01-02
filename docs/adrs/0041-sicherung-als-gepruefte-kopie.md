@@ -25,7 +25,7 @@ Vom Eigentümer am 24.12.2026 entschieden sind Zeitpunkt, Aufbewahrung, USB-Stic
 ## Konsequenzen
 
 - Künftige Tabellen sind ohne weiteres Zutun gesichert.
-- Mit einer solchen Sicherung lässt sich nicht von SQLite zu PostgreSQL umziehen. Dafür kommt später ein Archiv, das von der Datenbank unabhängig ist.
+- Seit dem 02.01.2027 liest ein leerer Server mit PostgreSQL eine solche Sicherung ein und gibt auch selbst eine aus ([ADR 0053](0053-umzug-mit-der-sicherung.md)). Ein eigenes Archiv, wie hier zuerst vorgesehen, ist dafür nicht nötig.
 - Alles, was die Datenbank im laufenden Betrieb benutzt, muss durch `DatabaseGate`. Für Anfragen unter `/api` geschieht das von selbst; ein neuer Hintergrunddienst muss es selbst tun.
 - Spielt der Betreiber eine PostgreSQL-Sicherung ein, muss er die zweite Kennung mit einem SQL-Befehl ändern (README). Sonst senden die Handys nichts noch einmal.
 - Seit dem 25.12.2026 braucht man zum Herunterladen und Einspielen die Vereinsverwaltung ([ADR 0043](0043-anmeldung-mit-cookies-und-rechten.md)). Ausgenommen ist das Einspielen in ein leeres Programm und, direkt am Laptop, bei beschädigter Datenbank. Bis dahin konnte das jeder im Netzwerk.

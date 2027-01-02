@@ -60,6 +60,9 @@ public enum SecretProblem
 
     /// <summary>The setup password is not the one in the settings of the server.</summary>
     WrongSetupPassword,
+
+    /// <summary>The password is right, but too short for this server. It has to be replaced while signing in.</summary>
+    NewPasswordNeeded,
 }
 
 /// <summary>The users of the club and every way to a new password (design "Anmeldung", step 2).</summary>
@@ -278,18 +281,19 @@ internal static class UserEndpoints
         }).AllowEveryone();
     }
 
-    /// <summary>A new password that was opened with a secret instead of the old password.</summary>
+    /// <summary>A new password for somebody who is not signed in yet.</summary>
     /// <param name="Club">The club.</param>
     /// <param name="User">Whose password it is.</param>
     /// <param name="Key">The open data key.</param>
     /// <param name="Password">The password as typed.</param>
-    /// <param name="UsesRecoveryKey">Whether the secret was the recovery key.</param>
-    /// <param name="IsStillValid">Whether the secret still opens the data key.</param>
-    private sealed record NewPassword(Club Club, User User, DataKey Key, string Password, bool UsesRecoveryKey, Func<Task<bool>> IsStillValid);
+    /// <param name="UsesRecoveryKey">Whether that was the recovery key.</param>
+    /// <param name="IsStillValid">Whether what has opened the data key still does.</param>
+    internal sealed record NewPassword(Club Club, User User, DataKey Key, string Password, bool UsesRecoveryKey, Func<Task<bool>> IsStillValid);
 
     /// <summary>Checks and saves a new password and signs the person in, unless somebody else is signed in on this browser: then a
     /// person of the club has let the new one choose a password there and goes on afterwards.</summary>
-    private static async Task<IResult> FinishAsync(
+    /// <returns>404 if the secret does not count any more.</returns>
+    internal static async Task<IResult> FinishAsync(
         NewPassword chosen, HttpContext http, Accounts accounts, ClubUsers users, Sessions sessions, ServerMode mode, IHubContext<TimingHub> hub,
         ILogger<Sessions> logger, CancellationToken cancellationToken)
     {
