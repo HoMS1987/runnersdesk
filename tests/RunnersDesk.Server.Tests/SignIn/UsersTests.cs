@@ -570,7 +570,7 @@ public abstract class UsersTests : IAsyncLifetime
         (await ChangeAsync(_alex, "Kim", "Kim M.", "Administration", "Registration")).Should().Be(HttpStatusCode.NoContent);
 
         (await ViewAsync(kim)).Should().BeEquivalentTo(new View(
-            "SignedIn", "Kim M.", ["Administration", "Registration"], ["ManageDevices", "SeeBackups", "ManageBackups", "ManageUsers", "SeeEvents", "ManageEvents", "SeeRegistrations", "ManageRegistrations", "ManageTimes", "ManageRunners", "DeleteRunners", "ExportRunners", "ManageTeams", "ManageClub", "ManageCertificates"], true, false));
+            "SignedIn", "Kim M.", ["Administration", "Registration"], ["ManageDevices", "SeeBackups", "ManageBackups", "ManageUsers", "SeeEvents", "ManageEvents", "SeeRegistrations", "ManageRegistrations", "ManageTimes", "ManageRunners", "DeleteRunners", "ExportRunners", "ManageTeams", "ManageClub", "ManageCertificates", "ManageAgeClasses"], true, false));
         (await ViewAsync(robin)).Should().BeEquivalentTo(new View("SignedIn", "Robin", ["Results"], ["ManageDevices", "SeeBackups", "SeeEvents", "SeeRegistrations", "ManageTimes"], false, false));
         (await SignInAsync(NewClient(), "kim m.", KimsPassword)).Should().Be(HttpStatusCode.NoContent);
         (await ChangeAsync(_alex, "Kim M.", "ROBIN", "Results")).Should().Be(HttpStatusCode.Conflict);

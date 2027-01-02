@@ -34,7 +34,7 @@ function session(over: Record<string, unknown> = {}) {
 }
 
 /** An event as GET /api/events/{id} gives it. */
-const autumnRun = { id: 'e1', name: 'Herbstlauf 2027', day: '2027-10-09', location: null, state: 'Planned', ageClasses: 'DLV', ageClassChoices: ['DLV'], closedAt: null, isPractice: false, races: [] }
+const autumnRun = { id: 'e1', name: 'Herbstlauf 2027', day: '2027-10-09', location: null, state: 'Planned', ageClasses: { key: 'DLV', name: 'DLV', source: 'Delivered' }, ageClassChoices: [{ key: 'DLV', name: 'DLV', source: 'Delivered' }], closedAt: null, isPractice: false, races: [] }
 
 /** The browser after locking or for a stranger. */
 const without = (state: 'Locked' | 'SignedOut' | 'NewClub' | 'Damaged', over: Record<string, unknown> = {}) => session({ state, user: null, tasks: [], rights: [], ...over })
@@ -87,6 +87,7 @@ function stubServer(statusAnswer: () => Promise<Response> = () => answer(status)
     if (url === '/api/teams') return answer({ teams: [], similar: [] })
     if (url === '/api/club') return answer({ name: 'SV Musterdorf', color: null, productColor: '#14206B', logo: null })
     if (url === '/api/certificate-designs') return answer([])
+    if (url === '/api/age-classes') return answer({ own: [], delivered: [] })
     if (url === '/api/certificate-designs/samples?language=de') return answer({ ordinary: {}, longest: {} })
     if (url === '/api/certificate-designs/d1') {
       return answer({ id: 'd1', name: 'Herbstlauf', background: 'None', backgroundId: null, template: { fields: [], logo: null, pageWidth: 210, pageHeight: 297 } })
@@ -1328,6 +1329,20 @@ describe('App, signing in', () => {
     expect(list.router.currentRoute.value.path).toBe('/')
     list.app.unmount()
     expect((await open('/settings/certificates/d1')).router.currentRoute.value.path).toBe('/')
+  })
+
+  it('keeps the age classes open in the settings while somebody edits some, and shows them only to those who may', async () => {
+    current = session({ rights: ['ManageAgeClasses', 'ManageBackups'] })
+    const { app, router } = await open('/settings/age-classes/a1')
+    expect(router.currentRoute.value.path).toBe('/settings/age-classes/a1')
+    expect(app.findAll('.settings nav .area.open').map((one) => one.text())).toEqual(['Altersklassen'])
+    app.unmount()
+
+    current = session({ rights: ['ManageBackups', 'ManageCertificates'] })
+    const list = await open('/settings/age-classes')
+    expect(list.router.currentRoute.value.path).toBe('/')
+    list.app.unmount()
+    expect((await open('/settings/age-classes/a1')).router.currentRoute.value.path).toBe('/')
   })
 
   it('opens the setting for practising only for those who may create events', async () => {

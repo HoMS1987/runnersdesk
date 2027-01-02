@@ -1,5 +1,6 @@
 /** The events of the club, and the one that is open (A-10, A-11). */
 import { computed, inject, onUnmounted, provide, ref, watch, type ComputedRef, type InjectionKey, type Ref } from 'vue'
+import type { AgeClassChoice } from './ageClasses'
 
 /** How far an event is, as the server names it (RaceEventState.cs). */
 export type EventState = 'Planned' | 'Running' | 'Closed'
@@ -32,6 +33,8 @@ export interface Race {
   withoutScoring: boolean
   /** How many are registered for it. */
   entries: number
+  /** Its own age classes; null for those of the event. */
+  ageClasses: AgeClassChoice | null
   /** The design of its last certificates; null for the one of RunnersDesk. */
   certificateDesignId: string | null
 }
@@ -47,10 +50,10 @@ export interface EventView {
   day: string
   location: string | null
   state: EventState
-  /** Name of its age classes. */
-  ageClasses: string
-  /** Names of the age classes it can have. */
-  ageClassChoices: string[]
+  /** Its age classes. */
+  ageClasses: AgeClassChoice
+  /** The age classes it can have. */
+  ageClassChoices: AgeClassChoice[]
   races: Race[]
   /** When it was closed, in milliseconds since 1970; null as long as it is not. */
   closedAt: number | null
@@ -135,7 +138,7 @@ export function isPlausibleDay(day: string): boolean {
 }
 
 /** Why the server does not change an event (EventProblem in RaceEventStore.cs). */
-export type EventRefusal = 'Closed' | 'NameTaken' | 'HasEntries' | 'ChangedMeanwhile'
+export type EventRefusal = 'Closed' | 'NameTaken' | 'HasEntries' | 'ChangedMeanwhile' | 'AgeClassesGone'
 
 /**
  * The event somebody most likely wants to open: the next one, or the last one that is not closed yet. Never the one for practising,

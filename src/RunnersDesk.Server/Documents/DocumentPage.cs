@@ -110,6 +110,24 @@ internal static class DocumentPage
         return table;
     }
 
+    /// <summary>The column for the age class. It is narrow for classes such as W35 and grows with names a club has chosen itself.</summary>
+    /// <param name="classes">All names that will stand in it.</param>
+    internal static TableColumn AgeClassColumn(IEnumerable<string?> classes)
+    {
+        const double usual = 1.6, padding = 0.25;
+        double longest = classes
+            .OfType<string>()
+            .Distinct()
+            .SelectMany(name => Breakable(name).Split(' ', '-', '\u00AD'))
+            .Select(WidthOf)
+            .DefaultIfEmpty()
+            .Max();
+        return new TableColumn("ColumnAgeClass", Math.Max(usual, longest + padding));
+    }
+
+    /// <summary>About how many centimetres a word needs in a list, rather too many than too few.</summary>
+    private static double WidthOf(string word) => word.Sum(letter => char.IsUpper(letter) ? 0.27 : 0.19);
+
     /// <summary>"Anna Muster", or "Anna M." if it is shortened.</summary>
     internal static string JoinName(string? firstName, string? lastName, bool shortened = false)
     {
