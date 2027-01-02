@@ -57,6 +57,7 @@ public abstract class AgeClassEndpointTests(PostgresServer? postgres) : ClubServ
     [Theory]
     [InlineData(" ", "CalendarYear", """[{ "minAge": 30, "female": "W30" }]""")]
     [InlineData("A", "Mond", """[{ "minAge": 30, "female": "W30" }]""")]
+    [InlineData("A", "7", """[{ "minAge": 30, "female": "W30" }]""")]
     [InlineData("A", "CalendarYear", "null")]
     [InlineData("A", "CalendarYear", "[]")]
     [InlineData("A", "CalendarYear", "[null]")]
@@ -64,6 +65,7 @@ public abstract class AgeClassEndpointTests(PostgresServer? postgres) : ClubServ
     [InlineData("A", "CalendarYear", """[{ "minAge": 121, "female": "W30" }]""")]
     // Without any name.
     [InlineData("A", "CalendarYear", """[{ "minAge": 30, "female": " " }]""")]
+    [InlineData("A", "CalendarYear", """[{ "minAge": 30, "female": "W30" }, { "minAge": 40 }]""")]
     // Two classes that start at the same age.
     [InlineData("A", "CalendarYear", """[{ "minAge": 30, "female": "W30" }, { "minAge": 30, "male": "M30" }]""")]
     // The same name twice, for two ages and for two genders.

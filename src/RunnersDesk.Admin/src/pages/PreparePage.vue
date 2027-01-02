@@ -2,6 +2,7 @@
 /** What has to be known about an event before registrations come in: name, day, place, age classes and its races. */
 import { computed, reactive, ref, useTemplateRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import AgeClassOptions from '../AgeClassOptions.vue'
 import DataTable from '../DataTable.vue'
 import DeleteEventDialog from '../DeleteEventDialog.vue'
 import { isPlausibleDay, refusedBecause, useEditable, useEvent, type EventView } from '../events'
@@ -26,7 +27,7 @@ const problem = ref('')
 const message = ref('')
 
 /** What a field shows for an event. */
-const textOf = (from: EventView, field: Field) => from[field] ?? ''
+const textOf = (from: EventView, field: Field) => (field === 'ageClasses' ? from.ageClasses.key : (from[field] ?? ''))
 watch(
   event,
   (now, before) => {
@@ -84,6 +85,8 @@ async function store(id: string, field: Field, text: string): Promise<void> {
       return
     }
     await reload()
+    // What was chosen is not in the list any more, so the list would show nothing.
+    if (reason === 'AgeClassesGone' && event.value) input.ageClasses = event.value.ageClasses.key
     if (reason) problem.value = `prepare.refused.${reason}`
     else message.value = t('prepare.saved', { what: t(`prepare.${field}`) })
   } catch {
@@ -142,7 +145,7 @@ async function raceChanged(text: string, removed: boolean): Promise<void> {
       <div>
         <label for="event-classes">{{ t('prepare.ageClasses') }}</label>
         <select id="event-classes" v-model="input.ageClasses" @change="save('ageClasses')">
-          <option v-for="choice in event.ageClassChoices" :key="choice">{{ choice }}</option>
+          <AgeClassOptions :choices="event.ageClassChoices" :current="event.ageClasses" />
         </select>
       </div>
     </fieldset>
@@ -167,12 +170,15 @@ async function raceChanged(text: string, removed: boolean): Promise<void> {
       <template #name="{ row }"><strong>{{ row.name }}</strong></template>
       <template #distance="{ row }">{{ row.distanceMeters === null ? '' : t('prepare.meters', { count: n(row.distanceMeters) }) }}</template>
       <template #start="{ row }">{{ row.plannedStart?.slice(0, 5) }}</template>
-      <template #scoring="{ row }">{{ t(row.withoutScoring ? 'prepare.unscored' : 'prepare.scored') }}</template>
+      <template #scoring="{ row }">
+        {{ t(row.withoutScoring ? 'prepare.unscored' : 'prepare.scored') }}
+        <span v-if="row.ageClasses && !row.withoutScoring" class="muted own">{{ t('prepare.ownClasses', { name: row.ageClasses.name }) }}</span>
+      </template>
       <template #action="{ row }">
         <button type="button" class="quiet" aria-haspopup="dialog" :aria-label="t('prepare.changeOne', { name: row.name })" @click="raceDialog?.open(row)">{{ t('prepare.change') }}</button>
       </template>
     </DataTable>
-    <RaceDialog v-if="editable" ref="raceDialog" :event-id="event.id" @changed="raceChanged" @outdated="reload" />
+    <RaceDialog v-if="editable" ref="raceDialog" :event="event" @changed="raceChanged" @outdated="reload" />
 
     <div v-if="editable" class="delete">
       <p v-if="entries" class="hint">{{ t('prepare.delete.notPossible', entries) }}</p>
@@ -231,6 +237,9 @@ fieldset :disabled {
   background: var(--surface);
   color: var(--text);
   opacity: 1;
+}
+.own {
+  display: block;
 }
 .delete {
   margin-top: 1.5rem;

@@ -392,6 +392,39 @@ public sealed partial class TimingBrowserTests
         await Expect(page.GetByLabel("Altersklasse", new() { Exact = true })).ToBeCheckedAsync();
     }
 
+    // From the first copy to the printed list: the name somebody gives a class is what stands there.
+    [Fact]
+    public async Task OwnAgeClasses_ChangeTheListsOfAnEvent()
+    {
+        (RunningServer server, string _) = await StartServerAsync();
+        IPage page = await OpenLaptopAsync(server);
+        string open = await AddEventAsync(page, server);
+        await page.GotoAsync(new Uri(server.BaseAddress, "settings/age-classes").ToString());
+        await page.GetByRole(AriaRole.Button, new() { Name = "Eigene Altersklassen" }).ClickAsync();
+        await page.GetByLabel("Name", new() { Exact = true }).FillAsync("Unsere Klassen");
+        await page.GetByLabel("Womit anfangen?").SelectOptionAsync("Eine Klasse für jedes Alter");
+        await page.GetByRole(AriaRole.Button, new() { Name = "Anlegen" }).ClickAsync();
+        await Expect(page.GetByRole(AriaRole.Heading, new() { Name = "Altersklassen „Unsere Klassen“" })).ToBeVisibleAsync();
+
+        await page.GotoAsync(new Uri(server.BaseAddress, open + "/prepare").ToString());
+        await page.Locator("#event-classes").SelectOptionAsync("Unsere Klassen");
+        await Expect(page.GetByText("„Altersklassen“ ist gespeichert.")).ToBeVisibleAsync();
+        ILocator lines = page.Locator("tbody tr").Filter(new() { HasText = "Muster-Beispielhausen" });
+        await page.GotoAsync(new Uri(server.BaseAddress, open + "/registrations").ToString());
+        await Expect(lines.First).ToContainTextAsync("Frauen");
+
+        await page.GotoAsync(new Uri(server.BaseAddress, "settings/age-classes").ToString());
+        await page.GetByRole(AriaRole.Link, new() { Name = "Bearbeiten: Unsere Klassen" }).ClickAsync();
+        await page.GetByLabel("Frauen, Klasse ab 0").FillAsync("Alle Frauen");
+        await page.Keyboard.PressAsync("Enter");
+        ILocator question = page.GetByRole(AriaRole.Dialog);
+        await Expect(question).ToContainTextAsync("Herbstlauf der Lauffreundinnen und Lauffreunde 2027");
+        await question.GetByRole(AriaRole.Button, new() { Name = "Speichern" }).ClickAsync();
+        await Expect(page.GetByText("„Unsere Klassen“ ist gespeichert.")).ToBeVisibleAsync();
+        await page.GotoAsync(new Uri(server.BaseAddress, open + "/registrations").ToString());
+        await Expect(lines.First).ToContainTextAsync("Alle Frauen");
+    }
+
     // With a PDF as background, because the browser needs a large library of its own to show it, and with the letters of the printed certificate.
     [Fact]
     public async Task CertificateDesign_IsDraggedToItsPlaceAndPrinted()

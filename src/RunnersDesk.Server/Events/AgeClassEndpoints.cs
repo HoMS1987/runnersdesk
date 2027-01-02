@@ -76,11 +76,11 @@ internal static class AgeClassEndpoints
             tidied.Add(tidy);
         }
 
-        if (tidied.Select(row => row.MinAge).Distinct().Count() != tidied.Count) return null;
         // Together or apart, but the same for all ages; the page has one switch for it.
         if (tidied.Select(row => row.Everybody is null).Distinct().Count() > 1) return null;
         IReadOnlyList<AgeClass> classes = AgeClassRow.ToClasses(tidied);
         if (classes.Any(c => c.Code.Length > ClassNameMaxLength)) return null;
+        // Also finds two that start at the same age, because the first of them would end before it starts.
         return AgeClassStandard.FindProblem(classes) is null ? (name, classes) : null;
     }
 
