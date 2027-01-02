@@ -33,6 +33,6 @@ Accepted
 - Der Schutz richtet sich gegen Versehen im eigenen Code. Rohes SQL, das nicht über eine gefilterte Abfrage läuft, und `IgnoreQueryFilters` umgehen den Filter, Massenänderungen umgehen die Prüfung beim Schreiben. Beides gehört in jedem Review angesehen.
 - Die Tabelle der Vereine selbst ist nicht gefiltert, weil die Anmeldung sie braucht, bevor ein Verein gewählt ist.
 - Zeitnahme-Ereignisse haben noch keinen Verein. Das Handy kennt ihn bisher nicht; die Zuordnung kommt mit Veranstaltung und Einladungstoken.
-- Daten von SQLite nach PostgreSQL zu übernehmen, ist damit nicht gelöst. Dafür kommt später ein eigenes Archiv ([ADR 0041](0041-sicherung-als-gepruefte-kopie.md)).
+- Daten von SQLite nach PostgreSQL zu übernehmen, ist damit allein nicht gelöst. Das beschreibt [ADR 0053](0053-umzug-mit-der-sicherung.md).
 
 Siehe auch: [ADR 0024](0024-konfigurationsdateien-in-toml.md), [Gesamtdesign](../specs/2026-12-18-gesamtdesign-design.md)

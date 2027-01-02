@@ -23,7 +23,7 @@ Heute gibt es nur eine Kopie vor einem Update der Datenbank ([ADR 0035](../adrs/
 - Keine Sicherung in eine Cloud und keine Zugangsdaten für fremde Speicher.
 - Keine Einstellung für den Zeitpunkt **[V]**.
 - Kein Wiederherstellen einzelner Veranstaltungen oder Personen, immer der ganze Stand.
-- Vorerst kein Format, das von der Datenbank unabhängig ist. Es kommt mit dem Umzug vom Laptop auf den Server, wenn das Datenmodell steht **[E]**, und umfasst dann genau einen Verein ([Gesamtdesign](2026-12-18-gesamtdesign-design.md), 6.2.1).
+- Kein zweites Format für den Umzug auf einen Server. Dafür dient dieselbe Datei **[V]** ([Umzug](2027-01-02-umzug-design.md)).
 - Keine Sicherung der Demo-Datenbank ([oberflaeche.md](../oberflaeche.md)).
 
 ## Ablauf
@@ -101,7 +101,7 @@ Die Seite „Sicherungen“ steht in den Einstellungen im Bereich „Sicherung�
 | Ansatz | Bewertung |
 |---|---|
 | **A. Geprüfte Kopie der Datenbank** | **gewählt [E]**: gibt es im Kern schon, sichert von selbst auch alle künftigen Tabellen |
-| B. Archiv, unabhängig von der Datenbank | nötig für den Umzug auf einen Server, muss aber bei jeder Änderung am Datenmodell mitwachsen; kommt später dazu |
+| B. Archiv, unabhängig von der Datenbank | nötig für den Umzug auf einen Server, muss aber bei jeder Änderung am Datenmodell mitwachsen. Der [Umzug](2027-01-02-umzug-design.md) kommt ohne aus **[V]** |
 
 **Kopie auf den Stick**
 
@@ -146,7 +146,7 @@ Vom Eigentümer am 24.12.2026 **[E]**:
 
 1. **Wann und wie viele:** beim Start und stündlich bei Änderungen. Von heute bleiben alle, von früheren Tagen je eine, 30 Tage lang und zusammen höchstens 500 MB. Dauer und Größe sind einstellbar, auch in der Oberfläche.
 2. **USB-Stick:** erinnern und mit einem Klick kopieren.
-3. **Format:** zuerst die geprüfte Kopie der Datenbank. Das unabhängige Archiv kommt mit dem Umzug auf einen Server.
+3. **Format:** zuerst die geprüfte Kopie der Datenbank. Das unabhängige Archiv war für den Umzug auf einen Server vorgesehen; seit dem 02.01.2027 ist vorgeschlagen, auch dafür die Kopie zu nehmen **[V]** ([Umzug](2027-01-02-umzug-design.md)).
 4. **PostgreSQL:** Der Betreiber sichert selbst, mit einer Anleitung von uns. Das Chart von TrueCharts kann das schon.
 5. **Freigabe:** Gebaut wird jetzt, einschließlich der Oberfläche, soweit sie zum Testen nötig ist.
 

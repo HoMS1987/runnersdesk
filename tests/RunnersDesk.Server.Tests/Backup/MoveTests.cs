@@ -205,7 +205,8 @@ public sealed class MoveTests(PostgresServer postgres) : IAsyncLifetime
     [Fact]
     public async Task SignIn_PasswordFromTheLaptopTooShort_IsReplacedFirst()
     {
-        const string longer = "warmer tee und kekse";
+        // Exactly as many characters as a server demands.
+        const string longer = "warmer tee mild";
         using HttpClient laptop = _laptop.CreateClient();
         using HttpResponseMessage setup = await laptop.PostSetupAsync(password: ShortPassword);
         setup.StatusCode.Should().Be(HttpStatusCode.NoContent);

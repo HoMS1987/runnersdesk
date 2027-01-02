@@ -121,7 +121,7 @@ Sie stehen mit dem Schalter für neue Handys auf der Seite „Passwörter und Sp
 - **Für jedes neue Passwort** gelten die Regeln sofort, auch bei Einladungen und mit dem Notfallschlüssel. Unter dem Feld steht, was noch fehlt.
 - **Passt ein altes Passwort nicht mehr,** bittet das Programm gleich nach dem Anmelden um ein neues **[E]**, 25.12.2026. Mit „Später“ geht es weiter, bei der nächsten Anmeldung kommt die Bitte wieder. Niemand wird ausgesperrt: Solange es keine Veranstaltungen gibt, weiß das Programm nicht, wann Lauftag ist. Verlangen lässt es sich später immer noch.
 - **Nur beim Anmelden** lässt sich das prüfen, denn das Programm kennt die Passwörter nicht. Als neues Passwort zählt das bisherige nicht.
-- **Umzug auf einen Server:** Die Regeln stehen in der Datenbank beim Verein und ziehen mit der Sicherung um. Die Untergrenze des Servers gilt trotzdem.
+- **Umzug auf einen Server:** Die Regeln stehen in der Datenbank beim Verein und ziehen mit der Sicherung um. Die Untergrenze des Servers gilt trotzdem: Wer ein kürzeres Passwort hat, kommt dort erst mit einem neuen hinein, ohne „Später“ **[E]**, 02.01.2027 ([Umzug](2027-01-02-umzug-design.md)).
 
 ### Aufgaben
 

@@ -56,6 +56,7 @@ Begründung und Umsetzung:
 - Die Anwendung kennt bestehende Passwörter nicht. Eine höhere Mindestlänge und neue Vorgaben zu Zeichen prüft sie bei der nächsten Anmeldung und bittet dann um ein neues Passwort. Das gilt auch, wenn ein Verein vom Laptop auf einen Server umzieht.
 - Für den regelmäßigen Wechsel speichert die Hülle, wann das Passwort gesetzt wurde. Während eine Veranstaltung läuft, verlangt die Software kein neues Passwort.
 - Vom Eigentümer entschieden am 2026-12-25: Vorerst bittet die Software nur um ein neues Passwort, mit „Später“ geht es ohne weiter. Die Bitte kommt bei jeder Anmeldung wieder.
+- Vom Eigentümer entschieden am 2027-01-02: Liegt ein Passwort unter der Untergrenze der Umgebung, zum Beispiel nach dem Umzug vom Laptop auf einen Server, geht es nur mit einem neuen Passwort weiter ([ADR 0053](0053-umzug-mit-der-sicherung.md)). Für die eigenen Vorgaben des Vereins bleibt es bei der Bitte.
 
 ### Zweiter Faktor auf dem Server
 

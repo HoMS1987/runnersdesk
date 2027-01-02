@@ -62,7 +62,23 @@ The server updates the database when it starts, forward only. Before that it bac
 yourself before an update (see below). An older version refuses to start on a database that a
 newer one has changed.
 
-There is no transfer of existing data from one database to the other yet.
+To move a club from a laptop to a server with PostgreSQL, use its backup (ADR 0053):
+
+1. On the laptop, make a backup and download it.
+2. Open the new, empty server and restore the backup on the first page. A server that already holds data refuses it.
+3. Sign in as before. Whose password is shorter than the server demands has to choose a new one first.
+4. Connect the phones again, because the address is a different one.
+
+For the way back, and for a copy of the club, `GET /api/backups/export` gives out the same kind of file. It needs the right to manage backups; there is no button for it yet.
+
+A reverse proxy has to let the file through and wait for the answer, which comes only when everything is copied. nginx allows [1 MB](https://nginx.org/en/docs/http/ngx_http_core_module.html#client_max_body_size) and waits [60 seconds](https://nginx.org/en/docs/http/ngx_http_proxy_module.html#proxy_read_timeout) unless told otherwise:
+
+```
+client_max_body_size 500m;
+proxy_read_timeout 15m;
+```
+
+If the proxy gives up while it waits, the page shows an error, but the server goes on copying. Reload the page after a while: either the sign-in appears, or the server is still empty and you can try again.
 
 Texts of the interface live only in `src/locales/de.json` and `src/locales/en.json` of each interface (ADR 0038). Add a text to both files; a test fails if one is missing or if a template contains fixed text.
 
