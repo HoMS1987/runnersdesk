@@ -221,12 +221,13 @@ public sealed partial class TimingBrowserTests(BrowserFixture browser) : IClassF
         List<string> barriers = await FindBarriersAsync(page, "first page of a server");
 
         await page.GetByLabel("Einrichtungspasswort").FillAsync(setupPassword);
-        await page.GetByLabel("Aus Datei …").SetInputFilesAsync(file);
+        await page.GetByLabel("Aus Sicherung …").SetInputFilesAsync(file);
         await Expect(page.GetByText("ist wiederhergestellt.")).ToBeVisibleAsync();
         await page.GetByLabel("Passwort").FillAsync(shortPassword);
         await page.Keyboard.PressAsync("Enter");
 
         await Expect(page.GetByRole(AriaRole.Heading, new() { Name = "Wähle ein längeres Passwort" })).ToBeVisibleAsync();
+        await Expect(page.GetByText("ist wiederhergestellt.")).ToBeHiddenAsync();
         await Expect(page.GetByLabel("Neues Passwort")).ToBeFocusedAsync();
         barriers.AddRange(await FindBarriersAsync(page, "longer password"));
         await page.GetByLabel("Neues Passwort").FillAsync(TimingApi.Password);

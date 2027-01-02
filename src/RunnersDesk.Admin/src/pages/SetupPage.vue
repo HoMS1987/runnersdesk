@@ -71,7 +71,7 @@ const problemText = computed(() => (problem.value ? t(problem.value, { minimum: 
             <h2 id="move-title">{{ t('setup.move.title') }}</h2>
             <p>{{ t('setup.move.text') }}</p>
           </div>
-          <FileButton :disabled="busy || restoring" @change="restore">{{ t(restoring ? 'backups.restoring' : 'backups.fromFile') }}</FileButton>
+          <FileButton :disabled="busy || restoring" @change="restore">{{ t(restoring ? 'backups.restoring' : 'setup.move.action') }}</FileButton>
         </section>
         <h2>{{ t('setup.startAnew') }}</h2>
       </template>

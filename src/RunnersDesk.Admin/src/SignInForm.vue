@@ -18,7 +18,7 @@ defineProps<{
 const isReplacing = defineModel<boolean>('replacing', { default: false })
 
 const { t } = useI18n()
-const { session, newPassword, reload } = useSession()
+const { session, newPassword, warning, reload } = useSession()
 
 /** Where the browser keeps the last name; only a convenience. */
 const nameKey = 'runnersdesk.user'
@@ -74,8 +74,11 @@ async function signIn(): Promise<void> {
       if (isReplacing.value) await goBack()
       problem.value = asksForName ? 'signIn.wrong' : 'signIn.wrongPassword'
       passwordField.value?.select()
-    } else if (response.status === 403) isReplacing.value = true
-    else if (!response.ok) throw new Error(`HTTP ${response.status}`)
+    } else if (response.status === 403) {
+      isReplacing.value = true
+      // "Sign in with a password of the day of the backup": that has just happened.
+      warning.value = ''
+    } else if (!response.ok) throw new Error(`HTTP ${response.status}`)
     else {
       password.value = longer.value = ''
       try {
@@ -104,7 +107,7 @@ async function signIn(): Promise<void> {
     <p v-if="session?.passwordIsExposed" class="note">{{ t('signIn.exposed') }}</p>
     <p v-if="problem" role="alert">{{ t(problem, { minimum: session?.minimumPasswordLength }) }}</p>
     <!-- A group, so that a screen reader says why there is a new field when the cursor moves into it. -->
-    <div v-if="isReplacing" role="group" aria-labelledby="replacing-reason">
+    <div v-if="isReplacing" class="stacked" role="group" aria-labelledby="replacing-reason">
       <p id="replacing-reason">{{ t('signIn.replacing.reason', { minimum: session?.minimumPasswordLength }) }}</p>
       <!-- Tells the password manager of the browser whose password it is. -->
       <input type="text" name="username" autocomplete="username" :value="name" hidden />

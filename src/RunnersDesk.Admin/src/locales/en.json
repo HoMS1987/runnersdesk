@@ -1106,7 +1106,8 @@
     "setupPasswordHint": "It is in the settings of the server. You need it only this once, also for restoring.",
     "move": {
       "title": "You already have RunnersDesk on a laptop?",
-      "text": "Then bring the backup from there. Everything is here as well afterwards, and you sign in with the passwords you have."
+      "text": "Then bring the backup from there. Everything is here as well afterwards, and you sign in with the passwords you have.",
+      "action": "From a backup …"
     },
     "startAnew": "Or start anew"
   },

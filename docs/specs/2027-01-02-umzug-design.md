@@ -23,7 +23,7 @@ Stand: 02.01.2027. **[E]** = vom Eigentümer entschieden, **[V]** = Vorschlag, *
 
 **Vom Server auf den Laptop:** Auf dem Server unter „Sicherungen“ alle Daten herunterladen. Auf dem Laptop die Datei wie jede andere Sicherung wiederherstellen. Das geht dort auch, wenn schon Daten da sind, weil der Laptop sie vorher sichert.
 
-**Danach gibt es zwei Stände.** Was im alten RunnersDesk noch geändert wird, kommt nicht von selbst im neuen an. Die Seite und die Hilfe sagen das **[V]**. Das Ausleihen einer Veranstaltung für den Lauftag ist ein eigenes Vorhaben ([Gesamtdesign](2026-12-18-gesamtdesign-design.md), 6.10).
+**Danach gibt es zwei Stände.** Was im alten RunnersDesk noch geändert wird, kommt nicht von selbst im neuen an. Die Seite zum Herunterladen sagt das. Das Ausleihen einer Veranstaltung für den Lauftag ist ein eigenes Vorhaben ([Gesamtdesign](2026-12-18-gesamtdesign-design.md), 6.10).
 
 ## Was mitkommt
 

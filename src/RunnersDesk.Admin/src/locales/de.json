@@ -1106,7 +1106,8 @@
     "setupPasswordHint": "Es steht in den Einstellungen des Servers. Du brauchst es nur dieses eine Mal, auch zum Wiederherstellen.",
     "move": {
       "title": "Ihr habt RunnersDesk schon auf einem Laptop?",
-      "text": "Dann nimm die Sicherung von dort mit. Alles ist danach auch hier, und ihr meldet euch mit euren bisherigen Passwörtern an."
+      "text": "Dann nimm die Sicherung von dort mit. Alles ist danach auch hier, und ihr meldet euch mit euren bisherigen Passwörtern an.",
+      "action": "Aus Sicherung …"
     },
     "startAnew": "Oder neu anfangen"
   },
